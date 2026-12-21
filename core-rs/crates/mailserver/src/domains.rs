@@ -190,7 +190,7 @@ pub async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<V
                 domain,
                 hash,
                 encoded,
-                rules::SYSTEM_MAILBOX_QUOTA,
+                ferropost_domain::mailboxes::DEFAULT_QUOTA,
                 now,
             )
         })
@@ -199,7 +199,7 @@ pub async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<V
     for username in &created {
         let local = username.split('@').next().unwrap_or_default();
         let dir = crate::maildir::dir(state, domain, local);
-        match crate::maildir::ensure(&dir, rules::SYSTEM_MAILBOX_QUOTA, true) {
+        match crate::maildir::ensure(&dir, ferropost_domain::mailboxes::DEFAULT_QUOTA, true) {
             Ok(true) => crate::maildir::recalc(state, username),
             Ok(false) => {}
             Err(err) => tracing::warn!(%username, %err, "maildir not prepared"),

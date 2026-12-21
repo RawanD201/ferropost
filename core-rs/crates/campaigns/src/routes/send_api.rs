@@ -327,9 +327,7 @@ async fn create(
     ApiBody(body): ApiBody<SettingsBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
     let whitelist = whitelist(body.ip_whitelist.as_deref().unwrap_or_default())?;
-    let mut s = settings(&state, &lang, &body, None, &whitelist).await?;
-    // An expiry given on creation is ignored.
-    s.expire_time = 0;
+    let s = settings(&state, &lang, &body, None, &whitelist).await?;
     let key = ferropost_sender::tokens::new_secret();
     store::create(&state.store.pg, &s, &key, now()).await?;
     audit

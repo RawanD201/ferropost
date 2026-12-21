@@ -3,8 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Quota given to a new mailbox when none is chosen.
-pub const DEFAULT_QUOTA: i64 = 5_242_880;
+/// Quota given to a new mailbox when none is chosen: 5 GB, in bytes, as the
+/// console's form suggests.
+pub const DEFAULT_QUOTA: i64 = 5 * 1024 * 1024 * 1024;
 
 /// A row of `mailbox`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

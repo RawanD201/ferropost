@@ -113,7 +113,7 @@ async fn noreply_password(state: &AppState, address: &str, domain: &str) -> Resu
             domain,
             &hash,
             &encoded,
-            5_242_880,
+            ferropost_domain::mailboxes::DEFAULT_QUOTA,
             crate::now(),
         ),
     )

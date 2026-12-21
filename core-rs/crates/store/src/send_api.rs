@@ -240,7 +240,7 @@ pub async fn create(pg: &PgPool, s: &ApiSettings<'_>, key: &str, now: i32) -> Re
         "INSERT INTO api_templates (api_key, api_name, template_id, group_id, subject, addresser,
              full_name, unsubscribe, track_open, track_click, active, create_time, update_time,
              expire_time, last_key_update_time)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, 0, $12) RETURNING id",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13, $12) RETURNING id",
     )
     .bind(key)
     .bind(s.api_name)
@@ -254,6 +254,7 @@ pub async fn create(pg: &PgPool, s: &ApiSettings<'_>, key: &str, now: i32) -> Re
     .bind(s.track_click as i16)
     .bind(s.active as i16)
     .bind(now)
+    .bind(s.expire_time)
     .fetch_one(&mut *tx)
     .await?;
     replace_whitelist(&mut tx, id, s.ip_whitelist, now).await?;

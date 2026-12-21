@@ -121,7 +121,7 @@ async fn mailboxes() {
     assert!(pwhash::sha512_crypt::verify(SECRET, crypt));
     assert_eq!(
         read(&vmail.join("example.test/ann/maildirsize")),
-        "5242880S\n0 0\n"
+        "5368709120S\n0 0\n"
     );
 
     // --- Reading ------------------------------------------------------------
@@ -315,7 +315,7 @@ async fn mailboxes() {
         password != "123456" && password.len() == 16,
         "a random password, not 123456"
     );
-    assert_eq!(quota, 5_242_880, "the default mailbox quota");
+    assert_eq!(quota, 5_368_709_120, "the default mailbox quota");
     // A file exported from another server keeps the hash, so its user keeps
     // the password; the reversible copy is not in it.
     let moved = csv

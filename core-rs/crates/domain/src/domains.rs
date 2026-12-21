@@ -7,13 +7,11 @@ use serde::{Deserialize, Serialize};
 
 /// Mailboxes made with every new domain.
 pub const SYSTEM_MAILBOXES: [&str; 5] = ["abuse", "postmaster", "admin", "noreply", "support"];
-/// Their quota.
-pub const SYSTEM_MAILBOX_QUOTA: i64 = 5_242_880;
 
 /// Defaults of the domain form.
 pub const DEFAULT_MAILBOXES: i64 = 50;
-pub const DEFAULT_MAILBOX_QUOTA: i64 = 5_242_880;
-pub const DEFAULT_QUOTA: i64 = 10_485_760;
+pub const DEFAULT_MAILBOX_QUOTA: i64 = crate::mailboxes::DEFAULT_QUOTA;
+pub const DEFAULT_QUOTA: i64 = 2 * DEFAULT_MAILBOX_QUOTA;
 pub const DEFAULT_RATE_LIMIT: i64 = 12;
 
 /// The keys rspamd signs with: selector and RSA size.

@@ -121,12 +121,22 @@ async fn send_api() {
     );
     for patch in [
         json!({}),
-        json!({"api_name": "Group API", "group_id": 1, "ip_whitelist": []}),
+        json!({"api_name": "Group API", "group_id": 1, "ip_whitelist": [], "expire_time": 3600}),
         json!({"api_name": "Locked", "ip_whitelist": ["198.51.100.77"]}),
     ] {
         let r = post(&app, "/api/batch_mail/api/create", auth, with(patch)).await;
         assert_eq!(r.body["msg"], "Create API successfully", "{}", r.body);
     }
+    assert_eq!(
+        scalar(
+            &h,
+            "SELECT COUNT(*) FROM api_templates WHERE api_name = 'Group API'
+                 AND expire_time = 3600 AND last_key_update_time = create_time"
+        )
+        .await,
+        1,
+        "an expiry given on creation counts from then"
+    );
     let r = call(
         &app,
         "/api/batch_mail/api/list?page=1&page_size=10&active=-1",
