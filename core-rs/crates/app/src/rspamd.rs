@@ -235,11 +235,7 @@ async fn proxy(State(state): State<AppState>, req: Request) -> Response {
         .send(Request::from_parts(parts, body), ip, tls)
         .await
     {
-        Ok(mut response) => {
-            // Logged here: rspamd keeps no access log for us.
-            response.extensions_mut().remove::<crate::proxy::Proxied>();
-            response
-        }
+        Ok(response) => response,
         Err(err) => {
             tracing::warn!(error = %err, "rspamd controller unreachable");
             (StatusCode::BAD_GATEWAY, Body::from("Bad Gateway")).into_response()

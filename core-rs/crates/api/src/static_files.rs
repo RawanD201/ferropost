@@ -4,8 +4,7 @@
 //!
 //! Differences from Go: built assets under `/static/` (their names carry a
 //! content hash) are cached for a year and everything else revalidated
-//! with an ETag; once Go is gone, unknown `/api/` routes get an envelope,
-//! not a bare 404.
+//! with an ETag; unknown `/api/` routes get an envelope, not a bare 404.
 
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -128,14 +127,7 @@ fn folders(state: &AppState) -> [PathBuf; 2] {
 /// The router's fallback.
 pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
     let path = req.uri().path().to_owned();
-    // While Go still runs it answers what is not served here: routes of
-    // jobs Rust does not own yet (campaigns) and its API documentation.
-    let api = path.starts_with("/api/") || path == "/api";
-    let go_docs = path == "/api.json" || path == "/swagger" || path.starts_with("/swagger/");
-    if (api || go_docs) && state.upstream.is_some() {
-        return crate::proxy::forward(State(state), req).await;
-    }
-    if api {
+    if path.starts_with("/api/") || path == "/api" {
         return ApiError::NotFound("not found".to_owned()).into_response();
     }
     let method = req.method().clone();

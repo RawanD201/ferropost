@@ -24,11 +24,11 @@ and your own data.
 | Path | What it is |
 |---|---|
 | [`core-rs/`](core-rs/README.md) | The Rust core (axum, sqlx). It serves the console and the API on ports 80/443 and runs the background jobs. |
-| `core/` | The original Go core (GoFrame), retired: it no longer runs, and its source stays until it is removed. |
 | `core/frontend/` | The web console (Vue 3, TypeScript, Naive UI) |
+| `core/languages/`, `core/template/`, `core/public/html/` | Translations, built-in templates and the public subscribe pages |
 | `conf/`, `Dockerfiles/` | Configuration and images for the mail services |
 
-The design, settings and porting roadmap are in
+The design and settings are in
 [`core-rs/README.md`](core-rs/README.md).
 
 ## Development
@@ -36,9 +36,6 @@ The design, settings and porting roadmap are in
 ```bash
 # Rust core
 cd core-rs && cargo fmt --check && cargo clippy --all-targets && cargo test
-
-# Go core
-cd core && go vet ./... && go build -o billionmail main.go
 
 # Web console
 cd core/frontend && pnpm install && pnpm dev    # pnpm test, pnpm run lint

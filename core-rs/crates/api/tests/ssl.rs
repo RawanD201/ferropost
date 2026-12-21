@@ -267,10 +267,10 @@ async fn ssl() {
         .await;
     let r = call(&app, "/.well-known/acme-challenge/tok-1", &[], false).await;
     assert_eq!(r.body, json!("tok-1.thumbprint"));
-    let r = call(&app, "/.well-known/acme-challenge/go-token", &[], false).await;
+    let r = call(&app, "/.well-known/acme-challenge/other", &[], false).await;
     assert_eq!(
-        (r.body["go"].clone(), r.body["uri"].clone()),
-        (json!(true), json!("/.well-known/acme-challenge/go-token")),
-        "Go's own challenges still reach Go"
+        r.status,
+        axum::http::StatusCode::NOT_FOUND,
+        "an unknown challenge"
     );
 }

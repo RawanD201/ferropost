@@ -1,5 +1,5 @@
-//! Shared harness for the end-to-end tests: real PostgreSQL and Redis, a fake
-//! Go upstream, and helpers to call the app like the console does.
+//! Shared harness for the end-to-end tests: real PostgreSQL and Redis, and
+//! helpers to call the app like the console does.
 //!
 //! Tests run only when `FERROPOST_TEST_DATABASE_URL` and
 //! `FERROPOST_TEST_REDIS_URL` are set (see `core-rs/README.md`). Each test
@@ -15,8 +15,8 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::Request;
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::Response;
 use ferropost_api::access_log::AccessLog;
 use ferropost_api::{AppState, ConnInfo};
 use ferropost_common::{Config, EnvFile};
@@ -33,7 +33,6 @@ pub const CLIENT: &str = "203.0.113.9:40000";
 
 pub struct Harness {
     pub store: Store,
-    pub upstream: String,
     pub root: tempfile::TempDir,
     /// Receives all mail the app sends.
     pub smtp: SmtpSink,
@@ -58,15 +57,13 @@ impl Harness {
             )
             .with_test_writer()
             .try_init();
-        let upstream = spawn_fake_go().await;
         let root = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir_all(root.path().join("core")).expect("core dir");
-        let config = config(&root.path().join("core"), &upstream, &db, &redis, &[]);
+        let config = config(&root.path().join("core"), &db, &redis, &[]);
         let store = Store::connect(&config).await.expect("connect");
         reset_schema(&store).await;
         Some(Self {
             store,
-            upstream,
             root,
             smtp: SmtpSink::start().await,
         })
@@ -90,18 +87,12 @@ impl Harness {
         let port = self.smtp.port.to_string();
         let mut extra = env.to_vec();
         extra.push(("FERROPOST_SMTP_PORT", &port));
-        let config = config(&self.core_dir(), &self.upstream, &db, &redis, &extra);
+        let config = config(&self.core_dir(), &db, &redis, &extra);
         AppState::with_access_log(config, self.store.clone(), AccessLog::disabled()).expect("state")
     }
 }
 
-pub fn config(
-    root: &Path,
-    upstream: &str,
-    db: &str,
-    redis: &str,
-    extra: &[(&str, &str)],
-) -> Config {
+pub fn config(root: &Path, db: &str, redis: &str, extra: &[(&str, &str)]) -> Config {
     let mut env: HashMap<String, String> = HashMap::from([
         ("DBPASS".into(), SECRET_DB.into()),
         ("REDISPASS".into(), SECRET_REDIS.into()),
@@ -109,7 +100,8 @@ pub fn config(
     let mut vars: HashMap<&str, String> = HashMap::from([
         ("FERROPOST_DATABASE_URL", db.to_owned()),
         ("FERROPOST_REDIS_URL", redis.to_owned()),
-        ("FERROPOST_GO_UPSTREAM", upstream.to_owned()),
+        // Tests start the jobs they need themselves.
+        ("FERROPOST_RUST_JOBS", "none".to_owned()),
         ("FERROPOST_SERVER_IP", "198.51.100.1".to_owned()),
         // Never reach the Docker daemon of the machine running the tests.
         ("FERROPOST_POSTFIX_CONTAINER", "none".to_owned()),
@@ -264,44 +256,6 @@ async fn smtp_session(
         };
         write.write_all(answer.as_bytes()).await?;
     }
-}
-
-/// Echoes what Go would receive, so the test can inspect forwarded headers.
-pub async fn spawn_fake_go() -> String {
-    async fn echo(req: Request) -> Response {
-        let header = |name: &str| {
-            req.headers()
-                .get(name)
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or_default()
-                .to_owned()
-        };
-        let body = json!({
-            "go": true,
-            "uri": req.uri().to_string(),
-            "x_forwarded_for": header("x-forwarded-for"),
-            "x_real_ip": header("x-real-ip"),
-            "x_forwarded_proto": header("x-forwarded-proto"),
-            "host": header("host"),
-            "proxy_client_ip": header("proxy-client-ip"),
-        });
-        (
-            [(header::SET_COOKIE, "billion_mail=sess; Path=/; HttpOnly")],
-            axum::Json(body),
-        )
-            .into_response()
-    }
-
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind");
-    let addr = listener.local_addr().expect("addr");
-    tokio::spawn(async move {
-        axum::serve(listener, Router::new().fallback(echo))
-            .await
-            .expect("serve");
-    });
-    format!("http://{addr}")
 }
 
 pub async fn reset_schema(store: &Store) {

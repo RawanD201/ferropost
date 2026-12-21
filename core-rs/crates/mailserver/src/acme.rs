@@ -10,7 +10,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
-use axum::extract::{Path, Request, State};
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use instant_acme::{
@@ -188,18 +189,14 @@ pub async fn obtain(state: &AppState, host: &str, email: &str) -> Result<Obtaine
 /// `GET /.well-known/acme-challenge/<token>`: answers this server's
 /// challenges; anything else goes to Go, whose own requests are answered
 /// there until domains move.
-pub async fn challenge(
-    State(state): State<AppState>,
-    Path(token): Path<String>,
-    req: Request,
-) -> Response {
+pub async fn challenge(State(state): State<AppState>, Path(token): Path<String>) -> Response {
     match state.caches.acme_challenges.get(&token).await {
         Some(key_authorization) => (
             [(CONTENT_TYPE, "application/octet-stream")],
             key_authorization,
         )
             .into_response(),
-        None => crate::proxy::forward(State(state), req).await,
+        None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 

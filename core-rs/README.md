@@ -2,25 +2,23 @@
 
 Ferropost is an email marketing platform and mail server derived from
 [BillionMail](https://github.com/aaPanel/BillionMail) and licensed, like it,
-under AGPL-3.0. `core-rs` is the Rust core replacing the Go core (`../core`)
-one domain at a time. Every route and job is ported; Go no longer runs.
+under AGPL-3.0. `core-rs` is its core, written in Rust. It replaced
+BillionMail's Go core route by route; the Go code is gone.
 
 The `ferropost` binary is the whole core: it terminates HTTP/HTTPS on the
 console ports, serves the API, the console's files and Roundcube, and runs
-the background jobs. The Vue frontend, the database schema and the API
-contract are Go's. With `FERROPOST_GO_UPSTREAM` set, routes it does not know
-still go to a Go core on a private address, which is how the migration ran.
+the background jobs. The Vue frontend (`../core/frontend`), the database
+schema and the API contract come from BillionMail.
 
 ```
 browser ─► ferropost :80/:443 ─┬─► native route (Rust)  ─► Postgres / Redis
                                ├─► console files, Roundcube (PHP-FPM)
-                               └─► anything else: 404, or a Go core if FERROPOST_GO_UPSTREAM is set
+                               └─► anything else: 404
 ```
 
 Every request first passes the **edge** (`crates/app/src/edge.rs`). It resolves
 the client IP, strips `WEB_BASE_PATH`, enforces the IP whitelist and the safe
-entrance (SafePath), and writes the fail2ban access log for requests answered
-in Rust.
+entrance (SafePath), and writes the fail2ban access log.
 
 ## Layout
 
@@ -29,7 +27,7 @@ in Rust.
 | `crates/domain` | Types and pure rules (RBAC path mapping, paging, web paths, mail naming). No IO. |
 | `crates/common` | `Config`, the shared `.env` reader, i18n (Go language packs). |
 | `crates/store` | Postgres (sqlx) and Redis (fred) queries against the Go schema. |
-| `crates/app` | The HTTP layer every route crate shares: app state, edge, JWT auth, RBAC, response envelope, request parsing, audit log, the Go proxy, access to Docker, Postfix, maildirs and DNS. |
+| `crates/app` | The HTTP layer every route crate shares: app state, edge, JWT auth, RBAC, response envelope, request parsing, audit log, the proxy to rspamd, access to Docker, Postfix, maildirs and DNS. |
 | `crates/audience` | Contacts, groups, tags, email templates, the subscribe and unsubscribe flows and their public form, abnormal recipients. |
 | `crates/campaigns` | Campaigns and their sender, the send API and its queue, open and click tracking, the overview. |
 | `crates/mailserver` | Domains and DNS records, DKIM, certificates and ACME, relays, mailboxes, BCC and forwarding, Postfix's queue and settings, dedicated IPs, blocklist checks. |
@@ -41,9 +39,8 @@ in Rust.
 
 ## Background jobs
 
-A job runs in Rust when its name is in `FERROPOST_RUST_JOBS` (comma-separated,
-or `all`). During the migration Go read the same list and skipped those jobs
-(`timers.OwnedByRust`), so a job never ran twice. The image sets `all`.
+Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
+(comma-separated). "Replaces" names the timer in BillionMail's Go core.
 
 | Job | Replaces | Notes |
 |---|---|---|
@@ -111,7 +108,6 @@ without a restart. Settings specific to Rust use `FERROPOST_*` process variables
 |---|---|---|
 | `FERROPOST_ROOT` | current dir | Core directory (`languages/`, `public/`, `logs/`) |
 | `FERROPOST_ENV_FILE` | `$FERROPOST_ROOT/../.env` | Shared env file |
-| `FERROPOST_GO_UPSTREAM` | `http://127.0.0.1:8181` | Go core in internal mode; `none` once Go is gone |
 | `FERROPOST_DATABASE_URL` | unix socket `../postgresql-socket` | Override for development |
 | `FERROPOST_REDIS_URL` | `redis:6379` (container) / `127.0.0.1:26379` | Override for development |
 | `FERROPOST_HTTP_PORT` / `FERROPOST_HTTPS_PORT` | `.env` values, then 80/443 | Listener ports |
@@ -120,7 +116,7 @@ without a restart. Settings specific to Rust use `FERROPOST_*` process variables
 | `FERROPOST_SERVER_IP` | looked up online (kept for an hour; a failed lookup is retried after a minute) | Public IP always allowed by the whitelist |
 | `FERROPOST_JWT_SECRET` | `DBPASS`+`REDISPASS` | Must match Go's `jwt.secret` if that is set |
 | `FERROPOST_ACCESS_LOG_DIR` | `$FERROPOST_ROOT/logs` | fail2ban access log directory |
-| `FERROPOST_RUST_JOBS` | none | Background jobs owned by Rust (see below), or `all`; read by Go too |
+| `FERROPOST_RUST_JOBS` | `all` | Background jobs to run (see above); `none` for none |
 | `TZ` | `UTC` | Time zone of dashboard chart buckets |
 | `FERROPOST_POSTFIX_CONTAINER` | `postfix-billionmail` | Container queried for the deferred queue (`none` disables) |
 | `FERROPOST_DOVECOT_CONTAINER` | `dovecot-billionmail` | Container where `doveadm` runs (`none` disables) |
@@ -135,10 +131,6 @@ without a restart. Settings specific to Rust use `FERROPOST_*` process variables
 | `FERROPOST_MAILLOG_PATH` | `$FERROPOST_ROOT/../logs/postfix/mail.log` | Postfix log to ingest |
 | `FERROPOST_SMTP_HOST` / `FERROPOST_SMTP_PORT` | `postfix` (container) / `localhost`, 25 | Where subscription mail is submitted |
 | `RUST_LOG` | `info` | Log filter |
-
-The Go core enters internal mode when `FERROPOST_GO_INTERNAL_ADDR` is set. It then
-listens on that address over plain HTTP and leaves TLS and the safe entrance
-to Rust. Unset, Go behaves exactly as before.
 
 ## Develop and test
 
@@ -192,9 +184,8 @@ on newer base images.
 - **core:** a static musl `ferropost` (`cargo build --release --locked`). The
   dependencies are compiled first against empty crates, in their own layer,
   so a code change recompiles only the workspace.
-- **runtime:** Alpine with supervisord running `ferropost` alone, with
-  `FERROPOST_GO_UPSTREAM=none` (no Go fallback) and `FERROPOST_RUST_JOBS=all`
-  (every background job).
+- **runtime:** Alpine with supervisord running `ferropost`, fail2ban and
+  crond.
 
 The build context is the repository root, which on a server also holds the
 mail, the databases, the keys and `.env`; `.dockerignore` is an allowlist of
@@ -239,33 +230,26 @@ build; without it the build is killed, and an update leaves the running
 version in place. This is why the release profile keeps Cargo's defaults:
 thin LTO with one codegen unit needed 3.8 GB.
 
-**The Go core** is not built any more. Commit `6bdea793` (before step 6d) is
-the last tree in which it ran behind `ferropost`; its image needed the Go and
-`ferropost` binaries built beforehand (`core/go-build.sh`, and that commit's
-`core-rs/build.sh`) and the old console build in `core/public/dist`. The Go
-source stays in `core/` until it is removed for good.
+**The Go core** was removed after every route it served and every timer it
+ran had moved here. Its last tree is commit `cae09c2f`.
 
-## Porting a domain
+## Adding a route
 
-1. Read the Go controller (`core/internal/controller/<domain>`) and the API
-   definition (`core/api/<domain>/v1`). Note the paths, methods, defaults,
-   validation and the exact JSON shape.
-2. Put pure rules in `domain`, queries in `store`, and handlers in
-   `src/routes/<domain>.rs` of the route crate it belongs to (`audience`,
+1. Put pure rules in `domain`, queries in `store`, and handlers in
+   `src/routes/<area>.rs` of the route crate it belongs to (`audience`,
    `campaigns`, `mailserver`, `askai`, or `api` for settings and sign-in).
-   Register them in `ferropost-api`'s `routes::router` under the same
-   paths. Register **every** method Go serves on a path, otherwise axum
-   answers 405 instead of proxying.
-3. Keep the envelope: success is `{"success": true, "code": 0, ...}`. Errors use
-   HTTP 200 with `code` 401/403/412/500, because the frontend reads the body only.
-4. Messages go through `state.i18n.tr(&lang, "<English text>", &[...])` with
-   the same English text as Go, so the existing language packs still apply.
-5. Move the domain's background jobs (`core/internal/service/timers`) with it,
-   and switch them off in Go in the same change.
-6. Record writes with the `Audit` extractor using Go's log text, so the
-   operation log reads the same.
-7. Add unit tests for the rules and an integration test file per domain in
-   `crates/api/tests/` (shared harness in `tests/common/`, one test per file).
+   Merge its router in `ferropost-api`'s `routes::router`.
+2. Keep the envelope: success is `{"success": true, "code": 0, ...}`. Errors
+   use HTTP 200 with `code` 401/403/412/500, because the frontend reads the
+   body only. Request types default every field; `validate` checks them.
+   Messages go through `state.i18n.tr` in English; `../core/languages` has the
+   translations.
+3. Record writes with the `Audit` extractor. A new area needs its module in
+   `MODULES` (`crates/domain/src/rbac.rs`).
+4. Work that repeats is a job: a `spawn` guarded by `config.runs_job`.
+5. Add unit tests for the rules and an integration test file in
+   `crates/api/tests/` (shared harness in `tests/common/`, one test per
+   file), and run `python3 core-rs/api-docs.py`.
 
 ## Deliberate differences from Go
 
@@ -688,5 +672,5 @@ These are security fixes that keep the frontend working unchanged:
 3. ~~`maillog_stat` and `overview`: Postfix log ingestion, the `/pmta/` tracker, dashboard stats~~ (done)
 4. ~~Sending: building blocks, subscribe/unsubscribe flows, IP warmup job, campaigns on a durable Postgres queue, the send API~~ (done)
 5. System-facing: mailboxes (done); abnormal recipients, the subscription form and languages (done); sign-in (done); settings, files and the Docker API (done); relay (done); mail_services and the rspamd proxy (done); certificates and ACME (done); dedicated IPs (done); blocklist checks (done); domains, DNS records and DKIM keys (done); video outreach (dropped); AskAI, self-hosted (done)
-6. Switch off Go: schema in sqlx migrations (done); start-up work, the remaining jobs and log files (done); static files and Roundcube (done); the image without Go (done); the image built from source on the server (done). Left: removing the Go source. The API docs are generated from the Rust routes (done).
+6. Switch off Go: schema in sqlx migrations (done); start-up work, the remaining jobs and log files (done); static files and Roundcube (done); the image without Go (done); the image built from source on the server (done). the API docs generated from the Rust routes (done); the Go source removed (done)
 7. Smaller crates, so a small server can build the image: the shared HTTP layer (done); audience, sending, mail server and AskAI crates (done)

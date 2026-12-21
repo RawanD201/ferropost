@@ -54,7 +54,7 @@ pub fn routes() -> Router<AppState> {
         .merge(alerts::routes())
 }
 
-/// `server.version` from GoFrame's `manifest/config/config.yaml`.
+/// `server.version` from `manifest/config/config.yaml`.
 fn config_version(root: &std::path::Path) -> Option<String> {
     let text = std::fs::read_to_string(root.join("manifest/config/config.yaml")).ok()?;
     let mut in_server = false;

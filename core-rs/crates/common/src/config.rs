@@ -13,17 +13,12 @@ use ipnet::IpNet;
 
 use crate::envfile::EnvFile;
 
-/// Default address of the Go core while it runs behind this service.
-pub const DEFAULT_GO_UPSTREAM: &str = "http://127.0.0.1:8181";
-
 #[derive(Debug, Clone)]
 pub struct Config {
     /// Core directory (`/opt/billionmail/core` in the container). Holds
     /// `languages/`, `public/` and `logs/`.
     pub root: PathBuf,
     pub env: Arc<EnvFile>,
-    /// Base URL of the Go core that serves every route not yet ported.
-    pub go_upstream: String,
     pub database: DatabaseConfig,
     pub redis: RedisConfig,
     pub ssl_dir: PathBuf,
@@ -171,8 +166,6 @@ impl Config {
         };
 
         Ok(Self {
-            go_upstream: var("FERROPOST_GO_UPSTREAM")
-                .unwrap_or_else(|| DEFAULT_GO_UPSTREAM.to_owned()),
             database: DatabaseConfig {
                 url: var("FERROPOST_DATABASE_URL"),
                 socket_dir: root.join("../postgresql-socket"),
@@ -206,7 +199,7 @@ impl Config {
                 .context("invalid FERROPOST_SERVER_IP")?,
             jwt_secret,
             rust_jobs: var("FERROPOST_RUST_JOBS")
-                .unwrap_or_default()
+                .unwrap_or_else(|| "all".to_owned())
                 .split(',')
                 .map(str::trim)
                 .filter(|j| !j.is_empty())
@@ -329,12 +322,11 @@ mod tests {
         )
         .expect("config");
         assert_eq!(cfg.jwt_secret, "dbredis");
-        assert_eq!(cfg.go_upstream, DEFAULT_GO_UPSTREAM);
         assert_eq!(cfg.http_port, 80);
         assert_eq!(cfg.https_port, 443);
         assert_eq!(cfg.redis.db, 1);
         assert!(cfg.trusted_proxies.is_empty());
-        assert!(cfg.rust_jobs.is_empty(), "no jobs unless asked");
+        assert!(cfg.runs_job("maillog"), "every job unless told otherwise");
         assert!(cfg.maillog_path.ends_with("logs/postfix/mail.log"));
     }
 

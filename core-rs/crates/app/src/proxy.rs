@@ -1,27 +1,21 @@
-//! Reverse proxy to the Go core for every route not yet ported.
+//! A small reverse proxy to a service on the private network (rspamd's
+//! controller).
 
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::IpAddr;
 use std::time::Duration;
 
 use anyhow::{Context, bail};
 use axum::body::Body;
-use axum::extract::{Request, State};
+use axum::extract::Request;
 use axum::http::header::{CONNECTION, HOST, SET_COOKIE};
 use axum::http::uri::{Authority, PathAndQuery, Scheme};
-use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, Version};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Uri, Version};
+use axum::response::Response;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
 
-use crate::conn::{ClientIp, ConnInfo};
 use crate::edge::request_host;
-use crate::envelope::ApiError;
-use crate::state::AppState;
-
-/// Marks responses produced by Go (which writes its own access log).
-#[derive(Debug, Clone, Copy)]
-pub struct Proxied;
 
 /// Hop-by-hop headers (RFC 9110 §7.6.1) that must not be forwarded.
 const HOP_BY_HOP: &[&str] = &[
@@ -36,8 +30,8 @@ const HOP_BY_HOP: &[&str] = &[
     "upgrade",
 ];
 
-/// Headers GoFrame's `GetClientIp` trusts. Client-supplied values are removed
-/// and replaced with the address resolved at the edge.
+/// Headers a service may trust for the client's address. Client-supplied
+/// values are removed and replaced with the address resolved at the edge.
 const CLIENT_IP_HEADERS: &[&str] = &[
     "x-forwarded-for",
     "x-real-ip",
@@ -110,7 +104,7 @@ impl Upstream {
         if let Ok(uri) = Uri::from_parts(uri) {
             parts.uri = uri;
         }
-        // Clients may speak HTTP/2 to us; Go is reached over HTTP/1.1.
+        // Clients may speak HTTP/2 to us; the service is reached over HTTP/1.1.
         parts.version = Version::HTTP_11;
         prepare_request_headers(&mut parts.headers, host.as_deref(), client_ip, tls);
 
@@ -123,39 +117,7 @@ impl Upstream {
         if tls {
             secure_cookies(&mut parts.headers);
         }
-        let mut response = Response::from_parts(parts, Body::new(body));
-        response.extensions_mut().insert(Proxied);
-        Ok(response)
-    }
-}
-
-/// Fallback handler: forwards the request to Go unchanged (apart from
-/// forwarding headers) and streams the answer back.
-pub async fn forward(State(state): State<AppState>, req: Request) -> Response {
-    let tls = req.extensions().get::<ConnInfo>().is_some_and(|c| c.tls);
-    let ip = req
-        .extensions()
-        .get::<ClientIp>()
-        .map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |c| c.0);
-    let is_api = req.uri().path().starts_with("/api/");
-
-    let Some(upstream) = &state.upstream else {
-        return if is_api {
-            ApiError::NotFound("not found".to_owned()).into_response()
-        } else {
-            StatusCode::NOT_FOUND.into_response()
-        };
-    };
-    match upstream.send(req, ip, tls).await {
-        Ok(response) => response,
-        Err(err) => {
-            tracing::error!(error = %err, "go core unreachable");
-            if is_api {
-                ApiError::Unavailable("go core".to_owned()).into_response()
-            } else {
-                (StatusCode::BAD_GATEWAY, "Bad Gateway").into_response()
-            }
-        }
+        Ok(Response::from_parts(parts, Body::new(body)))
     }
 }
 
@@ -180,7 +142,6 @@ fn prepare_request_headers(
     );
     if let Some(host) = host.and_then(|h| HeaderValue::from_str(h).ok()) {
         headers.insert(HeaderName::from_static("x-forwarded-host"), host.clone());
-        // Go builds absolute URLs (tracking, unsubscribe) from Host.
         headers.insert(HOST, host);
     }
 }
@@ -201,8 +162,8 @@ fn strip_hop_by_hop(headers: &mut HeaderMap) {
     }
 }
 
-/// Go now sees plain HTTP, so cookies it sets for HTTPS clients get the
-/// `Secure` attribute added back here.
+/// The service sees plain HTTP, so cookies it sets for HTTPS clients get
+/// the `Secure` attribute added back here.
 fn secure_cookies(headers: &mut HeaderMap) {
     let cookies: Vec<HeaderValue> = headers.get_all(SET_COOKIE).iter().cloned().collect();
     if cookies.is_empty() {

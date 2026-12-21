@@ -26,7 +26,6 @@ use crate::access_log::AccessEntry;
 use crate::auth::bearer_token;
 use crate::conn::{ClientIp, ConnInfo, client_ip};
 use crate::envelope::ApiResponse;
-use crate::proxy::Proxied;
 use crate::state::AppState;
 
 /// Liveness endpoint, answered only to loopback peers (container health
@@ -63,11 +62,9 @@ pub async fn edge(State(state): State<AppState>, mut req: Request, next: Next) -
         Some(rejection) => rejection,
         None => next.run(req).await,
     };
-    if response.extensions().get::<Proxied>().is_none() {
-        state
-            .access_log
-            .record(&entry, response.status(), started.elapsed());
-    }
+    state
+        .access_log
+        .record(&entry, response.status(), started.elapsed());
     response
 }
 

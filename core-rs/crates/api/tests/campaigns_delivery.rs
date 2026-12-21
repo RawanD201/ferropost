@@ -146,7 +146,6 @@ async fn delivery_problems() {
     let port = gate.start(h.smtp.port).await.to_string();
     let config = config(
         &h.core_dir(),
-        &h.upstream,
         &std::env::var("FERROPOST_TEST_DATABASE_URL").expect("db url"),
         &std::env::var("FERROPOST_TEST_REDIS_URL").expect("redis url"),
         &[

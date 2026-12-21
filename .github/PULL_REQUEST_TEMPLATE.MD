@@ -67,7 +67,7 @@ infra/[change]  # e.g., infra/redis-cluster
 <!-- Key code/architecture changes, especially for SMTP/Rspamd -->
 
 ### Testing  
-- [ ] Unit tests passed (`npm test`/`go test`)  
+- [ ] Unit tests passed (`pnpm test`/`cargo test`)  
 - [ ] Manual steps:  
 ~~~bash
 # Example: Test bulk send

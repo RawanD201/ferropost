@@ -176,32 +176,27 @@ async fn web() {
     let (status, _, _) = raw(&app, "POST", "/dashboard", &[], "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let r = call(&app, "/api/no/such/route", &[], false).await;
-    assert_eq!(r.body["go"], true, "Go answers while it runs");
-    let r = call(&app, "/swagger", &[], false).await;
-    assert_eq!(r.body["go"], true, "Go's API docs while Go runs");
-    let without_go = h.app(&[("FERROPOST_GO_UPSTREAM", "none")]);
-    let r = call(&without_go, "/api/no/such/route", &[], false).await;
     assert_eq!(r.body["code"], 404, "{}", r.body);
-    let (status, _, body) = raw(&without_go, "GET", "/swagger", &[], "").await;
+    let (status, _, body) = raw(&app, "GET", "/swagger", &[], "").await;
     assert_eq!(
         (status, body.as_str()),
         (StatusCode::OK, "<!doctype html><div id=app></div>"),
-        "the console page, as Go answered with its docs off"
+        "the console page while the docs are off"
     );
     ferropost_store::options::set_bool(&h.store.pg, "API_DOC_ENABLED", true)
         .await
         .expect("docs on");
-    let (status, headers, body) = raw(&without_go, "GET", "/swagger", &[], "").await;
+    let (status, headers, body) = raw(&app, "GET", "/swagger", &[], "").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["content-type"], "text/html; charset=utf-8");
     assert!(body.contains("<title>Ferropost API</title>"));
-    let r = call(&without_go, "/api.json", &[], false).await;
+    let r = call(&app, "/api.json", &[], false).await;
     let paths = r.body["paths"].as_object().expect("paths");
     assert!(paths.contains_key("/api/tags/create"));
     ferropost_store::options::set_bool(&h.store.pg, "API_DOC_ENABLED", false)
         .await
         .expect("docs off");
-    let (_, _, body) = raw(&without_go, "GET", "/api.json", &[], "").await;
+    let (_, _, body) = raw(&app, "GET", "/api.json", &[], "").await;
     assert_eq!(body, "<!doctype html><div id=app></div>", "off at once");
 
     // --- Roundcube ---------------------------------------------------------------------------------

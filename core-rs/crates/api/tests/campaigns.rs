@@ -132,16 +132,6 @@ async fn campaigns() {
     let admin = bearer(&token(1, "access_token", "admin-campaigns"));
     let auth = admin.as_str();
 
-    // Without the job the routes stay with Go.
-    let r = call(
-        &h.app(&[]),
-        "/api/batch_mail/task/list?page=1&page_size=10",
-        &[("authorization", auth)],
-        false,
-    )
-    .await;
-    assert_eq!(r.body["go"], true, "{}", r.body);
-
     // --- Creating ------------------------------------------------------------
     let base = json!({
         "addresser": SENDER, "subject": "News for {{.Subscriber.Email}}", "full_name": "Acme News",

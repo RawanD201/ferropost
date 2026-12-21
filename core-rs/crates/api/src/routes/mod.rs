@@ -1,7 +1,7 @@
-//! Natively served routes. Anything not registered here is proxied to Go.
+//! Every route of the API, put together from the route crates.
 //!
-//! To port a domain: add a module, register its routes in [`router`] under
-//! the same paths and methods Go uses, and verify the JSON matches.
+//! To add one: write its module in the crate it belongs to and merge its
+//! router in [`router`], behind the layers it needs.
 
 mod files;
 mod languages;
@@ -33,13 +33,14 @@ pub use ferropost_app::now;
 
 pub fn router(state: AppState) -> Router<AppState> {
     // Route layers run outermost-last: auth, then RBAC, then the handler.
-    let mut authenticated = Router::new()
+    let authenticated = Router::new()
         .merge(tags::routes())
         .merge(operation_log::routes())
         .merge(email_template::routes())
         .merge(contact_groups::routes())
         .merge(contacts::routes())
         .merge(overview::routes())
+        .merge(campaigns::routes())
         .merge(mailboxes::routes())
         .merge(abnormal_recipient::routes())
         .merge(send_api::routes())
@@ -56,11 +57,6 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(askai::routes())
         .merge(docker_api::routes())
         .merge(files::routes());
-    // Campaign routes act on the sender, so they are native only where it
-    // runs; otherwise Go serves them next to its own sender.
-    if state.config.runs_job(crate::campaigns::JOB) {
-        authenticated = authenticated.merge(campaigns::routes());
-    }
     let authenticated = authenticated
         // Pasted address lists can be large; Go allowed up to 800 MB.
         .route_layer(DefaultBodyLimit::max(BODY_LIMIT))

@@ -95,7 +95,6 @@ async fn run(config: Config) -> Result<()> {
     tracing::info!(
         root = %config.root.display(),
         env_file = %config.env.path().display(),
-        upstream = %config.go_upstream,
         http_port = config.http_port,
         https_port = config.https_port,
         "starting ferropost"

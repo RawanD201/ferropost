@@ -1,7 +1,5 @@
-//! Background jobs moved out of the Go core.
-//!
-//! A job runs only when listed in `FERROPOST_RUST_JOBS`; Go reads the same
-//! variable and skips it, so each job has exactly one owner.
+//! Background jobs that need no app state. `FERROPOST_RUST_JOBS` can limit
+//! which jobs run; by default all do.
 
 pub mod abnormal;
 pub mod log_maintenance;
@@ -15,7 +13,7 @@ use ferropost_store::Store;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-/// Job names shared with Go's `timers.OwnedByRust`.
+/// Job names, as `FERROPOST_RUST_JOBS` takes them.
 pub const MAILLOG: &str = "maillog";
 pub const WARMUP: &str = "warmup";
 pub const ABNORMAL_RECIPIENT: &str = "abnormal_recipient";
