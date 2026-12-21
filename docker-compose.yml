@@ -173,9 +173,9 @@ services:
             - webmail
 
     core-billionmail:
-      # Built on this server from this checkout (install.sh and update.sh
-      # build it) and never pulled, so no image from a registry can stand in
-      # for the code here.
+      # core-image.sh (run by install.sh and update.sh) puts the image for
+      # this checkout here: the published one with exactly these sources, or
+      # one built on this server. Compose itself never pulls it.
       image: ferropost/core:local
       build:
         context: .

@@ -48,7 +48,7 @@ Dockerfiles/            # Container definitions
 - **Backend (migration in progress):** Rust (edition 2024), axum, sqlx, fred. `ferropost` serves every route and runs every job; Go no longer runs (the image sets `FERROPOST_GO_UPSTREAM=none`). New routes go in a route crate's `src/routes/` (`audience`, `campaigns`, `mailserver`, `askai`; settings and sign-in in `api`), registered in `crates/api/src/routes/mod.rs`, not `core/internal/controller/`
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
-- **Deploy:** Docker Compose; the core image is built on the server from this checkout (`docker compose build core-billionmail`, `Dockerfiles/core/Dockerfile`, allowlist in `.dockerignore`)
+- **Deploy:** Docker Compose; `core-image.sh` downloads the core image GitHub published for the checkout's exact sources (`.github/workflows/core-image.yml`) or builds it (`docker compose build core-billionmail`, `Dockerfiles/core/Dockerfile`, allowlist in `.dockerignore`). A new file or folder the image copies goes in `.dockerignore` and in `SOURCES` in `core-image.sh`
 
 ## Organization Rules
 

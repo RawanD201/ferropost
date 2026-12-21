@@ -268,12 +268,11 @@ Update_BillionMail(){
         Red_Error "docker-compose.yml not found."
     fi
 
-    # The core image is built from the code just merged while the running one
-    # keeps serving, so a failed build stops nothing.
+    # The core image for the code just merged is downloaded if published, else
+    # built, while the running one keeps serving: a failure stops nothing.
     OLD_CORE_IMAGE=$(Core_Image_Id)
-    echo -e "Building the Ferropost core from the new code, please wait..."
-    if ! ${DOCKER_COMPOSE} build core-billionmail; then
-        Red_Error "ERROR: Building the core image failed, see the messages above. The running version was left as it is. The build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash core-image.sh get; then
+        Red_Error "ERROR: Getting the core image failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
 
     echo -e "Stop BillionMail, please wait..."

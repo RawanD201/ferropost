@@ -1366,10 +1366,9 @@ EOF
         Red_Error "docker-compose.yml not found."
     fi
     ${DOCKER_COMPOSE} pull
-    # The core image is built here from this checkout (see docker-compose.yml).
-    echo -e "Building the Ferropost core from source, the first build takes several minutes..."
-    if ! ${DOCKER_COMPOSE} build core-billionmail; then
-        Red_Error "ERROR: Building the core image failed, see the messages above. The build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+    # The core image for this checkout: downloaded if published, else built.
+    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash core-image.sh get; then
+        Red_Error "ERROR: Getting the core image failed, see the messages above. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
     ${DOCKER_COMPOSE} up -d
     if [ $? -eq 0 ]; then

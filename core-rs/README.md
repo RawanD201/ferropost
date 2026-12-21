@@ -171,10 +171,19 @@ an applied migration must never change.
 
 ## Build and deploy
 
-The core image is built on the server from the checkout:
-`docker compose build core-billionmail`, which `install.sh` runs before the
-first start and `update.sh` after merging new code. `Dockerfiles/core/Dockerfile`
-has three stages:
+`install.sh` and `update.sh` run `core-image.sh get`, which downloads the
+core image GitHub published for the checkout, or builds it on the server
+when there is none (`docker compose build core-billionmail`).
+
+`.github/workflows/core-image.yml` publishes
+`ghcr.io/rawand201/ferropost/core` for amd64 and arm64 on pushes to `main`,
+once the Rust tests pass. The tag is a hash of the committed files the image
+is made from (`core-image.sh key`), so a server only gets the image of its
+own code. With local changes to those files, or with `FERROPOST_BUILD=1`, it
+builds instead. Run the workflow by hand with `force` to rebuild a version
+on newer base images.
+
+`Dockerfiles/core/Dockerfile` has three stages:
 
 - **console:** `pnpm install --frozen-lockfile` and `pnpm build` (Node 26,
   pnpm 12.20.0). Dependencies' install scripts stay off; the list is in
@@ -191,9 +200,9 @@ The build context is the repository root, which on a server also holds the
 mail, the databases, the keys and `.env`; `.dockerignore` is an allowlist of
 the files the image copies. Compose names the image `ferropost/core:local`
 with `pull_policy: never`: it builds the image when it is missing and never
-pulls it, so no registry image can stand in for the local code.
-`update.sh` builds the new image while the old containers keep running (a
-failed build stops nothing), then restarts. The image it replaced stays as
+pulls it itself, so only `core-image.sh` can bring in a published one.
+`update.sh` gets the new image while the old containers keep running (a
+failure stops nothing), then restarts. The image it replaced stays as
 `ferropost/core:previous` (the one before that is removed), so going back is:
 
 ```bash

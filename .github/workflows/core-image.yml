@@ -1,0 +1,133 @@
+# Publishes the core image servers download (core-image.sh): built for amd64
+# and arm64, tagged with a hash of the sources it is made from, and only when
+# the Rust tests pass.
+name: Core image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if this version is published (newer base images)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-image-${{ github.sha }}
+
+env:
+  IMAGE: ghcr.io/rawand201/ferropost/core
+
+jobs:
+  key:
+    if: github.repository == 'RawanD201/ferropost'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      needed: ${{ steps.key.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compute the tag and see whether it is published
+        id: key
+        env:
+          TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          key=$(bash core-image.sh key)
+          test -n "$key"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          needed=true
+          if [ "$FORCE" != true ] && docker manifest inspect "$IMAGE:$key" > /dev/null 2>&1; then
+            needed=false
+          fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          echo "$IMAGE:$key, build needed: $needed"
+
+  test:
+    needs: key
+    if: needs.key.outputs.needed == 'true'
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: billionmail
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: billionmail
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U billionmail"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      CARGO_INCREMENTAL: "0"
+      # Debug info would fill the runner's disk.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      FERROPOST_TEST_DATABASE_URL: postgres://billionmail:test@127.0.0.1:55432/billionmail
+      FERROPOST_TEST_REDIS_URL: redis://:test@127.0.0.1:56379/1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Start Redis
+        run: docker run -d -p 127.0.0.1:56379:6379 redis:7-alpine --requirepass test
+      - name: Install Rust
+        run: rustup toolchain install 1.99 --profile minimal && rustup default 1.99
+      - name: Test
+        working-directory: core-rs
+        run: cargo test --locked --no-fail-fast
+
+  build:
+    needs: key
+    if: needs.key.outputs.needed == 'true'
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ needs.key.outputs.key }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker build --pull -f Dockerfiles/core/Dockerfile -t "$IMAGE:$TAG" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$TAG"
+
+  # The tag servers ask for appears only here, after the tests.
+  publish:
+    needs: [key, test, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    env:
+      KEY: ${{ needs.key.outputs.key }}
+    steps:
+      - name: Publish for both architectures
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$KEY" "$IMAGE:$KEY-amd64" "$IMAGE:$KEY-arm64"

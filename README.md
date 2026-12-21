@@ -5,10 +5,11 @@ campaigns and transactional mail from your own server, with your own domains
 and your own data.
 
 > **Status: early development.** Ferropost's backend now runs in Rust
-> alone, and there is no release yet. `install.sh` and `update.sh` build the
-> core image on your server from this repository's source (the build needs
-> about 2.5 GB of free memory, or swap); the mail service images (Postfix,
-> Dovecot, Rspamd) are still pulled from upstream BillionMail.
+> alone, and there is no release yet. `install.sh` and `update.sh` download
+> the core image published for your checkout, or build it on your server when
+> there is none (a build needs about 2.5 GB of free memory, or swap); the mail
+> service images (Postfix, Dovecot, Rspamd) are still pulled from upstream
+> BillionMail.
 
 ## Features
 
