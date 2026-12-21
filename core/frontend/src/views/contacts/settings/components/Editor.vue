@@ -3,6 +3,7 @@
 		<div class="flex justify-end gap-12px mb-8px">
 			<div>
 				<bt-file-upload
+					:is-upload="false"
 					mode="button"
 					button-type="primary"
 					button-size="small"
