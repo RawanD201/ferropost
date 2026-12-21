@@ -41,7 +41,9 @@ const getList = async () => {
 				value: item.id,
 				data: item,
 			}))
-			if (templateId.value === null) {
+			if (res.length === 0) {
+				// A new install has no template yet
+			} else if (templateId.value === null) {
 				templateId.value = res[0].id
 				content.value = res[0].html_content
 			} else {
