@@ -855,53 +855,40 @@ dependencies = [
  "anyhow",
  "axum",
  "base64 0.22.1",
- "bollard",
  "chrono",
- "csv",
  "ferropost-app",
+ "ferropost-askai",
+ "ferropost-audience",
+ "ferropost-campaigns",
  "ferropost-common",
  "ferropost-domain",
  "ferropost-jobs",
+ "ferropost-mailserver",
  "ferropost-sender",
  "ferropost-store",
  "fred",
  "futures-util",
  "hex",
- "hickory-resolver",
  "hmac 0.12.1",
  "http-body-util",
- "hyper",
- "hyper-util",
- "instant-acme",
  "ipnet",
  "jsonwebtoken",
  "mail-parser",
  "md-5 0.10.6",
- "moka",
  "pwhash",
  "rand 0.8.8",
  "rcgen",
- "regex",
  "reqwest",
  "rsa",
- "rust_xlsxwriter",
- "rustls",
- "rustls-pki-types",
- "scraper",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "sqlx",
  "tempfile",
- "thiserror 2.0.21",
  "tokio",
  "tower",
  "tracing",
  "tracing-subscriber",
- "url",
- "uuid",
- "x509-parser",
- "zip 2.6.1",
 ]
 
 [[package]]
@@ -932,6 +919,74 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "ferropost-askai"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "ferropost-app",
+ "ferropost-domain",
+ "ferropost-store",
+ "futures-util",
+ "hex",
+ "ipnet",
+ "md-5 0.10.6",
+ "regex",
+ "reqwest",
+ "scraper",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "ferropost-audience"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "chrono",
+ "csv",
+ "ferropost-app",
+ "ferropost-domain",
+ "ferropost-sender",
+ "ferropost-store",
+ "futures-util",
+ "hex",
+ "hmac 0.12.1",
+ "rust_xlsxwriter",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tracing",
+ "zip 2.6.1",
+]
+
+[[package]]
+name = "ferropost-campaigns"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "chrono",
+ "ferropost-app",
+ "ferropost-domain",
+ "ferropost-sender",
+ "ferropost-store",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
  "tokio",
  "tracing",
 ]
@@ -985,6 +1040,34 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "ferropost-mailserver"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "ferropost-app",
+ "ferropost-domain",
+ "ferropost-sender",
+ "ferropost-store",
+ "futures-util",
+ "hex",
+ "instant-acme",
+ "rand 0.8.8",
+ "rcgen",
+ "rsa",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "x509-parser",
 ]
 
 [[package]]

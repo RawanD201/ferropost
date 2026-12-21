@@ -1,0 +1,8 @@
+//! The sending routes; `ferropost-api` merges each module's router.
+
+pub use ferropost_app::now;
+
+pub mod campaigns;
+pub mod overview;
+pub mod send_api;
+pub mod tracking;

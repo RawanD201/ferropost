@@ -1,0 +1,15 @@
+//! The mail server routes; `ferropost-api` merges each module's router.
+
+pub use ferropost_app::now;
+
+pub mod blocklist;
+pub mod docker_api;
+pub mod domains;
+pub mod mail_bcc;
+pub mod mail_forward;
+pub mod mail_services;
+pub mod mailboxes;
+pub mod multi_ip;
+pub mod postfix_queue;
+pub mod relay;
+pub mod ssl;

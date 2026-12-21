@@ -1,31 +1,20 @@
-//! HTTP layer of Ferropost.
+//! Ferropost's API, put together.
 //!
 //! Every request passes through [`edge::edge`] (client IP, base path, IP
-//! whitelist, safe entrance, access log). Routes already ported to Rust are
-//! served natively, the console's files by [`static_files::fallback`], and
-//! Roundcube through PHP-FPM ([`webmail`]). Only Go's API documentation
-//! still goes to the Go core ([`proxy::forward`]) while it runs.
+//! whitelist, safe entrance, access log). The routes come from the crates
+//! built on the shared layer (`ferropost-app`): the audience, sending, mail
+//! server and AskAI crates, plus settings, sign-in, languages and the
+//! operation log here. The console's files are served by
+//! [`static_files::fallback`] and Roundcube through PHP-FPM ([`webmail`]).
+//!
+//! The modules of those crates are re-exported under their old paths, for
+//! the server and the tests.
 
-pub mod acme;
-pub mod api_mail;
-pub mod askai;
-pub mod blocklist;
 pub mod bootstrap;
-pub mod campaigns;
 pub mod captcha;
-pub mod certs;
-pub mod dkim;
-pub mod domains;
-pub mod export;
 pub mod fastcgi;
-pub mod mail_tls;
-pub mod mailbox_jobs;
-pub mod multi_ip;
-pub mod relay;
 pub mod routes;
-pub mod service_config;
 pub mod static_files;
-pub mod templates;
 pub mod webmail;
 
 // The shared HTTP layer, under the names this crate's modules and the
@@ -33,6 +22,17 @@ pub mod webmail;
 pub use ferropost_app::{
     access_log, audit, auth, base_url, body, conn, de, dns, docker, edge, envelope, fsio, lang,
     maildir, postfix, postfix_queue, proxy, rbac, rspamd, state, system_mail, validate,
+};
+
+// AskAI (its crawler is a job the server starts; its images are served here).
+pub use ferropost_askai::askai;
+// The sender and the send API's queue, started as jobs by the server.
+pub use ferropost_campaigns::{api_mail, campaigns};
+
+// The mail server's modules (jobs the server starts, and what settings,
+// sign-in and the start-up work use).
+pub use ferropost_mailserver::{
+    acme, blocklist, certs, dkim, domains, mail_tls, mailbox_jobs, multi_ip, relay, service_config,
 };
 
 use axum::Router;

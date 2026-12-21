@@ -17,7 +17,7 @@ browser ─► ferropost :80/:443 ─┬─► native route (Rust)  ─► Postg
                                └─► anything else: 404, or a Go core if FERROPOST_GO_UPSTREAM is set
 ```
 
-Every request first passes the **edge** (`crates/api/src/edge.rs`). It resolves
+Every request first passes the **edge** (`crates/app/src/edge.rs`). It resolves
 the client IP, strips `WEB_BASE_PATH`, enforces the IP whitelist and the safe
 entrance (SafePath), and writes the fail2ban access log for requests answered
 in Rust.
@@ -29,8 +29,13 @@ in Rust.
 | `crates/domain` | Types and pure rules (RBAC path mapping, paging, web paths, mail naming). No IO. |
 | `crates/common` | `Config`, the shared `.env` reader, i18n (Go language packs). |
 | `crates/store` | Postgres (sqlx) and Redis (fred) queries against the Go schema. |
-| `crates/api` | axum app: edge, JWT auth, RBAC, response envelope, Go proxy, native routes; the campaign sender (`src/campaigns`), which needs the app state. |
-| `crates/jobs` | Background jobs moved out of Go (mail-log ingestion, aggregation). |
+| `crates/app` | The HTTP layer every route crate shares: app state, edge, JWT auth, RBAC, response envelope, request parsing, audit log, the Go proxy, access to Docker, Postfix, maildirs and DNS. |
+| `crates/audience` | Contacts, groups, tags, email templates, the subscribe and unsubscribe flows and their public form, abnormal recipients. |
+| `crates/campaigns` | Campaigns and their sender, the send API and its queue, open and click tracking, the overview. |
+| `crates/mailserver` | Domains and DNS records, DKIM, certificates and ACME, relays, mailboxes, BCC and forwarding, Postfix's queue and settings, dedicated IPs, blocklist checks. |
+| `crates/askai` | AskAI: AI providers, brand projects read from their sites, chats that design templates. |
+| `crates/api` | The whole API put together: the router over the route crates, settings, sign-in, languages, the operation log, the console's files, Roundcube, start-up work. Re-exports the other crates' modules under their old paths. |
+| `crates/jobs` | Background jobs that need no app state (mail-log ingestion, aggregation, warmup, log upkeep). |
 | `crates/sender` | Mail composition: Go-compatible templates, spintax, signed tracking links, unsubscribe tokens, SMTP to Postfix. |
 | `crates/server` | `ferropost` binary: listeners, TLS/SNI certificates, graceful shutdown. |
 
@@ -224,8 +229,10 @@ source stays in `core/` until it is removed for good.
    definition (`core/api/<domain>/v1`). Note the paths, methods, defaults,
    validation and the exact JSON shape.
 2. Put pure rules in `domain`, queries in `store`, and handlers in
-   `api/src/routes/<domain>.rs`. Register them in `routes::router` under the
-   same paths. Register **every** method Go serves on a path, otherwise axum
+   `src/routes/<domain>.rs` of the route crate it belongs to (`audience`,
+   `campaigns`, `mailserver`, `askai`, or `api` for settings and sign-in).
+   Register them in `ferropost-api`'s `routes::router` under the same
+   paths. Register **every** method Go serves on a path, otherwise axum
    answers 405 instead of proxying.
 3. Keep the envelope: success is `{"success": true, "code": 0, ...}`. Errors use
    HTTP 200 with `code` 401/403/412/500, because the frontend reads the body only.
@@ -616,3 +623,4 @@ These are security fixes that keep the frontend working unchanged:
 4. ~~Sending: building blocks, subscribe/unsubscribe flows, IP warmup job, campaigns on a durable Postgres queue, the send API~~ (done)
 5. System-facing: mailboxes (done); abnormal recipients, the subscription form and languages (done); sign-in (done); settings, files and the Docker API (done); relay (done); mail_services and the rspamd proxy (done); certificates and ACME (done); dedicated IPs (done); blocklist checks (done); domains, DNS records and DKIM keys (done); video outreach (dropped); AskAI, self-hosted (done)
 6. Switch off Go: schema in sqlx migrations (done); start-up work, the remaining jobs and log files (done); static files and Roundcube (done); the image without Go (done); the image built from source on the server (done). Left: removing the Go source. Go's generated API docs (`/swagger`) already went when Go stopped running
+7. Smaller crates, so a small server can build the image: the shared HTTP layer (done); audience, sending, mail server and AskAI crates (done)

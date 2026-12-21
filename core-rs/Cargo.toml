@@ -11,6 +11,10 @@ publish = false
 
 [workspace.dependencies]
 ferropost-app = { path = "crates/app" }
+ferropost-audience = { path = "crates/audience" }
+ferropost-campaigns = { path = "crates/campaigns" }
+ferropost-mailserver = { path = "crates/mailserver" }
+ferropost-askai = { path = "crates/askai" }
 ferropost-common = { path = "crates/common" }
 ferropost-domain = { path = "crates/domain" }
 ferropost-store = { path = "crates/store" }

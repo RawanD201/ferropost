@@ -3,34 +3,22 @@
 //! To port a domain: add a module, register its routes in [`router`] under
 //! the same paths and methods Go uses, and verify the JSON matches.
 
-mod abnormal_recipient;
-mod askai;
-mod blocklist;
-mod campaigns;
-mod contact_groups;
-mod contacts;
-mod docker_api;
-mod domains;
-mod email_template;
 mod files;
 mod languages;
-mod mail_bcc;
-mod mail_forward;
-mod mail_services;
-mod mailboxes;
-mod multi_ip;
 mod operation_log;
-mod overview;
-mod postfix_queue;
-mod relay;
-mod send_api;
 mod settings;
 mod sign_in;
-mod ssl;
-mod subscription_form;
-pub(crate) mod subscriptions;
-mod tags;
-mod tracking;
+
+use ferropost_askai::routes::askai;
+use ferropost_audience::routes::{
+    abnormal_recipient, contact_groups, contacts, email_template, subscription_form, subscriptions,
+    tags,
+};
+use ferropost_campaigns::routes::{campaigns, overview, send_api, tracking};
+use ferropost_mailserver::routes::{
+    blocklist, docker_api, domains, mail_bcc, mail_forward, mail_services, mailboxes, multi_ip,
+    postfix_queue, relay, ssl,
+};
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;

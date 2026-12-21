@@ -1,0 +1,31 @@
+[package]
+name = "ferropost-audience"
+description = "Ferropost's audience API: contacts, groups, tags, email templates, subscribe and unsubscribe flows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+chrono.workspace = true
+csv.workspace = true
+ferropost-app.workspace = true
+ferropost-domain.workspace = true
+ferropost-sender.workspace = true
+ferropost-store.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+hmac.workspace = true
+rust_xlsxwriter.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

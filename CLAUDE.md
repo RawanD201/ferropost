@@ -30,7 +30,12 @@ core-rs/                # Rust core replacing core/ domain by domain (see core-r
 ├── crates/domain/      # Pure types and rules, no IO
 ├── crates/common/      # Config, shared .env reader, i18n
 ├── crates/store/       # Postgres (sqlx) + Redis (fred) queries on the Go schema
-├── crates/api/         # axum: edge policies, auth/RBAC, native routes, proxy to Go, campaign sender
+├── crates/app/         # Shared HTTP layer: AppState, edge, auth/RBAC, envelope, request parsing, Docker/Postfix access
+├── crates/audience/    # Contacts, groups, tags, templates, subscriptions
+├── crates/campaigns/   # Campaigns and their sender, send API, tracking, overview
+├── crates/mailserver/  # Domains, DKIM, certificates, relays, mailboxes, Postfix, dedicated IPs, blocklists
+├── crates/askai/       # AskAI providers, projects, chats
+├── crates/api/         # Router over the route crates, settings, sign-in, console files, Roundcube
 ├── crates/jobs/        # Background jobs moved from Go (FERROPOST_RUST_JOBS)
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
@@ -40,7 +45,7 @@ Dockerfiles/            # Container definitions
 ## Stack
 
 - **Backend:** Go 1.22, GoFrame v2, PostgreSQL, Redis
-- **Backend (migration in progress):** Rust (edition 2024), axum, sqlx, fred. `ferropost` serves every route and runs every job; Go no longer runs (the image sets `FERROPOST_GO_UPSTREAM=none`). New routes go in `core-rs/crates/api/src/routes/`, not `core/internal/controller/`
+- **Backend (migration in progress):** Rust (edition 2024), axum, sqlx, fred. `ferropost` serves every route and runs every job; Go no longer runs (the image sets `FERROPOST_GO_UPSTREAM=none`). New routes go in a route crate's `src/routes/` (`audience`, `campaigns`, `mailserver`, `askai`; settings and sign-in in `api`), registered in `crates/api/src/routes/mod.rs`, not `core/internal/controller/`
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
 - **Deploy:** Docker Compose; the core image is built on the server from this checkout (`docker compose build core-billionmail`, `Dockerfiles/core/Dockerfile`, allowlist in `.dockerignore`)
