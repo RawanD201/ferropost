@@ -1,6 +1,6 @@
-//! Recording recipients that bounce (Go: `AbnormalRecipientAutoStat`,
-//! every 30 minutes): each address that bounced since the last pass counts
-//! one more failure, so campaigns stop mailing it after three.
+//! Recording recipients that bounce: each address that bounced since the
+//! last pass counts one more failure, so campaigns stop mailing it after
+//! three.
 
 use std::time::Duration;
 

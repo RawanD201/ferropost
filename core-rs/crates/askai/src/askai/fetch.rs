@@ -1,7 +1,6 @@
 //! Fetching pages for users (brand sites; the chat's `http_request`
 //! tool, whose URLs a model chooses): public addresses only, never this
-//! server or its containers, with size and time limits. Go relayed these
-//! requests through BillionMail's own service (`cdn.billionmail.com/bot`).
+//! server or its containers, with size and time limits.
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;

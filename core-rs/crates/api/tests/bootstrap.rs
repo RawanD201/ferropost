@@ -45,7 +45,7 @@ async fn bootstrap() {
     assert_eq!(
         admin(pg).await.2,
         hash,
-        "an unchanged password is not hashed again (Go re-hashed at every start)"
+        "an unchanged password is not hashed again"
     );
 
     ferropost_api::bootstrap::api_token(&state)
@@ -119,7 +119,7 @@ async fn bootstrap() {
             .expect("key")
             .permissions()
             .mode();
-        assert_eq!(mode & 0o777, 0o600, "Go wrote the key 0777");
+        assert_eq!(mode & 0o777, 0o600, "the key is owner-only");
     }
     let cert = std::fs::read(ssl.join("cert.pem")).expect("cert");
     ferropost_api::bootstrap::console_certificate(&state)

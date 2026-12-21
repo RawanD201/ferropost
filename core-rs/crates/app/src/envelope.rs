@@ -1,8 +1,8 @@
 //! The JSON envelope every API response uses.
 //!
 //! The frontend treats `success: true, code: 0` as success and `code: 401` as
-//! "log in again". Errors are sent with HTTP 200, exactly like the Go server;
-//! the axios interceptor only inspects the body.
+//! "log in again". Errors are sent with HTTP 200: the axios interceptor only
+//! inspects the body.
 
 use axum::Json;
 use axum::response::{IntoResponse, Response};
@@ -46,18 +46,18 @@ pub enum ApiError {
     /// The request conflicts with existing data (duplicate name, ...).
     #[error("conflict: {0}")]
     Conflict(String),
-    /// A business rule rejected the request. Go reported these with
-    /// `success: false, code: 0`; the frontend only shows `msg`.
+    /// A business rule rejected the request: `success: false, code: 0`; the
+    /// frontend only shows `msg`.
     #[error("rejected: {0}")]
     Rejected(String),
-    /// Invalid input (Go answered validation failures with code 412).
+    /// Invalid input (code 412).
     #[error("validation: {0}")]
     Validation(String),
     /// A business error with a code API clients rely on (the send API's
     /// 1001-1005).
     #[error("rejected ({0}): {1}")]
     Coded(i32, String),
-    /// A dependency (database, Redis, Go core) is unreachable.
+    /// A dependency (database, Redis) is unreachable.
     #[error("unavailable: {0}")]
     Unavailable(String),
     #[error(transparent)]
@@ -89,8 +89,8 @@ impl ApiError {
             | Self::Coded(_, msg) => msg.clone(),
             Self::Forbidden => "Insufficient permissions".to_owned(),
             Self::Unavailable(_) => "Service temporarily unavailable".to_owned(),
-            // Go returned raw error strings (SQL errors included). Details are
-            // logged instead of sent to the browser.
+            // Details (SQL errors included) are logged instead of sent to the
+            // browser.
             Self::Internal(_) => "Internal server error".to_owned(),
         }
     }
@@ -129,7 +129,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn success_envelope_matches_go() {
+    async fn success_envelope_has_the_console_format() {
         let response = ApiResponse::ok("done", serde_json::json!({"total": 0})).into_response();
         assert_eq!(response.status(), 200);
         assert_eq!(

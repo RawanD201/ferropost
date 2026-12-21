@@ -1,7 +1,7 @@
 //! The schema migration: a second run changes nothing, a migration from a
-//! newer core does not stop it, its SQL applies to a database Go already
-//! made, and relays of installs older than `bm_relay_config` are moved
-//! (once).
+//! newer core does not stop it, its SQL applies to a database
+//! BillionMail already made, and relays of installs older than
+//! `bm_relay_config` are moved (once).
 
 mod common;
 
@@ -27,7 +27,7 @@ async fn schema() {
     ferropost_store::migrate(pg)
         .await
         .expect("starts on a newer schema");
-    // A database Go made has every table: the SQL runs over it unchanged.
+    // A database BillionMail made has every table: the SQL runs over it unchanged.
     sqlx::raw_sql(SCHEMA)
         .execute(pg)
         .await

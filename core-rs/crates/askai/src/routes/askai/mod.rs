@@ -1,4 +1,4 @@
-//! `/api/askai/*` (Go: `controller/askai`). See `crate::askai`.
+//! `/api/askai/*`. See `crate::askai`.
 
 mod chat;
 mod projects;

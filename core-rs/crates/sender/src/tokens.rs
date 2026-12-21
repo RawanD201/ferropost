@@ -1,25 +1,25 @@
-//! Unsubscribe and subscribe-confirmation links (Go: `batch_mail/jwt.go`).
+//! Unsubscribe and subscribe-confirmation links.
 //!
-//! Go signed these HS256 JWTs with a secret derived from fixed default
-//! config values, the same on every default install, so anyone could forge
-//! an unsubscribe link for any address. New tokens use a random secret.
-//! Links already in people's inboxes (valid 30 days) carry Go's secret and
-//! are still accepted, reported as [`Origin::Legacy`] so callers can apply
-//! extra checks. Go also shared one cached secret between both kinds of
-//! token, so legacy tokens of either kind are checked against both of its
-//! stored secrets.
+//! BillionMail signed these HS256 JWTs with a secret derived from fixed
+//! default config values, the same on every default install, so anyone could
+//! forge an unsubscribe link for any address. New tokens use a random
+//! secret. Links already in people's inboxes (valid 30 days) carry the old
+//! secret and are still accepted, reported as [`Origin::Legacy`] so callers
+//! can apply extra checks. BillionMail also shared one cached secret between
+//! both kinds of token, so legacy tokens of either kind are checked against
+//! both of its stored secrets.
 
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 
-/// How long links stay valid (Go: 30 days).
+/// How long links stay valid.
 pub const TOKEN_TTL_SECS: i64 = 30 * 86_400;
 
 #[derive(Debug, Clone)]
 pub struct TokenKeys {
     /// Random secret for new tokens.
     pub current: String,
-    /// Go's secrets, accepted for links it issued.
+    /// BillionMail's secrets, accepted for links it issued.
     pub legacy: Vec<String>,
 }
 
@@ -93,8 +93,7 @@ pub fn issue_unsubscribe(keys: &TokenKeys, claims: UnsubscribeClaims, now: i64) 
     issue(&keys.current, claims, now)
 }
 
-/// Checks signature and expiry; `email` and `group_id` are required (Go's
-/// rules).
+/// Checks signature and expiry; `email` and `group_id` are required.
 pub fn verify_unsubscribe(keys: &TokenKeys, token: &str) -> Option<(UnsubscribeClaims, Origin)> {
     verify(keys, token).filter(|(c, _): &(UnsubscribeClaims, _)| !c.email.is_empty())
 }
@@ -159,8 +158,8 @@ mod tests {
     }
 
     #[test]
-    fn go_tokens_are_legacy() {
-        // Shape of Go's GenerateUnsubscribeJWT, signed with either Go secret.
+    fn old_secrets_are_legacy() {
+        // Shape of BillionMail's unsubscribe links, signed with either old secret.
         for secret in ["go-unsubscribe", "go-subscribe"] {
             let token = issue(secret, claims(), now());
             assert_eq!(
@@ -170,13 +169,13 @@ mod tests {
         }
     }
 
-    /// Signed by Go's golang-jwt v5 with `jwt.go`'s claims struct (expiry
-    /// set to 2099 so the fixture does not go stale).
+    /// Signed by BillionMail (expiry set to 2099 so the fixture does not go
+    /// stale).
     #[test]
-    fn decodes_a_token_signed_by_go() {
-        let go = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFAeC5jb20iLCJ0ZW1wbGF0ZV9pZCI6MywidGFza19pZCI6NywiZ3JvdXBfaWQiOjIsImV4cCI6NDA3MDkwODgwMCwiaWF0IjoxNzk0NzAwODAwfQ.Um8b5ObVzzWoyeYB5yzdClbN8tUC09iSnJ1_8Jds0Xw";
+    fn decodes_a_billionmail_token() {
+        let old = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFAeC5jb20iLCJ0ZW1wbGF0ZV9pZCI6MywidGFza19pZCI6NywiZ3JvdXBfaWQiOjIsImV4cCI6NDA3MDkwODgwMCwiaWF0IjoxNzk0NzAwODAwfQ.Um8b5ObVzzWoyeYB5yzdClbN8tUC09iSnJ1_8Jds0Xw";
         assert_eq!(
-            verify_unsubscribe(&keys(), go),
+            verify_unsubscribe(&keys(), old),
             Some((claims(), Origin::Legacy))
         );
     }
@@ -187,7 +186,7 @@ mod tests {
         assert_eq!(verify_unsubscribe(&keys(), &expired), None);
         let stranger = issue("someone-else", claims(), now());
         assert_eq!(verify_unsubscribe(&keys(), &stranger), None);
-        // group_id is required, as in Go.
+        // group_id is required.
         let no_group = jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             &serde_json::json!({"email": "a@x.com", "exp": now() + 60}),

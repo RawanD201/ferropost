@@ -1,7 +1,7 @@
 //! `ferropost`: the Ferropost front server.
 //!
-//! Terminates HTTP/HTTPS on the console ports, serves ported routes natively
-//! and proxies everything else to the Go core running in internal mode.
+//! Terminates HTTP/HTTPS on the console ports and serves the API, the
+//! console's files and Roundcube.
 
 mod listener;
 mod tls;
@@ -53,7 +53,7 @@ fn main() -> ExitCode {
 }
 
 /// Logs to standard output and to `logs/core/out/<date>.log`, which the
-/// console's output log page reads (Go's logger wrote there).
+/// console's output log page reads.
 fn init_logging(config: &Config) -> Option<tracing_appender::non_blocking::WorkerGuard> {
     use tracing_subscriber::layer::SubscriberExt;
     use tracing_subscriber::util::SubscriberInitExt;

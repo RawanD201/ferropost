@@ -18,9 +18,9 @@ pub struct ClientIp(pub IpAddr);
 
 /// Resolves the real client address.
 ///
-/// Go used the first `X-Forwarded-For` entry from anyone, so any client could
-/// claim to be `127.0.0.1` and pass the IP whitelist. Here forwarding headers
-/// are honoured only when the TCP peer is a configured trusted proxy, and the
+/// Taking the first `X-Forwarded-For` entry from anyone would let any client
+/// claim to be `127.0.0.1` and pass the IP whitelist. Forwarding headers are
+/// honoured only when the TCP peer is a configured trusted proxy, and the
 /// chain is read right to left, stopping at the first untrusted hop.
 pub fn client_ip(peer: IpAddr, headers: &HeaderMap, trusted: &[IpNet]) -> IpAddr {
     let peer = peer.to_canonical();

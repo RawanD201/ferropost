@@ -42,8 +42,7 @@ pub async fn ip_by_id(pg: &PgPool, id: i32) -> Result<Option<IpWarmup>> {
     .await?)
 }
 
-/// The IP's warmup, started now if it has none (Go:
-/// `InitializeOrGetWarmupStatus`).
+/// The IP's warmup, started now if it has none.
 pub async fn ip_or_start(pg: &PgPool, ip: &str, now: i64) -> Result<IpWarmup> {
     let mut tx = pg.begin().await?;
     sqlx::query("SELECT pg_advisory_xact_lock(hashtext('ferropost:warmup:' || $1))")
@@ -77,8 +76,7 @@ pub async fn ip_or_start(pg: &PgPool, ip: &str, now: i64) -> Result<IpWarmup> {
     Ok(rec)
 }
 
-/// The provider group's score row, created at the initial score if missing
-/// (Go: `InitializeOrGetProviderStatus`).
+/// The provider group's score row, created at the initial score if missing.
 pub async fn provider_or_init(
     pg: &PgPool,
     ip: &str,
@@ -118,8 +116,7 @@ pub async fn provider_or_init(
     Ok(rec)
 }
 
-/// Active sending domains, whose mail the scores are based on (Go scores
-/// every active domain's mail against each IP).
+/// Active sending domains, whose mail the scores are based on.
 pub async fn active_domains(pg: &PgPool) -> Result<Vec<String>> {
     Ok(
         sqlx::query_scalar("SELECT domain FROM domain WHERE active = 1 ORDER BY domain")
@@ -135,8 +132,7 @@ fn like_escape(s: &str) -> String {
 }
 
 /// Results of mail sent from `domains` since `since_ms`, optionally only to
-/// one provider group, in one query (Go loaded every message ID and sent
-/// them back as an `IN` list, up to 70,000 of them).
+/// one provider group, in one query.
 pub async fn send_stats(
     pg: &PgPool,
     domains: &[String],
@@ -232,7 +228,7 @@ pub async fn set_progress(pg: &PgPool, id: i32, progress: i32, now: i64) -> Resu
     Ok(())
 }
 
-/// Starts the warmup over (Go: `CheckAndTriggerReWarmup`).
+/// Starts the warmup over.
 pub async fn restart(pg: &PgPool, rec: &IpWarmup, now: i64) -> Result<()> {
     let period = warmup::REWARMUP_PERIOD_DAYS;
     sqlx::query(
@@ -264,9 +260,8 @@ pub async fn save_provider_score(pg: &PgPool, id: i32, score: i32, now: i64) -> 
     Ok(())
 }
 
-/// `(daily, hourly)` sending limits for one IP and provider group (Go:
-/// `GetAdjustedSendingLimitsForProvider`). Starts the IP's warmup and the
-/// group's score if they do not exist yet, as Go did.
+/// `(daily, hourly)` sending limits for one IP and provider group. Starts
+/// the IP's warmup and the group's score if they do not exist yet.
 pub async fn limits(pg: &PgPool, ip: &str, provider: &str, now: i64) -> Result<(i64, i64)> {
     let rec = ip_or_start(pg, ip, now).await?;
     let base = warmup::base_limits(i64::from(rec.begin_time), now);
@@ -274,8 +269,8 @@ pub async fn limits(pg: &PgPool, ip: &str, provider: &str, now: i64) -> Result<(
     Ok(warmup::adjusted_limits(base, group.score))
 }
 
-/// Go's hourly token bucket, kept identical so Go and Rust share the
-/// counters while campaigns move over.
+/// The hourly token bucket. Its Redis fields are BillionMail's, so counters
+/// of older installs carry over.
 const TOKEN_BUCKET: &str = r#"
 local key = KEYS[1]
 local capacity = tonumber(ARGV[1])
@@ -330,9 +325,9 @@ struct CachedLimits {
     h: i64,
 }
 
-/// One send from `ip` to `provider` against its warmup limits (Go:
-/// `RateLimiter().Allow`): a 24-hour counter for the daily limit and a
-/// token bucket for the hourly one, under Go's Redis keys.
+/// One send from `ip` to `provider` against its warmup limits: a 24-hour
+/// counter for the daily limit and a token bucket for the hourly one, under
+/// BillionMail's Redis keys.
 pub async fn admit(
     pg: &PgPool,
     redis: &RedisClient,

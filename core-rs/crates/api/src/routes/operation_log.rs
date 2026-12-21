@@ -1,6 +1,5 @@
-//! `/api/operation_log/*` (Go: `internal/controller/operation_log`).
-//!
-//! Fully ported: `list`, `type_list`, `output/list`, `output/latest`.
+//! `/api/operation_log/*`: `list`, `type_list`, `output/list`,
+//! `output/latest`.
 
 use std::path::{Path, PathBuf};
 
@@ -28,7 +27,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/operation_log/output/latest", get(output_latest))
 }
 
-/// Lines returned when the caller does not choose a page size (Go's default).
+/// Lines returned when the caller does not choose a page size.
 const DEFAULT_LINES: usize = 1000;
 const MAX_LINES: usize = 10_000;
 
@@ -80,7 +79,7 @@ async fn list(
     ))
 }
 
-/// Category keys and labels (Go's `consts.GetLogTypeMap`).
+/// Category keys and labels.
 async fn type_list(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -181,14 +180,14 @@ async fn output_latest(
     ))
 }
 
-/// Where the Go core writes `YYYY-MM-DD.log` (`logger.path: logs/out`).
+/// Where the core writes `YYYY-MM-DD.log`.
 fn output_dir(state: &AppState) -> PathBuf {
     state.config.root.join("../logs/core/out")
 }
 
 /// `YYYY-MM-DD.log` files in `dir` accepted by `keep`, newest first.
-/// Listing the directory (rather than probing each day like Go) keeps wide
-/// date ranges cheap.
+/// Listing the directory (rather than probing each day) keeps wide date
+/// ranges cheap.
 fn log_files(dir: &Path, keep: impl Fn(NaiveDate) -> bool) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();

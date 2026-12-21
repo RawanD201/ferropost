@@ -1,10 +1,10 @@
-//! AskAI (Go: `service/askai`): AI providers and models (`suppliers`),
-//! brand projects (`projects`, read from the brand's site by `crawl`, with
-//! images kept by `media`) and chats designing email templates (`chat`).
+//! AskAI: AI providers and models (`suppliers`), brand projects
+//! (`projects`, read from the brand's site by `crawl`, with images kept by
+//! `media`) and chats designing email templates (`chat`).
 //!
-//! Everything stays in Go's files under `conf/`, so nothing is lost when
-//! switching cores, but nothing leaves this server for BillionMail's own
-//! service (`cdn.billionmail.com`) any more.
+//! Everything is kept in files under `conf/`, in BillionMail's format, so
+//! older installs keep their data. Nothing is sent to BillionMail's own
+//! service (`cdn.billionmail.com`).
 
 pub mod chat;
 pub mod crawl;
@@ -15,7 +15,7 @@ pub mod projects;
 pub mod suppliers;
 
 /// Writes a private file (owner-only, through a temporary file), making
-/// its folder owner-only too. Go wrote these files and folders 0777.
+/// its folder owner-only too.
 pub(crate) fn write_private(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     if let Some(dir) = path.parent() {

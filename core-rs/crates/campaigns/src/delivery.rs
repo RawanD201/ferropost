@@ -10,7 +10,7 @@ use anyhow::Result;
 pub const MAX_ATTEMPTS: u32 = 6;
 
 /// Seconds until a message refused for the `attempt`-th time is tried
-/// again (Go never retried).
+/// again.
 pub fn retry_delay(attempt: u32) -> i64 {
     match attempt {
         0 | 1 => 60,

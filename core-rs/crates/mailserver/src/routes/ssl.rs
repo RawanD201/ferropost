@@ -1,12 +1,10 @@
-//! Mail host and console certificates (Go: `controller/domains`, SSL):
-//! `/api/ssl/apply_cert`, `/api/ssl/console_apply_cert`,
-//! `/api/ssl/get_cert_list`, `/api/domains/set_ssl`, `/api/domains/get_ssl`.
+//! Mail host and console certificates: `/api/ssl/apply_cert`,
+//! `/api/ssl/console_apply_cert`, `/api/ssl/get_cert_list`,
+//! `/api/domains/set_ssl`, `/api/domains/get_ssl`.
 //!
-//! Differences from Go: a key is only installed with its certificate, and
-//! an empty key keeps the stored one when it belongs to the new
-//! certificate; `get_ssl` never sends the private key (Go sent every
-//! domain's key to anyone allowed to read domains), nor is it written to
-//! the audit log (Go logged the whole request); certificates are only
+//! A key is only installed with its certificate, and an empty key keeps the
+//! stored one when it belongs to the new certificate; `get_ssl` never sends
+//! the private key, nor is it written to the audit log; certificates are only
 //! requested for the server's own domains. See `crate::mail_tls` for how
 //! certificates are installed and renewed.
 
@@ -122,7 +120,7 @@ async fn console_apply_cert(
     ))
 }
 
-/// Declared by Go and never implemented.
+/// Part of the API, but not implemented.
 async fn cert_list() -> ApiError {
     ApiError::Coded(501, "Not Implemented".to_owned())
 }

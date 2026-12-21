@@ -1,14 +1,11 @@
-//! Sending domains (Go: `service/domains`): their DNS records, what a new
-//! domain comes with, and the `domains` job, which checks every domain's
-//! records every five minutes (Go's `FreshRecords`) and at start-up
-//! repairs rspamd's DKIM keys and signing configuration
-//! (`RepairDKIMSigningConfig`, `FixRspamdDKIMSigningConfig`).
+//! Sending domains: their DNS records, what a new domain comes with, and the
+//! `domains` job, which checks every domain's records every five minutes and
+//! at start-up repairs rspamd's DKIM keys and signing configuration.
 //!
-//! Differences from Go: records are checked by what they mean, not as text
-//! (SPF is evaluated for the sending address, DKIM keys and DMARC policies
-//! are read tag by tag); listing domains never makes keys or restarts
-//! anything; a dedicated sending address is part of the SPF and PTR
-//! records.
+//! Records are checked by what they mean, not as text (SPF is evaluated for
+//! the sending address, DKIM keys and DMARC policies are read tag by tag);
+//! listing domains never makes keys or restarts anything; a dedicated sending
+//! address is part of the SPF and PTR records.
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -25,7 +22,7 @@ use tokio::task::JoinHandle;
 
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "domains";
 const REFRESH_EVERY: Duration = Duration::from_secs(300);
 /// Domains whose records are checked at once.
@@ -147,7 +144,7 @@ pub async fn forget(state: &AppState, domain: &str) {
     state.caches.base_urls.invalidate(domain).await;
 }
 
-/// Checks every domain's records (Go's `FreshRecords`).
+/// Checks every domain's records.
 pub async fn refresh_all(state: &AppState) -> Result<usize> {
     let names = ferropost_store::domains::names(&state.store.pg).await?;
     let count = names.len();
@@ -161,8 +158,8 @@ pub async fn refresh_all(state: &AppState) -> Result<usize> {
     Ok(count)
 }
 
-/// The mailboxes every new domain gets (Go: abuse, postmaster, admin,
-/// noreply and support), with random passwords. Returns those made.
+/// The mailboxes every new domain gets (abuse, postmaster, admin, noreply
+/// and support), with random passwords. Returns those made.
 pub async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<Vec<String>> {
     let domain_owned = domain.to_owned();
     let accounts =
@@ -211,9 +208,9 @@ pub async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<V
     Ok(created)
 }
 
-/// Makes `host` the server's host name when none is set yet, as Go did
-/// for the first domain. Returns whether it did; Postfix is told in the
-/// background ([`tell_postfix_hostname`]).
+/// Makes `host` the server's host name when none is set yet, as with the
+/// first domain. Returns whether it did; Postfix is told in the background
+/// ([`tell_postfix_hostname`]).
 pub async fn adopt_hostname(state: &AppState, host: &str) -> Result<bool> {
     let current = state
         .config
@@ -237,8 +234,7 @@ pub async fn adopt_hostname(state: &AppState, host: &str) -> Result<bool> {
 
 /// Postfix's container reads its host name from `/postfix.sh` when it
 /// starts (its environment is fixed when the container is made): writes
-/// it there and restarts Postfix (Go's `sed` through `bash -c`, here as
-/// argument lists).
+/// it there and restarts Postfix.
 pub async fn tell_postfix_hostname(state: &AppState, host: &str) -> Result<()> {
     if !is_valid_hostname(host) {
         bail!("not a host name: {host:?}");
@@ -276,8 +272,7 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
             () = tokio::time::sleep(REFRESH_EVERY) => {}
             _ = shutdown.changed() => return,
         }
-        // Keys lost since (Go made missing keys on every pass), and an
-        // rspamd restart that failed.
+        // Keys lost since, and an rspamd restart that failed.
         if let Err(err) = crate::dkim::sync_signing(&state).await {
             tracing::warn!(error = %format!("{err:#}"), "DKIM keys not checked");
         }

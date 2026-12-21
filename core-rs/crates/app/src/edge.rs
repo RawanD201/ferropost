@@ -1,10 +1,6 @@
 //! Policies applied to every request before routing: client IP resolution,
 //! base-path stripping, the console IP whitelist, the safe entrance and the
 //! access log.
-//!
-//! These used to live in Go. While Go runs behind this service it is started
-//! in internal mode, which disables its own safe-entrance check (Go would only
-//! ever see `127.0.0.1` and has no access to the cookie issued here).
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::Path;
@@ -32,7 +28,7 @@ use crate::state::AppState;
 /// checks) and never logged.
 pub const HEALTH_PATH: &str = "/__ferropost/health";
 pub const ENTRANCE_COOKIE: &str = "ferropost_entrance";
-/// Go's session lifetime for the same purpose.
+/// How long a browser that used the safe entrance is remembered.
 const ENTRANCE_TTL_SECS: i64 = 30 * 24 * 3600;
 
 type HmacSha256 = Hmac<Sha256>;
@@ -87,8 +83,7 @@ async fn gate(
         return Some((StatusCode::FORBIDDEN, "IP not allowed").into_response());
     }
 
-    // A replaced API token is refused on every route, those Go still
-    // serves included (Go itself never checked).
+    // A replaced API token is refused on every route.
     if path.starts_with("/api/")
         && let Some(token) = bearer_token(headers)
         && state.jwt.verify(token).is_some_and(|c| c.api_token)
@@ -206,7 +201,7 @@ async fn ip_allowed(state: &AppState, ip: IpAddr) -> bool {
     match entries {
         Ok(nets) if nets.iter().any(|net| net.contains(&ip)) => return true,
         Ok(_) => {}
-        // Same fallback as Go: only loopback and the server's own address.
+        // Then only loopback and the server's own address are allowed.
         Err(err) => tracing::error!(error = %format!("{err:#}"), "load IP whitelist"),
     }
 
@@ -233,8 +228,7 @@ pub fn parse_net(entry: &str) -> Option<IpNet> {
     })
 }
 
-/// The server's public address, which Go always allowed through the
-/// whitelist. Uses the same lookup services as Go.
+/// The server's public address, always allowed through the whitelist.
 async fn fetch_public_ip() -> Option<IpAddr> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
@@ -328,7 +322,7 @@ fn entrance_valid(value: &str, key: &[u8; 32], safe_path: &str, now: i64) -> boo
 }
 
 /// `Set-Cookie` that passes the safe entrance, when one is configured (for
-/// sign-ins that skip it, like aaPanel SSO; Go set its session flag).
+/// sign-ins that skip it, like aaPanel SSO).
 pub fn entrance_set_cookie(state: &AppState, tls: bool) -> Option<String> {
     let safe_path = state
         .config

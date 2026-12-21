@@ -1,4 +1,4 @@
-//! JWT authentication, compatible with tokens issued by the Go core.
+//! JWT authentication, compatible with tokens issued by BillionMail.
 
 use std::sync::Arc;
 
@@ -17,7 +17,7 @@ use sha2::Sha256;
 use crate::envelope::ApiError;
 use crate::state::{Access, AppState};
 
-/// Claims written by Go's `JWTService` (`JWTCustomClaims`).
+/// Claims of a token, named as in BillionMail's tokens.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Claims {
     #[serde(rename = "accountId")]
@@ -28,8 +28,8 @@ pub struct Claims {
     pub exp: Option<i64>,
     pub sub: Option<String>,
     pub jti: Option<String>,
-    /// Login session shared by an access and refresh token pair (Rust-issued
-    /// tokens only), so logout can end both.
+    /// Login session shared by an access and refresh token pair (missing in
+    /// BillionMail's tokens), so logout can end both.
     #[serde(default)]
     pub sid: Option<String>,
 }
@@ -37,9 +37,9 @@ pub struct Claims {
 const ACCESS_SUBJECT: &str = "access_token";
 const API_SUBJECT: &str = "api_token";
 const REFRESH_SUBJECT: &str = "refresh_token";
-/// Go's `consts.DEFAULT_SERVER_NAME`.
+/// BillionMail's issuer name, kept in every token.
 const ISSUER: &str = "billion-mail";
-/// Lifetimes Go used (`jwt.accessExpiry`, `jwt.refreshExpiry`).
+/// Lifetimes of access and refresh tokens.
 pub const ACCESS_TTL_SECS: i64 = 86_400;
 pub const REFRESH_TTL_SECS: i64 = 7 * 86_400;
 
@@ -117,8 +117,8 @@ impl JwtVerifier {
         }
     }
 
-    /// Verifies signature, expiry and subject. Unlike Go, refresh tokens are
-    /// rejected here: they are long-lived and only meant for `/api/refresh-token`.
+    /// Verifies signature, expiry and subject. Refresh tokens are rejected
+    /// here: they are long-lived and only meant for `/api/refresh-token`.
     pub fn verify(&self, token: &str) -> Option<Claims> {
         let claims = jsonwebtoken::decode::<Claims>(token, &self.key, &self.validation)
             .ok()?
@@ -134,8 +134,8 @@ impl JwtVerifier {
         (claims.sub.as_deref() == Some(REFRESH_SUBJECT) && claims.exp.is_some()).then_some(claims)
     }
 
-    /// A new API token for `account_id` (Go's `GenerateApiToken`): no
-    /// expiry, so it stays valid until the next one is issued.
+    /// A new API token for `account_id`: no expiry, so it stays valid until
+    /// the next one is issued.
     pub fn issue_api_token(&self, account_id: i64, username: &str) -> String {
         let now = chrono::Utc::now().timestamp();
         let claims = serde_json::json!({
@@ -153,7 +153,7 @@ impl JwtVerifier {
             .unwrap_or_default()
     }
 
-    /// Issues an access and refresh token in Go's format, tied to `sid`.
+    /// Issues an access and refresh token, tied to `sid`.
     pub fn issue_pair(
         &self,
         account_id: i64,
@@ -187,8 +187,8 @@ impl JwtVerifier {
     }
 }
 
-/// Extracts the token from `Authorization: Bearer <token>` (Go also accepted
-/// the bare token).
+/// Extracts the token from `Authorization: Bearer <token>` (the bare token
+/// is accepted too).
 pub fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     let value = headers.get(AUTHORIZATION)?.to_str().ok()?.trim_start();
     let token = value.strip_prefix("Bearer ").unwrap_or(value).trim();
@@ -241,8 +241,8 @@ pub async fn revoked(state: &AppState, claims: &Claims) -> Result<bool, ApiError
     }
 }
 
-/// Whether `token`, an API token, is the one issued last. Go never checked,
-/// so regenerating the token left every earlier one working.
+/// Whether `token`, an API token, is the one issued last: regenerating the
+/// token ends every earlier one.
 pub async fn api_token_current(state: &AppState, token: &str) -> Result<bool, ApiError> {
     let pg = state.store.pg.clone();
     let current = state
@@ -265,7 +265,7 @@ pub async fn api_token_current(state: &AppState, token: &str) -> Result<bool, Ap
     }))
 }
 
-/// Option holding the API token (Go's name).
+/// Option holding the API token.
 pub const API_TOKEN_OPTION: &str = "API_TOKEN";
 
 /// Route layer for every authenticated API route.
@@ -281,8 +281,8 @@ pub async fn require_auth(
         .verify(token)
         .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
 
-    // Logout revokes a token by writing its ID to Redis. Go skipped the check
-    // when Redis failed; here an unavailable Redis rejects the request.
+    // Logout revokes a token by writing its ID to Redis. An unavailable
+    // Redis rejects the request.
     if claims.exp.is_some() && revoked(&state, &claims).await? {
         return Err(ApiError::Unauthorized(String::new()));
     }
@@ -336,8 +336,7 @@ pub async fn require_auth(
 }
 
 /// An account's roles and password stamp, cached; `None` for an account
-/// that is disabled or gone (Go kept honouring their tokens until they
-/// expired).
+/// that is disabled or gone, whose tokens end at once.
 pub async fn account_access(
     state: &AppState,
     account_id: i64,
@@ -387,7 +386,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn accepts_go_access_token() {
+    fn accepts_older_access_token() {
         let token = sign(
             "s3cret",
             json!({

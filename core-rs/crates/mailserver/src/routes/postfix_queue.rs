@@ -1,15 +1,12 @@
-//! `/api/postfix_queue/*` (Go: `controller/mail_services`, queue): the
-//! deferred queue on the overview page and Postfix's queue settings.
+//! `/api/postfix_queue/*`: the deferred queue on the overview page and
+//! Postfix's queue settings.
 //!
-//! Differences from Go: the domain filter is applied here (Go passed it to
-//! `sh -c "postqueue -j | grep -i '<domain>'"`, so the request could run
-//! any command as root in the Postfix container); queue IDs are checked (Go
-//! passed `ALL` straight to `postsuper -d`, emptying the whole queue);
-//! failures are reported (Go ignored `postsuper`'s exit status); queue
-//! settings must be Postfix time values (Go wrote any text into `main.cf`,
-//! where a line break added other settings) and replace every definition
-//! of the setting (Go changed the first, which Postfix ignores when a later
-//! one exists); one `docker exec` serves a whole batch of IDs.
+//! The domain filter is applied here, never passed to a shell in the Postfix
+//! container; queue IDs are checked (`postsuper -d ALL` would empty the whole
+//! queue); failures are reported; queue settings must be Postfix time values
+//! (a line break would add other settings to `main.cf`) and replace every
+//! definition of the setting, as Postfix uses the last one; one `docker exec`
+//! serves a whole batch of IDs.
 
 use std::collections::HashMap;
 

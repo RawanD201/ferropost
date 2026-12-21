@@ -1,14 +1,13 @@
-//! Login captcha (Go: `base64Captcha`, a PNG). Four characters drawn as
-//! SVG strokes, each with its own rotation, scale and offset, over noise
-//! curves; the console shows it as a data URI either way. Answers live in
-//! Redis for three minutes and work once (Go kept them in process memory).
+//! Login captcha. Four characters drawn as SVG strokes, each with its own
+//! rotation, scale and offset, over noise curves; the console shows it as
+//! a data URI. Answers live in Redis for three minutes and work once.
 
 use base64::Engine;
 use rand::Rng;
 
 use crate::state::AppState;
 
-/// Go's character set: no look-alikes such as 0/o, 1/l, 2/z, 6/b.
+/// No look-alikes such as 0/o, 1/l, 2/z, 6/b.
 const ALPHABET: &[u8] = b"34578abcdefhjkmnprstuvwxy";
 const LENGTH: usize = 4;
 pub const TTL_SECS: i64 = 180;

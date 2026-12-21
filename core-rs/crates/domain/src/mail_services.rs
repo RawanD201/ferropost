@@ -1,5 +1,5 @@
-//! Mail service settings the console edits (Go: `controller/mail_services`):
-//! the services' main configuration files, BCC rules and mail forwarding.
+//! Mail service settings the console edits: the services' main configuration
+//! files, BCC rules and mail forwarding.
 
 use crate::contacts::is_valid_email;
 
@@ -13,7 +13,7 @@ pub enum Service {
 
 impl Service {
     /// From the console's service type: a container name such as
-    /// `/billionmail-postfix-billionmail-1` (Go matched by substring).
+    /// `/billionmail-postfix-billionmail-1`, matched by substring.
     pub fn from_type(service_type: &str) -> Option<Self> {
         let lower = service_type.to_ascii_lowercase();
         if lower.contains("dovecot") {
@@ -54,13 +54,13 @@ impl Service {
     }
 }
 
-/// Largest configuration file the editor reads in full or saves (Go: 3 MB).
+/// Largest configuration file the editor reads in full or saves.
 pub const MAX_CONFIG_BYTES: u64 = 3 * 1024 * 1024;
 
-/// Backups kept per configuration file (Go kept every one, forever).
+/// Backups kept per configuration file.
 pub const KEEP_BACKUPS: usize = 10;
 
-/// Go's domain pattern for BCC rules: labels and a letters-only TLD.
+/// A domain as BCC rules accept it: labels and a letters-only TLD.
 pub fn is_domain(text: &str) -> bool {
     let labels: Vec<&str> = text.split('.').collect();
     labels.len() >= 2
@@ -77,15 +77,15 @@ pub fn is_domain(text: &str) -> bool {
 }
 
 /// A BCC rule's address: a mailbox or a whole domain (`example.com` or
-/// `@example.com`), lower-cased and without the `@` for a domain. Go wrote
-/// any text into the Postfix map, where a space or line break added rules.
+/// `@example.com`), lower-cased and without the `@` for a domain. It goes
+/// into a Postfix map, where a space or line break would add rules.
 pub fn bcc_address(raw: &str) -> Option<String> {
     let address = raw.trim().to_ascii_lowercase();
     let address = address.strip_prefix('@').unwrap_or(&address).to_owned();
     (is_valid_email(&address) || is_domain(&address)).then_some(address)
 }
 
-/// The domain a BCC rule or forward belongs to (Go's `ExtractDomain`).
+/// The domain a BCC rule or forward belongs to.
 pub fn domain_of(address: &str) -> &str {
     address.rsplit_once('@').map_or(address, |(_, d)| d)
 }
@@ -101,8 +101,8 @@ pub fn forward_address(raw: &str) -> Option<String> {
 }
 
 /// Forwarding targets as stored (comma-separated). The console sends one
-/// per line, or the stored list back when it toggles a forward; Go also
-/// accepted a literal `\n`.
+/// per line, or the stored list back when it toggles a forward; a literal
+/// `\n` separates addresses too.
 pub fn forward_targets(raw: &str) -> Result<Vec<String>, String> {
     let mut targets: Vec<String> = Vec::new();
     for part in raw

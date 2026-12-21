@@ -2,8 +2,7 @@
 
 use serde::Serialize;
 
-/// A group with its subscription settings. JSON names follow Go's
-/// `v1.ContactGroup`.
+/// A group with its subscription settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct ContactGroup {
@@ -33,7 +32,7 @@ pub struct ContactGroup {
     pub send_unsubscribe_email: i16,
 }
 
-/// A row of the paged group list (Go's `v1.ContactGroupInfo`).
+/// A row of the paged group list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct GroupListItem {
@@ -43,7 +42,7 @@ pub struct GroupListItem {
     pub total_count: i64,
     pub active_count: i64,
     pub unsubscribe_count: i64,
-    /// Filled by `group/info` only; empty in lists, as in Go.
+    /// Filled by `group/info` only; empty in lists.
     pub subscribe_link: String,
     pub sender: String,
 }

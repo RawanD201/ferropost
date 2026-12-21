@@ -38,7 +38,7 @@ async fn overview_dashboard() {
         "INSERT INTO mailstat_opened (postfix_message_id) VALUES ('P1'), ('P1')".to_owned(),
         "INSERT INTO mailstat_clicked (postfix_message_id) VALUES ('P1')".to_owned(),
         "INSERT INTO mailstat_message_ids (postfix_message_id, message_id) VALUES ('P1', 'm1')".to_owned(),
-        // Two recipient rows on one message (Go's join counted it twice).
+        // Two recipient rows on one message: it counts once.
         "INSERT INTO email_tasks (id, task_name, addresser, recipient_count, template_id)
             VALUES (7, 'Launch', 'news@x.test', 2, 0)"
             .to_owned(),

@@ -1,12 +1,9 @@
-//! `/api/askai/project/*` (Go: `controller/askai`, projects): what AskAI
-//! knows of a domain's brand. See `crate::askai::projects` and
-//! `crate::askai::crawl`.
+//! `/api/askai/project/*`: what AskAI knows of a domain's brand. See
+//! `crate::askai::projects` and `crate::askai::crawl`.
 //!
-//! Differences from Go: a setting sent empty is cleared and one left out
-//! is kept (Go ignored empty values, so nothing could be cleared, and its
-//! style update replaced every colour, so saving the fonts alone wiped
-//! them); images are kept on this server and an uploaded logo becomes the
-//! project's logo; unknown ids are refused instead of reported as done.
+//! A setting sent empty is cleared and one left out is kept; images are kept
+//! on this server and an uploaded logo becomes the project's logo; unknown
+//! ids are refused instead of reported as done.
 
 use axum::Router;
 use axum::extract::State;
@@ -85,7 +82,7 @@ struct Body {
     content: Option<String>,
     #[serde(default)]
     legal_company_name: Option<String>,
-    /// Go's `website`; the console sends `web_site`.
+    /// The console sends `web_site`; API clients may send `website`.
     #[serde(default, alias = "web_site")]
     website: Option<String>,
     #[serde(default)]
@@ -685,7 +682,7 @@ async fn upload_image(
     )
     .await
     .map_err(failed)?;
-    // An uploaded logo is the project's logo (Go only listed it).
+    // An uploaded logo is the project's logo.
     let url = stored.url.clone();
     projects::edit_project(&state, &domain, |p| match tag.as_str() {
         "primary logo" => p.primary_logo = url,

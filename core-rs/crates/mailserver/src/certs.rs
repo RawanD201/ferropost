@@ -1,9 +1,7 @@
-//! Reading PEM certificates for the console (Go: `crypto/x509` in
-//! `controller/settings` and `service/domains/ssl.go`).
+//! Reading PEM certificates for the console.
 //!
-//! Unlike Go, a key is only accepted together with the certificate it
-//! belongs to: Go saved any parseable PEM block as the key, and the console
-//! then served a certificate the server could not use.
+//! A key is only accepted together with the certificate it belongs to:
+//! otherwise the console would serve a certificate the server cannot use.
 
 use anyhow::{Context, Result, anyhow, bail};
 use rustls::crypto::ring;
@@ -13,8 +11,8 @@ use rustls_pki_types::{CertificateDer, PrivateKeyDer};
 use serde::Serialize;
 use x509_parser::prelude::*;
 
-/// What the console shows about a certificate, named as in Go's
-/// `SSLConfig`.
+/// What the console shows about a certificate, under the field names it
+/// reads.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct CertInfo {
     #[serde(rename = "notAfter")]
@@ -78,8 +76,8 @@ pub fn info(pem: &[u8], now: i64) -> Result<CertInfo> {
     Ok(CertInfo {
         not_after: rfc3339(until),
         not_before: rfc3339(from),
-        issuer: go_name(cert.issuer()),
-        subject: go_name(cert.subject()),
+        issuer: name_text(cert.issuer()),
+        subject: name_text(cert.subject()),
         dns_names,
         serial_number: cert.serial.to_string(),
         is_ca: cert
@@ -113,7 +111,7 @@ fn rfc3339(ts: i64) -> String {
         .unwrap_or_default()
 }
 
-/// Go's `Name.CommonName`: the last CN.
+/// The last CN.
 fn common_name(name: &X509Name<'_>) -> String {
     name.iter_common_name()
         .filter_map(|cn| cn.as_str().ok())
@@ -122,8 +120,8 @@ fn common_name(name: &X509Name<'_>) -> String {
         .to_owned()
 }
 
-/// Attributes Go names, in the order its `Name.String()` prints them.
-const GO_ORDER: [(&str, &str); 9] = [
+/// Attributes shown by name, in the order they are printed.
+const NAME_ORDER: [(&str, &str); 9] = [
     ("2.5.4.5", "SERIALNUMBER"),
     ("2.5.4.3", "CN"),
     ("2.5.4.11", "OU"),
@@ -135,13 +133,13 @@ const GO_ORDER: [(&str, &str); 9] = [
     ("2.5.4.6", "C"),
 ];
 
-/// Go's `pkix.Name.String()`: the attributes it knows in its fixed order
-/// (several values of one type joined with `+`), then any others, last
-/// seen first, as `oid=#<DER hex>`.
-fn go_name(name: &X509Name<'_>) -> String {
+/// A name as text: the attributes of [`NAME_ORDER`] in that order (several
+/// values of one type joined with `+`), then any others, last seen first,
+/// as `oid=#<DER hex>`.
+fn name_text(name: &X509Name<'_>) -> String {
     let attributes: Vec<_> = name.iter_attributes().collect();
     let mut parts: Vec<String> = Vec::new();
-    for (oid, label) in GO_ORDER {
+    for (oid, label) in NAME_ORDER {
         let values: Vec<String> = attributes
             .iter()
             .filter(|a| a.attr_type().to_id_string() == oid)
@@ -156,22 +154,22 @@ fn go_name(name: &X509Name<'_>) -> String {
         .rev()
         .filter(|a| {
             let oid = a.attr_type().to_id_string();
-            !GO_ORDER.iter().any(|(known, _)| *known == oid)
+            !NAME_ORDER.iter().any(|(known, _)| *known == oid)
         })
         .map(|a| {
             format!(
                 "{}=#{}",
                 a.attr_type().to_id_string(),
-                hex::encode(go_der(a))
+                hex::encode(value_der(a))
             )
         });
     parts.extend(others);
     parts.join(",")
 }
 
-/// The value as Go's `asn1.Marshal` writes it back: strings become a
-/// PrintableString when they fit its alphabet, a UTF8String otherwise.
-fn go_der(attr: &AttributeTypeAndValue<'_>) -> Vec<u8> {
+/// The value encoded as DER: strings become a PrintableString when they fit
+/// its alphabet, a UTF8String otherwise.
+fn value_der(attr: &AttributeTypeAndValue<'_>) -> Vec<u8> {
     let (tag, data): (u8, Vec<u8>) = match attr.as_str() {
         Ok(text) => {
             let printable = text
@@ -197,7 +195,7 @@ fn go_der(attr: &AttributeTypeAndValue<'_>) -> Vec<u8> {
     der
 }
 
-/// Go's escaping of attribute values in `RDNSequence.String()`.
+/// Escapes an attribute value for [`name_text`].
 fn escape(value: &str) -> String {
     let last = value.chars().count().saturating_sub(1);
     let mut out = String::with_capacity(value.len());
@@ -242,12 +240,12 @@ mod tests {
     }
 
     #[test]
-    fn reads_like_go() {
+    fn reads_names_and_dates() {
         let (cert, key) = generate("mail.example.com", false);
         let info = info(cert.as_bytes(), chrono::Utc::now().timestamp()).expect("info");
         assert_eq!(
             info.subject, "CN=mail.example.com,O=Acme\\, Inc.,C=US",
-            "Go's order and escaping"
+            "fixed attribute order, commas escaped"
         );
         assert_eq!(info.issuer, info.subject, "self-signed");
         assert_eq!(info.subject_common_name, "mail.example.com");

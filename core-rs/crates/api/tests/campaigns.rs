@@ -196,7 +196,7 @@ async fn campaigns() {
         (json!(1), json!([1]), json!("OR"), json!(now))
     );
     // Dropping the filter before it starts rebuilds the recipients; fields
-    // not sent keep their value (Go reset `unsubscribe` to 0).
+    // not sent keep their value.
     let r = post(
         &app,
         "/api/batch_mail/task/update",
@@ -402,7 +402,7 @@ async fn campaigns() {
     let test = mails_to(&h, "t@x.test");
     assert_eq!(
         test[0].subject, "Test t@x.test",
-        "rendered even for a non-contact (Go sent raw tags)"
+        "rendered even for a non-contact"
     );
     assert!(
         test[0]

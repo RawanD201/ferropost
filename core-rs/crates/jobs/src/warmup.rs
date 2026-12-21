@@ -1,7 +1,5 @@
-//! Hourly sender IP warmup pass (Go: `SenderIpWarmup().PeriodicTask` and
-//! `SenderIpMailProvider().PeriodicTaskForProviders`): re-scores each IP in
-//! warmup and each of its provider groups, then moves the warmup period
-//! and progress along.
+//! Hourly sender IP warmup pass: re-scores each IP in warmup and each of
+//! its provider groups, then moves the warmup period and progress along.
 
 use std::time::Duration;
 
@@ -15,9 +13,8 @@ use tokio::sync::watch;
 
 const EVERY: Duration = Duration::from_secs(3600);
 
-/// Runs a pass now and then every hour (Go waited an hour for the first).
-/// The scores only change once their evaluation interval has passed, so an
-/// extra pass at start-up is harmless.
+/// Runs a pass now and then every hour. The scores only change once their
+/// evaluation interval has passed, so an extra pass at start-up is harmless.
 pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
     loop {
         if let Err(err) = pass(&pg, chrono::Utc::now().timestamp()).await {
@@ -86,7 +83,7 @@ async fn advance_ip(pg: &PgPool, rec: &IpWarmup, domains: &[String], now: i64) -
         tracing::debug!(ip = %rec.sender_ip, score = eval.score, total = stats.total,
             finished = eval.finished, "sender IP scored");
     }
-    // Each step sees the previous one's result, as in Go.
+    // Each step sees the previous one's result.
     let current = reload(pg, rec.id).await?;
     if let Some(period) = warmup::next_period(&current) {
         store::set_period(pg, &current, period, now).await?;

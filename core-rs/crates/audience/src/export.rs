@@ -13,7 +13,6 @@ use ferropost_store::contacts::ExportRow;
 pub enum Format {
     Csv,
     Txt,
-    /// Go advertised this but answered "Excel format not implemented".
     Excel,
 }
 
@@ -38,7 +37,7 @@ impl Format {
 
 const HEADERS: [&str; 4] = ["email", "attributes", "active", "create_time"];
 
-/// Compact JSON with sorted keys, as Go's `json.Marshal` of the map wrote it.
+/// Compact JSON with sorted keys.
 fn compact_attributes(raw: &str) -> String {
     serde_json::from_str::<serde_json::Value>(raw)
         .ok()
@@ -46,7 +45,7 @@ fn compact_attributes(raw: &str) -> String {
         .map_or_else(|| "{}".to_owned(), |v| v.to_string())
 }
 
-/// Server-local `YYYY-MM-DD HH:MM:SS`, empty for 0 (Go's format).
+/// Server-local `YYYY-MM-DD HH:MM:SS`, empty for 0.
 fn created(ts: i32) -> String {
     if ts == 0 {
         return String::new();
@@ -148,7 +147,7 @@ pub fn entry_name(group: &str, extension: &str, taken: &[(String, Vec<u8>)]) -> 
     name
 }
 
-/// `contacts_export_<YmdHis>.<ext>` in server-local time, like Go.
+/// `contacts_export_<YmdHis>.<ext>` in server-local time.
 pub fn download_name(extension: &str) -> String {
     format!(
         "contacts_export_{}.{extension}",
@@ -179,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn csv_matches_go_layout() {
+    fn csv_layout() {
         let rows = [
             row("a@x.com", r#"{"z": "1", "a": "x,y"}"#, 1),
             row("b@x.com", "null", 0),

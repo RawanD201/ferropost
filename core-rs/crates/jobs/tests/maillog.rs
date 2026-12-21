@@ -50,7 +50,7 @@ async fn ingests_mail_log() {
     let log = dir.path().join("mail.log");
     let tailer = Tailer::new(log.clone(), dir.path().join("main.cf"), pg.clone());
 
-    // Go already processed everything up to 10:00:00.
+    // An older install already processed everything up to 10:00:00.
     sqlx::query("INSERT INTO bm_options VALUES ('last_maillog_time_millis', '1763200800000')")
         .execute(&pg)
         .await
@@ -66,7 +66,7 @@ async fn ingests_mail_log() {
     assert_eq!(
         count(&pg, "SELECT COUNT(*) FROM mailstat_removed").await,
         0,
-        "Go's history is not repeated"
+        "lines before the old watermark are not repeated"
     );
     assert_eq!(
         count(&pg, "SELECT COUNT(*) FROM mailstat_deferred_mails").await,
@@ -82,8 +82,7 @@ async fn ingests_mail_log() {
         "deferred"
     );
 
-    // Nothing new: ticking again changes nothing (Go re-read the last second
-    // and inserted the deferral again).
+    // Nothing new: ticking again changes nothing.
     drain(&tailer).await;
     assert_eq!(
         count(&pg, "SELECT COUNT(*) FROM mailstat_deferred_mails").await,
@@ -158,5 +157,5 @@ async fn ingests_mail_log() {
             .fetch_one(&pg)
             .await
             .expect("watermark");
-    assert_eq!(watermark, "1763204400000", "Go's watermark follows along");
+    assert_eq!(watermark, "1763204400000", "the old watermark follows");
 }

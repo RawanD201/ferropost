@@ -3,9 +3,7 @@
 //! `recipient_info` is the send queue. The sender claims rows (`is_sent =
 //! 2`) with `FOR UPDATE SKIP LOCKED` and settles each one right after its
 //! submission, so a restart loses nothing: claims left behind are released
-//! when the sender starts. Go kept claims only in memory and lost them on
-//! a restart, and the rows a warmup limit skipped stayed claimed forever,
-//! so such campaigns never finished.
+//! when the sender starts.
 
 use std::collections::{HashMap, HashSet};
 
@@ -43,7 +41,7 @@ pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Task>> {
 }
 
 /// A page of campaigns, newest first. The keyword matches the name or the
-/// subject; Go's `OR` also escaped the status filter.
+/// subject.
 pub async fn list(
     pg: &PgPool,
     keyword: Option<&str>,
@@ -73,8 +71,8 @@ pub async fn list(
     Ok((total, tasks))
 }
 
-/// Recipient rows per campaign, for those whose stored count is unset (Go
-/// repaired the count while listing).
+/// Counts the recipient rows of these campaigns, whose stored count is
+/// unset, and stores the counts. Returns them per campaign.
 pub async fn repair_recipient_counts(pg: &PgPool, ids: &[i32]) -> Result<HashMap<i32, i32>> {
     let rows: Vec<(i32, i32)> = sqlx::query_as(
         "WITH c AS (SELECT task_id, COUNT(*)::int AS n FROM recipient_info
@@ -145,7 +143,7 @@ pub async fn warmup_ip(pg: &PgPool, task_id: i32) -> Result<Option<String>> {
     .await?)
 }
 
-/// Ties a campaign to an IP's warmup (Go: `AssociateCampaignWithWarmup`).
+/// Ties a campaign to an IP's warmup.
 async fn associate_warmup(conn: &mut PgConnection, task_id: i32, warmup_id: i32) -> Result<()> {
     sqlx::query(
         "WITH upd AS (UPDATE bm_campaign_warmup SET warmup_id = $2 WHERE task_id = $1 RETURNING id)
@@ -219,7 +217,7 @@ async fn audience(
     .await?)
 }
 
-/// Why a campaign got no recipients (Go's messages).
+/// Why a campaign got no recipients.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoRecipients {
     EmptyGroup,
@@ -368,8 +366,7 @@ pub enum UpdateRefused {
 }
 
 /// Applies the changes. A campaign that has not started gets its queue
-/// rebuilt when its tag filter changed (Go kept the old recipients, so the
-/// change had no effect).
+/// rebuilt when its tag filter changed, so the change takes effect.
 pub async fn update(
     pg: &PgPool,
     task: &Task,
@@ -855,7 +852,7 @@ pub async fn complete(pg: &PgPool, id: i32, now: i64) -> Result<bool> {
 }
 
 /// Contact data for personalising: per address, its row in the campaign's
-/// group, else its newest row (Go's two lookups per recipient).
+/// group, else its newest row.
 pub async fn contacts_for(
     pg: &PgPool,
     emails: &[String],
@@ -878,11 +875,10 @@ pub async fn contacts_for(
 }
 
 /// Refreshes the delivery counts shown in the campaign list from the
-/// mail log (Go: `UpdateTaskJoinMailstat`): campaigns sending or paused,
-/// never counted, or completed within 36 hours (and up to a week while
-/// deliveries are still being logged). Go refreshed completed campaigns
-/// forever and stored a deferred count of 0; this counts messages still
-/// deferred. Returns how many campaigns were updated.
+/// mail log: campaigns sending or paused, never counted, or completed
+/// within 36 hours (and up to a week while deliveries are still being
+/// logged). The deferred count is of messages still deferred. Returns how
+/// many campaigns were updated.
 pub async fn refresh_stats(pg: &PgPool, now: i64) -> Result<u64> {
     Ok(sqlx::query(
         "WITH due AS (

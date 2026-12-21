@@ -1,6 +1,6 @@
 [package]
 name = "ferropost-server"
-description = "Ferropost front server: TLS termination, native routes, Go fallback"
+description = "Ferropost server: TLS termination, API, console files, webmail"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

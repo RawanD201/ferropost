@@ -143,7 +143,7 @@ async fn contact_extras() {
     assert_eq!(
         r.body,
         json!(""),
-        "every merged address is unsubscribed somewhere; Go ignored false"
+        "every merged address is unsubscribed somewhere, so none is exported"
     );
 
     let r = export(json!({"group_ids": [1], "export_type": 1, "format": "excel"})).await;
@@ -155,7 +155,7 @@ async fn contact_extras() {
     );
     assert!(
         r.body.as_str().expect("bytes").starts_with("PK"),
-        "Go answered 'not implemented'"
+        "an xlsx file is a zip archive"
     );
 
     let r = export(json!({"group_ids": [1, 2], "export_type": 2, "format": "csv"})).await;

@@ -5,9 +5,8 @@ use ferropost_domain::mail::mx_hostname_fallback;
 use sqlx::PgPool;
 
 /// Resolves the configured mail hostname (`a_record`) for a domain or host
-/// name, then confirms a domain uses it. Equivalent to Go's
-/// `public.FormatMX(name)` followed by the `a_record` existence check done
-/// when choosing a TLS certificate.
+/// name, else falls back to `mail.<domain>` when a domain uses that. Used to
+/// choose a TLS certificate.
 ///
 /// Returns `None` when no configured domain matches.
 pub async fn mail_hostname(pg: &PgPool, name: &str) -> Result<Option<String>> {
@@ -49,8 +48,8 @@ pub async fn first_active(pg: &PgPool) -> Result<Option<String>> {
     .await?)
 }
 
-/// Go's `public.FormatMX`: the configured mail host of a domain (or of a
-/// mail host itself), else `mail.<domain>`.
+/// The configured mail host of a domain (or of a mail host itself), else
+/// `mail.<domain>`.
 pub async fn format_mx(pg: &PgPool, name: &str) -> Result<String> {
     let configured = sqlx::query_scalar::<_, String>(
         "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> '' LIMIT 1",
@@ -231,9 +230,9 @@ pub struct Removed {
     pub was_default: bool,
 }
 
-/// Deletes a domain with its mailboxes and aliases (as Go did), and its
-/// BCC rules, relay binding, dedicated sending address and default-domain
-/// setting, which Go left behind. `None` when there was no such domain.
+/// Deletes a domain with its mailboxes and aliases, and its BCC rules,
+/// relay binding, dedicated sending address and default-domain setting.
+/// `None` when there was no such domain.
 pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
     let mut tx = pg.begin().await?;
     let gone = sqlx::query("DELETE FROM domain WHERE domain = $1")

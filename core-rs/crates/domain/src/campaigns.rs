@@ -1,5 +1,5 @@
-//! Campaigns (Go: `batch_mail`): a task sends one template to the
-//! recipients chosen from a contact group when it was created.
+//! Campaigns: a task sends one template to the recipients chosen from a
+//! contact group when it was created.
 
 use std::sync::LazyLock;
 
@@ -24,9 +24,7 @@ pub mod recipient {
     pub const FAILED: i32 = 3;
 }
 
-/// Consecutive submission failures that pause a campaign (Go's circuit
-/// breaker; Go only paused it in memory, so the console kept showing it as
-/// running).
+/// Consecutive submission failures that pause a campaign.
 pub const CIRCUIT_BREAKER: u32 = 10;
 
 /// A row of `email_tasks`.
@@ -59,7 +57,7 @@ pub struct Task {
     pub deferred_count: i32,
     pub stats_update_time: i32,
     pub group_id: i32,
-    /// JSON array as Go stored it (`[1,2]`), or empty.
+    /// JSON array (`[1,2]`), or empty.
     pub tag_ids: String,
     pub tag_logic: String,
 }
@@ -69,7 +67,7 @@ impl Task {
         parse_tag_ids(&self.tag_ids)
     }
 
-    /// Concurrent submissions (Go defaulted to 6 when unset).
+    /// Concurrent submissions (6 when unset).
     pub fn concurrency(&self) -> usize {
         if self.threads > 0 {
             self.threads.min(100) as usize
@@ -87,7 +85,7 @@ pub fn parse_tag_ids(raw: &str) -> Vec<i32> {
     serde_json::from_str(raw).unwrap_or_default()
 }
 
-/// How Go stored tag IDs: `[1,2]`, or empty for none.
+/// Tag IDs as stored: `[1,2]`, or empty for none.
 pub fn format_tag_ids(ids: &[i32]) -> String {
     if ids.is_empty() {
         String::new()
@@ -96,13 +94,13 @@ pub fn format_tag_ids(ids: &[i32]) -> String {
     }
 }
 
-/// Go's send rate: 20 messages per second per thread.
+/// Send rate: 20 messages per second per thread.
 pub fn emails_per_minute(threads: i32) -> i64 {
     i64::from(threads.max(1)) * 20 * 60
 }
 
-/// Progress shown in the task list from the delivery count (Go rounded 98%
-/// and up to 100).
+/// Progress shown in the task list from the delivery count (98% and up is
+/// shown as 100).
 pub fn list_progress(sent: i32, recipients: i32) -> i32 {
     if recipients <= 0 {
         return 0;
@@ -114,8 +112,7 @@ pub fn list_progress(sent: i32, recipients: i32) -> i32 {
 const UNSUBSCRIBE_BUTTON: &str = r#"<div style="padding: 16px 0; text-align: center"><a href="{{ UnsubscribeURL . }}" style="color: #ccc; font-size: 12px">Unsubscribe</a></div>"#;
 
 /// Adds an unsubscribe link before `</body>` (or `</html>`), or wraps a
-/// fragment in a page with one, unless it already has the link (Go:
-/// `public.AddUnsubscribeButton`).
+/// fragment in a page with one, unless it already has the link.
 pub fn add_unsubscribe_button(content: &str) -> String {
     if content.contains("{{ UnsubscribeURL . }}") {
         return content.to_owned();
@@ -131,7 +128,7 @@ pub fn add_unsubscribe_button(content: &str) -> String {
 }
 
 /// The template as a campaign sends it: with an unsubscribe link when the
-/// campaign offers one (Go: `processEmailContent`).
+/// campaign offers one.
 pub fn prepare_content(content: &str, unsubscribe: bool) -> String {
     if !unsubscribe {
         return content.to_owned();
@@ -145,7 +142,7 @@ pub fn prepare_content(content: &str, unsubscribe: bool) -> String {
 }
 
 /// Puts back tags the renderer could not resolve (`[__x__]` becomes
-/// `{{x}}`), as Go did after rendering.
+/// `{{x}}`).
 pub fn restore_unknown_tags(content: &str) -> String {
     static TAG: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\[__([^_]+)__\]").expect("pattern"));
@@ -184,7 +181,7 @@ mod tests {
     }
 
     #[test]
-    fn unsubscribe_button_like_go() {
+    fn adds_unsubscribe_button() {
         let body = "<html><body><p>Hi</p></body></html>";
         assert_eq!(
             add_unsubscribe_button(body),

@@ -1,12 +1,11 @@
-//! DNS blocklist checks of a mail host's address (Go:
-//! `domains/blacklist.go`).
+//! DNS blocklist checks of a mail host's address.
 
 use std::net::Ipv4Addr;
 
 use serde::{Deserialize, Serialize};
 
-/// The blocklists queried: Go's list without its duplicates and without the
-/// domain lists (SURBL, URIBL), which list domains, not addresses.
+/// The blocklists queried. Domain lists (SURBL, URIBL) are left out: they
+/// list domains, not addresses.
 pub const ZONES: &[&str] = &[
     "bl.spamcop.net",
     "dnsbl.sorbs.net",
@@ -166,9 +165,9 @@ pub enum Verdict {
     Invalid,
 }
 
-/// Go's reading of a blocklist's answer, except that `127.255.255.x`
-/// counts as unusable: it is how Spamhaus refuses a query (for instance one
-/// relayed by a public resolver), which Go counted as passed.
+/// Reads a blocklist's answer. `127.255.255.x` counts as unusable, not as
+/// passed: it is how Spamhaus refuses a query (for instance one relayed by
+/// a public resolver).
 pub fn classify(answer: &Answer) -> Verdict {
     match answer {
         Answer::NotListed => Verdict::Clear,
@@ -194,7 +193,7 @@ pub fn query_name(ip: Ipv4Addr, zone: &str) -> String {
     format!("{d}.{c}.{b}.{a}.{zone}")
 }
 
-/// One listing (Go's `BlacklistDetail`).
+/// One listing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Listing {
     pub blacklist: String,
@@ -202,7 +201,7 @@ pub struct Listing {
     pub time: i64,
 }
 
-/// A check's outcome, as Go stored it in `blcheck_count.json`.
+/// A check's outcome, as stored in `blcheck_count.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CheckResult {
     #[serde(default)]
@@ -223,7 +222,7 @@ pub struct CheckResult {
     pub black_list: Vec<Listing>,
 }
 
-/// A log line in Go's format.
+/// A line of a check's log.
 pub fn log_line(date: &str, zone: &str, answer: &Answer, verdict: Verdict) -> String {
     let response = match answer {
         Answer::Address(ip) => Some(ip.to_string()),
@@ -242,7 +241,7 @@ pub fn log_line(date: &str, zone: &str, answer: &Answer, verdict: Verdict) -> St
     }
 }
 
-/// The closing lines of a check's log, in Go's format.
+/// The closing lines of a check's log.
 pub fn log_summary(date: &str, result: &CheckResult) -> String {
     format!(
         "---------------------------------------------------------------------------------------  \n\

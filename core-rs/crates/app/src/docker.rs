@@ -1,8 +1,7 @@
-//! The other containers, through the Docker socket (Go: `dockerapi`).
+//! The other containers, through the Docker socket.
 //!
-//! Unlike Go, only the platform's own containers can be inspected or
-//! restarted: Go restarted or read the stats of any container ID it was
-//! given, on a host where the socket reaches every container.
+//! Only the platform's own containers can be inspected or restarted: the
+//! socket reaches every container on the host.
 
 use std::time::Duration;
 
@@ -17,7 +16,7 @@ use serde::Serialize;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Go's `consts.SERVICES`; Compose names the containers
+/// The platform's services; Compose names the containers
 /// `<project>-<service>-<n>`.
 pub const PLATFORM: [&str; 7] = [
     "pgsql-billionmail",
@@ -45,7 +44,7 @@ async fn run(container: &str, cmd: &[&str]) -> Result<String> {
 }
 
 /// Runs `cmd` and fails unless it exits with 0, with its error output in
-/// the message (Go's `ExecCommandByName` result check). `none` does nothing.
+/// the message. `none` does nothing.
 pub async fn exec_ok(container: &str, cmd: &[&str]) -> Result<String> {
     if container == "none" {
         return Ok(String::new());
@@ -122,7 +121,7 @@ fn connect(config: &Config) -> Result<Docker> {
 }
 
 /// A container as the console's service list reads it (Docker's own field
-/// names, as Go passed Docker's summary through).
+/// names).
 #[derive(Debug, Clone, Serialize)]
 pub struct Container {
     #[serde(rename = "Id")]
@@ -201,7 +200,7 @@ pub struct Io {
     pub written: f64,
 }
 
-/// Go's `ContainerStats`.
+/// A container's resource usage.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Stats {
     pub cpu_percent: f64,
@@ -228,9 +227,9 @@ pub async fn stats(config: &Config, id: &str) -> Result<Stats> {
     Ok(summarize(&sample))
 }
 
-/// Usage figures as `docker stats` computes them. Go multiplied by the
-/// length of `percpu_usage`, which cgroup v2 hosts leave empty, so it showed
-/// 0% CPU there; it also counted the page cache as used memory.
+/// Usage figures as `docker stats` computes them. The number of CPUs is
+/// `online_cpus` first, as cgroup v2 hosts leave `percpu_usage` empty; the
+/// page cache does not count as used memory.
 pub fn summarize(s: &ContainerStatsResponse) -> Stats {
     let cpu = s.cpu_stats.as_ref();
     let pre = s.precpu_stats.as_ref();
@@ -350,33 +349,8 @@ pub async fn restart_named(config: &Config, name: &str) -> Result<()> {
     restart(config, &container.id).await
 }
 
-/// Restarts the core container (this service and Go) for settings only
-/// read at start-up.
-pub async fn restart_core_soon(config: &Config) {
-    if config.core_container == "none" || !config.docker_enabled {
-        return;
-    }
-    match platform_containers(config).await {
-        Ok(list) => {
-            let core = list.into_iter().find(|c| {
-                c.names
-                    .iter()
-                    .any(|n| n.trim_start_matches('/').contains(&config.core_container))
-            });
-            match core {
-                Some(core) => restart_soon(config, core.id),
-                None => {
-                    tracing::error!(container = %config.core_container, "core container not found")
-                }
-            }
-        }
-        Err(err) => tracing::error!(error = %format!("{err:#}"), "list containers"),
-    }
-}
-
 /// The image for a one-off helper on the host: the core container's own
-/// (already present; Go pulled whatever `alpine:latest` was), else the
-/// Alpine release the core image is built on.
+/// (already present), else the Alpine release the core image is built on.
 async fn helper_image(config: &Config, docker: &Docker) -> Result<String> {
     if config.core_container != "none"
         && let Ok(list) = platform_containers(config).await
@@ -416,10 +390,9 @@ async fn helper_image(config: &Config, docker: &Docker) -> Result<String> {
 }
 
 /// Runs `cmd` on the host: in a throw-away privileged container that
-/// mounts the host's root at `/host_root` (as Go's `ExecHostCommand`), so
-/// `chroot /host_root <program>` runs the host's own program. The command
-/// is an argument list, never a shell string. Returns the exit code and
-/// the combined output.
+/// mounts the host's root at `/host_root`, so `chroot /host_root <program>`
+/// runs the host's own program. The command is an argument list, never a
+/// shell string. Returns the exit code and the combined output.
 pub async fn run_on_host(config: &Config, cmd: &[&str]) -> Result<(i64, String)> {
     use bollard::models::{ContainerCreateBody, HostConfig};
     let docker = connect(config)?;
@@ -496,9 +469,8 @@ pub async fn run_on_host(config: &Config, cmd: &[&str]) -> Result<(i64, String)>
     result?
 }
 
-/// The directory on the host that holds `docker-compose.yml` (Go: the
-/// core container's Compose label), for the `bm.sh` commands the console
-/// shows.
+/// The directory on the host that holds `docker-compose.yml`, for the
+/// `bm.sh` commands the console shows.
 pub async fn compose_dir(config: &Config) -> Option<String> {
     if config.core_container == "none" {
         return None;

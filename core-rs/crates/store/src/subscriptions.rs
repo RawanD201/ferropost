@@ -4,8 +4,8 @@ use anyhow::Result;
 use ferropost_domain::groups::ContactGroup;
 use sqlx::PgPool;
 
-/// A group by its public subscribe token. An empty token matches nothing
-/// (Go matched groups created before tokens existed).
+/// A group by its public subscribe token. An empty token matches nothing:
+/// groups created before tokens existed have none.
 pub async fn group_by_token(pg: &PgPool, token: &str) -> Result<Option<ContactGroup>> {
     if token.trim().is_empty() {
         return Ok(None);
@@ -34,8 +34,7 @@ pub async fn membership(pg: &PgPool, email: &str, group_id: i32) -> Result<Optio
 
 /// Adds the address with `status` 0 pending / 1 confirmed. One already in
 /// the group only gets the new status: the form is public, so what it
-/// submits must not change an existing contact's attributes (Go replaced
-/// them).
+/// submits must not change an existing contact's attributes.
 pub async fn upsert_subscriber(
     pg: &PgPool,
     email: &str,
@@ -119,9 +118,9 @@ pub async fn subscribed_groups(pg: &PgPool, email: &str) -> Result<Vec<(i32, Str
 }
 
 /// Extra evidence for a legacy (forgeable) unsubscribe token: the campaign
-/// it names was sent to this address (Go's send-API mail put the API's ID
-/// there, so a delivery through that API counts too), or, without a
-/// campaign, the address is in the group.
+/// it names was sent to this address (send-API mail has the API's ID there,
+/// so a delivery through that API counts too), or, without a campaign, the
+/// address is in the group.
 pub async fn legacy_token_plausible(
     pg: &PgPool,
     email: &str,
@@ -142,8 +141,8 @@ pub async fn legacy_token_plausible(
         .await?)
 }
 
-/// Attributes and state of the address's first contact row (Go's lookup
-/// for personalising system mail).
+/// Attributes and state of the address's first contact row, for
+/// personalising system mail.
 pub async fn first_contact(
     pg: &PgPool,
     email: &str,
@@ -158,7 +157,7 @@ pub async fn first_contact(
 }
 
 /// The domain system mail is sent from: the configured one, else the
-/// oldest active domain (saved, as Go did).
+/// oldest active domain (which is then saved).
 pub async fn default_sender_domain(pg: &PgPool) -> Result<Option<String>> {
     if let Some(domain) = crate::options::get(pg, "default_sender_domain").await? {
         return Ok(Some(domain));

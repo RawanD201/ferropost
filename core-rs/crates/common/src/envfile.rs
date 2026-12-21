@@ -1,9 +1,9 @@
 //! Reader for the shared BillionMail `.env` file.
 //!
-//! The Go core, docker-compose and the settings UI all read and write this
+//! docker-compose, `bm.sh` and the settings UI all read and write this
 //! file, so it stays the source of truth for runtime settings such as
-//! `SafePath` and `IP_WHITELIST_ENABLE`. Go re-read it on every request;
-//! here it is reloaded only when its modification time changes.
+//! `SafePath` and `IP_WHITELIST_ENABLE`. It is reloaded only when its
+//! modification time changes.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -69,18 +69,17 @@ impl EnvFile {
         self.snapshot().get(key).filter(|v| !v.is_empty()).cloned()
     }
 
-    /// Interprets `1`/`true` (any case) as enabled, like Go's
-    /// `isIPWhitelistEnabled`.
+    /// Interprets `1`/`true` (any case) as enabled.
     pub fn flag(&self, key: &str) -> bool {
         self.get(key)
             .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
     }
 
-    /// Sets keys, rewriting the file like Go's settings page did: the first
-    /// line of each key is replaced, other lines and comments are kept, new
-    /// keys are appended. Written in place, since the file may be a single
-    /// bind-mounted file that cannot be replaced by a rename. Values with
-    /// line breaks are refused (they could add other settings).
+    /// Sets keys, rewriting the file: the first line of each key is replaced,
+    /// other lines and comments are kept, new keys are appended. Written in
+    /// place, since the file may be a single bind-mounted file that cannot be
+    /// replaced by a rename. Values with line breaks are refused (they could
+    /// add other settings).
     pub fn update(&self, changes: &[(&str, &str)]) -> std::io::Result<()> {
         if changes
             .iter()
@@ -170,7 +169,7 @@ pub fn rewrite(content: &str, changes: &[(&str, &str)]) -> String {
 }
 
 /// Parses `KEY=VALUE` lines. Blank lines and `#` comments are skipped, keys
-/// and values are trimmed and the first occurrence of a key wins (as in Go).
+/// and values are trimmed and the first occurrence of a key wins.
 pub fn parse(content: &str) -> HashMap<String, String> {
     let mut values = HashMap::new();
     for line in content.lines().map(str::trim) {
@@ -192,7 +191,7 @@ mod tests {
     use std::io::Write;
 
     #[test]
-    fn rewrites_like_go() {
+    fn rewrite_replaces_the_first_line_of_a_key_and_appends_new_ones() {
         let content = "# comment\nA=1\nB = 2\nA=dup\n";
         assert_eq!(
             rewrite(content, &[("A", "9"), ("C", "3")]),
@@ -208,7 +207,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_like_go() {
+    fn parse_trims_and_keeps_the_first_occurrence() {
         let values = parse("# comment\n\nDBPASS = secret \nSafePath=/abc\nDBPASS=second\nBROKEN\n");
         assert_eq!(values.get("DBPASS").map(String::as_str), Some("secret"));
         assert_eq!(values.get("SafePath").map(String::as_str), Some("/abc"));

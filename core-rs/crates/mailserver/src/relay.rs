@@ -1,15 +1,10 @@
-//! SMTP relays in Postfix (Go: `service/relay`), and the `relay` job: the
-//! one-off migration and sync at start-up (Go's `CheckRelayFirstSync`,
-//! `EnsurePostfixConfExists`) and the connection checks every five
-//! minutes (`UpdateRelayStatus`).
+//! SMTP relays in Postfix, and the `relay` job: the one-off migration and
+//! sync at start-up and the connection checks every five minutes.
 //!
-//! Differences from Go: files are rewritten and Postfix reloaded only when
-//! something changed (Go reloaded Postfix and restarted rspamd on every
-//! edit); `sasl_passwd`, which holds the relay passwords in clear, is
-//! readable by its owner only (Go: by everyone); the relay maps stay on
-//! while dedicated-IP transports use them (Go removed them with the last
-//! relay); the connection checks run (Go's read a table that no longer
-//! exists, so every relay stayed "unknown" while the list said "Connected").
+//! Files are rewritten and Postfix reloaded only when something changed;
+//! `sasl_passwd`, which holds the relay passwords in clear, is readable by
+//! its owner only; the relay maps stay on while dedicated-IP transports use
+//! them.
 
 use std::time::Duration;
 
@@ -26,7 +21,7 @@ use crate::postfix::{
 };
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "relay";
 const KEY_OPTION: &str = "relay_encryption_key";
 const CHECK_EVERY: Duration = Duration::from_secs(300);
@@ -41,9 +36,9 @@ pub use crate::state::RelayStatus as Status;
 
 // ---- passwords -----------------------------------------------------------------
 
-/// The key relay passwords are encrypted with (created on first use, as
-/// Go did). A stored key that is not valid is an error rather than being
-/// replaced, which would make every stored password unreadable.
+/// The key relay passwords are encrypted with (created on first use). A
+/// stored key that is not valid is an error rather than being replaced,
+/// which would make every stored password unreadable.
 async fn key(state: &AppState) -> Result<[u8; 16]> {
     let fresh = {
         use rand::RngCore;
@@ -80,8 +75,7 @@ fn as_relay(row: &RelayRow) -> Relay {
 // ---- files ---------------------------------------------------------------------
 
 /// Writes the relay settings to Postfix and rspamd and reloads what
-/// changed (Go's `SyncRelayConfigsToPostfix`), or what an earlier sync
-/// could not reload.
+/// changed, or what an earlier sync could not reload.
 pub async fn sync(state: &AppState) -> Result<()> {
     let _one = SYNC.lock().await;
     let owed = reload_owed(state, RELOAD);
@@ -220,8 +214,8 @@ async fn reload_postfix(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-/// Go's one-off migration of hand-written transport maps, then a sync.
-/// Shares Go's marker file, so it runs once whichever core did it.
+/// The one-off migration of hand-written transport maps, then a sync. The
+/// marker file is BillionMail's, so installs it migrated are left alone.
 async fn first_sync(state: &AppState) -> Result<()> {
     let marker = state
         .config

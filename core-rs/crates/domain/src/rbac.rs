@@ -1,12 +1,11 @@
 //! Mapping from API paths to the `(module, action, resource)` triple stored in
 //! the `permission` table.
 //!
-//! This is a faithful port of `PathToRouteInfo` in
-//! `core/internal/service/middlewares/rbac.go`: permissions already granted in
-//! the database must keep meaning the same thing after a route moves to Rust.
+//! The mapping is BillionMail's: permissions already granted in the database
+//! of older installs must keep meaning the same thing.
 
 /// Modules known to RBAC. Order matters: the first module whose name appears
-/// as a path segment wins, exactly like the Go implementation.
+/// as a path segment wins.
 pub const MODULES: &[&str] = &[
     "account",
     "role",
@@ -41,7 +40,7 @@ pub struct RouteInfo {
 }
 
 impl RouteInfo {
-    /// Go denies access when any component could not be derived.
+    /// Access is denied when any component could not be derived.
     pub fn is_complete(&self) -> bool {
         !self.module.is_empty() && !self.action.is_empty() && !self.resource.is_empty()
     }
@@ -67,8 +66,8 @@ pub fn route_info(path: &str) -> RouteInfo {
     }
 }
 
-/// Equivalent of the unanchored Go regex `/api/(\w+)/(\w+)(?:/.*)?`:
-/// returns the first `(resource, action)` pair found in the path.
+/// Equivalent of the unanchored regex `/api/(\w+)/(\w+)(?:/.*)?`: returns
+/// the first `(resource, action)` pair found in the path.
 fn api_segments(path: &str) -> Option<(&str, &str)> {
     const PREFIX: &str = "/api/";
     let is_word = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
@@ -107,9 +106,8 @@ fn crud_action(action: &str) -> &str {
 mod tests {
     use super::*;
 
-    // Same table as core/internal/service/middlewares/rbac_test.go.
     #[test]
-    fn matches_go_path_to_route_info() {
+    fn maps_paths_to_route_info() {
         let cases: &[(&str, &str, &str, &str)] = &[
             ("/api/domains/list", "domains", "read", "domains"),
             ("/api/domains/detail/1", "domains", "read", "domains"),

@@ -1,24 +1,19 @@
-//! Certificates of the mail hosts and the console (Go: `domains/ssl.go`,
-//! `mail_service/certificate.go`), and the `ssl` job: renewals (Go's
-//! `AutoRenewSSL`) and the start-up tidy of Dovecot's SNI blocks (Go's
-//! `FixDovecotSSLConfig`).
+//! Certificates of the mail hosts and the console, and the `ssl` job:
+//! renewals and the start-up tidy of Dovecot's SNI blocks.
 //!
-//! Differences from Go:
 //! - Postfix's SNI table is built with `postmap -F`, which Postfix needs for
-//!   a `hash:` SNI table (Go's plain `postmap` stored file names, so Postfix
-//!   always presented the default certificate).
+//!   a `hash:` SNI table: plain `postmap` stores file names, and Postfix then
+//!   always presents the default certificate.
 //! - Postfix and Dovecot are reloaded, not restarted, and the core is not
-//!   restarted at all (Go restarted all three on every certificate); a new
-//!   console certificate also reaches Postfix and Dovecot, which use it as
-//!   their default (Go left them on the old one until their next restart).
+//!   restarted at all; a new console certificate also reaches Postfix and
+//!   Dovecot, which use it as their default.
 //! - A key is only installed with its certificate; private keys are
-//!   readable by their owner only (Go wrote them 0755).
+//!   readable by their owner only.
 //! - Certificates obtained here are renewed with a third of their lifetime
-//!   left (Go: 3 days); a failed host is retried after a day (Go never
-//!   retried it); a host without an address record fails before Let's
-//!   Encrypt is asked, sparing its failed-validation limit.
-//! - An uploaded certificate is shown and kept until its last week (Go
-//!   showed, and renewed over it, the one it had obtained before).
+//!   left; a failed host is retried after a day; a host without an address
+//!   record fails before Let's Encrypt is asked, sparing its
+//!   failed-validation limit.
+//! - An uploaded certificate is shown and kept until its last week.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -34,7 +29,7 @@ use tokio::task::JoinHandle;
 use crate::postfix::{conf, protect_map, write_if_changed};
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "ssl";
 const RENEW_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A failed host is tried again after this long.
@@ -42,8 +37,7 @@ const RETRY_AFTER_SECS: i64 = 24 * 3600;
 
 static CONFIG_FILES: Mutex<()> = Mutex::new(());
 
-/// What the console shows of a certificate (Go's `CertInfo`); the key is
-/// never sent.
+/// What the console shows of a certificate; the key is never sent.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct CertSummary {
     pub subject: String,
@@ -64,7 +58,7 @@ fn date(ts: i64) -> String {
         .unwrap_or_default()
 }
 
-/// Go's `GetCertInfo` for a PEM chain.
+/// The summary of a PEM chain, or `None` when it cannot be read.
 pub fn summary(chain: &str) -> Option<CertSummary> {
     let info = crate::certs::info(chain.as_bytes(), chrono::Utc::now().timestamp()).ok()?;
     Some(CertSummary {
@@ -85,8 +79,8 @@ fn host_dir(state: &AppState, host: &str) -> PathBuf {
 }
 
 /// The certificate a mail host uses: the files in `ssl/<host>/`, which
-/// Postfix and Dovecot read, else the latest valid one obtained here (Go's
-/// `GetSSLInfo` looked the other way round, which hid an uploaded one).
+/// Postfix and Dovecot read, else the latest valid one obtained here
+/// (the other way round would hide an uploaded one).
 pub async fn current(state: &AppState, host: &str) -> Result<Option<CertSummary>> {
     let path = host_dir(state, host).join("fullchain.pem");
     if host_dir(state, host).join("privkey.pem").exists()
@@ -169,7 +163,7 @@ async fn console_replaceable(state: &AppState, previous: Option<&str>) -> bool {
 }
 
 /// Installs an uploaded certificate for a mail host, and for the console
-/// when it is reached under the same name (Go: `ApplyCertToService`).
+/// when it is reached under the same name.
 pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Result<()> {
     place(state, host, chain, key, true).await
 }
@@ -309,7 +303,7 @@ async fn obtain_and_store(
 }
 
 /// A domain's mail host certificate from Let's Encrypt, reusing a stored
-/// one that is not yet due (Go: `ApplyLetsEncryptCertWithHttp`).
+/// one that is not yet due.
 pub async fn obtain_for_domain(
     state: &AppState,
     domain: &str,
@@ -361,8 +355,7 @@ pub async fn obtain_if_due(
     obtain_for_domain(state, domain, account_id, email).await
 }
 
-/// The console's certificate for `BILLIONMAIL_HOSTNAME` (Go:
-/// `ApplyConsoleCert`).
+/// The console's certificate for `BILLIONMAIL_HOSTNAME`.
 pub async fn obtain_for_console(state: &AppState, account_id: i64, email: &str) -> Result<()> {
     let host = state
         .config
@@ -413,8 +406,7 @@ async fn due(state: &AppState, host: &str, info: &CertSummary, now: i64) -> bool
     rules::needs_renewal(info.starts_at, info.endtime, ours, now)
 }
 
-/// Renews what is due and obtains missing mail host certificates (Go's
-/// `AutoRenewSSL`).
+/// Renews what is due and obtains missing mail host certificates.
 pub async fn renew_all(state: &AppState) -> Result<()> {
     let (account_id, email) = admin(state).await?;
     let now = chrono::Utc::now().timestamp();
@@ -467,7 +459,7 @@ pub async fn renew_all(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-/// Go's `FixDovecotSSLConfig`; reloads Dovecot when it changed something.
+/// Tidies Dovecot's SNI blocks; reloads Dovecot when that changed something.
 pub async fn fix_dovecot(state: &AppState) -> Result<bool> {
     let path = state.config.dovecot_conf_dir.join("conf.d/10-ssl.conf");
     let changed = tokio::task::spawn_blocking(move || -> Result<bool> {

@@ -178,7 +178,7 @@ async fn chats() {
     assert_eq!(r.body["code"], 412);
     assert!(
         h.root.path().join("keep").exists(),
-        "Go deleted any folder named this way"
+        "a folder outside the projects is not deleted"
     );
 
     // --- An answer, with the page fetched by the tool -------------------------------------------

@@ -1,6 +1,5 @@
-//! `/api/overview` and `/api/overview/failed` (Go: `controller/overview`,
-//! `maillog_stat/overview.go`). Both read the `mailstat_*` tables the
-//! mail-log job fills.
+//! `/api/overview` and `/api/overview/failed`. Both read the `mailstat_*`
+//! tables the mail-log job fills.
 
 use axum::Router;
 use axum::extract::State;
@@ -34,7 +33,7 @@ pub(crate) struct OverviewQuery {
     pub(crate) end_time: Option<i64>,
 }
 
-/// Validates the query like Go and turns it into a scope of at most a year.
+/// Validates the query and turns it into a scope of at most a year.
 pub(crate) fn scope(q: OverviewQuery) -> Result<Scope, ApiError> {
     let start = q
         .start_time
@@ -92,7 +91,7 @@ pub(crate) async fn build(state: &AppState, scope: &Scope) -> Result<Overview, A
     let bucket = Bucket::for_window(scope.start, scope.end);
     let tz = ferropost_store::overview::chart_timezone(pg, &state.config.timezone).await?;
 
-    // Go ran each tile and chart as its own query; three cover all of it.
+    // Three queries cover every tile and chart.
     let (totals, providers, series) = tokio::try_join!(
         ferropost_store::overview::totals(pg, scope),
         ferropost_store::overview::by_provider(pg, scope),

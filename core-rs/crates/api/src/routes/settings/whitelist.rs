@@ -1,11 +1,9 @@
 //! The console IP whitelist (`set/add/delete_ip_whitelist`).
 //!
-//! Differences from Go: ranges in CIDR notation are accepted (the edge
-//! already honoured them); a change that would shut out the address making
-//! it is refused; emptying the list also switches the whitelist off (Go did
-//! that only when deleting the last entry one by one, so clearing the list
-//! left the console open to nobody); changes apply at once instead of after
-//! a core restart.
+//! Ranges in CIDR notation are accepted; a change that would shut out the
+//! address making it is refused; emptying the list also switches the
+//! whitelist off, or the console would be open to nobody; changes apply at
+//! once, without a core restart.
 
 use std::net::IpAddr;
 
@@ -32,7 +30,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/settings/delete_ip_whitelist", post(delete))
 }
 
-/// An address or range in its canonical text form, with Go's `ip_type`.
+/// An address or range in its canonical text form, with its `ip_type`
+/// (1 for IPv4, 2 for IPv6).
 fn parse(entry: &str) -> Option<(String, i16, IpNet)> {
     let net = crate::edge::parse_net(entry)?;
     let text = if net.prefix_len() == net.max_prefix_len() {

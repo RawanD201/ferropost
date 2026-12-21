@@ -1,13 +1,13 @@
-//! Open/click tracking in outgoing HTML (Go: `maillog_stat.MailTracker`),
-//! with signed links (`ferropost_domain::tracking::encode_signed`).
+//! Open/click tracking in outgoing HTML, with signed links
+//! (`ferropost_domain::tracking::encode_signed`).
 
 use std::sync::LazyLock;
 
 use ferropost_domain::tracking::{EventKind, TrackingEvent, encode_signed};
 use regex::Regex;
 
-/// An opening `<a>` or `<area>` tag, `>` inside quotes included. Go matched
-/// any `href`, so a web font's `<link>` counted a click on every open.
+/// An opening `<a>` or `<area>` tag, `>` inside quotes included. Matching
+/// any `href` would count a click on every open for a web font's `<link>`.
 static LINK_TAG: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?i)<a(?:rea)?\s(?:[^>"']|"[^"]*"|'[^']*')*>"#).expect("pattern")
 });
@@ -18,10 +18,10 @@ static ENTITY: LazyLock<Regex> = LazyLock::new(|| {
         .expect("pattern")
 });
 
-/// The URL an `href` value stands for: HTML escapes decoded, line breaks
-/// dropped as browsers do, and anything a `Location` header cannot carry
-/// percent-encoded. Go kept `&amp;`, which broke every parameter after the
-/// first.
+/// The URL an `href` value stands for: HTML escapes decoded (a kept `&amp;`
+/// would break every parameter after the first), line breaks dropped as
+/// browsers do, and anything a `Location` header cannot carry
+/// percent-encoded.
 fn link_target(href: &str) -> String {
     let decoded = ENTITY.replace_all(href, |caps: &regex::Captures| {
         let code = |i: usize, radix| {
@@ -94,8 +94,7 @@ impl<'a> Tracker<'a> {
     }
 
     /// Points every absolute `http(s)` `<a>` link at the click tracker. Relative,
-    /// `mailto:` and other links are left as they are (as in Go, which
-    /// required a scheme and a host).
+    /// `mailto:` and other links are left as they are.
     pub fn track_links(&self, html: &str) -> String {
         self.track_links_except(html, &[])
     }

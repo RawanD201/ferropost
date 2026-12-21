@@ -1,10 +1,9 @@
 //! Follows Postfix's `mail.log` and stores what it reports.
 //!
-//! Go re-read the log backwards from the end to a timestamp watermark on
-//! every file change. Here a cursor (inode and byte offset) is advanced in
-//! the same transaction as the parsed rows, so each line is stored exactly
-//! once, partial lines wait for the rest, and a rotated file is finished
-//! before moving on to the new one.
+//! A cursor (inode and byte offset) is advanced in the same transaction as
+//! the parsed rows, so each line is stored exactly once, partial lines wait
+//! for the rest, and a rotated file is finished before moving on to the new
+//! one.
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -61,7 +60,7 @@ impl Tailer {
             None => Cursor {
                 inode,
                 offset: 0,
-                skip_until: ferropost_store::maillog::go_watermark(&self.pg).await?,
+                skip_until: ferropost_store::maillog::old_watermark(&self.pg).await?,
             },
             Some(saved) if saved.inode != inode => {
                 // Rotated: finish the previous file if it is still there.

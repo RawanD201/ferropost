@@ -28,7 +28,7 @@ pub struct NewMailbox<'a> {
     pub full_name: &'a str,
     /// Dovecot hash.
     pub password_hash: &'a str,
-    /// Reversible copy (hex of base64), as Go wrote.
+    /// Reversible copy (hex of base64).
     pub password_encoded: &'a str,
     pub quota: i64,
     pub quota_active: i32,
@@ -91,7 +91,7 @@ pub async fn insert(pg: &PgPool, m: &NewMailbox<'_>) -> Result<bool> {
 }
 
 /// Inserts mailboxes in one transaction; returns the addresses created
-/// (existing ones are skipped; Go counted them as created).
+/// (existing ones are skipped).
 pub async fn insert_many(pg: &PgPool, mailboxes: &[NewMailbox<'_>]) -> Result<Vec<String>> {
     let mut tx = pg.begin().await?;
     let mut created = Vec::new();
@@ -226,8 +226,7 @@ pub async fn update(
     Ok(Some((before, after)))
 }
 
-/// Deletes mailboxes; returns the addresses deleted. Mail on disk is kept,
-/// as in Go.
+/// Deletes mailboxes; returns the addresses deleted. Mail on disk is kept.
 pub async fn delete_many(pg: &PgPool, usernames: &[String]) -> Result<Vec<String>> {
     Ok(
         sqlx::query_scalar("DELETE FROM mailbox WHERE username = ANY($1) RETURNING username")
@@ -247,9 +246,9 @@ pub async fn domain_exists(pg: &PgPool, domain: &str) -> Result<bool> {
     )
 }
 
-/// Lower-cases addresses written with capitals (Go's start-up
-/// `NormalizeMailboxes`); returns how many changed. A row whose
-/// lower-case form already exists is left alone instead of failing all.
+/// Lower-cases addresses written with capitals; returns how many changed.
+/// A row whose lower-case form already exists is left alone instead of
+/// failing all.
 pub async fn normalise_case(pg: &PgPool) -> Result<u64> {
     Ok(sqlx::query(
         "UPDATE mailbox m SET username = LOWER(username), local_part = LOWER(local_part),

@@ -1,11 +1,10 @@
-//! `/api/abnormal_recipient/*` (Go: `controller/abnormal_recipient`):
-//! addresses campaigns skip after repeated failures.
+//! `/api/abnormal_recipient/*`: addresses campaigns skip after repeated
+//! failures.
 //!
-//! Differences from Go: a manual block always blocks (Go left an address
-//! already seen once below the blocking count); the group scan accepts
-//! domains with only an address record (RFC 5321 implicit MX) and never
-//! acts on a domain whose lookup failed (Go treated a DNS timeout as "no
-//! MX", so a hiccup could block or delete a whole domain's contacts).
+//! A manual block always blocks; the group scan accepts domains with only
+//! an address record (RFC 5321 implicit MX) and never acts on a domain
+//! whose lookup failed, so a DNS hiccup cannot block or delete a whole
+//! domain's contacts.
 
 use axum::Router;
 use axum::extract::State;
@@ -43,7 +42,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 const SWITCH: &str = "abnormal_mail_check_switch";
-/// Domains looked up at once (Go: 20).
+/// Domains looked up at once.
 const SCAN_CONCURRENCY: usize = 20;
 
 fn scan_log_path(state: &AppState) -> std::path::PathBuf {

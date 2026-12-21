@@ -1,16 +1,14 @@
-//! Signing in and out (Go: `controller/rbac`): `login`, `aapanel/sso`,
-//! `logout`, `refresh-token`, `get_validate_code`. Go's account, role and
-//! permission routes were never wired up and stay absent.
+//! Signing in and out: `login`, `aapanel/sso`, `logout`, `refresh-token`,
+//! `get_validate_code`. There are no account, role or permission routes.
 //!
-//! Differences from Go: disabled accounts cannot sign in, refresh or keep
-//! using their tokens; logout also ends the refresh token, and a refresh
-//! token works once (Go left both usable for seven days); failed-login
-//! counters and captchas live in Redis, per real client IP (Go kept them in
-//! memory, keyed on an `X-Forwarded-For` anyone could set); an unknown
-//! username takes as long to reject as a wrong password; the audit log no
-//! longer records the issued tokens; attempts are counted before the
-//! password is checked, so parallel requests cannot get around the lock;
-//! a new password ends the sessions signed in with the old one.
+//! Disabled accounts cannot sign in, refresh or keep using their tokens;
+//! logout also ends the refresh token, and a refresh token works once;
+//! failed-login counters and captchas live in Redis, per real client IP
+//! (not an `X-Forwarded-For` anyone could set); an unknown username takes
+//! as long to reject as a wrong password; the audit log never records the
+//! issued tokens; attempts are counted before the password is checked, so
+//! parallel requests cannot get around the lock; a new password ends the
+//! sessions signed in with the old one.
 
 use std::sync::LazyLock;
 
@@ -325,7 +323,7 @@ async fn refresh(
         .filter(|a| a.status == 1)
         .ok_or_else(invalid)?;
     // Only a session of the current password goes on. One without a stamp
-    // (issued before stamps, or by Go) ends with its access token.
+    // (issued before stamps existed) ends with its access token.
     let stamp = password_stamp(&state.config.jwt_secret, &account.password);
     let sid = claims
         .sid
@@ -381,8 +379,8 @@ fn sso_mac(secret: &str, timestamp: &str, nonce: &str, username: &str) -> Hmac<S
     mac
 }
 
-/// Signs in from aaPanel with an HMAC-signed request (Go's scheme: the
-/// signature covers timestamp, nonce and username; each nonce works once).
+/// Signs in from aaPanel with an HMAC-signed request: the signature covers
+/// timestamp, nonce and username; each nonce works once.
 async fn aapanel_sso(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -482,9 +480,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sso_signature_matches_go() {
-        // hmac-sha256("secret", "1800000000\nn1\nadmin") per Go's
-        // aaPanelSSOExpectedSignature (computed with openssl).
+    fn sso_signature_covers_timestamp_nonce_and_username() {
+        // hmac-sha256("secret", "1800000000\nn1\nadmin"), computed with
+        // openssl.
         assert_eq!(
             hex::encode(
                 sso_mac("secret", "1800000000", "n1", "admin")

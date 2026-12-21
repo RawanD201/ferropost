@@ -1,5 +1,5 @@
-//! `/pmta/<token>`: open pixels and click redirects in sent mail (Go:
-//! `maillog_stat.CampaignEventHandler`). Public: recipients have no session.
+//! `/pmta/<token>`: open pixels and click redirects in sent mail. Public:
+//! recipients have no session.
 
 use axum::Router;
 use axum::extract::{Path, State};
@@ -37,7 +37,7 @@ async fn track(State(state): State<AppState>, Path(token): Path<String>) -> Resp
         // The pixel is always served so mail clients show no broken image.
         EventKind::Open => pixel(),
         EventKind::Click if known => redirect(&event.url),
-        // Unknown message: likely a forged token. Go redirected anywhere.
+        // Unknown message: likely a forged token, so no redirect.
         EventKind::Click => text("Invalid -3"),
     }
 }

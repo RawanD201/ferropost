@@ -1,5 +1,4 @@
-//! Built-in mail templates and subscription defaults (Go:
-//! `subscribe_list.GetDefaultTemplate`, `GetSubscribeFormCode`).
+//! Built-in mail templates and subscription defaults.
 
 use crate::state::AppState;
 
@@ -30,7 +29,7 @@ impl Kind {
 }
 
 /// `(html, drag_data)` of a built-in mail: `<name>.html` and `<name>.txt`
-/// under the template directory, or Go's fallback HTML.
+/// under the template directory, or the built-in fallback HTML.
 pub fn default_mail(state: &AppState, kind: Kind) -> (String, String) {
     let (base, fallback) = kind.files();
     let dir = &state.config.template_dir;

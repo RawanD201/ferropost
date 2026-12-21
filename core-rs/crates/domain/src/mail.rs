@@ -2,10 +2,9 @@
 
 /// Mail hostname to use when the `domain` table has no row for `domain`.
 ///
-/// Mirrors the fallback branch of Go's `public.FormatMX`. Callers must try the
-/// database first (a domain's `a_record` may be customised) and only fall back
-/// to this. Never use a bare domain for DNS, certificates, DKIM or dedicated
-/// IPs.
+/// Callers must try the database first (a domain's `a_record` may be
+/// customised) and only fall back to this. Never use a bare domain for DNS,
+/// certificates, DKIM or dedicated IPs.
 pub fn mx_hostname_fallback(domain: &str) -> String {
     format!("mail.{}", domain.strip_prefix("mail.").unwrap_or(domain))
 }

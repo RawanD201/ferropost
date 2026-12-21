@@ -1,11 +1,10 @@
-//! The mail services' main configuration files in the console's editor
-//! (Go: `services/get_config`, `services/save_config`).
+//! The mail services' main configuration files in the console's editor.
 //!
-//! Differences from Go: a saved file is checked by the service itself
-//! (`postfix check`, `doveconf -n`, `rspamadm configtest`) and the previous
-//! version is put back when the check fails, so a typo no longer stops mail
-//! at the next restart; only the last ten backups are kept (Go kept one
-//! more on every save); files over 3 MB are refused instead of truncated.
+//! A saved file is checked by the service itself (`postfix check`,
+//! `doveconf -n`, `rspamadm configtest`) and the previous version is put back
+//! when the check fails, so a typo does not stop mail at the next restart;
+//! only the last ten backups are kept; files over 3 MB are refused instead of
+//! truncated.
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -22,7 +21,7 @@ pub fn path(state: &AppState, service: Service) -> PathBuf {
     base.join("conf").join(service.config_file())
 }
 
-/// What the editor shows (Go's `GetConfigFileRes`).
+/// What the editor shows.
 #[derive(Debug, Clone, Serialize)]
 pub struct ConfigFile {
     pub config_path: String,

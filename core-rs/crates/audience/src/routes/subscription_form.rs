@@ -1,13 +1,10 @@
-//! `/subscription/form` (Go: `controller/campaign`): a hosted page to
-//! subscribe to the listed groups, outside `/api` and without a login.
+//! `/subscription/form`: a hosted page to subscribe to the listed groups,
+//! outside `/api` and without a login.
 //!
-//! Differences from Go: subscribing goes through each group's own rules
-//! (double opt-in, confirmation and welcome mails, the confirmation rate
-//! limit) where Go added the address as active everywhere and sent a
-//! "subscription confirmed" mail with the visitor's name pasted into the
-//! HTML; every value on the pages is HTML-escaped (Go's templates did not
-//! escape group names or the address); the form token is signed and
-//! expires instead of living in a server session.
+//! Subscribing goes through each group's own rules (double opt-in,
+//! confirmation and welcome mails, the confirmation rate limit); every
+//! value on the pages is HTML-escaped; the form token is signed and expires
+//! instead of living in a server session.
 
 use axum::Router;
 use axum::body::Bytes;

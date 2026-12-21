@@ -1,4 +1,4 @@
-//! Calls to OpenAI-compatible chat APIs (Go used `go-openai`).
+//! Calls to OpenAI-compatible chat APIs.
 
 use std::time::Duration;
 

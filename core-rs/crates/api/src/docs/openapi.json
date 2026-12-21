@@ -24,7 +24,7 @@
   "/api/aapanel/sso": {
    "post": {
     "summary": "Aapanel sso",
-    "description": "Signs in from aaPanel with an HMAC-signed request (Go's scheme: the signature covers timestamp, nonce and username; each nonce works once).",
+    "description": "Signs in from aaPanel with an HMAC-signed request: the signature covers timestamp, nonce and username; each nonce works once.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -855,7 +855,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -993,7 +993,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1131,7 +1131,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1269,7 +1269,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1407,7 +1407,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1545,7 +1545,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1683,7 +1683,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1821,7 +1821,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -1959,7 +1959,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2097,7 +2097,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2235,7 +2235,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2373,7 +2373,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2511,7 +2511,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2649,7 +2649,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2787,7 +2787,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -2925,7 +2925,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3063,7 +3063,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3201,7 +3201,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3339,7 +3339,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3477,7 +3477,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3615,7 +3615,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3753,7 +3753,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -3891,7 +3891,7 @@
          },
          "website": {
           "type": "string",
-          "description": "Go's `website`; the console sends `web_site`."
+          "description": "The console sends `web_site`; API clients may send `website`."
          },
          "company_profile": {
           "type": "string"
@@ -5440,7 +5440,7 @@
   "/api/batch_mail/task/overview": {
    "get": {
     "summary": "Overview",
-    "description": "Sending totals over all mail in a window. Go read opens and clicks for the window `[0, 0]` when no times were given, so both were always 0.",
+    "description": "Sending totals over all mail in a window, or over all time when no times are given.",
     "parameters": [
      {
       "name": "start_time",
@@ -5779,7 +5779,7 @@
   "/api/batch_mail/tracking/logs": {
    "get": {
     "summary": "Logs",
-    "description": "Delivery attempts of a campaign's mail: `status` 1 delivered, 0 (the default, as in Go) bounced, anything else all.",
+    "description": "Delivery attempts of a campaign's mail: `status` 1 delivered, 0 (the default) bounced, anything else all.",
     "parameters": [
      {
       "name": "task_id",
@@ -6035,7 +6035,7 @@
   "/api/contact/edit_ndp": {
    "post": {
     "summary": "Edit ndp",
-    "description": "Edits one membership row. Fields left out keep their value (Go reset `active` and `status` to 0).",
+    "description": "Edits one membership row. Fields left out keep their value.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -6248,7 +6248,7 @@
          },
          "include_unsubscribe": {
           "type": "boolean",
-          "description": "Go always exported unsubscribed contacts, ignoring `false`."
+          "description": "Unsubscribed contacts are exported too unless this is `false`."
          }
         }
        }
@@ -6437,7 +6437,7 @@
   "/api/contact/group/tag_contact_count": {
    "post": {
     "summary": "Tag contact count",
-    "description": "Recipients of a group for a tag filter. Without tags this counts every subscribed address; with tags only confirmed ones count, as in Go.",
+    "description": "Recipients of a group for a tag filter. Without tags this counts every subscribed address; with tags only confirmed ones count.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -6479,7 +6479,7 @@
   "/api/contact/group/update": {
    "post": {
     "summary": "Update",
-    "description": "Non-empty strings are applied, as in Go. Unlike Go, flags left out of the request keep their value (Go reset them to 0).",
+    "description": "Non-empty strings are applied. Flags left out of the request keep their value.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -6866,7 +6866,7 @@
   "/api/docker_api/restart": {
    "post": {
     "summary": "Restart",
-    "description": "The console posts `{container_id}`; Go also read it from the query.",
+    "description": "The console posts `{container_id}`; the query is read too.",
     "parameters": [
      {
       "name": "container_id",
@@ -7520,7 +7520,7 @@
   "/api/email_template/all": {
    "get": {
     "summary": "All",
-    "description": "Every template, newest first. An empty list is `[]` (Go sent `null`).",
+    "description": "Every template, newest first. An empty list is `[]`, not `null`.",
     "responses": {
      "200": {
       "description": "The envelope"
@@ -8509,7 +8509,7 @@
   "/api/mailbox/export": {
    "post": {
     "summary": "Export file",
-    "description": "A file with the mailboxes, for moving them to another server: the CSV and JSON files hold the password hashes, so their users keep their passwords (Go added the reversible copy, which anyone can decode).",
+    "description": "A file with the mailboxes, for moving them to another server: the CSV and JSON files hold the password hashes, so their users keep their passwords. The reversible copy, which anyone can decode, is left out.",
     "parameters": [
      {
       "name": "domain",
@@ -8596,7 +8596,7 @@
   "/api/mailbox/list": {
    "get": {
     "summary": "List",
-    "description": "Mailboxes, without their passwords (Go sent them in clear and the console showed them).",
+    "description": "Mailboxes, without their passwords.",
     "parameters": [
      {
       "name": "keyword",
@@ -8888,7 +8888,7 @@
   "/api/operation_log/type_list": {
    "get": {
     "summary": "Type list",
-    "description": "Category keys and labels (Go's `consts.GetLogTypeMap`).",
+    "description": "Category keys and labels.",
     "responses": {
      "200": {
       "description": "The envelope"
@@ -10035,7 +10035,7 @@
   "/api/settings/set_system_config": {
    "post": {
     "summary": "Set system config",
-    "description": "The four values Go's `set_system_config` applied; empty ones are kept.",
+    "description": "Applies the four values below; empty ones keep the stored value.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -10168,7 +10168,7 @@
   "/api/ssl/get_cert_list": {
    "post": {
     "summary": "Cert list",
-    "description": "Declared by Go and never implemented.",
+    "description": "Part of the API, but not implemented.",
     "responses": {
      "200": {
       "description": "The envelope"
@@ -10187,7 +10187,7 @@
   "/api/subscribe/confirm": {
    "get": {
     "summary": "Confirm",
-    "description": "Confirmation link from the double opt-in mail. Links Go signed are refused: they can be forged, and asking to subscribe needs no proof either, so accepting them let anyone confirm any address.",
+    "description": "Confirmation link from the double opt-in mail. Older links, signed by BillionMail, are refused: they can be forged, and asking to subscribe needs no proof either, so accepting them would let anyone confirm any address.",
     "parameters": [
      {
       "name": "token",
@@ -10211,7 +10211,7 @@
   "/api/subscribe/submit": {
    "post": {
     "summary": "Subscribe",
-    "description": "Form submission from an embedded or hosted subscribe form. Values may come in the query string or the body, as GoFrame merged them.",
+    "description": "Form submission from an embedded or hosted subscribe form. Values may come in the query string or the body.",
     "parameters": [
      {
       "name": "email",
@@ -10565,7 +10565,7 @@
   "/api/unsubscribe/user_group": {
    "post": {
     "summary": "User groups",
-    "description": "Groups the address is subscribed to, for the unsubscribe page. Go answered for any address, revealing anyone's list memberships; a valid unsubscribe token for the same address is now required.",
+    "description": "Groups the address is subscribed to, for the unsubscribe page. Needs a valid unsubscribe token for the same address, since answering for any address would reveal anyone's list memberships.",
     "requestBody": {
      "content": {
       "application/json": {

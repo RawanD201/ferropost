@@ -52,7 +52,7 @@ async fn abnormal_recipients_languages_and_form() {
             "The exception recipient was added successfully"
         );
     }
-    // A manual block always reaches the blocking count (Go left 'seen' at 1).
+    // A manual block always reaches the blocking count.
     assert_eq!(
         scalar(
             &h,
@@ -229,7 +229,7 @@ async fn abnormal_recipients_languages_and_form() {
         "public: {}",
         r.body
     );
-    // Go let anyone switch the console language.
+    // Switching the console language needs a login.
     let r = post(&app, "/api/languages/set", "", json!({"language": "ja"})).await;
     assert_eq!(r.body["code"], 401);
     let viewer = bearer(&token(2, "access_token", "viewer-lang"));
@@ -308,7 +308,7 @@ async fn abnormal_recipients_languages_and_form() {
         r.body
     );
     // Group 1 subscribes directly; group 2 is double opt-in: pending, with
-    // its confirmation mail (Go made both active and mailed "confirmed").
+    // its confirmation mail.
     let state = |g: i32| {
         let pg = pg.clone();
         async move {

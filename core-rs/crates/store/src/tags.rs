@@ -14,8 +14,8 @@ pub struct TagFilter {
     pub group_id: Option<i32>,
 }
 
-// The group name comes from a join; Go issued one extra query per tag.
-// Tags whose group was deleted report the group as "Unknown", like Go.
+// The group name comes from a join. Tags whose group was deleted report the
+// group as "Unknown".
 const SELECT_TAGS: &str = "
     SELECT t.id, t.group_id, COALESCE(g.name, 'Unknown') AS group_name, t.name, t.create_time
       FROM bm_tags t
@@ -62,7 +62,7 @@ pub struct TagRef {
 
 /// Inserts a tag. Returns `false` when the group already has a tag with
 /// that name. The unique constraint decides, so concurrent requests cannot
-/// both succeed (Go checked first and inserted second).
+/// both succeed.
 pub async fn create(pg: &PgPool, group_id: i32, name: &str, now: i32) -> Result<bool> {
     let id = sqlx::query_scalar::<_, i32>(
         "INSERT INTO bm_tags (group_id, name, create_time) VALUES ($1, $2, $3)

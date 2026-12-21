@@ -1,11 +1,12 @@
-//! Personalisation of email templates (Go: `batch_mail/template_render.go`).
+//! Personalisation of email templates.
 //!
-//! Templates written for the Go core use Go `text/template` syntax through
-//! GoFrame's `gview` (`{{.Subscriber.Email}}`, `{{get .Subscriber "x"}}`,
-//! `{{UnsubscribeURL .}}`, `{{range ...}}`). They are rendered with `gtmpl`,
-//! a Go template implementation, with the same data and the helpers an
-//! email is likely to use. Like `gview`, `<no value>` is removed from the
-//! output, and a template that fails to render falls back the way Go did.
+//! Templates use Go `text/template` syntax with the helpers BillionMail
+//! offered (`{{.Subscriber.Email}}`, `{{get .Subscriber "x"}}`,
+//! `{{UnsubscribeURL .}}`, `{{range ...}}`), so templates from older
+//! installs keep working. They are rendered with `gtmpl`, a Go template
+//! implementation, with the helpers an email is likely to use. `<no value>`
+//! is removed from the output, and a template that fails to render falls
+//! back to a cleaned-up copy (see [`render`]).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
@@ -23,8 +24,7 @@ pub struct Subscriber {
 }
 
 impl Subscriber {
-    /// From a contact row: attribute values become text, as Go's
-    /// `map[string]string` contact attributes did.
+    /// From a contact row: attribute values become text.
     pub fn from_contact(
         email: &str,
         attribs: &serde_json::Value,
@@ -52,7 +52,7 @@ impl Subscriber {
     }
 }
 
-/// Campaign fields exposed as `.Task.*` (Go's `entity.EmailTask`).
+/// Campaign fields exposed as `.Task.*`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaskInfo {
     pub id: i64,
@@ -85,7 +85,7 @@ pub struct RenderData {
     pub api: BTreeMap<String, serde_json::Value>,
 }
 
-/// Lead-signal phrases for `.Enrichment.*` (Go: `batch_mail.SignalCopy`).
+/// Lead-signal phrases for `.Enrichment.*`.
 const SIGNAL_COPY: &[(&str, &str)] = &[
     ("multiple_providers", "managing multiple locations"),
     ("running_ads", "investing in paid advertising"),
@@ -211,7 +211,7 @@ impl RenderData {
             ("Active".to_owned(), Value::from(t.active)),
         ]);
 
-        // Go only exposed API attributes when a contact was present.
+        // API attributes are only exposed when a contact is present.
         let api: HashMap<String, Value> = if self.subscriber.is_some() {
             self.api
                 .iter()
@@ -235,11 +235,10 @@ impl RenderData {
     }
 }
 
-/// Renders `content` for one recipient. Never fails: on errors it falls back
-/// like Go (unknown tags become `[__tag__]`, and if that still fails the
-/// raw content is returned).
+/// Renders `content` for one recipient. Never fails: on errors unknown tags
+/// become `[__tag__]`, and if that still fails the raw content is returned.
 pub fn render(content: &str, data: &RenderData) -> String {
-    // Go turned literal escape sequences into the characters.
+    // Literal escape sequences become the characters.
     let content = content
         .replace("\\r\\n", "\n")
         .replace("\\n", "\n")
@@ -279,8 +278,8 @@ static KNOWN_VARIABLE: LazyLock<Regex> = LazyLock::new(|| {
 static KNOWN_FUNCTION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\s*UnsubscribeURL\s+[^}]*").expect("pattern"));
 
-/// Go's `cleanUndefinedVariables`: keeps known variables and functions,
-/// turns every other tag into `[__inner__]`, and drops blank lines.
+/// Keeps known variables and functions, turns every other tag into
+/// `[__inner__]`, and drops blank lines.
 fn clean_unknown_tags(content: &str) -> String {
     let cleaned = ANY_TAG.replace_all(content, |caps: &regex::Captures| {
         let tag = &caps[0];
@@ -369,7 +368,7 @@ fn html_encode(args: &[Value]) -> Result<Value, FuncError> {
     Ok(s(out))
 }
 
-/// Go's `url.QueryEscape`.
+/// Query escaping: a space becomes `+`.
 fn url_encode(args: &[Value]) -> Result<Value, FuncError> {
     let mut out = String::new();
     for b in arg(args, 0).bytes() {
@@ -396,7 +395,7 @@ fn concat(args: &[Value]) -> Result<Value, FuncError> {
     Ok(s(args.iter().map(text).collect::<String>()))
 }
 
-/// `replace search replacement subject` (gview's argument order).
+/// `replace search replacement subject`.
 fn replace(args: &[Value]) -> Result<Value, FuncError> {
     Ok(s(arg(args, 2).replace(&arg(args, 0), &arg(args, 1))))
 }
@@ -456,7 +455,7 @@ mod tests {
     }
 
     #[test]
-    fn renders_go_templates() {
+    fn renders_templates() {
         let out = render(
             "Hi {{.Subscriber.first_name}} ({{.Subscriber.Email}}) from {{.Task.FullName}}\\n\
              {{get .Subscriber \"first_name\"}}|{{.Subscriber.missing}}|{{.API.code}}\
@@ -472,10 +471,10 @@ mod tests {
         );
     }
 
-    /// Output of GoFrame `gview` v2.10.0 (real Go, same helpers bound) for
-    /// the same template and data.
+    /// Output BillionMail's template engine gave for the same template and
+    /// data.
     #[test]
-    fn matches_goframe_gview() {
+    fn renders_older_templates_unchanged() {
         let template = "Hi {{.Subscriber.first_name}} ({{.Subscriber.Email}}) from {{.Task.FullName}}\
                         |{{get .Subscriber \"first_name\"}}|{{.Subscriber.missing}}|{{.API.code}}\
                         |<a href=\"{{UnsubscribeURL .}}\">x</a>|{{if eq .Task.Id 7}}seven{{end}}\
@@ -504,8 +503,8 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_like_go() {
-        // Unknown function: Go replaced the tag and dropped blank lines.
+    fn falls_back_when_a_template_fails() {
+        // Unknown function: the tag is replaced and blank lines are dropped.
         let out = render(
             "Hello {{.Subscriber.first_name}}\n\n{{badfunc .x}} end",
             &data(),

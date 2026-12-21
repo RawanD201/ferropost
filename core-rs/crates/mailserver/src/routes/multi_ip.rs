@@ -1,5 +1,5 @@
-//! `/api/multi_ip_domain/*` (Go: `controller/domains`, multi-IP): apply
-//! the dedicated sending IPs, and check one's DNS. See `crate::multi_ip`.
+//! `/api/multi_ip_domain/*`: apply the dedicated sending IPs, and check one's
+//! DNS. See `crate::multi_ip`.
 
 use std::net::Ipv4Addr;
 

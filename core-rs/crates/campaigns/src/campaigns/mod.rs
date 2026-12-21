@@ -1,5 +1,4 @@
-//! Campaign sending, owned by the `campaigns` job (Go:
-//! `ProcessEmailTasks`, the task executor and `UpdateTaskJoinMailstat`).
+//! Campaign sending, owned by the `campaigns` job.
 //!
 //! The queue is `recipient_info` (see `ferropost_store::campaigns`). A
 //! supervisor starts one worker per due campaign; a worker claims small
@@ -8,18 +7,15 @@
 //! process. Every submission records its outcome itself, and a worker that
 //! stops waits for those before handing unsent claims back.
 //!
-//! Differences from Go: a restart resumes exactly where sending stopped;
-//! recipients held back by warmup limits are retried when allowed (Go left
-//! them claimed for good); the circuit breaker pauses the campaign in the
-//! database, so the console shows it; a missing template or sender mailbox
-//! pauses the campaign instead of failing every message; warmup limits use
-//! the recipient's provider group (Go passed the group name where an
-//! address was expected, so every recipient counted as "other"); one
-//! connection pool per campaign replaces a new SMTP session per message;
-//! whoever unsubscribed, was blocked or left the group since the campaign
-//! was created is skipped; and messages refused for now are tried again,
-//! while a mail server that is down only holds the campaign up (Go marked
-//! both as failed for good).
+//! A restart resumes exactly where sending stopped; recipients held back by
+//! warmup limits are retried when allowed; the circuit breaker pauses the
+//! campaign in the database, so the console shows it; a missing template or
+//! sender mailbox pauses the campaign instead of failing every message;
+//! warmup limits use the recipient's provider group; each campaign has one
+//! connection pool; whoever unsubscribed, was blocked or left the group
+//! since the campaign was created is skipped; and messages refused for now
+//! are tried again, while a mail server that is down only holds the
+//! campaign up.
 
 pub mod compose;
 
@@ -43,7 +39,7 @@ use crate::delivery::{MAX_ATTEMPTS, record, retry_delay};
 use crate::state::AppState;
 use compose::Composer;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// Job name, as `runs_job` takes it.
 pub const JOB: &str = "campaigns";
 
 const POLL: Duration = Duration::from_secs(5);
@@ -138,7 +134,7 @@ async fn worker(
     running.lock().expect("running set").remove(&task_id);
 }
 
-/// Spaces submissions to Go's rate of 20 per second per thread.
+/// Spaces submissions to 20 per second per thread.
 #[derive(Default)]
 struct Pace {
     interval: Duration,
@@ -386,7 +382,7 @@ async fn run(
                 .await;
                 let retry_in = match admitted {
                     Ok(Admission::Allow) => None,
-                    // Spread the retries like Go did.
+                    // Spread the retries.
                     Ok(Admission::Wait(secs)) => Some(secs * 2 * (1 + n as i64 % 10)),
                     Err(err) => {
                         tracing::warn!(task_id, error = %format!("{err:#}"), "warmup check failed");

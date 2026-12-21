@@ -166,7 +166,7 @@ async fn subscribe_and_unsubscribe_flows() {
         let r = post_form(&app, uri, &[("email", "ann@x.test")]).await;
         assert_eq!(location(&r), "/invalid.html", "{uri}");
     }
-    // Go stored any text as an address.
+    // Text that is not an address is refused.
     let r = post_form(
         &app,
         "/api/subscribe/submit?token=tok-customers",
@@ -288,7 +288,7 @@ async fn subscribe_and_unsubscribe_flows() {
     .expect("ann in leads");
     let ann = unsubscribe_token("test-secret", "ann@x.test", 0, 1);
 
-    // Go listed anyone's groups for a bare address.
+    // A bare address does not list its groups.
     let r = post(
         &app,
         "/api/unsubscribe/user_group",
@@ -379,7 +379,7 @@ async fn subscribe_and_unsubscribe_flows() {
     assert_eq!(contact(&h, "bob@x.test", 2).await.map(|c| c.0), Some(1));
     wait_for(&h, "bob@x.test", "Welcome Aboard!", 2).await;
 
-    // --- Links Go signed ---------------------------------------------
+    // --- Links BillionMail signed ------------------------------------
     // Forgeable, so only accepted with evidence the address got the mail.
     let forged = unsubscribe_token("go-secret", "stranger@x.test", 0, 2);
     let r = post(
@@ -406,8 +406,8 @@ async fn subscribe_and_unsubscribe_flows() {
     .await;
     assert_eq!(groups(&r), ["Leads"], "{}", r.body);
 
-    // Go's confirmation links are refused: anyone can ask to subscribe an
-    // address and forge its link.
+    // BillionMail's confirmation links are refused: anyone can ask to
+    // subscribe an address and forge its link.
     let r = post_form(
         &app,
         "/api/subscribe/submit?token=tok-leads",

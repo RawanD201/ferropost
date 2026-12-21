@@ -1,16 +1,12 @@
-//! `/api/mailbox/*` (Go: `controller/mail_boxes`).
+//! `/api/mailbox/*`.
 //!
-//! Differences from Go: new and changed passwords are hashed with
-//! SHA512-CRYPT (Go wrote MD5-CRYPT); an imported mailbox without a
-//! password gets a random one (Go set `123456` on every such mailbox,
-//! readable by anyone over IMAP and SMTP) and the default quota (Go: 1000
-//! bytes); `mailbox/all` no longer returns password hashes and the list
-//! leaves out the reversible copy; the audit log never records passwords
-//! (Go logged the reversible copy); `update` keeps fields it is not given
-//! (Go reset them to the defaults); the domain must exist and local parts
-//! are validated (Go's pattern was unanchored); batch creation uses a
-//! secure random generator (Go seeded `math/rand` with the time) and only
-//! reports mailboxes it actually created.
+//! New and changed passwords are hashed with SHA512-CRYPT; an imported
+//! mailbox without a password gets a random one and the default quota;
+//! `mailbox/all` does not return password hashes and the list leaves out the
+//! reversible copy; the audit log never records passwords; `update` keeps
+//! fields it is not given; the domain must exist and local parts are
+//! validated; batch creation uses a secure random generator and only reports
+//! mailboxes it actually created.
 
 use axum::Router;
 use axum::extract::State;
@@ -89,7 +85,7 @@ fn domain_filter(value: &Option<String>) -> Result<Option<String>, ApiError> {
 }
 
 fn check_password(password: &str) -> Result<(), ApiError> {
-    // GoFrame echoed the password in this message; it is left out.
+    // The message must not repeat the password.
     if password.chars().count() < MIN_PASSWORD {
         return Err(ApiError::Validation(format!(
             "The password length must be equal or greater than {MIN_PASSWORD}"
@@ -565,8 +561,7 @@ struct Listed {
     mx: String,
 }
 
-/// Mailboxes, without their passwords (Go sent them in clear and the
-/// console showed them).
+/// Mailboxes, without their passwords.
 async fn list(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -640,7 +635,7 @@ struct ExportBody {
 
 /// A file with the mailboxes, for moving them to another server: the CSV
 /// and JSON files hold the password hashes, so their users keep their
-/// passwords (Go added the reversible copy, which anyone can decode).
+/// passwords. The reversible copy, which anyone can decode, is left out.
 async fn export_file(
     State(state): State<AppState>,
     audit: Audit,
@@ -689,9 +684,9 @@ struct ImportBody {
 }
 
 /// Credentials of an imported mailbox: the hash of an export (with the
-/// reversible copy when Go wrote it; without it the server cannot send as
-/// this mailbox until it gets a new password), a plaintext password, or a
-/// random one.
+/// reversible copy when BillionMail wrote it; without it the server cannot
+/// send as this mailbox until it gets a new password), a plaintext
+/// password, or a random one.
 fn import_credentials(e: &ImportEntry) -> anyhow::Result<(String, String)> {
     match (e.password.is_empty(), e.password_encode.is_empty()) {
         (false, false) => Ok((e.password.clone(), e.password_encode.clone())),
@@ -742,7 +737,7 @@ async fn import(
             continue;
         };
         // Defaults only for what the file leaves out: a mailbox switched
-        // off, or without a quota, stays so (Go switched both on).
+        // off, or without a quota, stays so.
         let quota = entry.quota.filter(|q| *q >= 0).unwrap_or(DEFAULT_QUOTA);
         let quota_active = entry.quota_active.unwrap_or(1).clamp(0, 1);
         let inserted = store::insert(

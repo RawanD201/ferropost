@@ -234,7 +234,7 @@ async fn email_templates() {
     assert_eq!(
         code_msg(&r),
         (json!(404), json!("Template not found")),
-        "Go crashed here"
+        "a missing template is reported"
     );
 
     let logs: Vec<String> = sqlx::query_scalar(

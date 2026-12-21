@@ -1,11 +1,9 @@
-//! `/api/askai/supplier/*` (Go: `controller/askai`, suppliers): AI
-//! providers and their models. See `crate::askai::suppliers`.
+//! `/api/askai/supplier/*`: AI providers and their models. See
+//! `crate::askai::suppliers`.
 //!
-//! Differences from Go: keys are masked in every answer (the console sends
-//! the mask back to keep a key); removing a model reports success (Go
-//! answered "Model not found" when it worked and success when it did not);
-//! adding a model to an unknown provider fails instead of succeeding;
-//! provider changes are in the audit log, without their keys.
+//! Keys are masked in every answer (the console sends the mask back to keep
+//! a key); adding a model to an unknown provider fails; provider changes are
+//! in the audit log, without their keys.
 
 use axum::Router;
 use axum::extract::State;
@@ -59,8 +57,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/askai/supplier/modify_model", post(modify_model))
 }
 
-/// Every field these routes take, in Go's names and the console's
-/// (GoFrame matched `supplierName` to `supplier_name`).
+/// Every field these routes take, under the API's names and the console's
+/// (`supplier_name` is also accepted as `supplierName`).
 #[derive(Debug, Default, Deserialize)]
 struct Body {
     #[serde(default, alias = "supplierName", deserialize_with = "opt_string")]
@@ -129,7 +127,7 @@ fn max_tokens(body: &Body) -> Result<i64, ApiError> {
     }
 }
 
-/// The capabilities given, or Go's default list when `default` applies.
+/// The capabilities given, or the default list when `default` applies.
 fn capability(body: &Body, default: bool) -> Result<Vec<String>, ApiError> {
     let list = match &body.capability {
         Some(list) if !list.is_empty() => list.clone(),

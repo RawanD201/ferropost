@@ -93,8 +93,7 @@ pub struct AccountAccess {
 }
 
 /// An account's status, password hash and roles, or `None` when it no
-/// longer exists (Go kept honouring tokens of deleted and disabled
-/// accounts).
+/// longer exists.
 pub async fn account_access(pg: &PgPool, account_id: i64) -> Result<Option<AccountAccess>> {
     let row: Option<(i32, String)> =
         sqlx::query_as("SELECT status::int, password FROM account WHERE account_id = $1")
@@ -112,8 +111,8 @@ pub async fn account_access(pg: &PgPool, account_id: i64) -> Result<Option<Accou
 }
 
 /// The console administrator whose login `.env` holds (`ADMIN_USERNAME`,
-/// `ADMIN_PASSWORD`), found as Go's start-up sync finds it: the first
-/// account with the admin role, else the account named `username`.
+/// `ADMIN_PASSWORD`): the first account with the admin role, else the
+/// account named `username`.
 pub async fn admin_account_id(pg: &PgPool, username: &str) -> Result<Option<i64>> {
     let by_role: Option<i64> = sqlx::query_scalar(
         "SELECT ar.account_id::bigint FROM account_role ar JOIN role r ON r.role_id = ar.role_id
@@ -183,7 +182,7 @@ pub async fn ensure_role(pg: &PgPool, name: &str, description: &str) -> Result<i
     )
 }
 
-/// A new enabled account (Go's `Account().Create`); returns its id.
+/// A new enabled account; returns its id.
 pub async fn create_account(
     pg: &PgPool,
     username: &str,

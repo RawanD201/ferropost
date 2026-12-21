@@ -2,10 +2,9 @@
 //!
 //! [`RevLines`] yields a file's lines last-to-first while reading it
 //! backwards in chunks, so showing the newest lines of a large log costs
-//! only as much as the lines returned. Line splitting matches Go's
-//! `bufio.ScanLines`: `\n` separates lines, a trailing `\r` is dropped, a
-//! final newline does not create an empty line, and invalid UTF-8 is
-//! replaced rather than failing the file.
+//! only as much as the lines returned. `\n` separates lines, a trailing `\r`
+//! is dropped, a final newline does not create an empty line, and invalid
+//! UTF-8 is replaced rather than failing the file.
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};

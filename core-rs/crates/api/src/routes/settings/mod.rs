@@ -1,21 +1,17 @@
-//! `/api/settings/*` (Go: `controller/settings`): the console's system
-//! settings, most of them kept in the shared `.env` file.
+//! `/api/settings/*`: the console's system settings, most of them kept in
+//! the shared `.env` file.
 //!
-//! Differences from Go:
-//! - `get_system_config` no longer sends the admin password, the TLS
-//!   private key or the alert mailbox password (Go sent all three in clear
-//!   to every account allowed to read settings); the API token goes to
-//!   admins only.
+//! - `get_system_config` never sends the admin password, the TLS private
+//!   key or the alert mailbox password, as accounts that are not admins may
+//!   read settings; the API token goes to admins only.
 //! - Values are checked against a shell-safe allow-list, since `bm.sh`
 //!   sources `.env` as root (see `ferropost_domain::settings`).
 //! - Keys that only apply when `bm.sh` recreates the containers (ports, time
-//!   zone, network, database credentials) are refused instead of written
-//!   and followed by a core restart that applied none of them.
-//! - Changing the admin login applies it to the account at once (Go
-//!   restarted the core so its start-up sync would), and only an admin may
-//!   change it.
-//! - Nothing restarts the core except the API documentation switch, which
-//!   Go reads at start-up.
+//!   zone, network, database credentials) are refused, since writing them
+//!   here would apply none of them.
+//! - Changing the admin login applies it to the account at once, and only
+//!   an admin may change it.
+//! - Nothing here restarts the core.
 
 mod access;
 pub(crate) use access::API_DOC_ENABLED;
@@ -110,7 +106,7 @@ async fn system_config(
     let pg = &state.store.pg;
     let env = &state.config.env;
     let text = |key: &str| env.get(key).unwrap_or_default();
-    // Go: 0 when unset, the service default when unparseable.
+    // 0 when unset, the service default when unparseable.
     let port = |key: &str, default: i64| {
         env.get(key)
             .map_or(0, |v| v.trim().parse::<i64>().unwrap_or(default))
@@ -300,7 +296,7 @@ struct SystemConfigBody {
     billionmail_hostname: String,
 }
 
-/// The four values Go's `set_system_config` applied; empty ones are kept.
+/// Applies the four values below; empty ones keep the stored value.
 async fn set_system_config(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -366,7 +362,7 @@ async fn apply(
         None
     };
 
-    // `.env` first: Go copies it into the account at every start, so it
+    // `.env` first: it is copied into the account at every start, so it
     // must never hold the old login once the account has the new one.
     let pairs: Vec<(&str, &str)> = changed.iter().map(|(k, v)| (k.env, *v)).collect();
     env.update(&pairs)
@@ -440,7 +436,7 @@ struct ZoneFile {
 }
 
 /// Zones per region from the system's tz database (files directly in each
-/// region directory, as Go listed them).
+/// region directory).
 fn scan_zones(root: &std::path::Path) -> BTreeMap<String, Vec<String>> {
     let mut zones = BTreeMap::new();
     for group in ZONE_GROUPS {
@@ -472,7 +468,7 @@ async fn timezones(
             return file.zones;
         }
         let zones = scan_zones(std::path::Path::new("/usr/share/zoneinfo"));
-        // Go cached an empty scan for good; this one tries again next time.
+        // An empty scan is not cached, so the next request tries again.
         if zones.values().any(|z| !z.is_empty()) {
             let file = ZoneFile {
                 zone_list: ZONE_GROUPS.iter().map(|g| (*g).to_owned()).collect(),
@@ -500,7 +496,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_the_go_config_version() {
+    fn reads_the_config_version() {
         let dir = tempfile::tempdir().expect("dir");
         std::fs::create_dir_all(dir.path().join("manifest/config")).expect("mkdir");
         std::fs::write(

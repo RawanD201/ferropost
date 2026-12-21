@@ -4,9 +4,7 @@
 //! The queue works like the campaign queue: rows are claimed (status 1)
 //! with `FOR UPDATE SKIP LOCKED` and settled one by one, and claims are
 //! released when the sender starts; `send_time` of a waiting row is the
-//! earliest time to try it again. Go's queue lock was a plain `SETEX`
-//! that never excluded anyone, and its 15-second deadline cut runs short
-//! after sending but before recording, so mail could go out twice.
+//! earliest time to try it again.
 
 use std::collections::{HashMap, HashSet};
 
@@ -128,8 +126,6 @@ pub struct ApiStats {
 }
 
 /// Results per API in a window (0 means unbounded), in three queries.
-/// Go ran four per API, and filtered opens and clicks by `[0, 0]` when no
-/// window was given, so its list always showed 0% opened.
 pub async fn stats(
     pg: &PgPool,
     ids: &[i32],
@@ -265,7 +261,7 @@ pub async fn create(pg: &PgPool, s: &ApiSettings<'_>, key: &str, now: i32) -> Re
     Ok(id)
 }
 
-/// Replaces the settings (as Go did), and the key when `new_key` is given.
+/// Replaces the settings, and the key when `new_key` is given.
 pub async fn update(
     pg: &PgPool,
     id: i32,
@@ -325,7 +321,7 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<ApiKey>> {
 }
 
 /// The contact group an API's recipients go to: its own, or
-/// `api_group_<id>` created on first use (Go: `ensureContactAndGroup`).
+/// `api_group_<id>` created on first use.
 pub async fn recipient_group(
     pg: &PgPool,
     api: &ApiKey,
@@ -372,8 +368,7 @@ pub async fn unsubscribed(
 }
 
 /// Returns the addresses that may be mailed (not unsubscribed from the
-/// group) and adds the new ones to it as confirmed subscribers. Go mailed
-/// people who had unsubscribed when the API had its own group.
+/// group) and adds the new ones to it as confirmed subscribers.
 pub async fn accept_recipients(
     pg: &PgPool,
     group_id: i32,

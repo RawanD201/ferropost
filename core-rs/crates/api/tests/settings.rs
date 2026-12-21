@@ -149,7 +149,7 @@ async fn settings() {
         c["manage_ports"]
     );
     assert_eq!(c["manage_ports"]["https"], 443);
-    assert_eq!(c["mail_ports"]["smtp"], 0, "unset ports stay 0, as in Go");
+    assert_eq!(c["mail_ports"]["smtp"], 0, "unset ports stay 0");
     let r = call(
         &app,
         "/api/settings/get_timezone_list",

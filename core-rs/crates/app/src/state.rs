@@ -54,11 +54,10 @@ pub struct Inner {
 }
 
 /// Short-lived caches in front of hot database lookups. TTLs bound how long a
-/// change made through the Go admin UI takes to apply here.
+/// change made directly in the database takes to apply here.
 pub struct Caches {
-    /// Roles and password stamp per account (Go cached roles for 20 seconds
-    /// as well). Invalidate the account when its password changes.
-    /// `None` for disabled or deleted accounts.
+    /// Roles and password stamp per account. Invalidate the account when its
+    /// password changes. `None` for disabled or deleted accounts.
     pub roles: Cache<i64, Option<Arc<Access>>>,
     pub permissions: Cache<(i64, RouteInfo), bool>,
     pub whitelist: Cache<(), Arc<Vec<IpNet>>>,
@@ -66,7 +65,7 @@ pub struct Caches {
     /// The server's public address; a failed lookup (`None`) is tried again
     /// after a minute, not an hour.
     pub server_ip: Cache<(), Option<IpAddr>>,
-    /// Postfix deferred-queue size (Go cached it for 120 seconds too).
+    /// Postfix deferred-queue size.
     pub deferred_queue: Cache<(), i64>,
     /// Public base URL per sender domain (`""` for the global one).
     pub base_urls: Cache<String, String>,
@@ -81,7 +80,7 @@ pub struct Caches {
     pub spf_records: Cache<String, Option<String>>,
     /// HTTP-01 key authorizations by token, while an order is validated.
     pub acme_challenges: Cache<String, String>,
-    /// Each domain's DNS records as last checked (Go kept them ten minutes).
+    /// Each domain's DNS records as last checked.
     pub dns_records: Cache<String, ferropost_domain::domains::DnsRecords>,
 }
 
@@ -188,7 +187,8 @@ impl Deref for AppState {
 
 impl AppState {
     /// Secrets for unsubscribe/subscribe links: a random current secret
-    /// (created on first use) and Go's stored secrets for its links.
+    /// (created on first use) and BillionMail's stored secrets, so links in
+    /// mail sent by older installs keep working.
     pub async fn token_keys(&self) -> Result<ferropost_sender::tokens::TokenKeys> {
         let pg = self.store.pg.clone();
         self.caches

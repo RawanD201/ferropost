@@ -1,20 +1,17 @@
-//! `/api/relay/*` (Go: `controller/relay`): send a sender domain's mail
-//! through another provider's SMTP server.
+//! `/api/relay/*`: send a sender domain's mail through another provider's
+//! SMTP server.
 //!
-//! Differences from Go:
-//! - The list never sends relay passwords (Go sent them decrypted). An edit
-//!   without a password keeps the stored one as long as the server, port
-//!   and user stay the same, and a connection test without one uses the
-//!   stored password of the relay with that same server, port and user.
-//! - Edits change only what they send: toggling a relay on or off no longer
-//!   wipes its login (Go cleared the user and password whenever `auth_user`
-//!   was missing, and disabled a relay whenever `active` was missing).
+//! - The list never sends relay passwords. An edit without a password keeps
+//!   the stored one as long as the server, port and user stay the same, and a
+//!   connection test without one uses the stored password of the relay with
+//!   that same server, port and user.
+//! - Edits change only what they send: toggling a relay on or off keeps its
+//!   login.
 //! - Host, HELO name, user and password are checked before they reach
-//!   Postfix's files (Go wrote any text, so a line break in the HELO name
-//!   added options to `master.cf`); sender domains must be your domains.
-//! - The list shows each relay's real connection status (Go always said
-//!   "Connected") and checks SPF against the relay's configured SPF IP or
-//!   include when one is set.
+//!   Postfix's files (a line break in the HELO name would add options to
+//!   `master.cf`); sender domains must be your domains.
+//! - The list shows each relay's real connection status and checks SPF
+//!   against the relay's configured SPF IP or include when one is set.
 
 use axum::Router;
 use axum::extract::State;
@@ -74,7 +71,7 @@ struct DnsRecord {
     value: String,
 }
 
-/// Go put the SPF suggestion next to `data` instead of inside it.
+/// The SPF suggestion is sent next to `data`, not inside it.
 #[derive(Serialize)]
 struct WithSpf {
     success: bool,
@@ -159,7 +156,7 @@ fn spf_host(value: &str) -> Result<String, ApiError> {
     host("host", value)
 }
 
-/// Lower-cased sender domains without Go's optional `@`, each one of the
+/// Lower-cased sender domains without the optional `@`, each one of the
 /// server's domains.
 async fn sender_domains(
     state: &AppState,
@@ -228,8 +225,8 @@ async fn published_spf(state: &AppState, domain: &str) -> Option<String> {
         .await
 }
 
-/// Writes the relays to Postfix; a failure is logged, as in Go (the
-/// database change stands and the relay job retries).
+/// Writes the relays to Postfix; a failure is logged (the database
+/// change stands and the relay job retries).
 async fn sync_logged(state: &AppState) -> Result<(), anyhow::Error> {
     let result = crate::relay::sync(state).await;
     if let Err(err) = &result {
@@ -282,7 +279,7 @@ async fn list(
             .collect();
         let (ip, include) = spf_target(row);
         // Named providers publish their own include, which the relay host
-        // is not; only check when it is known (Go: custom relays only).
+        // is not; only check when it is known.
         let checkable =
             !row.ip.is_empty() || !row.host.is_empty() || row.smtp_name == rules::GENERIC_NAME;
         let mut spf_records = Vec::new();

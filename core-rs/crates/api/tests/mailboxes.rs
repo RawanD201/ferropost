@@ -195,7 +195,7 @@ async fn mailboxes() {
     assert_eq!(
         (kept.0, kept.1, kept.2.as_str()),
         (1, 1, hash.as_str()),
-        "fields not sent are kept (Go reset them)"
+        "fields not sent are kept"
     );
     let r = post(
         &app,
@@ -313,9 +313,9 @@ async fn mailboxes() {
     let password = ferropost_sender::smtp::decode_mailbox_password(&encoded).expect("decode");
     assert!(
         password != "123456" && password.len() == 16,
-        "a random password, not Go's 123456"
+        "a random password, not 123456"
     );
-    assert_eq!(quota, 5_242_880, "Go defaulted to 1000 bytes");
+    assert_eq!(quota, 5_242_880, "the default mailbox quota");
     // A file exported from another server keeps the hash, so its user keeps
     // the password; the reversible copy is not in it.
     let moved = csv

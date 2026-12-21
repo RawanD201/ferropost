@@ -1,10 +1,10 @@
-//! The console's files (Go's static server and its catch-all route):
+//! The console's files:
 //! `public/dist` (the built console), then `public/html` (subscription
 //! pages), else the console's `index.html` for its own client-side routes.
 //!
-//! Differences from Go: built assets under `/static/` (their names carry a
-//! content hash) are cached for a year and everything else revalidated
-//! with an ETag; unknown `/api/` routes get an envelope, not a bare 404.
+//! Built assets under `/static/` (their names carry a content hash) are
+//! cached for a year and everything else revalidated with an ETag;
+//! unknown `/api/` routes get an envelope, not a bare 404.
 
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;

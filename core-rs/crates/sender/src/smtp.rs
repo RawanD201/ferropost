@@ -1,12 +1,11 @@
-//! Building and submitting messages to the local Postfix (Go:
-//! `mail_service/sending.go`).
+//! Building and submitting messages to the local Postfix.
 //!
-//! Differences from Go: headers go through lettre, which encodes them and
-//! rejects line breaks (Go wrote them raw, so a display name containing a
-//! newline could inject headers); every message gets a plain-text part next
-//! to the HTML (Go sent HTML only, which spam filters penalise); and the
-//! session upgrades to TLS when Postfix offers it, so mailbox passwords are
-//! not sent in clear text inside the Docker network.
+//! Headers go through lettre, which encodes them and rejects line breaks,
+//! so a display name containing a newline cannot inject headers; every
+//! message gets a plain-text part next to the HTML, since spam filters
+//! penalise HTML-only mail; and the session upgrades to TLS when Postfix
+//! offers it, so mailbox passwords are not sent in clear text inside the
+//! Docker network.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -25,7 +24,7 @@ use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 #[derive(Debug, Clone, Default)]
 pub struct Outgoing {
     pub from_email: String,
-    /// Display name; Go defaulted to the address's local part.
+    /// Display name; defaults to the address's local part.
     pub from_name: Option<String>,
     pub to: Vec<String>,
     pub subject: String,
@@ -35,7 +34,7 @@ pub struct Outgoing {
     pub message_id: String,
 }
 
-/// `<unix-millis.32-hex@sender-domain>`, Go's Message-ID format.
+/// `<unix-millis.32-hex@sender-domain>`.
 pub fn message_id(from_email: &str) -> String {
     use rand::RngCore;
     let mut random = [0u8; 16];
@@ -143,10 +142,10 @@ pub fn html_to_text(html: &str) -> String {
 /// Credentials for a mailbox: a Dovecot hash and the reversible
 /// hex-of-base64 copy the core logs in with.
 ///
-/// Go and Roundcube write MD5-CRYPT, Dovecot's configured default scheme,
-/// which is weak. New hashes are SHA512-CRYPT with Dovecot's `{SCHEME}`
-/// prefix, which overrides the default, so both kinds keep working side
-/// by side.
+/// Older installs and Roundcube write MD5-CRYPT, Dovecot's configured
+/// default scheme, which is weak. New hashes are SHA512-CRYPT with
+/// Dovecot's `{SCHEME}` prefix, which overrides the default, so both kinds
+/// keep working side by side.
 pub fn mailbox_credentials(password: &str) -> Result<(String, String)> {
     let hash = pwhash::sha512_crypt::hash(password).context("sha512-crypt")?;
     Ok((
@@ -155,7 +154,7 @@ pub fn mailbox_credentials(password: &str) -> Result<(String, String)> {
     ))
 }
 
-/// The reversible copy Go stores in `password_encode`.
+/// The reversible copy stored in `password_encode`.
 pub fn encode_mailbox_password(password: &str) -> String {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD
@@ -165,7 +164,7 @@ pub fn encode_mailbox_password(password: &str) -> String {
         .collect()
 }
 
-/// A random 16-character password (Go: `grand.S(16)`).
+/// A random 16-character password.
 pub fn random_password() -> String {
     use rand::Rng;
     const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -175,7 +174,7 @@ pub fn random_password() -> String {
         .collect()
 }
 
-/// Go stored mailbox passwords as hex of base64 of the password, so the
+/// Mailbox passwords are stored as hex of base64 of the password, so the
 /// core can log in as the mailbox (not a hash; see the README).
 pub fn decode_mailbox_password(encoded: &str) -> Result<String> {
     use base64::Engine;
@@ -312,8 +311,8 @@ impl SubmitError {
 }
 
 /// Submits a send queue's messages as one mailbox over a few reused
-/// sessions (Go opened one per message). Unlike [`Mailer`] it knows how far
-/// a failed submission got, which decides whether it may be repeated.
+/// sessions. Unlike [`Mailer`] it knows how far a failed submission got,
+/// which decides whether it may be repeated.
 #[derive(Clone)]
 pub struct Submitter(Arc<Sessions>);
 

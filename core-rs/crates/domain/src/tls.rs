@@ -1,10 +1,10 @@
-//! Mail host certificates in Postfix's and Dovecot's configuration (Go:
-//! `mail_service/certificate.go`), and when to renew them.
+//! Mail host certificates in Postfix's and Dovecot's configuration, and when
+//! to renew them.
 
 /// Postfix's SNI table (`conf/vmail_ssl.map`): `<host> <key> <chain>` per
-/// mail host. The line for `host` is replaced (Go matched any line that
-/// merely started with the host name, so `mail.example.com` also replaced
-/// `mail.example.com.au`), others are kept.
+/// mail host. The line for `host` is replaced, others are kept, also those
+/// of hosts that merely start with it (`mail.example.com.au` for
+/// `mail.example.com`).
 pub fn sni_map_put(content: &str, host: &str, key_path: &str, cert_path: &str) -> String {
     let entry = format!("{host} {key_path} {cert_path}");
     let mut found = false;
@@ -31,8 +31,7 @@ const BEGIN: &str = "#DOMAIN_SSL_BEGIN_";
 const END: &str = "#DOMAIN_SSL_END_";
 
 /// Dovecot's SNI block for `host` in `conf.d/10-ssl.conf`, replaced in
-/// place or appended (Go's regular expression was greedy and unescaped,
-/// and each update added blank lines).
+/// place or appended.
 pub fn dovecot_sni_put(content: &str, host: &str, cert_path: &str, key_path: &str) -> String {
     let block = format!(
         "{BEGIN}{host}\nlocal_name {host} {{\n    ssl_cert = < {cert_path}\n    ssl_key = < {key_path}\n}}\n{END}{host}\n"
@@ -70,9 +69,9 @@ pub fn dovecot_sni_put(content: &str, host: &str, cert_path: &str, key_path: &st
     out
 }
 
-/// Go's `FixDovecotSSLConfig`: the per-host blocks go after every global
-/// setting (Dovecot reads `local_name` sections last anyway, but a global
-/// `ssl_cert` after them would be taken for the last host).
+/// Moves the per-host blocks after every global setting (Dovecot reads
+/// `local_name` sections last anyway, but a global `ssl_cert` after them
+/// would be taken for the last host).
 pub fn fix_dovecot_ssl(content: &str) -> String {
     let mut main: Vec<&str> = Vec::new();
     let mut blocks: Vec<&str> = vec!["\n"];
@@ -106,9 +105,8 @@ pub fn fix_dovecot_ssl(content: &str) -> String {
 
 /// Whether a certificate is due for renewal. One this server obtained is
 /// renewed with a third of its lifetime left (30 days for a 90-day
-/// certificate, as Let's Encrypt advises; Go waited until 3 days); one
-/// uploaded by hand is only replaced in its last week, so a bought
-/// certificate is not swapped early.
+/// certificate, as Let's Encrypt advises); one uploaded by hand is only
+/// replaced in its last week, so a bought certificate is not swapped early.
 pub fn needs_renewal(not_before: i64, not_after: i64, issued_here: bool, now: i64) -> bool {
     let remaining = not_after - now;
     if issued_here {
@@ -155,7 +153,7 @@ mod tests {
     }
 
     #[test]
-    fn dovecot_fix_like_go() {
+    fn dovecot_fix_moves_host_blocks_last() {
         let mixed = "a = 1\n#DOMAIN_SSL_BEGIN_x\nlocal_name x {\n}\n#DOMAIN_SSL_END_x\n\nb = 2\n\n";
         let fixed = fix_dovecot_ssl(mixed);
         assert_eq!(

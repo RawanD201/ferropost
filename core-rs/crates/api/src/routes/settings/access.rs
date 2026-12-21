@@ -1,9 +1,8 @@
 //! How the console is reached: the reverse-proxy URL, the API token and
 //! the API documentation switch.
 //!
-//! Differences from Go: the reverse-proxy URL must be an `http(s)` URL
-//! without credentials, query or fragment; regenerating the API token
-//! revokes the previous one (Go left every token it ever issued working)
+//! The reverse-proxy URL must be an `http(s)` URL without credentials,
+//! query or fragment; regenerating the API token revokes the previous one
 //! and is reserved to admins, as the token acts with admin rights.
 
 use axum::Router;

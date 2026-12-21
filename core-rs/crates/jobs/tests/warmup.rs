@@ -1,7 +1,7 @@
 //! The hourly warmup pass against a real PostgreSQL. Runs only when
 //! `FERROPOST_TEST_DATABASE_URL` is set; empties the database and applies
 //! the store's migrations, so the tables are the real ones.
-//! Expected scores and limits were computed with Go's expressions.
+//! Expected scores and limits are the ones BillionMail computed.
 
 use ferropost_domain::warmup::DAY;
 use ferropost_jobs::warmup::pass;
@@ -97,7 +97,7 @@ async fn warmup_pass() {
     for (sender_ip, period, score, progress, last_eval, begin, create, update) in [
         // In warmup for 10 days, due for evaluation.
         (A, 45, 40, 0, t(-7200), t(-10 * DAY), t(-10 * DAY), t(-7200)),
-        // Finished and healthy: stays finished (Go undid it in the same pass).
+        // Finished and healthy: stays finished.
         (
             B,
             0,

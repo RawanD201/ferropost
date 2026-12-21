@@ -1,8 +1,7 @@
 //! Rules for the public web surface: base path, safe entrance, public paths.
 
-/// Normalises `WEB_BASE_PATH`/`PUBLIC_PATH` the same way Go's
-/// `normalizeWebBasePath` does: returns `""` for root or invalid input,
-/// otherwise `/segment[/segment...]` without a trailing slash.
+/// Normalises `WEB_BASE_PATH`/`PUBLIC_PATH`: returns `""` for root or invalid
+/// input, otherwise `/segment[/segment...]` without a trailing slash.
 pub fn normalize_base_path(path: &str) -> String {
     let path = path.trim();
     if path.is_empty() || path == "/" || path.contains('\\') || path.contains("..") {
@@ -16,7 +15,7 @@ pub fn normalize_base_path(path: &str) -> String {
 }
 
 /// Strips the base path from a request path. Returns `None` when the path is
-/// outside the base path (left untouched, like Go).
+/// outside the base path (left untouched).
 pub fn strip_base_path<'a>(base: &str, path: &'a str) -> Option<&'a str> {
     if base.is_empty() {
         return None;
@@ -38,7 +37,6 @@ pub fn base_root(base: &str) -> String {
 
 /// Paths that must stay reachable without the safe entrance or IP whitelist:
 /// subscribe/unsubscribe flows, the public send API and their static pages.
-/// Copied from Go's `excludesURIs` in `cmd.go`.
 pub const PUBLIC_EXACT_PATHS: &[&str] = &[
     "/favicon.ico",
     "/robots.txt",
@@ -65,14 +63,13 @@ pub const PUBLIC_EXACT_PATHS: &[&str] = &[
 
 /// Prefixes that recipients and certificate authorities hit directly.
 ///
-/// The Go server exempted these from the IP whitelist but *not* from the safe
-/// entrance, so with a SafePath configured, open/click tracking (`/pmta/`)
-/// and ACME HTTP-01 challenges answered 404. They are exempt from both here,
-/// with AskAI's brand images (`/media/`, which Go kept on BillionMail's own
-/// service).
+/// They are exempt from both the IP whitelist and the safe entrance:
+/// otherwise, with a SafePath configured, open/click tracking (`/pmta/`),
+/// ACME HTTP-01 challenges and AskAI's brand images (`/media/`) would answer
+/// 404.
 pub const PUBLIC_PREFIXES: &[&str] = &["/pmta/", "/.well-known/acme-challenge/", "/media/"];
 
-/// Paths the IP whitelist never blocks (Go's `isExcludedPath`).
+/// Paths the IP whitelist never blocks.
 pub fn whitelist_exempt(path: &str) -> bool {
     PUBLIC_EXACT_PATHS.contains(&path)
         || path.starts_with("/.well-known/acme-challenge")
@@ -86,7 +83,7 @@ pub fn safe_entrance_exempt(path: &str) -> bool {
     PUBLIC_EXACT_PATHS.contains(&path) || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
 }
 
-/// Normalises a configured SafePath value (Go strips one leading `/`).
+/// Normalises a configured SafePath value: strips one leading `/`.
 pub fn normalize_safe_path(value: &str) -> &str {
     let value = value.trim();
     value.strip_prefix('/').unwrap_or(value)
@@ -97,7 +94,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn base_path_normalisation_matches_go() {
+    fn normalises_base_paths() {
         assert_eq!(normalize_base_path(""), "");
         assert_eq!(normalize_base_path("/"), "");
         assert_eq!(normalize_base_path("billionmail"), "/billionmail");

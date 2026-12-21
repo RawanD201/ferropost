@@ -1,15 +1,10 @@
-//! `/api/batch_mail/task/*` and `/api/batch_mail/tracking/*` (Go:
-//! `controller/batch_mail`). Served natively only while this process owns
-//! the `campaigns` job, since pausing, resuming and the speed act on the
-//! sender through the database.
+//! `/api/batch_mail/task/*` and `/api/batch_mail/tracking/*`. Pausing,
+//! resuming and the speed act on the sender through the database.
 //!
-//! Differences from Go: `update` changes only the fields it is given (Go
-//! reset `unsubscribe` to 0 when absent, ignored `warmup`, could not clear
-//! the tag filter, and crashed without a subject), and rebuilds a campaign's
+//! `update` changes only the fields it is given, and rebuilds a campaign's
 //! recipients when its tag filter changes before it starts; `speed` works
-//! on any campaign (Go needed one sending right now); `send_test` renders
-//! the template even for an address that is not a contact (Go sent the raw
-//! tags); the list's keyword search no longer bypasses the status filter.
+//! on any campaign; `send_test` renders the template even for an address
+//! that is not a contact.
 
 use axum::Router;
 use axum::extract::State;
@@ -113,7 +108,7 @@ struct TagInfo {
     create_time: i32,
 }
 
-/// Always empty, as in Go.
+/// Always empty.
 #[derive(Serialize, Default)]
 struct GroupInfo {
     id: i32,
@@ -122,7 +117,7 @@ struct GroupInfo {
     count: i32,
 }
 
-/// Go's `v1.TaskDetail`.
+/// A campaign in the list.
 #[derive(Serialize)]
 struct TaskDetail {
     id: i32,
@@ -300,7 +295,7 @@ async fn list(
     ))
 }
 
-/// Go's `entity.EmailTask` JSON.
+/// A campaign's stored fields.
 #[derive(Serialize)]
 struct TaskInfo {
     id: i32,
@@ -450,8 +445,7 @@ fn int_field(field: &str, value: i64) -> Result<i32, ApiError> {
 }
 
 /// The warmup of this server's IP, started if needed. Without a known IP
-/// there are no limits to keep to, so the campaign is refused (Go sent it
-/// unlimited).
+/// there are no limits to keep to, so the campaign is refused.
 async fn server_warmup(state: &AppState, lang: &str) -> Result<i32, ApiError> {
     let Some(ip) = crate::edge::server_public_ip(state).await else {
         return Err(ApiError::Rejected(state.i18n.tr(
@@ -899,8 +893,8 @@ struct Summary {
     click_rate: f64,
 }
 
-/// Sending totals over all mail in a window. Go read opens and clicks for
-/// the window `[0, 0]` when no times were given, so both were always 0.
+/// Sending totals over all mail in a window, or over all time when no times
+/// are given.
 async fn overview(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -1060,7 +1054,7 @@ struct LogsQuery {
 }
 
 /// Delivery attempts of a campaign's mail: `status` 1 delivered, 0 (the
-/// default, as in Go) bounced, anything else all.
+/// default) bounced, anything else all.
 async fn logs(
     State(state): State<AppState>,
     Lang(lang): Lang,

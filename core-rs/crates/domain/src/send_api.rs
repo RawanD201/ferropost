@@ -1,18 +1,19 @@
-//! The send API (Go: `batch_mail` `api_*`): API keys tied to a template,
-//! and the queue of messages sent through them (`api_mail_logs`).
+//! The send API: API keys tied to a template, and the queue of messages
+//! sent through them (`api_mail_logs`).
 
 use crate::tracking::API_CAMPAIGN_FLOOR;
 
 /// `api_mail_logs.status`.
 pub mod status {
     pub const PENDING: i32 = 0;
-    /// Claimed by the sender (Ferropost; Go has no such state).
+    /// Claimed by the sender, not yet submitted.
     pub const CLAIMED: i32 = 1;
     pub const SENT: i32 = 2;
     pub const FAILED: i32 = 3;
 }
 
-/// Error codes of `/batch_mail/api/send` and `batch_send`, kept from Go.
+/// Error codes of `/batch_mail/api/send` and `batch_send`. They are
+/// BillionMail's, which existing API clients check.
 pub mod code {
     pub const INVALID_KEY: i32 = 1001;
     pub const IP_NOT_ALLOWED: i32 = 1002;
@@ -32,14 +33,13 @@ pub fn api_group_name(api_id: i32) -> String {
 }
 
 /// Whether a key is still valid: `expire_time` counts seconds from when the
-/// key was issued, 0 meaning forever. Go stored the value but never
-/// checked it.
+/// key was issued, 0 meaning forever.
 pub fn key_valid(expire_time: i64, issued_at: i64, now: i64) -> bool {
     expire_time <= 0 || now < issued_at.saturating_add(expire_time)
 }
 
 /// A sender other than the API's own must be on the same domain: an API key
-/// is handed to another system, and Go let it send as any mailbox on the
+/// is handed to another system, which must not send as any mailbox on the
 /// server.
 pub fn sender_allowed(api_addresser: &str, requested: &str) -> bool {
     let domain = |a: &str| a.rsplit_once('@').map(|(_, d)| d.to_ascii_lowercase());
@@ -48,8 +48,8 @@ pub fn sender_allowed(api_addresser: &str, requested: &str) -> bool {
 }
 
 /// IP whitelist entries in canonical form, without blanks and duplicates;
-/// an entry that is not an IP address is the error. Go dropped such entries
-/// silently, and a whitelist left empty allows everyone.
+/// an entry that is not an IP address is the error. Dropping such entries
+/// silently could leave the whitelist empty, which allows everyone.
 pub fn clean_whitelist(ips: &[String]) -> Result<Vec<String>, String> {
     let mut out: Vec<String> = Vec::new();
     for ip in ips.iter().map(|ip| ip.trim()).filter(|ip| !ip.is_empty()) {

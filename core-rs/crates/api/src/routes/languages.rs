@@ -1,7 +1,7 @@
-//! `/api/languages/*` (Go: `controller/languages`): the console language.
+//! `/api/languages/*`: the console language.
 //!
-//! `get` stays public (the login page reads it); `set` now needs a login:
-//! Go let anyone change the language of the whole console.
+//! `get` is public (the login page reads it); `set` needs a login, as it
+//! changes the language of the whole console.
 
 use axum::Router;
 use axum::extract::State;
@@ -21,7 +21,7 @@ pub fn public_routes() -> Router<AppState> {
     Router::new().route("/api/languages/get", get(get_languages))
 }
 
-/// Needs a login but no permission (as in Go, any role may switch).
+/// Needs a login but no permission (any role may switch).
 pub fn signed_in_routes() -> Router<AppState> {
     Router::new().route("/api/languages/set", post(set_language))
 }
@@ -42,7 +42,7 @@ struct Settings {
     languages: Vec<Language>,
 }
 
-/// `languages/settings.json`, or Go's built-in list.
+/// `languages/settings.json`, or the built-in list.
 fn available(state: &AppState) -> Vec<Language> {
     std::fs::read_to_string(state.config.root.join("languages/settings.json"))
         .ok()

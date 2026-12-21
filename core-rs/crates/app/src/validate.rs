@@ -1,5 +1,5 @@
-//! Input checks with GoFrame's English messages, so the console shows the
-//! same validation errors as before. Failures are code 412.
+//! Input checks with the English messages the console and API clients know
+//! from BillionMail. Failures are code 412.
 
 use crate::envelope::ApiError;
 
@@ -15,7 +15,7 @@ pub fn required<'a>(field: &str, value: &'a Option<String>) -> Result<&'a str, A
     }
 }
 
-/// `max-length`, counted in characters like GoFrame.
+/// `max-length`, counted in characters, not bytes.
 pub fn max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {
         return Err(fail(format!(

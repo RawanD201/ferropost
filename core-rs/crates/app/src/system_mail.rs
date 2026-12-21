@@ -1,7 +1,6 @@
 //! Mail the platform sends itself: subscription confirmations, welcome and
-//! unsubscribe notices (Go: `subscribe_list.SendMail`). Sent from
-//! `noreply@<default sender domain>`, whose mailbox is created on first use
-//! like Go did.
+//! unsubscribe notices. Sent from `noreply@<default sender domain>`, whose
+//! mailbox is created on first use.
 
 use anyhow::{Context, Result, bail};
 use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig};
@@ -17,7 +16,7 @@ pub struct SystemMail {
     pub confirm_url: Option<String>,
 }
 
-/// Sends in the background, logging failures (as Go did after 500 ms).
+/// Sends in the background, logging failures.
 pub fn spawn(state: &AppState, mail: SystemMail) {
     let state = state.clone();
     tokio::spawn(async move {

@@ -1,7 +1,6 @@
-//! `/api/services/*` (Go: `controller/mail_services`, config files): the
-//! console's editor for Postfix's `main.cf`, Dovecot's `dovecot.conf` and
-//! rspamd's `rspamd.conf`. See `crate::service_config` for how a save is
-//! checked and undone.
+//! `/api/services/*`: the console's editor for Postfix's `main.cf`, Dovecot's
+//! `dovecot.conf` and rspamd's `rspamd.conf`. See `crate::service_config` for
+//! how a save is checked and undone.
 
 use axum::Router;
 use axum::extract::State;

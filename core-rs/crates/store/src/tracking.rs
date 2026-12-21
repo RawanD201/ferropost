@@ -35,7 +35,6 @@ pub async fn record(
             "INSERT INTO mailstat_opened (campaign_id, log_time_millis, recipient, message_id, postfix_message_id)
              VALUES ($1, $2, $3, $4, $5)"
         }
-        // Go left `url` empty although the column exists.
         EventKind::Click => {
             "INSERT INTO mailstat_clicked (campaign_id, log_time_millis, recipient, message_id, postfix_message_id, url)
              VALUES ($1, $2, $3, $4, $5, $6)"
@@ -52,7 +51,6 @@ pub async fn record(
         .await?;
 
     // Campaign sends update the campaign's group; API sends every group.
-    // Go buffered these in memory for up to 30 s and dropped them when busy.
     sqlx::query(
         "UPDATE bm_contacts SET last_active_at = $2
           WHERE email = $1

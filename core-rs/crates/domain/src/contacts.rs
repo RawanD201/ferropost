@@ -5,9 +5,9 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-/// Parses a pasted list of addresses (Go's `parseEmailList`): split on new
-/// lines, commas and semicolons, trim, lowercase, keep entries containing
-/// `@` and `.`, and drop duplicates while keeping the first-seen order.
+/// Parses a pasted list of addresses: split on new lines, commas and
+/// semicolons, trim, lowercase, keep entries containing `@` and `.`, and
+/// drop duplicates while keeping the first-seen order.
 pub fn parse_email_list(data: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     data.split(['\n', '\r', ',', ';'])
@@ -21,8 +21,8 @@ static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^[a-zA-Z0-9_\-.+]+@[a-zA-Z0-9_\-]+(\.[a-zA-Z0-9_\-]+)+$").expect("static pattern")
 });
 
-/// GoFrame's `email` rule, plus `+` in the local part (Go rejected
-/// `user+tag@example.com`).
+/// Whether `email` is an address the console accepts, `user+tag@example.com`
+/// included.
 pub fn is_valid_email(email: &str) -> bool {
     email.len() <= 320 && EMAIL.is_match(email)
 }
@@ -45,8 +45,7 @@ pub enum ImportSource {
     Paste,
 }
 
-/// Parses an import (Go's `parseEmailContent`). Invalid addresses are
-/// skipped; Go only checked them for CSV input.
+/// Parses an import. Invalid addresses are skipped.
 pub fn parse_contacts(content: &str, source: ImportSource) -> Vec<ImportedContact> {
     let content = content.trim();
     let first_line = content.lines().next().unwrap_or_default();
@@ -61,8 +60,8 @@ pub fn parse_contacts(content: &str, source: ImportSource) -> Vec<ImportedContac
         .collect()
 }
 
-/// Go's `isCSVFormat`: a header mentioning "email", or several columns
-/// whose first is not an address.
+/// Whether a first line is a CSV header: it mentions "email", or has
+/// several columns whose first is not an address.
 fn is_csv_header(line: &str) -> bool {
     if line.to_lowercase().contains("email") {
         return true;
@@ -101,8 +100,7 @@ fn parse_csv(content: &str) -> Vec<ImportedContact> {
         .records()
         .filter_map(Result::ok)
         .filter_map(|record| {
-            // Go indexed the row without a bounds check and crashed on
-            // short rows.
+            // Rows may be shorter than the header.
             let email = record.get(email_col)?.trim().to_owned();
             if email.is_empty() {
                 return None;
@@ -152,8 +150,8 @@ fn parse_lines(content: &str) -> Vec<ImportedContact> {
         .collect()
 }
 
-/// Go's `parseJSONAttributes`: undoes CSV quote doubling, then flattens a
-/// JSON object to string values. Not an object → `None`.
+/// Reads a JSON attributes column: undoes CSV quote doubling, then flattens
+/// the object to string values. Not an object → `None`.
 pub fn parse_attributes(raw: &str) -> Option<BTreeMap<String, String>> {
     let cleaned = raw.replace("\"\"", "\"");
     let cleaned = cleaned.trim_matches('"');
@@ -219,8 +217,8 @@ pub fn limit_attributes(
 }
 
 /// Keeps one entry per address (the constraint is `UNIQUE(group_id, email)`,
-/// case-sensitive like Go). `keep_last` mirrors Go's overwrite import, where
-/// the last row for an address wins; otherwise the first wins.
+/// case-sensitive). `keep_last` is for an overwriting import, where the last
+/// row for an address wins; otherwise the first wins.
 pub fn dedupe(contacts: Vec<ImportedContact>, keep_last: bool) -> Vec<ImportedContact> {
     let mut seen = HashSet::new();
     let mut out: Vec<ImportedContact> = if keep_last {
@@ -246,7 +244,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_email_lists_like_go() {
+    fn parses_email_lists() {
         let parsed = parse_email_list(
             " A@Example.com\r\nb@example.com;c@example.com, a@example.com\nnot-an-email\n\n",
         );
@@ -357,8 +355,8 @@ pub struct ContactTag {
     pub create_time: i32,
 }
 
-/// A contact as the console lists it (Go's `v1.Contact`). `groups` and
-/// `tags` are always arrays (Go sent `null` for whichever it did not fill).
+/// A contact as the console lists it. `groups` and `tags` are always arrays,
+/// never `null`.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct Contact {
@@ -381,7 +379,7 @@ pub struct Contact {
 
 /// Start of a "last active" window offered by the console (`days` is 7,
 /// 30, 90, 180 or 365), as Unix time. Months are calendar months, clamped
-/// at month end (Go rolled over: Mar 31 − 1 month gave Mar 3).
+/// at month end (Mar 31 − 1 month is the last day of February).
 pub fn active_window_start(now: i64, days: i64) -> Option<i64> {
     use chrono::{DateTime, Months, TimeDelta};
     let now = DateTime::from_timestamp(now, 0)?;
@@ -430,8 +428,9 @@ pub struct TrendWindow {
     pub end: i64,
 }
 
-/// Go's windows: 7/30/90/180 → daily buckets back that many days; anything
-/// else → monthly buckets over the last 11 months plus this one.
+/// The window of an interval: 7/30/90/180 → daily buckets back that many
+/// days; anything else → monthly buckets over the last 11 months plus this
+/// one.
 pub fn trend_window(now: i64, interval: i64) -> TrendWindow {
     use chrono::{DateTime, Months, TimeDelta};
     let now_dt = DateTime::from_timestamp(now, 0).unwrap_or_default();
@@ -461,8 +460,8 @@ pub struct TrendPoint {
 }
 
 /// Every bucket of the window in order, zero where `counts` has nothing.
-/// Months are walked by calendar month; Go stepped with `AddDate` and
-/// skipped February when the window started on the 29th to 31st.
+/// Months are walked by calendar month, so February is not skipped when the
+/// window starts on the 29th to 31st.
 pub fn fill_trend(window: &TrendWindow, counts: &[(String, i64)]) -> Vec<TrendPoint> {
     use chrono::{DateTime, Datelike, Months, NaiveDate, TimeDelta};
     let count_of = |label: &str| {
@@ -547,7 +546,7 @@ mod window_tests {
         assert_eq!(labels.len(), 12);
         assert_eq!(labels[0], "2025-04");
         assert_eq!(labels[11], "2026-03");
-        // A window starting on Jan 30 must not skip February (Go did).
+        // A window starting on Jan 30 must not skip February.
         let window = trend_window(1_767_096_000, 365); // 2025-12-30T12:00Z
         let labels: Vec<String> = fill_trend(&window, &[])
             .into_iter()

@@ -1,14 +1,10 @@
-//! `/api/mail_bcc/*` (Go: `controller/mail_services`, BCC): copy mail from
-//! or to an address or domain to another address, through Postfix's
-//! `sender_bcc_maps` and `recipient_bcc_maps`.
+//! `/api/mail_bcc/*`: copy mail from or to an address or domain to another
+//! address, through Postfix's `sender_bcc_maps` and `recipient_bcc_maps`.
 //!
-//! Differences from Go: addresses are checked before they reach the Postfix
-//! map (Go wrote any text, where a space or line break added rules); an
-//! address keeps one active rule per type, since Postfix copies to one
-//! address per key (Go accepted a second, which Postfix then ignored); the
-//! list's search narrows the type and domain filters (Go's replaced them)
-//! and reads the console's `page` and `keyword` (Go expected `page_num` and
-//! `search_key`, so paging and search did nothing).
+//! Addresses are checked before they reach the Postfix map, where a space or
+//! line break would add rules; an address keeps one active rule per type,
+//! since Postfix copies to one address per key; the list's search narrows the
+//! type and domain filters.
 
 use axum::Router;
 use axum::extract::State;
@@ -141,7 +137,7 @@ async fn ensure_free(
     Ok(())
 }
 
-/// Writes the maps; a failure keeps the change and says so (as Go did).
+/// Writes the maps; a failure keeps the change and says so.
 async fn sync(state: &AppState, lang: &str, done: &str) -> Result<(), ApiError> {
     crate::postfix::sync_bcc(state).await.map_err(|err| {
         tracing::error!(error = %format!("{err:#}"), "BCC sync to Postfix failed");

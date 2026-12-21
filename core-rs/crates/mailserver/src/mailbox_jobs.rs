@@ -1,13 +1,8 @@
-//! Mailbox upkeep, owned by the `mailboxes` job (Go's timers:
-//! `NormalizeMailboxes`, `InitQuotaPluginAndUpdateUsedSpace`,
-//! `UpdateMailboxesUsedSpace`, `CheckMailboxesQuotaAlerts`).
+//! Mailbox upkeep, owned by the `mailboxes` job.
 //!
-//! Differences from Go: an alert is sent once per 24 hours across
-//! restarts (Go kept that in memory, so every restart re-sent them), domain
-//! alerts go to the domain's administrator mailboxes (Go mailed
-//! `noreply@<domain>` from itself, where nobody reads them), and a missing
-//! `maildirsize` triggers a Dovecot recount (Go's check compared against an
-//! error text it never produced, so it never did).
+//! An alert is sent once per 24 hours across restarts, domain alerts go to
+//! the domain's administrator mailboxes (nobody reads `noreply@<domain>`),
+//! and a missing `maildirsize` triggers a Dovecot recount.
 
 use std::path::Path;
 use std::time::Duration;
@@ -21,7 +16,7 @@ use tokio::task::JoinHandle;
 use crate::state::AppState;
 use crate::system_mail::{self, SystemMail};
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "mailboxes";
 
 const HOURLY: Duration = Duration::from_secs(3600);
@@ -184,9 +179,9 @@ fn escape(text: &str) -> String {
 
 // ---- quota plugin (one-time) ---------------------------------------------------
 
-/// Enables Dovecot's maildir quota once per installation (Go:
-/// `InitQuotaPluginAndUpdateUsedSpace`, guarded by the same marker file):
-/// loads the plugin, writes `maildirsize` for every mailbox and recounts.
+/// Enables Dovecot's maildir quota once per installation (guarded by the
+/// marker file BillionMail used too): loads the plugin, writes
+/// `maildirsize` for every mailbox and recounts.
 pub async fn init_quota_plugin(state: &AppState) -> Result<()> {
     let marker = state.config.root.join("data/quota_init_done.mark");
     if marker.exists() {
@@ -274,7 +269,7 @@ fn configure_dovecot(conf: &Path, sql: &str) -> Result<()> {
     Ok(())
 }
 
-/// Adds `quota` to `mail_plugins` (Go: `ensureDovecotConf`).
+/// Adds `quota` to `mail_plugins`.
 pub fn with_quota_plugin(content: &str) -> String {
     let mut found = false;
     let lines: Vec<String> = content
@@ -308,7 +303,7 @@ pub fn with_quota_plugin(content: &str) -> String {
     }
 }
 
-/// POP3 loads the global plugins too (Go: `ensurePop3Conf`).
+/// POP3 loads the global plugins too.
 pub fn pop3_with_plugins(content: Option<&str>) -> String {
     let Some(content) = content else {
         return "protocol pop3 {\n  mail_plugins = $mail_plugins\n}\n".to_owned();
@@ -332,8 +327,7 @@ pub fn pop3_with_plugins(content: Option<&str>) -> String {
     )
 }
 
-/// Turns on the maildir quota backend, or `None` when it already is (Go:
-/// `ensureQuotaConf`, branch for branch).
+/// Turns on the maildir quota backend, or `None` when it already is.
 pub fn quota_conf(content: Option<&str>) -> Option<String> {
     let Some(content) = content else {
         return Some("plugin {\n  quota = maildir\n}\n".to_owned());
@@ -350,7 +344,7 @@ pub fn quota_conf(content: Option<&str>) -> Option<String> {
     }
 }
 
-/// Dovecot's SQL settings (Go: `recreateSqlConf`).
+/// Dovecot's SQL settings.
 pub fn sql_conf(db_name: &str, db_user: &str, db_password: &str) -> String {
     format!(
         "driver = pgsql\n\

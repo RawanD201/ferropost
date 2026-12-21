@@ -1,8 +1,8 @@
 //! PostgreSQL and Redis access.
 //!
-//! The schema is still owned by the Go core (`database_initialization`).
-//! Queries here target that schema unchanged so both servers can share one
-//! database during the migration.
+//! The schema is the one BillionMail created, brought up to date by
+//! `migrations/` (see [`migrate`]), so databases of older installs keep
+//! working.
 
 pub mod abnormal;
 pub mod audit;
@@ -49,8 +49,8 @@ pub struct Store {
 }
 
 impl Store {
-    /// Connects to PostgreSQL and Redis, retrying like the Go core does while
-    /// the other containers start.
+    /// Connects to PostgreSQL and Redis, retrying while the other containers
+    /// start.
     pub async fn connect(cfg: &Config) -> Result<Self> {
         let pg = retry("postgres", || connect_pg(cfg)).await?;
         let redis = retry("redis", || connect_redis(cfg)).await?;
@@ -155,7 +155,7 @@ pub(crate) fn like_contains(input: &str) -> String {
 }
 
 /// Brings the database schema up to date (`migrations/`; the first one is
-/// Go's start-up schema, so it also applies to databases Go created).
+/// BillionMail's schema, so it also applies to databases of older installs).
 ///
 /// Migrations a newer core applied are left alone instead of refusing to
 /// start, so an update can be rolled back to the previous image; the ones

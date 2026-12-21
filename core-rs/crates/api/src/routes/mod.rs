@@ -58,12 +58,12 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(docker_api::routes())
         .merge(files::routes());
     let authenticated = authenticated
-        // Pasted address lists can be large; Go allowed up to 800 MB.
+        // Pasted address lists can be large.
         .route_layer(DefaultBodyLimit::max(BODY_LIMIT))
         .route_layer(from_fn_with_state(state.clone(), rbac::require_permission))
         .route_layer(from_fn_with_state(state.clone(), auth::require_auth));
 
-    // A login without a permission check (Go exempted these from RBAC).
+    // A login without a permission check.
     let signed_in = Router::new()
         .merge(languages::signed_in_routes())
         .merge(sign_in::signed_in_routes())

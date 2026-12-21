@@ -1,11 +1,9 @@
-//! Log housekeeping (Go: `log_maintenance.CompressAndCleanupLogs`): once a
-//! day the core's logs from before today are gzipped and the newest thirty
-//! of each kind kept, and operation-log days older than a month are packed
-//! into `<day>.tar.gz`.
+//! Log housekeeping: once a day the core's logs from before today are
+//! gzipped and the newest thirty of each kind kept, and operation-log days
+//! older than a month are packed into `<day>.tar.gz`.
 //!
-//! Differences from Go: the first pass runs ten minutes after start-up (Go
-//! waited a day, so a core restarted daily never tidied), and a file whose
-//! compressed copy cannot be written is kept.
+//! The first pass runs ten minutes after start-up, so a core restarted daily
+//! still tidies; a file whose compressed copy cannot be written is kept.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -16,7 +14,7 @@ use std::time::{Duration, SystemTime};
 use chrono::{DateTime, Local, NaiveDate, TimeZone};
 use tokio::sync::watch;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// Job name, as `FERROPOST_RUST_JOBS` takes it.
 pub const JOB: &str = "log_maintenance";
 const KEEP: usize = 30;
 const EVERY: Duration = Duration::from_secs(24 * 3600);
@@ -78,7 +76,7 @@ fn tar_gz(dir: &Path, target: &Path) -> io::Result<()> {
 }
 
 /// Gzips a folder's logs from before `today` and keeps the newest thirty
-/// of each kind (Go's `processStandardLogs`).
+/// of each kind.
 fn standard_logs(dir: &Path, today: SystemTime, done: &mut Tidied) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -118,8 +116,7 @@ fn standard_logs(dir: &Path, today: SystemTime, done: &mut Tidied) {
     }
 }
 
-/// Packs operation-log days older than `before` (Go's
-/// `processOperationLogs`).
+/// Packs operation-log days older than `before`.
 fn operation_logs(dir: &Path, before: NaiveDate, done: &mut Tidied) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -204,7 +201,7 @@ mod tests {
     }
 
     #[test]
-    fn tidies_like_go() {
+    fn compresses_old_logs_and_removes_the_oldest() {
         let root = tempfile::tempdir().expect("tempdir");
         let logs = root.path();
         std::fs::create_dir_all(logs.join("out")).expect("out");

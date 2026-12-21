@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use crate::{Write, like_contains};
 
-// `temp_name` and `chat_id` are nullable in the Go schema.
+// `temp_name` and `chat_id` are nullable in the schema.
 const COLUMNS: &str = "id, COALESCE(temp_name, '') AS temp_name, add_type, content, render,
                        create_time, update_time, COALESCE(chat_id, '') AS chat_id";
 
@@ -55,8 +55,8 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<EmailTemplate>> {
         .await?)
 }
 
-/// Updates the fields that are `Some` and non-empty (Go ignored empty
-/// strings), always touching `update_time`.
+/// Updates the fields that are `Some` and non-empty, always touching
+/// `update_time`.
 pub async fn update(
     pg: &PgPool,
     id: i32,
@@ -125,8 +125,7 @@ pub async fn all(pg: &PgPool) -> Result<Vec<EmailTemplate>> {
         .await?)
 }
 
-/// Puts an AI chat's latest HTML into the template made from it (Go's
-/// `ModifyHtml`/`WriteHtml` did the same).
+/// Puts an AI chat's latest HTML into the template made from it.
 pub async fn set_chat_content(pg: &PgPool, chat_id: &str, content: &str, now: i32) -> Result<u64> {
     Ok(
         sqlx::query("UPDATE email_templates SET content = $2, update_time = $3 WHERE chat_id = $1")

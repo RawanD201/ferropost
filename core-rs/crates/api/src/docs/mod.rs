@@ -3,8 +3,7 @@
 //!
 //! `openapi.json` is generated from the routes' source by
 //! `core-rs/api-docs.py`; CI fails when it is out of date. The page loads
-//! nothing from other sites. The switch applies at once (Go read it at
-//! start-up and restarted).
+//! nothing from other sites. The switch applies at once.
 
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};

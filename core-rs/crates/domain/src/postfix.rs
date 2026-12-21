@@ -1,5 +1,4 @@
-//! Postfix's `main.cf`, mail queue and lookup maps as text (Go:
-//! `service/mail_service`, `controller/mail_services`).
+//! Postfix's `main.cf`, mail queue and lookup maps as text.
 
 use std::collections::HashMap;
 
@@ -50,9 +49,8 @@ pub fn main_cf_values(content: &str) -> HashMap<String, String> {
     values
 }
 
-/// Sets parameters: every definition of a name is replaced (Go replaced
-/// the first, which Postfix ignores when a later one exists), missing ones
-/// are appended.
+/// Sets parameters: every definition of a name is replaced (Postfix ignores
+/// the first when a later one exists), missing ones are appended.
 pub fn set_main_cf(content: &str, changes: &[(&str, &str)]) -> String {
     let mut out = String::with_capacity(content.len());
     let mut seen: Vec<&str> = Vec::new();
@@ -77,16 +75,14 @@ pub fn set_main_cf(content: &str, changes: &[(&str, &str)]) -> String {
     out
 }
 
-/// Whether `name` has a definition (comments do not count; Go matched the
-/// name anywhere in the file).
+/// Whether `name` has a definition (comments do not count).
 pub fn main_cf_defines(content: &str, name: &str) -> bool {
     logical_lines(content)
         .into_iter()
         .any(|(start, end)| definition(&content[start..end]).is_some_and(|(n, _)| n == name))
 }
 
-/// Queue parameters the console edits, with Postfix's defaults as Go
-/// reported them.
+/// Queue parameters the console edits, with the defaults it shows.
 pub const QUEUE_PARAMETERS: [(&str, &str); 6] = [
     ("bounce_queue_lifetime", "5d"),
     ("maximal_queue_lifetime", "5d"),
@@ -97,7 +93,7 @@ pub const QUEUE_PARAMETERS: [(&str, &str); 6] = [
 ];
 
 /// A Postfix time value: a number with an optional unit (`s`, `m`, `h`,
-/// `d`, `w`). Go wrote any text, so a line break added other settings.
+/// `d`, `w`). In any other text, a line break could add other settings.
 pub fn valid_time(value: &str) -> bool {
     let digits = value.trim_end_matches(['s', 'm', 'h', 'd', 'w']);
     let unit_len = value.len() - digits.len();
@@ -107,13 +103,12 @@ pub fn valid_time(value: &str) -> bool {
         && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// A deferred message as the console lists it: one entry per recipient
-/// (Go's `QueueMailItem`).
+/// A deferred message as the console lists it: one entry per recipient.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct QueueEntry {
     pub queue_id: String,
     pub sender: String,
-    /// Always `null`; the recipient is in `recipient` (as in Go).
+    /// Always `null`; the recipient is in `recipient`.
     pub recipients: Option<()>,
     pub arrival_time: i64,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -134,9 +129,9 @@ fn domain_of(address: &str) -> &str {
 }
 
 /// The deferred queue from `postqueue -j` (one JSON object per message),
-/// optionally only mail from or to `domain`. Go filtered by running the
-/// domain through `sh -c "... | grep -i '<domain>'"`, which let the
-/// request run any command in the Postfix container.
+/// optionally only mail from or to `domain`. The filter runs here, not in a
+/// shell command, where a crafted domain could run anything in the Postfix
+/// container.
 pub fn deferred_entries(output: &str, domain: Option<&str>) -> Vec<QueueEntry> {
     let domain = domain.map(str::to_ascii_lowercase);
     let text = |v: &serde_json::Value, key: &str| v[key].as_str().unwrap_or_default().to_owned();
@@ -173,8 +168,8 @@ pub fn deferred_entries(output: &str, domain: Option<&str>) -> Vec<QueueEntry> {
     entries
 }
 
-/// A Postfix queue ID (short hex or long format). Go passed any text to
-/// `postsuper -d`, where `ALL` deletes the whole queue.
+/// A Postfix queue ID (short hex or long format). It is passed to
+/// `postsuper -d`, where `ALL` would delete the whole queue.
 pub fn valid_queue_id(id: &str) -> bool {
     (5..=64).contains(&id.len())
         && id.bytes().all(|b| b.is_ascii_alphanumeric())
@@ -189,7 +184,7 @@ pub fn per_id_script(command: &str) -> String {
     )
 }
 
-// ---- start-up repair (Go: FixPostfixMainConfig) ---------------------------------
+// ---- start-up repair ------------------------------------------------------------
 
 /// Rewrites the `Received:` header of authenticated submissions so the
 /// sender's own IP address does not travel with the mail. The name in it is
@@ -227,10 +222,10 @@ pub fn fix_header_checks(existing: Option<&str>) -> Option<String> {
 const OLD_NAME: &str = r"\(PostBillionMail\)";
 const BOTH_NAMES: &str = r"\((?:PostBillionMail|Ferropost)\)";
 
-/// Go's `FixPostfixMainConfig`: the server name and header checks follow
+/// Repairs `main.cf`: the server name and header checks follow
 /// `compatibility_level`; a placeholder `myhostname` is replaced by
-/// `hostname`. Unlike Go, which used the first domain itself, `hostname` is
-/// a mail host name (`mail.<domain>`), the name the DNS records point at.
+/// `hostname`, a mail host name (`mail.<domain>`), the name the DNS records
+/// point at.
 pub fn fix_main_cf(content: &str, hostname: &str) -> String {
     let mut out = String::with_capacity(content.len() + 256);
     let mut skip_blank = false;
@@ -278,7 +273,7 @@ pub fn fix_main_cf(content: &str, hostname: &str) -> String {
     out
 }
 
-// ---- BCC maps (Go: SyncBccToPostfix) ------------------------------------------------
+// ---- BCC maps -----------------------------------------------------------------------
 
 /// The lookup key of a BCC rule: `@domain` for a whole domain.
 pub fn bcc_key(address: &str) -> String {
@@ -383,7 +378,7 @@ not json"#;
     }
 
     #[test]
-    fn fixes_main_cf_like_go() {
+    fn fixes_main_cf() {
         let content = "smtpd_banner = $myhostname ESMTP $mail_name\ncompatibility_level = 3.6\nmail_name = Old\n\nsmtp_header_checks = x\nmyhostname = mail.example.com\n\nqueue_directory = /q\n";
         let fixed = fix_main_cf(content, "mail.ex.test");
         assert_eq!(

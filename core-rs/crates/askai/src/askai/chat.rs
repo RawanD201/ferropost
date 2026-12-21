@@ -1,15 +1,14 @@
-//! AskAI chats (Go: `askai/chat.go`, `askai/openai.go`): an AI model
-//! designs an email template, streamed to the console as server-sent
-//! events, in Go's files under `conf/chat/<id>/`.
+//! AskAI chats: an AI model designs an email template, streamed to the
+//! console as server-sent events. A chat's files are in `conf/chat/<id>/`,
+//! in BillionMail's format, so chats of older installs stay readable.
 //!
-//! Differences from Go: the `http_request` tool fetches pages from this
-//! server (public addresses only, see `fetch`) instead of BillionMail's
-//! own service; a model may call it five times per answer (Go had no
-//! limit); a chat answers one question at a time; token counts come from
-//! the provider when it reports them (Go counted streamed chunks); chat ids
-//! are checked before they become folder names (Go's `../` reached, and
-//! removing a chat deleted, any folder); a provider error is shown in the
-//! chat instead of a JSON body after the stream's headers.
+//! The `http_request` tool fetches pages from this server (public addresses
+//! only, see `fetch`), and a model may call it five times per answer. A chat
+//! answers one question at a time. Token counts come from the provider when
+//! it reports them. Chat ids are checked before they become folder names (an
+//! id like `../` would reach, and removing the chat delete, any folder). A
+//! provider error is shown in the chat, as the stream's headers are already
+//! sent.
 
 use std::convert::Infallible;
 use std::path::{Path, PathBuf};
@@ -34,7 +33,7 @@ use super::openai::ChatModel;
 use super::projects::{self, now};
 use crate::state::AppState;
 
-/// The system prompt (Go's `INITIAL_SYSTEM_PROMPT`, word for word).
+/// The system prompt.
 pub const SYSTEM_PROMPT: &str = include_str!("email_prompt.txt");
 const MAX_TOOL_ROUNDS: usize = 5;
 const TOOL_PAGE_BYTES: usize = 2 * 1024 * 1024;
@@ -84,14 +83,14 @@ pub fn messages(state: &AppState, chat_id: &str) -> Vec<ChatMessage> {
         .unwrap_or_default()
 }
 
-/// A chat with its messages (Go's `GetChatInfo`).
+/// A chat with its messages.
 pub fn info(state: &AppState, chat_id: &str) -> Option<ChatInfo> {
     let mut info = stored_info(state, chat_id)?;
     info.messages = messages(state, chat_id);
     Some(info)
 }
 
-/// Every chat (Go's `GetChatList`), oldest first.
+/// Every chat, oldest first.
 pub fn list(state: &AppState) -> Vec<TempChat> {
     let Ok(entries) = std::fs::read_dir(root(state)) else {
         return Vec::new();
@@ -109,7 +108,7 @@ pub fn list(state: &AppState) -> Vec<TempChat> {
     chats
 }
 
-/// A new chat (Go's `CreateChat`). Returns its id.
+/// A new chat. Returns its id.
 pub async fn create(state: &AppState, domain: &str, add_type: i64, title: &str) -> Result<String> {
     let id = uuid::Uuid::now_v7().to_string();
     let dir = folder(state, &id)?;
@@ -152,8 +151,7 @@ pub async fn remove(state: &AppState, chat_id: &str) -> Result<bool> {
     }
 }
 
-/// The chat's template HTML (Go's `GetHtml`): `code.html`, else the HTML
-/// in its last answer.
+/// The chat's template HTML: `code.html`, else the HTML in its last answer.
 pub fn html(state: &AppState, chat_id: &str) -> String {
     if let Ok(dir) = folder(state, chat_id)
         && let Ok(html) = std::fs::read_to_string(dir.join("code.html"))
@@ -192,8 +190,8 @@ pub async fn set_html(state: &AppState, chat_id: &str, content: &str) -> Result<
     Ok(())
 }
 
-/// A copy of a chat for another template (Go's `CopyChat`). Returns the
-/// new id and the HTML copied.
+/// A copy of a chat for another template. Returns the new id and the HTML
+/// copied.
 pub async fn copy(state: &AppState, chat_id: &str, domain: &str) -> Result<(String, String)> {
     let info = stored_info(state, chat_id).context("Chat not found")?;
     let id = create(state, domain, 99, &info.title).await?;
@@ -251,7 +249,7 @@ fn release(chat_id: &str) {
         .retain(|(id, _)| id != chat_id);
 }
 
-/// What the model is told about the brand (Go's `GetSystemPrompt`).
+/// What the model is told about the brand.
 pub fn system_prompt(state: &AppState, domain: &str) -> String {
     let mut added = format!(
         "Current time: {}\n\nThe following is reference information, segmented in the format \
@@ -341,8 +339,8 @@ pub fn system_prompt(state: &AppState, domain: &str) -> String {
     format!("{SYSTEM_PROMPT}\n\n{added}")
 }
 
-/// The conversation sent to the model (Go's `GetMessages`): long earlier
-/// answers shortened, the last one replaced by the current template.
+/// The conversation sent to the model: long earlier answers shortened, the
+/// last one replaced by the current template.
 pub fn conversation(
     system: &str,
     history: &[ChatMessage],
@@ -387,7 +385,7 @@ fn tool_definition() -> Value {
     })
 }
 
-/// One event of the answer (Go's `ResultJson`).
+/// One event of the answer.
 #[derive(Serialize)]
 struct Event<'a> {
     think_start: bool,
@@ -618,7 +616,7 @@ async fn stream_round(
 }
 
 /// The `http_request` tool: a page's text, fetched from here (cached in
-/// the chat's `temp/`, as Go cached the bot's answers).
+/// the chat's `temp/`).
 async fn http_request(state: &AppState, chat_id: &str, url: &str) -> String {
     let cache = folder(state, chat_id).ok().map(|dir| {
         dir.join("temp")
@@ -839,7 +837,7 @@ async fn save_answer(
     write(&path, &all)
 }
 
-/// Remembers the model a chat uses (Go saved it before answering).
+/// Remembers the model a chat uses.
 pub async fn use_model(state: &AppState, chat_id: &str, model: &ChatModel) -> Result<()> {
     let path = folder(state, chat_id)?.join("info.json");
     let _writes = WRITES.lock().await;
@@ -855,7 +853,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn conversation_follows_go() {
+    fn conversation_shortens_old_answers_and_uses_the_current_template() {
         let history = vec![
             ChatMessage {
                 role: "user".to_owned(),

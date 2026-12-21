@@ -1,13 +1,10 @@
-//! `/api/mail_forward/*` (Go: `controller/mail_services`, forwarding):
-//! the `alias` table Postfix reads, one address forwarded to a list of
-//! others (`@domain` forwards a whole domain, as the domain's catch-all).
+//! `/api/mail_forward/*`: the `alias` table Postfix reads, one address
+//! forwarded to a list of others (`@domain` forwards a whole domain, as the
+//! domain's catch-all).
 //!
-//! Differences from Go: target addresses are checked; an edit changes only
-//! what it sends (Go switched a forward off whenever `active` was missing);
-//! the list reads the console's `keyword` (Go expected `search_key`, so
-//! search did nothing); targets may be separated by lines or commas (the
-//! console sends the stored, comma-separated list back when it toggles a
-//! forward).
+//! Target addresses are checked; an edit changes only what it sends; targets
+//! may be separated by lines or commas (the console sends the stored,
+//! comma-separated list back when it toggles a forward).
 
 use axum::Router;
 use axum::extract::State;

@@ -99,8 +99,8 @@ pub async fn find_login(
     .await?)
 }
 
-/// `(relay_id, domain)` for the relays, oldest binding first, without
-/// Go's optional `@`.
+/// `(relay_id, domain)` for the relays, oldest binding first, without the
+/// optional leading `@` of stored domains.
 pub async fn domains_of(pg: &PgPool, ids: &[i64]) -> Result<Vec<(i64, String)>> {
     Ok(sqlx::query_as(
         "SELECT relay_id, ltrim(sender_domain, '@') FROM bm_relay_domain_mapping
@@ -345,8 +345,8 @@ pub async fn all_domains(pg: &PgPool) -> Result<Vec<String>> {
 }
 
 /// Replaces the relay transports with `routes` (`(@domain, service)`).
-/// A relay takes a domain over from another transport kind, as in Go; once
-/// it lets go of it, an applied dedicated IP gets its transport back.
+/// A relay takes a domain over from another transport kind; once it lets go
+/// of it, an applied dedicated IP gets its transport back.
 pub async fn replace_relay_transports(pg: &PgPool, routes: &[(String, String)]) -> Result<()> {
     let (domains, names): (Vec<&str>, Vec<&str>) =
         routes.iter().map(|(d, n)| (d.as_str(), n.as_str())).unzip();

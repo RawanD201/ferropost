@@ -1,7 +1,6 @@
 //! Images AskAI keeps for brands (logos and other uploads), stored on this
 //! server in `data/media/` and served at `/media/<id>.<ext>` to the console
-//! and to mail clients. Go uploaded them to BillionMail's own service
-//! (`cdn.billionmail.com`).
+//! and to mail clients.
 
 use std::path::PathBuf;
 

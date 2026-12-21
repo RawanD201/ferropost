@@ -1,7 +1,5 @@
-//! `/api/email_template/*` (Go: `internal/controller/email_template`).
-//!
-//! Fully ported: `create`, `delete`, `update`, `list`, `copy`, `get`, `all`,
-//! `check`.
+//! `/api/email_template/*`: `create`, `delete`, `update`, `list`, `copy`,
+//! `get`, `all`, `check`.
 
 use axum::Router;
 use axum::extract::State;
@@ -115,7 +113,6 @@ async fn delete(
     let id = validate::id("id", body.id)?;
     let tr = |msg: &str| state.i18n.tr(&lang, msg, &[]);
 
-    // Go dereferenced a nil template here and crashed the request.
     let template = ferropost_store::templates::delete(&state.store.pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(tr("Template not found")))?;
@@ -159,7 +156,6 @@ async fn update(
     match outcome {
         Write::Done => {}
         Write::NotFound => return Err(ApiError::NotFound(tr("Template not found"))),
-        // Go surfaced this as "Failed to update template".
         Write::Duplicate => return Err(ApiError::Conflict(tr("Template name already exists"))),
     }
 
@@ -222,7 +218,7 @@ async fn copy(
         .await?
         .ok_or_else(|| ApiError::NotFound(tr("Template not found")))?;
 
-    // Go always used `<name>_bak`, so a second copy failed on the unique name.
+    // `<name>_bak` may be taken by an earlier copy, so further names are tried.
     let mut copied = None;
     for attempt in 1..=COPY_ATTEMPTS {
         let name = copy_name(&template.temp_name, attempt);
@@ -273,7 +269,7 @@ async fn get_one(
     ))
 }
 
-/// Every template, newest first. An empty list is `[]` (Go sent `null`).
+/// Every template, newest first. An empty list is `[]`, not `null`.
 async fn all(
     State(state): State<AppState>,
     Lang(lang): Lang,

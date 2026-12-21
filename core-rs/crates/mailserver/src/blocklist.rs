@@ -1,14 +1,9 @@
-//! DNS blocklist checks of the mail hosts (Go: `domains/blacklist.go`),
-//! and the `blacklist` job (Go's `CheckDomainsBlacklist`).
+//! DNS blocklist checks of the mail hosts, and the `blacklist` job.
 //!
-//! Differences from Go:
-//! - Lists are queried 16 at a time through the system resolver, and "no
-//!   record" is a definite answer: Go asked Google's resolver one list after
-//!   another, retrying and sleeping on every clean list, so a check took
-//!   minutes, and Spamhaus refuses public resolvers (its refusal counted as
-//!   passed, so a Spamhaus listing never showed).
-//! - The log route reads check logs only (Go returned any file named in the
-//!   request, `.env` and its passwords included).
+//! - Lists are queried 16 at a time through the system resolver (Spamhaus
+//!   refuses public resolvers), and "no record" is a definite answer.
+//! - The log route reads check logs only: any other file named in the request,
+//!   such as `.env` and its passwords, is refused.
 //! - The daily scan remembers when it last ran, so restarts neither skip
 //!   nor repeat it.
 
@@ -26,7 +21,7 @@ use tokio::task::JoinHandle;
 
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "blacklist";
 const QUERIES_AT_ONCE: usize = 16;
 const LAST_SCAN_OPTION: &str = "ferropost_blocklist_last_scan";
@@ -191,7 +186,7 @@ fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-/// Mails the alert recipients about a listing (Go: `sendBlacklistAlert`).
+/// Mails the alert recipients about a listing.
 pub async fn alert(state: &AppState, result: &CheckResult) -> Result<()> {
     let pg = &state.store.pg;
     if !ferropost_store::options::get_bool(pg, "blacklist_alert_enabled")
@@ -265,8 +260,8 @@ pub async fn alert(state: &AppState, result: &CheckResult) -> Result<()> {
     Ok(())
 }
 
-/// One pass over every mail host, spread over the day as Go did (three
-/// hours apart for up to eight domains).
+/// One pass over every mail host, spread over the day (three hours
+/// apart for up to eight domains).
 async fn scan_all(state: &AppState, shutdown: &mut watch::Receiver<bool>) -> Result<()> {
     let pg = &state.store.pg;
     if !ferropost_store::options::get_bool(pg, "blacklist_auto_scan_enabled")

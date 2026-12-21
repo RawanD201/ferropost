@@ -1,5 +1,5 @@
-//! SMTP relays (Go: `service/relay`): what Postfix needs to send a sender
-//! domain's mail through another provider, as text for its files.
+//! SMTP relays: what Postfix needs to send a sender domain's mail through
+//! another provider, as text for its files.
 //!
 //! Postfix reads three places: a transport per relay in `master.cf`, the
 //! relay maps and SASL password files named in `main.cf`, and two pgsql
@@ -23,7 +23,7 @@ pub struct Relay {
     pub skip_tls_verify: bool,
 }
 
-/// Name Go gave relays created without a name of their own.
+/// Name BillionMail gave relays created without a name of their own.
 pub const GENERIC_NAME: &str = "Custom SMTP Relay";
 /// Postfix keeps service names short (they become socket paths).
 const MAX_SERVICE_NAME: usize = 64;
@@ -43,10 +43,9 @@ fn clean(text: &str) -> String {
     out
 }
 
-/// Go's `generateSmtpServiceName`: `smtp_Custom_<name>` for a named relay,
+/// A relay's Postfix service name: `smtp_Custom_<name>` for a named relay,
 /// else `smtp_Relay_<host>[_<user>]_<id>`; too long names keep a hash and
-/// the ID. Unlike Go, a relay without a name is treated as unnamed (Go
-/// gave every one of them the same `smtp_Custom_`).
+/// the ID.
 pub fn service_name(relay: &Relay) -> String {
     let name = relay.smtp_name.trim();
     let full = if !name.is_empty() && name != GENERIC_NAME {
@@ -91,7 +90,7 @@ fn truncate(name: &str) -> String {
 }
 
 /// Service names for `relays`, made unique: two relays with the same name
-/// would otherwise define one Postfix service twice (Go let that happen).
+/// would otherwise define one Postfix service twice.
 pub fn service_names(relays: &[Relay]) -> Vec<String> {
     let mut names: Vec<String> = Vec::with_capacity(relays.len());
     for relay in relays {
@@ -126,9 +125,9 @@ pub fn shares_server(relay: &Relay, relays: &[Relay]) -> bool {
         })
 }
 
-/// The transports block of `master.cf`, one service per relay. Differences
-/// from Go: port 25 uses TLS when the relay offers it (Go turned TLS off, so
-/// the relay password went out in clear), and each option appears once.
+/// The transports block of `master.cf`, one service per relay. Port 25 uses
+/// TLS when the relay offers it: without TLS the relay password would go out
+/// in clear.
 pub fn master_block(relays: &[Relay]) -> String {
     let mut block = format!("{MASTER_BEGIN}\n");
     if relays.is_empty() {
@@ -213,13 +212,13 @@ fn put_block(content: &str, begin: &str, end: &str, block: &str) -> String {
     }
 }
 
-/// `master.cf` with the relay transports and Go's `smtps` service.
+/// `master.cf` with the relay transports and the `smtps` service.
 pub fn apply_master(content: &str, relays: &[Relay]) -> String {
     let content = ensure_smtps(content);
     put_block(&content, MASTER_BEGIN, MASTER_END, &master_block(relays))
 }
 
-/// Go's `ensureSmtpsConfigInMasterCf`.
+/// `master.cf` with the managed `smtps` service, added or brought up to date.
 fn ensure_smtps(content: &str) -> String {
     let block = format!("{SMTPS_BEGIN}\n{SMTPS_SERVICE}\n{SMTPS_END}\n");
     match (content.find(SMTPS_BEGIN), content.find(SMTPS_END)) {
@@ -255,8 +254,7 @@ sender_dependent_default_transport_maps = pgsql:/etc/postfix/sql/pgsql_sender_tr
     )
 }
 
-/// `main.cf` with the relay maps switched on or off (Go's
-/// `writePostfixRelayConfig`).
+/// `main.cf` with the relay maps switched on or off.
 pub fn apply_main(content: &str, enabled: bool) -> String {
     let found = match (content.find(MAIN_BEGIN), content.find(MAIN_END)) {
         (Some(b), Some(e)) if b < e => Some((b, e)),
@@ -280,7 +278,7 @@ pub fn apply_main(content: &str, enabled: bool) -> String {
     }
 }
 
-/// Go's one-off migration (`CheckRelayFirstSync`): comments out
+/// One-off migration of older installs: comments out
 /// `sender_dependent_default_transport_maps` lines added by hand outside
 /// the managed block, then drops the block so the sync writes it afresh.
 pub fn migrate_main(content: &str) -> String {
@@ -336,7 +334,7 @@ pub struct Login<'a> {
 
 /// `conf/sasl_passwd`: `[host]:port user:password` per relay that logs in,
 /// or `@domain user:password` per sender domain where relays share a server
-/// (Go wrote one key twice, and every domain used the first login).
+/// (with one key written twice, every domain would use the first login).
 pub fn sasl_passwd(any_active: bool, logins: &[Login<'_>]) -> String {
     if !any_active {
         return "# No active relay configurations\n".to_owned();
@@ -377,8 +375,8 @@ pub fn sql_maps(user: &str, password: &str, dbname: &str) -> [(&'static str, Str
 }
 
 /// The SPF record a domain needs once it also sends through a relay at
-/// `ip` or `include_host` (Go's `GenerateSPFRecord`): the server's own
-/// record (`base`) with the relay added before the `all` mechanism.
+/// `ip` or `include_host`: the server's own record (`base`) with the relay
+/// added before the `all` mechanism.
 pub fn spf_with_relay(base: &str, ip: &str, include_host: &str) -> String {
     let base = if base.trim().is_empty() {
         "v=spf1 +a +mx"
@@ -417,7 +415,7 @@ pub fn spf_with_relay(base: &str, ip: &str, include_host: &str) -> String {
     out.join(" ")
 }
 
-/// The server's own SPF record (Go's `GetSPFRecord`).
+/// The server's own SPF record.
 pub fn server_spf(server_ip: Option<std::net::IpAddr>) -> String {
     match server_ip {
         Some(std::net::IpAddr::V6(ip)) => format!("v=spf1 +a +mx +ip6:{ip} -all"),
@@ -426,8 +424,7 @@ pub fn server_spf(server_ip: Option<std::net::IpAddr>) -> String {
     }
 }
 
-/// Whether a published SPF record authorises the relay (Go checked `ip4:`
-/// even for IPv6 relays).
+/// Whether a published SPF record authorises the relay.
 pub fn spf_covers(record: &str, ip: &str, include_host: &str) -> bool {
     if !ip.is_empty() {
         let kind = if ip.contains(':') { "ip6" } else { "ip4" };
@@ -436,19 +433,21 @@ pub fn spf_covers(record: &str, ip: &str, include_host: &str) -> bool {
     !include_host.is_empty() && record.contains(&format!("include:{include_host}"))
 }
 
-/// Go's `GetRelayEncryptionKey` key: the first 16 bytes of the hex option.
+/// The key relay passwords are encrypted with: the first 16 bytes of the
+/// hex option.
 pub fn password_key(hex_key: &str) -> Option<[u8; 16]> {
     let bytes = hex::decode(hex_key.trim()).ok()?;
     bytes.get(..16)?.try_into().ok()
 }
 
-/// GoFrame's `gaes` default IV, which Go used for every relay password.
-const GO_IV: &[u8; 16] = b"I Love Go Frame!";
+/// The IV of every relay password. BillionMail stored them with this one, so
+/// changing it would make the passwords of older installs unreadable.
+const PASSWORD_IV: &[u8; 16] = b"I Love Go Frame!";
 
-/// Encrypts a relay password as Go stored it (AES-128-CBC, hex), so the
-/// Go core can still read it while it runs.
+/// Encrypts a relay password as it is stored (AES-128-CBC, hex), the format
+/// of older installs.
 pub fn encrypt_password(key: &[u8; 16], password: &str) -> String {
-    let encrypted = cbc::Encryptor::<Aes128>::new(key.into(), GO_IV.into())
+    let encrypted = cbc::Encryptor::<Aes128>::new(key.into(), PASSWORD_IV.into())
         .encrypt_padded_vec_mut::<Pkcs7>(password.as_bytes());
     hex::encode(encrypted)
 }
@@ -458,15 +457,15 @@ pub fn decrypt_password(key: &[u8; 16], stored: &str) -> Option<String> {
         return Some(String::new());
     }
     let bytes = hex::decode(stored.trim()).ok()?;
-    let plain = cbc::Decryptor::<Aes128>::new(key.into(), GO_IV.into())
+    let plain = cbc::Decryptor::<Aes128>::new(key.into(), PASSWORD_IV.into())
         .decrypt_padded_vec_mut::<Pkcs7>(&bytes)
         .ok()?;
     String::from_utf8(plain).ok()
 }
 
 /// A relay host or HELO name: a host name or an IP address. These end up
-/// in Postfix files, where Go copied any text (a line break in the HELO
-/// name added options to `master.cf`).
+/// in Postfix files, where a line break in the HELO name would add options
+/// to `master.cf`.
 pub fn valid_host(host: &str) -> bool {
     host.parse::<std::net::IpAddr>().is_ok() || crate::settings::is_valid_hostname(host)
 }
@@ -483,10 +482,9 @@ pub fn valid_login(user: &str, password: &str) -> bool {
         && password.len() <= 255
 }
 
-/// rspamd's `local.d/dkim_signing.conf` for the domains it signs, as Go
-/// leaves it (`RepairDKIMSigningConfig`, then `FixRspamdDKIMSigningConfig`
-/// adding `use_esld = false`: without it rspamd looks a subdomain's key up
-/// under its parent domain, so a hosted subdomain would go unsigned).
+/// rspamd's `local.d/dkim_signing.conf` for the domains it signs. Without
+/// `use_esld = false` rspamd looks a subdomain's key up under its parent
+/// domain, so a hosted subdomain would go unsigned.
 pub fn dkim_signing_conf(domains: &[String]) -> String {
     let blocks: String = domains
         .iter()
@@ -554,7 +552,7 @@ mod tests {
     }
 
     #[test]
-    fn service_names_like_go() {
+    fn names_services_after_relays() {
         assert_eq!(
             service_name(&relay(3, "AWS SES (Tokyo)", "h", "587", "u")),
             "smtp_Custom_AWS_SES_Tokyo_"
@@ -684,7 +682,7 @@ mod tests {
     }
 
     #[test]
-    fn spf_like_go() {
+    fn spf_records() {
         let base = server_spf(Some("203.0.113.1".parse().expect("ip")));
         assert_eq!(base, "v=spf1 +a +mx +ip4:203.0.113.1 -all");
         assert_eq!(
@@ -700,10 +698,10 @@ mod tests {
     }
 
     #[test]
-    fn passwords_like_gaes() {
+    fn passwords_keep_the_stored_format() {
         let key = password_key("00112233445566778899aabbccddeeff").expect("key");
         let stored = encrypt_password(&key, "s3cret:pw");
-        // `openssl enc -aes-128-cbc` with the same key and Go's IV.
+        // `openssl enc -aes-128-cbc` with the same key and IV.
         assert_eq!(stored, "8c6caf6a4eab1b0bb98fe56f06a05c80");
         assert_eq!(
             decrypt_password(&key, &stored).as_deref(),

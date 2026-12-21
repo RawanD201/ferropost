@@ -1,6 +1,5 @@
-//! Public subscribe and unsubscribe endpoints (Go: `controller/batch_mail`
-//! unsubscribe handlers, `controller/subscribe_list`). Reached by
-//! recipients from links and forms, so no login.
+//! Public subscribe and unsubscribe endpoints. Reached by recipients from
+//! links and forms, so no login.
 
 use axum::Router;
 use axum::extract::{Query, State};
@@ -39,12 +38,12 @@ pub fn routes() -> Router<AppState> {
 }
 
 const UNSUBSCRIBED: &str = "You have been successfully unsubscribed";
-/// One confirmation mail per address and group in this window (Go had no
-/// limit, so the public form could flood any inbox).
+/// One confirmation mail per address and group in this window; without a
+/// limit, the public form could flood any inbox.
 const CONFIRM_MAIL_WINDOW_SECS: i64 = 600;
 
-/// Verifies an unsubscribe token. Go's tokens are forgeable, so they also
-/// need evidence that the address received that mail.
+/// Verifies an unsubscribe token. Tokens in older links are forgeable, so
+/// they also need evidence that the address received that mail.
 async fn unsubscribe_claims(
     state: &AppState,
     lang: &str,
@@ -125,9 +124,9 @@ struct GroupInfo {
     count: i64,
 }
 
-/// Groups the address is subscribed to, for the unsubscribe page. Go
-/// answered for any address, revealing anyone's list memberships; a valid
-/// unsubscribe token for the same address is now required.
+/// Groups the address is subscribed to, for the unsubscribe page. Needs a
+/// valid unsubscribe token for the same address, since answering for any
+/// address would reveal anyone's list memberships.
 async fn user_groups(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -349,7 +348,7 @@ fn attributes<'de, D: Deserializer<'de>>(
 }
 
 /// Form submission from an embedded or hosted subscribe form. Values may
-/// come in the query string or the body, as GoFrame merged them.
+/// come in the query string or the body.
 async fn subscribe(
     State(state): State<AppState>,
     Query(query): Query<SubscribeParams>,
@@ -372,7 +371,6 @@ async fn subscribe(
     let Some(group) = ferropost_store::subscriptions::group_by_token(pg, &token).await? else {
         return Ok(invalid_page());
     };
-    // Go accepted any text as an address.
     if !is_valid_email(&email) {
         return Ok(invalid_page());
     }
@@ -410,9 +408,8 @@ pub(crate) async fn join_group(
     let membership = ferropost_store::subscriptions::membership(pg, email, group.id).await?;
     match membership {
         Some((1, 1)) => return Ok(Joined::Already),
-        // Go re-subscribed people who had left, without confirmation, even
-        // on double opt-in lists: anyone could put an address back on a
-        // list. Now it takes the same path as a new subscription.
+        // People who had left take the same path as a new subscription:
+        // without confirmation, anyone could put an address back on a list.
         _ if group.double_optin == 1 => {
             // A pending row (status 0) keeps the person's current
             // subscription state until they confirm.
@@ -492,9 +489,10 @@ struct ConfirmQuery {
     token: Option<String>,
 }
 
-/// Confirmation link from the double opt-in mail. Links Go signed are
-/// refused: they can be forged, and asking to subscribe needs no proof
-/// either, so accepting them let anyone confirm any address.
+/// Confirmation link from the double opt-in mail. Older links, signed by
+/// BillionMail, are refused: they can be forged, and asking to subscribe
+/// needs no proof either, so accepting them would let anyone confirm any
+/// address.
 async fn confirm(
     State(state): State<AppState>,
     Lang(lang): Lang,

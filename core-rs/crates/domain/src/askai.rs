@@ -1,16 +1,16 @@
-//! AskAI (Go: `service/askai`): AI model providers ("suppliers") and their
-//! models, kept as JSON files in `conf/supplier/<name>/` as Go kept them.
+//! AskAI: AI model providers ("suppliers") and their models, kept as JSON
+//! files in `conf/supplier/<name>/`.
 
 use serde::{Deserialize, Serialize};
 
 /// The name of the folder holding the built-in providers' templates.
 pub const TEMPLATE_DIR: &str = "template";
-/// Output budget of a model whose file gives none (Go's).
+/// Output budget of a model whose file gives none.
 pub const DEFAULT_MAX_TOKENS: i64 = 8192;
 /// Shown instead of a stored API key; sending it back keeps the key.
 const MASK: &str = "••••••••";
 
-/// A provider's `config.json` (Go's `Supplier`).
+/// A provider's `config.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Supplier {
@@ -43,7 +43,7 @@ impl Supplier {
     }
 }
 
-/// One entry of a provider's `models.json` (Go's `ModelInfo`).
+/// One entry of a provider's `models.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ModelInfo {
@@ -57,8 +57,8 @@ pub struct ModelInfo {
     pub status: bool,
 }
 
-/// Go's reading of `models.json`: a default title and budget, and every
-/// model off while its provider is.
+/// Fills in what `models.json` leaves out (title, budget and provider) and
+/// turns every model off while its provider is.
 pub fn normalize_models(supplier: &str, models: &mut [ModelInfo], active: bool) {
     for model in models {
         if model.title.is_empty() {
@@ -76,9 +76,9 @@ pub fn normalize_models(supplier: &str, models: &mut [ModelInfo], active: bool) 
     }
 }
 
-/// A provider name usable as a folder name. Go joined it into paths as
-/// given, so `../..` reached any folder, and removing a provider deleted
-/// it.
+/// A provider name usable as a folder name. It is joined into paths, so a
+/// name like `../..` would reach any folder, and removing the provider
+/// would delete it.
 pub fn is_supplier_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
@@ -115,8 +115,7 @@ pub fn is_base_url(url: &str) -> bool {
         && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
-/// `<base>/<path>` without a doubled slash (Go appended `/models` to
-/// addresses ending in `/`).
+/// `<base>/<path>` without a doubled slash when the address ends in `/`.
 pub fn endpoint(base_url: &str, path: &str) -> String {
     format!(
         "{}/{}",
@@ -199,7 +198,7 @@ mod tests {
             ..Supplier::default()
         };
         let shown = supplier.shown();
-        assert!(!shown.status, "no address: off, as in Go");
+        assert!(!shown.status, "no address: off");
         assert_ne!(shown.api_key, key);
         let json = serde_json::to_value(&shown).expect("json");
         assert!(json.get("supplierTitle").is_some() && json.get("isUseUrlExample").is_some());
@@ -221,7 +220,7 @@ mod tests {
     }
 }
 
-/// A brand project's `project.json` (Go's `ProjectConfig`).
+/// A brand project's `project.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ProjectConfig {
@@ -238,7 +237,7 @@ pub struct ProjectConfig {
     pub update_time: i64,
 }
 
-/// A knowledge base document (Go's `KnowledgeInfo`).
+/// A knowledge base document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct KnowledgeInfo {
@@ -248,7 +247,7 @@ pub struct KnowledgeInfo {
     pub update_time: i64,
 }
 
-/// Go's `CompanyProfile`.
+/// The company behind a brand project.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CompanyProfile {
@@ -261,7 +260,7 @@ pub struct CompanyProfile {
     pub update_time: i64,
 }
 
-/// Go's `StyleConfig`.
+/// Colours and fonts of a brand's emails.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StyleConfig {
@@ -277,7 +276,6 @@ pub struct StyleConfig {
 }
 
 impl Default for StyleConfig {
-    /// Go's defaults.
     fn default() -> Self {
         Self {
             accent_color: "#007bff".to_owned(),
@@ -293,7 +291,7 @@ impl Default for StyleConfig {
     }
 }
 
-/// One page of a brand's site (Go's `SiteMap`).
+/// One page of a brand's site.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SitemapNode {
@@ -302,7 +300,7 @@ pub struct SitemapNode {
     pub update_time: i64,
 }
 
-/// Go's `FooterConfig`.
+/// The footer of a brand's emails.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FooterConfig {
@@ -313,7 +311,6 @@ pub struct FooterConfig {
 }
 
 impl Default for FooterConfig {
-    /// Go's defaults.
     fn default() -> Self {
         Self {
             copyright_text: "© 2023 Your Company. All rights reserved.".to_owned(),
@@ -324,7 +321,7 @@ impl Default for FooterConfig {
     }
 }
 
-/// Go's `PromptConfig`.
+/// A brand project's own prompt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PromptConfig {
@@ -341,7 +338,7 @@ impl Default for PromptConfig {
     }
 }
 
-/// A brand image (Go's `ImageInfo`).
+/// A brand image.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ImageInfo {
@@ -354,10 +351,10 @@ pub struct ImageInfo {
     pub size: String,
 }
 
-/// Brand URLs a project may have (Go's limit).
+/// Brand URLs a project may have.
 pub const MAX_PROJECT_URLS: usize = 3;
 
-/// An id this module made (UUIDs) or Go did, safe as a file name.
+/// An id made here (UUIDs) or by BillionMail, safe as a file name.
 pub fn is_item_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
@@ -374,8 +371,8 @@ pub fn is_color(value: &str) -> bool {
     })
 }
 
-/// A project's brand URLs: `http://` added where no scheme is given (as
-/// Go did), at most three.
+/// A project's brand URLs: `http://` added where no scheme is given, at
+/// most three.
 pub fn project_urls(domain: &str, urls: &[String]) -> Result<Vec<String>, String> {
     let mut cleaned: Vec<String> = Vec::new();
     for url in urls {
@@ -452,7 +449,7 @@ mod project_tests {
         assert_eq!(
             project_urls("ex.test", &[]).expect("urls"),
             ["http://ex.test"],
-            "Go's default"
+            "the domain itself by default"
         );
         assert_eq!(
             project_urls(
@@ -499,7 +496,7 @@ mod project_tests {
     }
 }
 
-/// A chat's `config.json` (Go's `TempChat`).
+/// A chat's `config.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TempChat {
@@ -514,7 +511,7 @@ pub struct TempChat {
     pub update_time: i64,
 }
 
-/// Go's `ChatUsage`.
+/// Tokens an answer used.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ChatUsage {
@@ -523,7 +520,7 @@ pub struct ChatUsage {
     pub total_tokens: i64,
 }
 
-/// One message of `message.json` (Go's `Message`).
+/// One message of `message.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ChatMessage {
@@ -545,7 +542,7 @@ pub struct ChatMessage {
     pub time_consuming: i64,
 }
 
-/// Go's `File` (never filled in).
+/// A file attached to a message (never filled in).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ChatFile {
@@ -556,7 +553,7 @@ pub struct ChatFile {
     pub update_time: i64,
 }
 
-/// A chat's `info.json` (Go's `ChatInfo`).
+/// A chat's `info.json`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ChatInfo {
@@ -592,7 +589,7 @@ pub fn extract_html(answer: &str) -> Option<String> {
     (end > start).then(|| answer[start..end].trim().to_owned())
 }
 
-/// Go's `DataToText` for one record: `Name: value` lines between
+/// Records as text for a prompt: `Name: value` lines between
 /// `<Title-START>` and `<Title-END>`, empty values and inline images
 /// (`data:` URLs) left out. Empty when there is nothing to say.
 pub fn reference_block(title: &str, records: &[Vec<(&str, String)>]) -> String {

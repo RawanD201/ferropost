@@ -1,14 +1,12 @@
-//! One campaign message for one recipient (Go: `personalizeEmail` and
-//! `sendEmail`).
+//! One campaign message for one recipient.
 //!
-//! Differences from Go: each message is rendered once. Go rendered the
-//! personalised result a second time, so template syntax inside a
-//! subscriber's own attributes (which the public subscribe form accepts)
-//! was executed. Messages carry `List-Unsubscribe` and
-//! `List-Unsubscribe-Post` (RFC 8058 one-click), which Gmail and Yahoo
-//! require of bulk senders; Go sent neither. Unsubscribe links are not
-//! click-tracked: Go counted every unsubscribe as a click, and the link
-//! only worked while tracking did.
+//! Each message is rendered once: rendering the personalised result again
+//! would execute template syntax inside a subscriber's own attributes
+//! (which the public subscribe form accepts). Messages carry
+//! `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058 one-click),
+//! which Gmail and Yahoo require of bulk senders. Unsubscribe links are not
+//! click-tracked: an unsubscribe is not a click, and the link must work
+//! without tracking.
 
 use ferropost_domain::campaigns::{
     Task, one_click_url, restore_unknown_tags, unsubscribe_page_url,
@@ -57,8 +55,8 @@ fn task_info(t: &Task) -> TaskInfo {
     }
 }
 
-/// Renders, applies spintax, then restores unknown tags, as Go did for both
-/// the body and the subject.
+/// Renders, applies spintax, then restores unknown tags, for both the body
+/// and the subject.
 pub fn personalise(content: &str, data: &RenderData, rng: &mut impl rand::Rng) -> String {
     let out = render(content, data);
     let out = if spintax::has_spintax(&out) {

@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 
-/// A tag as returned by `/api/tags/list` and `/api/tags/all`. Field names match
-/// Go's `entity.Tag` JSON. `group_name` is `"Unknown"` when the group is gone.
+/// A tag as returned by `/api/tags/list` and `/api/tags/all`. `group_name` is
+/// `"Unknown"` when the group is gone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct Tag {
@@ -19,7 +19,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn serialises_with_go_field_names() {
+    fn serialises_with_console_field_names() {
         let tag = Tag {
             id: 1,
             group_id: 2,

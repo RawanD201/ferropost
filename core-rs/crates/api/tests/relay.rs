@@ -48,7 +48,7 @@ async fn relays() {
     }
     let env = [("DBUSER", "billionmail"), ("DBNAME", "billionmail")];
 
-    // --- Start-up: Go's one-off migration, then a sync ------------------------------
+    // --- Start-up: the one-off migration, then a sync -------------------------------
     let mut with_job = env.to_vec();
     with_job.push(("FERROPOST_RUST_JOBS", "relay"));
     let job_state = h.state(&with_job);
@@ -185,7 +185,7 @@ async fn relays() {
     assert_eq!(
         ferropost_domain::relay::decrypt_password(&key, &stored).as_deref(),
         Some("pw:1"),
-        "stored encrypted, in Go's format"
+        "stored encrypted, in BillionMail's format"
     );
     let dkim = read(&local_d.join("dkim_signing.conf"));
     assert!(
@@ -273,7 +273,7 @@ async fn relays() {
     assert_eq!(
         (login.0.as_str(), login.1 == stored, login.2),
         ("AKIA", true, 0),
-        "Go wiped the login here"
+        "the login is kept"
     );
     assert_eq!(read(&sasl), "# No active relay configurations\n");
     assert!(!read(&postfix.join("main.cf")).contains(ferropost_domain::relay::MAIN_BEGIN));

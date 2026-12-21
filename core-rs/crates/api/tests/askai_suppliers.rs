@@ -75,7 +75,7 @@ async fn suppliers() {
             .expect("copied")
             .permissions()
             .mode();
-        assert_eq!(mode & 0o777, 0o600, "keys are owner-only (Go: 0777)");
+        assert_eq!(mode & 0o777, 0o600, "keys are owner-only");
     }
     let status = data(&app, auth, "status", json!({})).await;
     assert_eq!(status["is_configured"], false);
@@ -215,7 +215,7 @@ async fn suppliers() {
     assert_eq!(
         (models[0]["status"].clone(), models[1]["status"].clone()),
         (json!(true), json!(true)),
-        "Go saved every model as off here"
+        "enabling the provider brings its models back on"
     );
     data(
         &app,
@@ -238,7 +238,7 @@ async fn suppliers() {
     .await;
     assert_eq!(
         r.body["msg"], "Model removed successfully",
-        "Go said \"Model not found\""
+        "an existing model is found and removed"
     );
     let r = post(
         &app,
@@ -315,6 +315,6 @@ async fn suppliers() {
     }
     assert!(
         h.root.path().join("victim").exists(),
-        "Go deleted any folder named this way"
+        "a folder outside the suppliers is not deleted"
     );
 }

@@ -1,6 +1,6 @@
 # Ferropost
 
-Open-source email marketing platform & mail server, derived from BillionMail (AGPL-3.0). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`); it replaced BillionMail's Go core, which is gone. Internal names such as the `billionmail` database, `.env` keys and `/opt/billionmail` paths are unchanged, so existing installs keep working.
+Open-source email marketing platform & mail server, derived from BillionMail (AGPL-3.0). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). Internal names such as the `billionmail` database, `.env` keys and `/opt/billionmail` paths are unchanged, so existing installs keep working.
 
 ## Project Structure
 

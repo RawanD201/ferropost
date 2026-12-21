@@ -1,9 +1,9 @@
-//! Postfix `mail.log` parsing (Go: `service/maillog_stat`).
+//! Postfix `mail.log` parsing.
 //!
-//! The same patterns and rules as Go, so the `mailstat_*` tables fill the
-//! same way. Each line yields at most one [`Event`]; the caller decides
-//! which lines to read (Rust tracks a file position instead of Go's
-//! timestamp watermark).
+//! The patterns and rules are BillionMail's, so the `mailstat_*` tables of
+//! older installs keep filling the same way. Each line yields at most one
+//! [`Event`]; the caller decides which lines to read (it tracks a file
+//! position).
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -77,9 +77,8 @@ pub struct Ignored {
 }
 
 impl Ignored {
-    /// Built from Postfix's `main.cf` like Go's `initIgnoreRelays`: the
-    /// relay `myhostname[<last part of virtual_transport>]` and root's
-    /// addresses.
+    /// Built from Postfix's `main.cf`: the relay
+    /// `myhostname[<last part of virtual_transport>]` and root's addresses.
     pub fn from_main_cf(main_cf: &str) -> Self {
         let mut hostname = None;
         let mut transport = None;
@@ -175,16 +174,15 @@ fn delivery(line: &str, ignored: &Ignored, outgoing: bool) -> Option<Delivery> {
     })
 }
 
-/// PostgreSQL text cannot hold NUL; Go's `SanitizeUTF8` did not need this
-/// because lines were already UTF-8-checked.
+/// PostgreSQL text cannot hold NUL.
 fn clean(s: &str) -> String {
     s.replace('\0', "")
 }
 
 /// Line time in Unix milliseconds. RFC 3339 timestamps are used as is.
 /// Classic syslog timestamps have no year: the current year is assumed and
-/// a date more than a day in the future is moved back a year (Go used the
-/// log file's modification year, which breaks across New Year).
+/// a date more than a day in the future is moved back a year (the log
+/// file's modification year would break across New Year).
 pub fn line_time_millis(line: &str, now: i64) -> Option<i64> {
     let first = line.split_whitespace().next()?;
     if first.len() >= 4 && first.as_bytes()[..4].iter().all(u8::is_ascii_digit) {
@@ -235,7 +233,7 @@ pub fn line_time_millis(line: &str, now: i64) -> Option<i64> {
     }
 }
 
-/// Provider group of an address or host (Go's `GetMailProviderGroup`).
+/// Provider group of an address or host.
 pub fn provider_group(email_or_host: &str) -> &'static str {
     let lower = email_or_host.trim().to_lowercase();
     let host = lower.split_once('@').map_or(lower.as_str(), |(_, h)| h);
@@ -341,7 +339,7 @@ mod tests {
         assert!(
             matches!(event(lmtp), Some(Event::Received(d)) if d.recipient == "alice@ex.com" && d.provider.is_empty())
         );
-        // Bounce notices have an empty sender, which Go also skipped.
+        // Bounce notices have an empty sender and are skipped.
         assert_eq!(
             event("Nov 15 10:00:05 mail postfix/qmgr[456]: 9XYZ: from=<>, size=10, nrcpt=1"),
             None
@@ -376,7 +374,7 @@ mod tests {
     }
 
     #[test]
-    fn provider_groups_match_go() {
+    fn groups_addresses_by_provider() {
         assert_eq!(provider_group("x@googlemail.com"), "google");
         assert_eq!(provider_group("x@outlook.de"), "outlook");
         assert_eq!(provider_group("yahoo.co.jp"), "yahoo");

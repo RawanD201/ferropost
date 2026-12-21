@@ -1,4 +1,4 @@
-//! Dedicated sending IPs per domain (Go: `service/multi_ip_domain`).
+//! Dedicated sending IPs per domain.
 //!
 //! Each domain with its own IP gets a Docker network (`172.66.N.0/24`)
 //! that Postfix joins at `172.66.N.100`, a Postfix transport binding to
@@ -20,7 +20,7 @@ pub struct DedicatedIp {
     pub smtp_server_name: String,
 }
 
-/// Go's names for a new configuration, from the time it is added.
+/// Names for a new configuration, from the time it is added.
 pub fn names(domain: &str, outbound_ip: &str, stamp: &str) -> (String, String, String) {
     (
         format!("smtp_bind_ip_{}_{stamp}", outbound_ip.replace('.', "_")),
@@ -39,9 +39,8 @@ pub fn next_subnet(used: &[String], main_prefix: &str) -> Option<(String, String
     })
 }
 
-/// Postfix's address on the main network: `<IPV4_NETWORK>.100` (Go wrote
-/// `172.66.1.100` whatever `IPV4_NETWORK` said, which broke `docker
-/// compose up` on a custom network).
+/// Postfix's address on the main network: `<IPV4_NETWORK>.100`. An address
+/// outside a custom `IPV4_NETWORK` would break `docker compose up`.
 pub fn main_postfix_ip(ipv4_network: Option<&str>) -> String {
     format!("{}.100", main_prefix(ipv4_network))
 }
@@ -68,9 +67,8 @@ fn gateway(subnet: &str) -> Option<String> {
     Some(Ipv4Addr::from(u32::from(ip) + 1).to_string())
 }
 
-/// Go's `addCustomNetworksText`: keeps the top-level `networks:` section's
-/// `billionmail-network` and adds one network per configuration (earlier
-/// ones are regenerated).
+/// Keeps the top-level `networks:` section's `billionmail-network` and adds
+/// one network per configuration (earlier ones are regenerated).
 fn with_networks(lines: &[&str], configs: &[DedicatedIp]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let start = lines.iter().position(|l| l.starts_with("networks:"));
@@ -130,8 +128,8 @@ fn with_networks(lines: &[&str], configs: &[DedicatedIp]) -> Vec<String> {
     out
 }
 
-/// Go's `modifyPostfixNetworksText`: Postfix's networks become the main
-/// network at a fixed address plus one per configuration.
+/// Postfix's networks become the main network at a fixed address plus one
+/// per configuration.
 fn with_postfix_networks(
     lines: &[String],
     configs: &[DedicatedIp],
@@ -168,7 +166,7 @@ fn with_postfix_networks(
         out.extend(entry(&cfg.network_name, &cfg.aliases, &cfg.postfix_ip));
     }
     if let Some(e) = end {
-        // Keep the blank lines between services (Go dropped them).
+        // Keep the blank lines between services.
         let blanks = lines[networks + 1..e]
             .iter()
             .rev()
@@ -217,8 +215,8 @@ pub fn apply_master(content: &str, configs: &[DedicatedIp]) -> String {
 
 const RELAY_MAP: &str = "pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf";
 
-/// Go's `updateMainCf`: a default `smtp_bind_address` and the relay map
-/// the dedicated transports rely on.
+/// `main.cf` with a default `smtp_bind_address` and the relay map the
+/// dedicated transports rely on.
 pub fn apply_main(content: &str, main_ip: &str) -> String {
     let values = crate::postfix::main_cf_values(content);
     let mut changes: Vec<(&str, String)> = Vec::new();
@@ -247,10 +245,9 @@ pub fn apply_main(content: &str, main_ip: &str) -> String {
 }
 
 /// Replaces this platform's SNAT rules on the host in one run. The rules
-/// come as `<subnet> <ip>` argument pairs, never parsed by the shell (Go
-/// pasted them into a `sh -c` string for each rule), and old rules are
-/// deleted by their specification (Go deleted by line number, which moves
-/// when Docker changes the chain meanwhile).
+/// come as `<subnet> <ip>` argument pairs, never parsed by the shell, and
+/// old rules are deleted by their specification (line numbers move when
+/// Docker changes the chain meanwhile).
 pub const IPTABLES_SCRIPT: &str = r#"set -u
 iptables -t nat -S POSTROUTING | grep -- '--comment billionmail-outbound' | sed 's/^-A /-D /' |
 while read -r rule; do
@@ -275,8 +272,7 @@ pub fn snat_args(configs: &[(String, String)]) -> Vec<String> {
         .collect()
 }
 
-/// Go's SPF advice for a dedicated IP: `None` when the record authorises
-/// it.
+/// SPF advice for a dedicated IP: `None` when the record authorises it.
 pub fn spf_advice(
     record: Option<&str>,
     outbound_ip: &str,

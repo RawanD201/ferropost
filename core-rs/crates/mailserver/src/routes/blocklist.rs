@@ -1,6 +1,5 @@
-//! `/api/domain_blocklist/*` (Go: `controller/domains`, blocklist): check
-//! a mail host on the DNS blocklists, and read the check's log. See
-//! `crate::blocklist`.
+//! `/api/domain_blocklist/*`: check a mail host on the DNS blocklists, and
+//! read the check's log. See `crate::blocklist`.
 
 use axum::Router;
 use axum::extract::State;

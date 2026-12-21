@@ -1,6 +1,4 @@
-//! `/api/contact/group/*` (Go: `internal/controller/contact`).
-//!
-//! Fully ported: `create`, `import`, `export`, `delete`, `update`,
+//! `/api/contact/group/*`: `create`, `import`, `export`, `delete`, `update`,
 //! `update_unsubscribe`, `list`, `all`, `info`, `merge_contacts`,
 //! `contact_count`, `tag_contact_count`.
 
@@ -110,7 +108,6 @@ async fn create(
             })?;
         (id, name)
     } else {
-        // Go accepted an empty name here.
         let name = validate::required("name", &body.name)?;
         validate::max_len("name", name, NAME_MAX)?;
         let description = body.description.as_deref().unwrap_or_default();
@@ -138,8 +135,8 @@ async fn create(
     if contacts.is_empty() {
         return Err(ApiError::Rejected(tr("No valid contacts found in file")));
     }
-    // Go inserted without skipping duplicates, so re-importing a file into
-    // an existing group failed as a whole.
+    // Duplicates are skipped, so a file can be imported into an existing
+    // group again.
     let imported =
         ferropost_store::contacts::insert_new(&mut tx, group_id, 1, &contacts, now()).await?;
     tx.commit().await.map_err(anyhow::Error::from)?;
@@ -237,7 +234,7 @@ async fn import(
 
     let mut contacts = parse_contacts(text, source);
     for contact in &mut contacts {
-        // Go's rule: rows marked subscribed take the requested default.
+        // Rows marked subscribed take the requested default.
         if contact.active == 1 {
             contact.active = default_active as i32;
         }
@@ -292,7 +289,7 @@ struct ExportBody {
     export_type: Option<i64>,
     #[serde(default)]
     format: Option<String>,
-    /// Go always exported unsubscribed contacts, ignoring `false`.
+    /// Unsubscribed contacts are exported too unless this is `false`.
     #[serde(default, deserialize_with = "opt_bool")]
     include_unsubscribe: Option<bool>,
 }
@@ -435,8 +432,8 @@ struct UpdateBody {
     confirm_subject: Option<String>,
 }
 
-/// Non-empty strings are applied, as in Go. Unlike Go, flags left out of
-/// the request keep their value (Go reset them to 0).
+/// Non-empty strings are applied. Flags left out of the request keep their
+/// value.
 async fn update(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -547,7 +544,7 @@ async fn update_unsubscribe(
 }
 
 /// Shared tail of both update endpoints. Returns the group's name before
-/// the update. A missing group is a 404 (Go reported success).
+/// the update. A missing group is a 404.
 async fn apply_group_changes(
     state: &AppState,
     lang: &str,
@@ -791,7 +788,7 @@ struct TagCountBody {
 }
 
 /// Recipients of a group for a tag filter. Without tags this counts every
-/// subscribed address; with tags only confirmed ones count, as in Go.
+/// subscribed address; with tags only confirmed ones count.
 async fn tag_contact_count(
     State(state): State<AppState>,
     Lang(lang): Lang,

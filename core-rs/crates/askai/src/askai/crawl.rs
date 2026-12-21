@@ -1,8 +1,6 @@
-//! Reading a brand's site into its project (Go: `AutoGetProjectInfo`, which
-//! sent the URL to BillionMail's own service, `cdn.billionmail.com/bot`,
-//! every five seconds until it answered).
+//! Reading a brand's site into its project.
 //!
-//! Here the page is fetched from this server (public addresses only, see
+//! The page is fetched from this server (public addresses only, see
 //! `fetch`), its title, description, logos, links, images, footer, colours
 //! and fonts read from the HTML, and the configured AI model, when there
 //! is one, fills in what the markup does not say plainly (industry,
@@ -26,7 +24,7 @@ use tokio::task::JoinHandle;
 use super::projects::{self, now};
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// Job name, as `FERROPOST_RUST_JOBS` takes it.
 pub const JOB: &str = "askai";
 const RECHECK_EVERY: Duration = Duration::from_secs(600);
 const MAX_PAGE_BYTES: usize = 3 * 1024 * 1024;
@@ -188,7 +186,7 @@ pub async fn read_page(html: String, base: Url) -> Result<BrandPage> {
     .context("the page could not be read")
 }
 
-/// Reads a page (Go's bot service did this remotely).
+/// Reads a page.
 fn extract(html: &str, base: &Url) -> BrandPage {
     let doc = Html::parse_document(&bounded(html));
     let mut page = BrandPage {
@@ -563,8 +561,7 @@ fn style_of(page: &BrandPage, refined: &Refined, current: &StyleConfig) -> Style
     }
 }
 
-/// Puts what was read into the project's files, filling what is empty
-/// (Go's `Append*`).
+/// Puts what was read into the project's files, filling what is empty.
 pub async fn apply(
     state: &AppState,
     domain: &str,

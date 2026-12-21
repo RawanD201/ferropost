@@ -2,11 +2,10 @@
 //! policy let this server send for it? DNS answers come from the caller
 //! ([`Resolver`]), so the rules are tested without a network.
 //!
-//! Go compared the expected record with the published one as text (each
-//! `ip4:`/`include:` of the expected record had to appear somewhere in it),
-//! so a policy that covers the server through `mx`, `a` or an include
-//! looked wrong, `ip4:1.2.3.45` passed for `1.2.3.4`, and two SPF records
-//! (which break SPF for everyone) passed as long as one of them matched.
+//! Comparing the expected record with the published one as text is not
+//! enough: a policy that covers the server through `mx`, `a` or an include
+//! would look wrong, `ip4:1.2.3.45` would pass for `1.2.3.4`, and so would
+//! two SPF records (which break SPF for everyone) if one of them matched.
 //!
 //! Not evaluated: macros (a term whose domain uses `%` does not match) and
 //! the deprecated `ptr` mechanism (it does not match either).
@@ -480,7 +479,7 @@ mod tests {
         assert_eq!(
             check(&two, "192.0.2.1", "ex.test"),
             SpfResult::PermError,
-            "two SPF records break SPF (Go passed them)"
+            "two SPF records break SPF"
         );
         let bad = Zone::default().txt("ex.test", "v=spf1 ip4:300.1.1.1 -all");
         assert_eq!(check(&bad, "192.0.2.1", "ex.test"), SpfResult::PermError);
@@ -509,7 +508,7 @@ mod tests {
         assert_eq!(
             check(&exact, "1.2.3.4", "ex.test"),
             SpfResult::Fail,
-            "Go's text match took ip4:1.2.3.45 for 1.2.3.4"
+            "ip4:1.2.3.45 does not cover 1.2.3.4"
         );
         assert_eq!(
             check(&exact, "::ffff:1.2.3.45", "ex.test"),
@@ -534,7 +533,7 @@ mod tests {
         assert_eq!(
             check(&zone, "192.0.2.10", "Ex.Test."),
             SpfResult::Pass,
-            "the mail host is covered by `mx` (Go wanted it spelled out)"
+            "the mail host is covered by `mx`"
         );
         assert_eq!(check(&zone, "198.51.100.9", "ex.test"), SpfResult::Pass);
         assert_eq!(check(&zone, "192.0.2.11", "ex.test"), SpfResult::Fail);

@@ -213,15 +213,15 @@ async fn sign_in_flows() {
         r.body["msg"], "Invalid or expired refresh token",
         "a refresh token works once"
     );
-    // One without a password stamp (Go's, or from before stamps) cannot be
-    // tied to the current password: its session ends with its access token.
-    let go_refresh = token(1, "refresh_token", "go-refresh-1");
+    // One without a password stamp (from an older install) cannot be tied to
+    // the current password: its session ends with its access token.
+    let unstamped_refresh = token(1, "refresh_token", "go-refresh-1");
     let r = send(
         &app,
         "POST",
         "/api/refresh-token",
         &[],
-        Some(json!({"refreshToken": go_refresh})),
+        Some(json!({"refreshToken": unstamped_refresh})),
         false,
     )
     .await;
@@ -261,10 +261,10 @@ async fn sign_in_flows() {
     .await;
     assert_eq!(
         r.body["msg"], "Invalid or expired refresh token",
-        "and its refresh token (Go kept it)"
+        "and its refresh token"
     );
 
-    // A disabled account's token stops working (Go honoured it until expiry).
+    // A disabled account's token stops working at once.
     let viewer = bearer(&token(2, "access_token", "viewer-live"));
     let r = call(
         &app,

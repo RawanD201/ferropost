@@ -256,7 +256,7 @@ async fn web() {
     assert_eq!(
         param("REMOTE_ADDR").as_deref(),
         Some("203.0.113.9"),
-        "the visitor (Go passed 127.0.0.1)"
+        "the visitor, not 127.0.0.1"
     );
     assert_eq!(param("SERVER_NAME").as_deref(), Some("console.example.com"));
     assert_eq!(param("HTTPS").as_deref(), Some("on"));

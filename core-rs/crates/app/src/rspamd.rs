@@ -1,12 +1,10 @@
-//! The rspamd web interface behind the console (Go: the `/rspamd/*` proxy
-//! in `cmd.go`), logged in with the controller password Go generated.
+//! The rspamd web interface behind the console, logged in with the
+//! controller password.
 //!
-//! The console shows it in an iframe, which sends cookies but no token.
-//! Go accepted any token it had stored in its server session, which only
-//! held one after the browser's last call to a route Go served, and kept it
-//! after logout. Here an admin's API calls set a signed `ferropost_rspamd`
-//! cookie bound to their login session: logging out, losing the admin role,
-//! a new password or a disabled account ends access at once.
+//! The console shows it in an iframe, which sends cookies but no token. So
+//! an admin's API calls set a signed `ferropost_rspamd` cookie bound to
+//! their login session: logging out, losing the admin role, a new password
+//! or a disabled account ends access at once.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -37,8 +35,8 @@ pub fn routes() -> Router<AppState> {
         .route("/rspamd/{*rest}", any(proxy))
 }
 
-/// The login session a cookie belongs to: the session ID of a token
-/// issued here, else the ID of a token Go issued.
+/// The login session a cookie belongs to: the token's session ID, else the
+/// token's own ID (tokens issued by BillionMail have no session ID).
 fn session_of(claims: &Claims) -> Option<String> {
     let session = match (&claims.sid, &claims.jti) {
         (Some(sid), _) => sid.clone(),

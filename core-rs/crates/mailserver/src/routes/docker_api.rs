@@ -1,10 +1,8 @@
-//! `/api/docker_api/*` (Go: `controller/dockerapi`): the platform's
-//! containers on the settings page.
+//! `/api/docker_api/*`: the platform's containers on the settings page.
 //!
-//! Differences from Go: only the platform's own containers are listed,
-//! inspected or restarted (Go restarted or read any container ID on the
-//! host); an unknown ID is an error instead of a restart that fails
-//! silently in the background; CPU and memory figures match `docker stats`.
+//! Only the platform's own containers are listed, inspected or restarted; an
+//! unknown ID is an error instead of a restart that fails silently in the
+//! background; CPU and memory figures match `docker stats`.
 
 use axum::Router;
 use axum::extract::State;
@@ -77,7 +75,7 @@ async fn stats(
     Ok(ApiResponse::ok(state.i18n.tr(&lang, "Success", &[]), stats))
 }
 
-/// The console posts `{container_id}`; Go also read it from the query.
+/// The console posts `{container_id}`; the query is read too.
 async fn restart(
     State(state): State<AppState>,
     Lang(lang): Lang,

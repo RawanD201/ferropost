@@ -1,14 +1,9 @@
-//! Sending mail queued through the send API, owned by the `api_mail` job
-//! (Go: `ProcessApiMailQueueWithLock`).
+//! Sending mail queued through the send API, owned by the `api_mail` job.
 //!
-//! Go polled once a minute under a lock that did not exclude anyone, with
-//! a 15-second deadline that could stop a run after sending but before
-//! recording, so mail went out twice; its caches were shared maps written
-//! from several goroutines. Here a single sender (advisory lock) works the
-//! queue continuously, woken as soon as the API queues mail, and every
-//! message is recorded as it is submitted. Mail refused for now is tried
-//! again, and the queue waits while the mail server is down (Go marked all
-//! of it as failed).
+//! A single sender (advisory lock) works the queue continuously, woken as
+//! soon as the API queues mail, and every message is recorded as it is
+//! submitted, so none goes out twice. Mail refused for now is tried again,
+//! and the queue waits while the mail server is down.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -34,13 +29,13 @@ use crate::campaigns::compose::{ContactData, apply_tracking, list_unsubscribe, p
 use crate::delivery::{MAX_ATTEMPTS, record, retry_delay};
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// Job name, as `runs_job` takes it.
 pub const JOB: &str = "api_mail";
 
 const BATCH: i64 = 200;
-/// Concurrent submissions (Go ran 20 workers).
+/// Concurrent submissions.
 const CONCURRENCY: usize = 20;
-/// Connections per sender mailbox (Go opened 5).
+/// Connections per sender mailbox.
 const CONNECTIONS: usize = 5;
 const IDLE: Duration = Duration::from_secs(2);
 /// Longest wait between tries while the mail server is down.
@@ -330,10 +325,9 @@ async fn submit(
     outcome
 }
 
-/// One API message (Go: `processMailContentAndSubject`, `sendApiMail`).
-/// Unlike Go it renders for recipients who are not contacts too (Go sent
-/// the raw template), takes the unsubscribe group from the API's own group
-/// rather than any group the address is in, and adds RFC 8058 headers.
+/// One API message. It renders for recipients who are not contacts too,
+/// takes the unsubscribe group from the API's own group rather than any
+/// group the address is in, and adds RFC 8058 headers.
 fn compose(
     ctx: &ApiContext,
     row: &Queued,
@@ -353,7 +347,8 @@ fn compose(
             UnsubscribeClaims {
                 email: row.recipient.clone(),
                 template_id: api.template_id.into(),
-                // Go put the API's ID here; unsubscribe records keep it.
+                // The API's ID stands in for a campaign's; unsubscribe records
+                // keep it.
                 task_id: api.id.into(),
                 group_id: group.into(),
             },

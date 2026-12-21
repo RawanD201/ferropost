@@ -1,9 +1,8 @@
-//! Access log in the GoFrame format that fail2ban parses.
+//! Access log in the format that fail2ban parses.
 //!
 //! `conf/core/fail2ban_init/filter.d/core-limit-filter.conf` bans clients by
-//! scanning `logs/access-YYYYMMDD.log`. Requests proxied to Go are already
-//! logged by Go, so only requests answered here are written, which keeps
-//! every request counted exactly once.
+//! scanning `logs/access-YYYYMMDD.log`, so a request must never be
+//! written twice.
 
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -126,8 +125,8 @@ fn quoted(value: &str) -> String {
         .collect()
 }
 
-/// fail2ban watches the day's log only once told to (Go restarted it when
-/// the file appeared; the container's cron does so twice a day only).
+/// fail2ban watches the day's log only once told to (the container's cron
+/// does so twice a day only).
 fn reload_fail2ban() {
     const SCRIPT: &str = "/restart_fail2ban.sh";
     if !std::path::Path::new(SCRIPT).exists() {

@@ -1,10 +1,9 @@
-//! Postfix's shared files and commands (Go: `service/mail_service`), and
-//! the `mail_services` job: the start-up repair of `main.cf` (Go's
-//! `FixPostfixMainConfig`).
+//! Postfix's shared files and commands, and the `mail_services` job: the
+//! start-up repair of `main.cf`.
 //!
 //! Every edit of `main.cf` from this process goes through one lock (relays,
 //! BCC maps, queue settings, the editor, the repair), and Postfix is only
-//! reloaded when a file actually changed (Go reloaded on every request).
+//! reloaded when a file actually changed.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -17,7 +16,7 @@ use tokio::task::JoinHandle;
 
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// Job name, as `FERROPOST_RUST_JOBS` takes it.
 pub const JOB: &str = "mail_services";
 
 static MAIN_CF: Mutex<()> = Mutex::new(());
@@ -144,9 +143,8 @@ pub async fn reload(state: &AppState, maps: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// Writes the BCC maps and declares them in `main.cf` (Go's
-/// `SyncBccToPostfix`); reloads Postfix when something changed or the last
-/// reload failed.
+/// Writes the BCC maps and declares them in `main.cf`; reloads Postfix when
+/// something changed or the last reload failed.
 pub async fn sync_bcc(state: &AppState) -> Result<()> {
     let _one = BCC.lock().await;
     let owed = reload_owed(state, BCC_RELOAD);
@@ -184,7 +182,7 @@ pub async fn sync_bcc(state: &AppState) -> Result<()> {
 }
 
 /// The host name Postfix should announce: the console's mail host name,
-/// else the oldest domain's mail host (Go used the domain itself).
+/// else the oldest domain's mail host (never the bare domain).
 async fn mail_host_name(state: &AppState) -> Result<String> {
     if let Some(name) = state
         .config
@@ -203,8 +201,8 @@ async fn mail_host_name(state: &AppState) -> Result<String> {
     }
 }
 
-/// Go's `FixPostfixMainConfig`: header checks, the server name and a real
-/// `myhostname`; reloads Postfix only when a file changed.
+/// Repairs `main.cf`: header checks, the server name and a real `myhostname`;
+/// reloads Postfix only when a file changed.
 pub async fn fix_main_config(state: &AppState) -> Result<bool> {
     let hostname = mail_host_name(state).await?;
     let checks = conf(state, "conf/header_checks");
@@ -264,7 +262,7 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
     tracing::info!("mail services job started");
     let state = state.clone();
     vec![tokio::spawn(async move {
-        // Go ran it five seconds after start, once.
+        // Once, five seconds after start.
         tokio::select! {
             () = tokio::time::sleep(Duration::from_secs(5)) => {}
             _ = shutdown.changed() => return,

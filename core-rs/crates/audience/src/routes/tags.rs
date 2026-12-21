@@ -1,6 +1,4 @@
-//! `/api/tags/*` (Go: `internal/controller/tags`).
-//!
-//! Fully ported: `list`, `all`, `create`, `update`, `delete`,
+//! `/api/tags/*`: `list`, `all`, `create`, `update`, `delete`,
 //! `batch_contacts`.
 
 use axum::Router;
@@ -33,7 +31,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/tags/batch_contacts", post(batch_contacts))
 }
 
-/// Longest tag name accepted (Go's `max-length:50`).
+/// Longest tag name accepted.
 const NAME_MAX: usize = 50;
 
 const LIST_OK: &str = "Get tag list successfully";
@@ -95,7 +93,6 @@ async fn create(
     validate::max_len("name", name, NAME_MAX)?;
     let tr = |msg: &str| state.i18n.tr(&lang, msg, &[]);
 
-    // Go created the tag even when the group did not exist.
     let group = ferropost_store::groups::name(&state.store.pg, group_id)
         .await?
         .ok_or_else(|| ApiError::NotFound(tr("Group not found")))?;
@@ -268,7 +265,7 @@ async fn batch_contacts(
     Ok(ApiResponse::ok(msg, ()))
 }
 
-/// `0` or absent means "all groups"; negatives fail like Go's `min:1` rule.
+/// `0` or absent means "all groups"; negatives are refused.
 fn group_filter(group_id: Option<i64>) -> Result<Option<i32>, ApiError> {
     match group_id {
         None | Some(0) => Ok(None),

@@ -91,8 +91,7 @@ pub async fn add(pg: &PgPool, row: &NewDedicatedIp<'_>, now: i64) -> Result<i32>
     .await?)
 }
 
-/// Removes a domain's configurations and their transport (Go's
-/// `DeleteConfig`).
+/// Removes a domain's configurations and their transport.
 pub async fn delete_for_domain(pg: &PgPool, domain: &str) -> Result<bool> {
     let mut tx = pg.begin().await?;
     let removed = sqlx::query("DELETE FROM bm_multi_ip_domain WHERE domain = $1")

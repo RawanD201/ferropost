@@ -1,10 +1,11 @@
-//! Brand projects (Go: `askai/project.go`): what AskAI knows of a domain's
-//! brand, in Go's files under `conf/askai/<domain>/`.
+//! Brand projects: what AskAI knows of a domain's brand, in files under
+//! `conf/askai/<domain>/` (BillionMail's format, so older installs keep
+//! theirs).
 //!
-//! Differences from Go: reading a setting no longer writes its default
-//! file (and fails when the project folder is missing); ids and domains are
-//! checked before they become file names (Go's `../` reached any `.json`
-//! file); edits are serialized.
+//! Reading a setting never writes its default file (and fails when the
+//! project folder is missing); ids and domains are checked before they
+//! become file names (a name like `../` would reach any `.json` file);
+//! edits are serialized.
 
 use std::path::{Path, PathBuf};
 
@@ -88,7 +89,7 @@ pub fn project(state: &AppState, domain: &str) -> Option<ProjectConfig> {
 }
 
 /// Creates (or starts again) a domain's project: the brand site is read
-/// again (Go's `Create`).
+/// again.
 pub async fn create(state: &AppState, domain: &str, urls: Vec<String>) -> Result<()> {
     let path = folder(state, domain)?.join(PROJECT);
     let _writes = WRITES.lock().await;

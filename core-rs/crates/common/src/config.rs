@@ -2,7 +2,7 @@
 //!
 //! Values shared with the rest of the stack (passwords, ports, SafePath, ...)
 //! come from the BillionMail `.env` file. Settings specific to the Rust service
-//! use `FERROPOST_*` process environment variables so they never clash with Go.
+//! use `FERROPOST_*` process environment variables so they never clash with it.
 
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
@@ -28,12 +28,11 @@ pub struct Config {
     /// client IP is always the TCP peer.
     pub trusted_proxies: Vec<IpNet>,
     /// The server's public address (`FERROPOST_SERVER_IP`), always allowed through
-    /// the IP whitelist. When unset it is looked up online, as Go did.
+    /// the IP whitelist. When unset it is looked up online.
     pub server_ip: Option<IpAddr>,
     pub jwt_secret: String,
     pub access_log_dir: PathBuf,
-    /// Background jobs this process runs (`FERROPOST_RUST_JOBS`). Go reads
-    /// the same list and skips them.
+    /// Background jobs this process runs (`FERROPOST_RUST_JOBS`).
     pub rust_jobs: Vec<String>,
     pub maillog_path: PathBuf,
     pub postfix_main_cf: PathBuf,
@@ -41,7 +40,7 @@ pub struct Config {
     /// (`<root>/../conf/postfix`: `main.cf`, `master.cf`, `conf/`, `sql/`).
     pub postfix_conf_dir: PathBuf,
     /// The shared `conf/` directory (AskAI's providers, projects and chats
-    /// live under it, as with Go).
+    /// live under it).
     pub conf_dir: PathBuf,
     /// Lets AskAI fetch private addresses (development and tests only).
     pub fetch_private: bool,
@@ -91,7 +90,7 @@ pub struct Config {
 
 impl Config {
     /// Whether this process runs a background job (`FERROPOST_RUST_JOBS`
-    /// lists them, or says `all` once Go is gone).
+    /// lists them, or says `all`).
     pub fn runs_job(&self, job: &str) -> bool {
         self.rust_jobs.iter().any(|j| j == job || j == "all")
     }
@@ -148,8 +147,8 @@ impl Config {
 
         let jwt_secret = match var("FERROPOST_JWT_SECRET") {
             Some(secret) => secret,
-            // Same derivation as Go's newJWTService so tokens stay valid
-            // across both servers.
+            // Same derivation as BillionMail, so tokens issued by older
+            // installs stay valid.
             None => format!(
                 "{db_password}{}",
                 redis_password.as_deref().unwrap_or_default()
@@ -314,7 +313,7 @@ mod tests {
     }
 
     #[test]
-    fn jwt_secret_matches_go_derivation() {
+    fn jwt_secret_from_env_passwords() {
         let cfg = Config::from_sources(
             PathBuf::from("/opt/billionmail/core"),
             env(&[("DBPASS", "db"), ("REDISPASS", "redis")]),

@@ -1,8 +1,8 @@
 //! Server-side message translation.
 //!
-//! Compatible with the Go language packs: `languages/<lang>/server.json` maps
-//! the MD5 hex digest of an English message to its translation, and `{}`
-//! placeholders are filled in order.
+//! Compatible with BillionMail's language packs:
+//! `languages/<lang>/server.json` maps the MD5 hex digest of an English
+//! message to its translation, and `{}` placeholders are filled in order.
 
 use std::collections::HashMap;
 use std::fmt::Display;

@@ -1,11 +1,11 @@
-//! AI providers and their models (Go: `askai/supplier.go`), in
+//! AI providers and their models, in
 //! `conf/supplier/<name>/{config.json,models.json}`; the built-in ones are
 //! copied from `conf/supplier/template/` when missing.
 //!
-//! Differences from Go: provider names are checked before they become
-//! folder names (Go's `../..` reached and deleted any folder); files
-//! holding API keys are owner-only (Go: 0777) and keys are masked in
-//! answers; edits are serialized, so two at once no longer lose one.
+//! Provider names are checked before they become folder names (a name like
+//! `../..` would reach, and could delete, any folder); files holding API
+//! keys are owner-only and keys are masked in answers; edits are
+//! serialized, so two at once do not lose one.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -34,8 +34,7 @@ fn folder(state: &AppState, name: &str) -> Result<PathBuf> {
     Ok(root(state).join(name))
 }
 
-/// Copies the built-in providers' files that are missing (Go's
-/// `SyncTemplateToConfig`).
+/// Copies the built-in providers' files that are missing.
 fn sync_templates(root: &Path) {
     let Ok(templates) = std::fs::read_dir(root.join(TEMPLATE_DIR)) else {
         return;
@@ -76,8 +75,8 @@ fn save_config(state: &AppState, name: &str, supplier: &Supplier) -> Result<()> 
         .with_context(|| format!("write {name}'s configuration"))
 }
 
-/// Every provider, by their sort order (Go's `List`), keys masked. `None`
-/// when there is no provider folder at all.
+/// Every provider, by their sort order, keys masked. `None` when there is no
+/// provider folder at all.
 pub fn list(state: &AppState) -> Option<Vec<Supplier>> {
     let root = root(state);
     sync_templates(&root);
@@ -109,10 +108,9 @@ fn raw_models(state: &AppState, name: &str) -> Vec<ModelInfo> {
         .unwrap_or_default()
 }
 
-/// A provider's models as shown (Go's `GetModelList`): every one off while
-/// the provider is. Edits work on the stored list, so switching a model
-/// while its provider is off no longer saves every model as off (Go saved
-/// the shown list).
+/// A provider's models as shown: every one off while the provider is. Edits
+/// work on the stored list, so switching a model while its provider is off
+/// does not save every model as off.
 pub fn model_list(state: &AppState, name: &str) -> Vec<ModelInfo> {
     let mut models = raw_models(state, name);
     let active = config(state, name).is_some_and(|s| s.is_active());
@@ -149,8 +147,8 @@ struct RemoteModel {
     id: String,
 }
 
-/// Lists the provider's models from its API into `models.json` (Go's
-/// `GetCloudModels`). Returns how many were added.
+/// Lists the provider's models from its API into `models.json`. Returns how
+/// many were added.
 pub async fn fetch_models(state: &AppState, name: &str) -> Result<usize> {
     let supplier = config(state, name).context("supplier configuration not found")?;
     if supplier.api_key.is_empty() || supplier.base_url.is_empty() {
@@ -188,8 +186,8 @@ pub async fn fetch_models(state: &AppState, name: &str) -> Result<usize> {
     Ok(added)
 }
 
-/// Go's `Models`: one provider's models (asking its API when it has none
-/// yet), or every usable model of every provider.
+/// One provider's models (asking its API when it has none yet), or every
+/// usable model of every provider.
 pub async fn models(state: &AppState, name: Option<&str>) -> Vec<ModelInfo> {
     match name {
         Some(name) => {
@@ -223,12 +221,12 @@ pub async fn models(state: &AppState, name: Option<&str>) -> Vec<ModelInfo> {
     }
 }
 
-/// Whether any model can be used (Go's `Status`).
+/// Whether any model can be used.
 pub async fn is_configured(state: &AppState) -> bool {
     !models(state, None).await.is_empty()
 }
 
-/// Checks an address and key against the provider (Go's `Testing`).
+/// Checks an address and key against the provider.
 pub async fn test(base_url: &str, api_key: &str) -> Result<()> {
     if !rules::is_base_url(base_url) {
         bail!("base URL must use http or https protocol");

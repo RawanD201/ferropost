@@ -1,7 +1,6 @@
-//! `/api/file/*` (Go: `controller/files`). Go declared reading and
-//! downloading files by path but never implemented them; they stay
-//! unimplemented here, natively, so no arbitrary path ever reaches a file
-//! read through the proxy either.
+//! `/api/file/*`: reading and downloading files by path are declared but
+//! deliberately not implemented, so no arbitrary path ever reaches a file
+//! read.
 
 use axum::Router;
 use axum::routing::get;

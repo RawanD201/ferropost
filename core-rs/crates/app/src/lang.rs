@@ -10,9 +10,8 @@ use crate::state::AppState;
 /// Resolved language of the current request.
 ///
 /// Order: `?lang=`, the console default (`bm_options.CurrentLanguage`), the
-/// browser's `Accept-Language` when a pack exists, then English. Go also
-/// consulted its server-side session and *wrote* the browser language to the
-/// database on reads; neither is reproduced.
+/// browser's `Accept-Language` when a pack exists, then English. Reading
+/// the language never writes it to the database.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lang(pub String);
 

@@ -52,7 +52,7 @@ async fn blocklist() {
         r.body
     );
 
-    // Only check logs are served (Go returned any file).
+    // Only check logs are served, not any file.
     let env_file = h.core_dir().join("../.env");
     for path in [
         "/etc/passwd".to_owned(),

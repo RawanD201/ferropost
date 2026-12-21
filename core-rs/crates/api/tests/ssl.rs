@@ -1,7 +1,7 @@
 //! Mail host certificates: installing one for Postfix's and Dovecot's SNI,
 //! keys never sent back, the DNS check and failure backoff before Let's
-//! Encrypt is asked, the HTTP-01 challenge route (with Go's own challenges
-//! still answered by Go), renewals, and the Dovecot SNI tidy.
+//! Encrypt is asked, the HTTP-01 challenge route, renewals, and the
+//! Dovecot SNI tidy.
 
 mod common;
 
@@ -69,7 +69,7 @@ async fn ssl() {
     let admin = bearer(&token(1, "access_token", "admin-ssl"));
     let auth = admin.as_str();
 
-    // --- Dovecot's SNI blocks go last (Go's FixDovecotSSLConfig) -------------------
+    // --- Dovecot's SNI blocks go last ----------------------------------------------
     assert!(
         ferropost_api::mail_tls::fix_dovecot(&state)
             .await
@@ -104,7 +104,7 @@ async fn ssl() {
             .mode()
             & 0o777,
         0o600,
-        "Go wrote keys 0755"
+        "keys are owner-only"
     );
     assert_eq!(
         read(&postfix.join("conf/vmail_ssl.map")),
@@ -161,7 +161,7 @@ async fn ssl() {
     .fetch_one(pg)
     .await
     .expect("logs");
-    assert!(!logs.contains("PRIVATE KEY"), "Go logged the key");
+    assert!(!logs.contains("PRIVATE KEY"), "the key is not logged");
 
     // --- Let's Encrypt is only asked for a host that resolves --------------------------
     let r = post(
@@ -193,7 +193,7 @@ async fn ssl() {
     assert_eq!(failure.0, -1);
     assert!(
         failure.1.starts_with("failed at "),
-        "Go kept no time: {}",
+        "the failure carries its time: {}",
         failure.1
     );
     let r = post(&app, "/api/ssl/console_apply_cert", auth, json!({})).await;

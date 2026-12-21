@@ -1,5 +1,5 @@
 //! A FastCGI client (one request per connection), for PHP-FPM serving
-//! Roundcube (Go used `fcgi_client`).
+//! Roundcube.
 
 use std::io;
 

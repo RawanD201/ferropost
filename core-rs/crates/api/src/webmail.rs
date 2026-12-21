@@ -1,15 +1,12 @@
-//! Roundcube at `/roundcube/` (Go: `phpfpm.PHPFpmHandlerFactory`): its
-//! PHP scripts through PHP-FPM's FastCGI socket, its other files from the
-//! shared `webmail-data` folder.
+//! Roundcube at `/roundcube/`: its PHP scripts through PHP-FPM's FastCGI
+//! socket, its other files from the shared `webmail-data` folder.
 //!
-//! Differences from Go: Roundcube's private folders (`config`, `temp`,
-//! `logs`, `bin`, `SQL`, `installer`), hidden files and its README/composer
-//! files are refused, as its own web server guide does (Go served them, its
-//! logs included); PHP sees the visitor's address (Go passed this
-//! process's own, so Roundcube's per-address protections saw one client)
-//! and this server's port (Go passed the visitor's); a `Proxy` request
-//! header is dropped (httpoxy); the response streams instead of being
-//! buffered whole.
+//! Roundcube's private folders (`config`, `temp`, `logs`, `bin`, `SQL`,
+//! `installer`), hidden files and its README/composer files are refused, as
+//! its own web server guide does; PHP sees the visitor's address, which
+//! Roundcube's per-address protections need, and this server's port; a
+//! `Proxy` request header is dropped (httpoxy); the response streams
+//! instead of being buffered whole.
 
 use std::convert::Infallible;
 use std::time::Duration;

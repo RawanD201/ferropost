@@ -1,9 +1,9 @@
-//! Mailboxes (Go: `mail_boxes`): addresses Dovecot serves, their quota and
-//! the `maildirsize` file Dovecot's maildir quota keeps.
+//! Mailboxes: addresses Dovecot serves, their quota and the `maildirsize`
+//! file Dovecot's maildir quota keeps.
 
 use serde::{Deserialize, Serialize};
 
-/// Quota given to a new mailbox when none is chosen (Go's default).
+/// Quota given to a new mailbox when none is chosen.
 pub const DEFAULT_QUOTA: i64 = 5_242_880;
 
 /// A row of `mailbox`.
@@ -30,8 +30,7 @@ pub struct Mailbox {
 }
 
 /// Local parts the console may create: letters, digits, `.`, `_`, `-`
-/// and `+`, not starting or ending with a dot. Go's unanchored pattern let
-/// anything with one word character through.
+/// and `+`, not starting or ending with a dot.
 pub fn local_part_valid(local: &str) -> bool {
     !local.is_empty()
         && local.len() <= 64
@@ -100,7 +99,7 @@ pub fn quota_alert(used: i64, quota: i64) -> Option<(i32, f64)> {
         .map(|level| (level, pct))
 }
 
-/// Human-readable size (Go: `formatSize`).
+/// Human-readable size.
 pub fn format_size(bytes: i64) -> String {
     if bytes < 1024 {
         return format!("{bytes}B");
@@ -115,7 +114,7 @@ pub fn format_size(bytes: i64) -> String {
     format!("{value:.2}GB")
 }
 
-/// Subject and text of a quota alert (Go's wording).
+/// Subject and text of a quota alert.
 pub fn quota_alert_mail(
     kind: &str,
     target: &str,
@@ -164,7 +163,7 @@ pub struct ImportEntry {
     pub domain: String,
     pub active: Option<i32>,
     /// A hash ([`is_password_hash`], or any value when `password_encode` is
-    /// also given, as in Go's export), else the plaintext.
+    /// also given, as in BillionMail's exports), else the plaintext.
     pub password: String,
     pub password_encode: String,
 }
@@ -244,7 +243,7 @@ pub fn parse_import(file_type: &str, content: &str) -> Result<Vec<ImportEntry>, 
 }
 
 impl ImportEntry {
-    /// Fills the parts Go derived: the address parts and the name.
+    /// Fills in what the file left out: the address parts and the name.
     pub fn normalise(mut self) -> Self {
         self.username = self.username.trim().to_ascii_lowercase();
         if let Some((local, domain)) = self.username.split_once('@') {
@@ -267,7 +266,7 @@ impl ImportEntry {
     }
 }
 
-/// An export file: content, content type and file name (Go's formats).
+/// An export file: content, content type and file name.
 pub fn export(
     file_type: &str,
     mailboxes: &[Mailbox],

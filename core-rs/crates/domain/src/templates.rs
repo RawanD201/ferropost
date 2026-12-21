@@ -5,9 +5,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::Serialize;
 
-/// A template as the console receives it. JSON names follow Go's
-/// `v1.EmailTemplate` (`html_content`/`drag_data` for the columns
-/// `content`/`render`).
+/// A template as the console receives it: `html_content`/`drag_data` in JSON
+/// are the columns `content`/`render`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct EmailTemplate {
@@ -49,7 +48,7 @@ impl TemplateKind {
     }
 
     /// Checks the content a new template of this kind needs and returns the
-    /// `(content, render)` to store. The error is Go's message.
+    /// `(content, render)` to store. The error is the message to show.
     pub fn content<'a>(
         self,
         content: &'a str,
@@ -190,8 +189,8 @@ static IMG_TAG: LazyLock<Regex> = LazyLock::new(|| regex(r"<img[^>]*?>"));
 static ANY_TAG: LazyLock<Regex> = LazyLock::new(|| regex(r"<.*?>"));
 static ALT_ATTR: LazyLock<Regex> = LazyLock::new(|| regex(r#"alt\s*=\s*['"]"#));
 
-/// Every non-void element opened is closed the same number of times. Go
-/// also counted `<br>` and `<img>`, so nearly every email failed.
+/// Every non-void element opened is closed the same number of times
+/// (counting `<br>` and `<img>` would fail nearly every email).
 fn html_balanced(content: &str) -> bool {
     let mut open = std::collections::HashMap::<String, i64>::new();
     for cap in OPEN_TAG.captures_iter(content) {
@@ -218,8 +217,7 @@ fn images_without_alt(content: &str) -> usize {
         .count()
 }
 
-/// Deliverability score out of 10 with the reasons for each deduction
-/// (Go's `CheckEmailContent`).
+/// Deliverability score out of 10 with the reasons for each deduction.
 pub fn check_content(content: &str) -> ContentScore {
     let mut items = Vec::new();
     let mut deduct = |name: &str, detail: String, score: f64| {
@@ -296,7 +294,7 @@ mod tests {
     }
 
     #[test]
-    fn deductions_match_go_rules() {
+    fn deducts_for_each_problem() {
         let html =
             r#"<div><p>FREE offer, click here: bit.ly/x</p><img src="a"><img src="b"></div><span>"#;
         let score = check_content(html);
@@ -328,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn serialises_with_go_names() {
+    fn serialises_with_console_names() {
         let t = EmailTemplate {
             id: 1,
             temp_name: "w".into(),

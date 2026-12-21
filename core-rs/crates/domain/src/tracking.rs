@@ -4,8 +4,8 @@
 //! HMAC-SHA256 (truncated to 128 bits) under a key derived from the server
 //! secret, so they cannot be forged.
 //!
-//! Go's "encryption" (`maillog_stat.Encrypt`) is AES-128-CBC with a random
-//! key and IV that are stored *inside* the token: key and IV bytes are
+//! BillionMail's links are "encrypted" with AES-128-CBC, with a random key
+//! and IV that are stored *inside* the token: key and IV bytes are
 //! interleaved, the first 16 interleaved bytes go before the ciphertext and
 //! the last 16 after it, all URL-safe base64 without padding. Anyone can
 //! therefore decode or forge a token. Links in mail already sent use this
@@ -47,9 +47,9 @@ pub struct TrackingEvent {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenError {
-    /// Not a decodable token (Go answered "Invalid -1").
+    /// Not a decodable token.
     Malformed,
-    /// Decoded but the fields are invalid (Go answered "Invalid -2").
+    /// Decoded but the fields are invalid.
     Invalid,
 }
 
@@ -61,7 +61,7 @@ pub const API_CAMPAIGN_FLOOR: i64 = 1_000_000_000;
 pub enum Origin {
     /// HMAC-signed by this server.
     Signed,
-    /// Go's format: anyone could have made it.
+    /// BillionMail's format: anyone could have made it.
     Legacy,
 }
 
@@ -113,10 +113,9 @@ pub fn decode(token: &str, key: &[u8; 32]) -> Result<(TrackingEvent, Origin), To
     validate(event).map(|e| (e, Origin::Signed))
 }
 
-/// Decodes a legacy token and validates its fields with Go's rules, plus:
-/// click URLs must be `http`/`https` (Go accepted any URL, so a token could
-/// redirect to `javascript:` or `data:`), and `user+tag@` recipients are
-/// accepted (Go rejected them, losing their events).
+/// Decodes a legacy token and validates its fields. Click URLs must be
+/// `http`/`https`, or a token could redirect to `javascript:` or `data:`;
+/// `user+tag@` recipients are accepted.
 pub fn decode_legacy(token: &str) -> Result<TrackingEvent, TokenError> {
     let raw = URL_SAFE_NO_PAD
         .decode(token.trim_end_matches('='))
@@ -218,10 +217,9 @@ mod tests {
         );
     }
 
-    /// Tokens produced by Go's `maillog_stat.Encrypt` (its code compiled
-    /// unchanged, with GoFrame's random helper replaced by `crypto/rand`).
+    /// Tokens produced by BillionMail's own code, as in links already sent.
     #[test]
-    fn decodes_tokens_made_by_go() {
+    fn decodes_tokens_made_by_billionmail() {
         let open = decode_legacy("sJ1qX6p9PNTYuCHkLUQXhQt2EY7nKxwwoxlIx52-yMLctwWY6VLGNppRRHmgBwTbJPdSAWjPTUnizpD1n9QVaP-0M3n1GZIFUfsJLAaoUNv0iIeMyd1OiqUTIZR9nuxwjvyCv7IRj7RbaUYVfP7nGdz_6jpHiGZNOla2wSmsiHo").expect("open");
         assert_eq!(
             open,

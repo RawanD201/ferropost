@@ -1,5 +1,5 @@
-//! End-to-end test of the platform layer: authentication, RBAC, i18n, the Go
-//! proxy, safe entrance, IP whitelist, base path and tag reads.
+//! End-to-end test of the platform layer: authentication, RBAC, i18n, safe
+//! entrance, IP whitelist, base path and tag reads.
 
 mod common;
 

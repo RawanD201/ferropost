@@ -1,10 +1,8 @@
-//! Certificates from Let's Encrypt over HTTP-01 (Go: `service/acme` with
-//! lego).
+//! Certificates from Let's Encrypt over HTTP-01.
 //!
 //! Challenges are answered by this server's own `/.well-known/acme-challenge/`
-//! route (Go ran a second server on port 60880 behind a proxy). Unlike Go,
-//! the new certificate and its key are not also left in the shared `ssl/`
-//! directory as `certificate.pem` and `private_key.pem`.
+//! route. The new certificate and its key are only returned, never left in the
+//! shared `ssl/` directory.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -73,7 +71,7 @@ async fn account(state: &AppState, email: &str) -> Result<Account> {
     Ok(account)
 }
 
-/// A new RSA-2048 key (as Go's certificates used) and a CSR for `host`.
+/// A new RSA-2048 key and a CSR for `host`.
 pub fn key_and_csr(host: &str) -> Result<(String, Vec<u8>)> {
     let key = rsa::RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).context("generate key")?;
     let der = key.to_pkcs8_der().context("encode key")?;
@@ -187,8 +185,7 @@ pub async fn obtain(state: &AppState, host: &str, email: &str) -> Result<Obtaine
 }
 
 /// `GET /.well-known/acme-challenge/<token>`: answers this server's
-/// challenges; anything else goes to Go, whose own requests are answered
-/// there until domains move.
+/// challenges; any other token is not found.
 pub async fn challenge(State(state): State<AppState>, Path(token): Path<String>) -> Response {
     match state.caches.acme_challenges.get(&token).await {
         Some(key_authorization) => (

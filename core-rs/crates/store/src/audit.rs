@@ -61,7 +61,7 @@ pub async fn list(
         .bind(filter.end_time)
         .fetch_one(pg);
 
-    // The username comes from a join; Go loaded every account per request.
+    // The username comes from a join.
     let list_sql = format!(
         "SELECT l.id, l.user_id, l.type, l.log, l.ip, l.info, l.addtime::bigint AS addtime,
                 COALESCE(a.username, 'unknown') AS username

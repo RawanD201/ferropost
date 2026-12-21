@@ -1,12 +1,11 @@
-//! Start-up work Go did in `cmd.go` before serving: the administrator
+//! Start-up work done before serving: the administrator
 //! account from `.env` (which `bm.sh change-password` edits before
 //! restarting the core), the first API token, rspamd's controller password
 //! and the console's self-signed certificate.
 //!
-//! Differences from Go: the administrator's password is hashed again only
-//! when `.env` changed it (Go re-hashed and rewrote it at every start);
-//! `worker-controller.inc` is written as an argument list's output, never
-//! through a shell; the self-signed key is owner-only (Go: 0777).
+//! The administrator's password is hashed again only when `.env` changed
+//! it; `worker-controller.inc` is written as an argument list's output,
+//! never through a shell; the self-signed key is owner-only.
 
 use anyhow::{Context, Result, bail};
 use ferropost_store::{options, rbac};
@@ -16,7 +15,7 @@ use crate::state::AppState;
 const CONTROLLER_PASSWORD: &str = "rspamd_worker_controller_password";
 
 /// Runs what must be done before the console is served; failures are
-/// logged, never fatal (as in Go).
+/// logged, never fatal.
 pub async fn before_serving(state: &AppState) {
     if let Err(err) = admin_account(state).await {
         tracing::warn!(error = %format!("{err:#}"), "administrator account not synced from .env");
@@ -45,7 +44,7 @@ fn now() -> i32 {
 }
 
 /// The administrator account, its login taken from `ADMIN_USERNAME` and
-/// `ADMIN_PASSWORD` (Go's RBAC initialisation).
+/// `ADMIN_PASSWORD`.
 pub async fn admin_account(state: &AppState) -> Result<()> {
     let env = &state.config.env;
     let (Some(username), Some(password)) = (env.get("ADMIN_USERNAME"), env.get("ADMIN_PASSWORD"))
@@ -94,7 +93,7 @@ pub async fn admin_account(state: &AppState) -> Result<()> {
     rbac::grant_role(pg, id, role).await
 }
 
-/// The API token, issued once (Go issued it at first start).
+/// The API token, issued once.
 pub async fn api_token(state: &AppState) -> Result<()> {
     let pg = &state.store.pg;
     if options::get_string(pg, crate::auth::API_TOKEN_OPTION)
@@ -116,8 +115,8 @@ pub async fn api_token(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-/// A self-signed console certificate when there is none (Go's
-/// `SelfSignedCert().Generate()`); Postfix and Dovecot use it too.
+/// A self-signed console certificate when there is none; Postfix and
+/// Dovecot use it too.
 pub async fn console_certificate(state: &AppState) -> Result<()> {
     let dir = &state.config.ssl_dir;
     if dir.join("cert.pem").exists() && dir.join("key.pem").exists() {
@@ -129,8 +128,7 @@ pub async fn console_certificate(state: &AppState) -> Result<()> {
 }
 
 /// `worker-controller.inc`: rspamd's web interface password, hashed by
-/// `rspamadm`, kept in the options so the proxy can log in (Go's
-/// `InitWorkerController`).
+/// `rspamadm`, kept in the options so the proxy can log in.
 pub async fn rspamd_controller(state: &AppState) -> Result<()> {
     let config = &state.config;
     let path = config.rspamd_local_d.join("worker-controller.inc");

@@ -28,8 +28,7 @@ pub async fn latest(pg: &PgPool, subject: &str) -> Result<Option<Issued>> {
     .await?)
 }
 
-/// The valid certificate covering `host` that expires last (Go:
-/// `getSSLInfoFromDatabase`).
+/// The valid certificate covering `host` that expires last.
 pub async fn valid_for(pg: &PgPool, host: &str, now: i64) -> Result<Option<Issued>> {
     Ok(sqlx::query_as(&format!(
         "SELECT {COLUMNS} FROM letsencrypts
@@ -56,8 +55,7 @@ pub struct NewCert<'a> {
     pub private_key: &'a str,
 }
 
-/// Stores a certificate over the host's earlier records (Go updated every
-/// record of the subject, or inserted the first).
+/// Stores a certificate over the host's earlier records, or as a new one.
 pub async fn save(pg: &PgPool, cert: &NewCert<'_>) -> Result<()> {
     let mut tx = pg.begin().await?;
     let updated = sqlx::query(
@@ -101,9 +99,8 @@ pub async fn save(pg: &PgPool, cert: &NewCert<'_>) -> Result<()> {
 }
 
 /// Records a failed attempt and when it happened (in `progress`, as
-/// `failed at <unix time>`). Go only updated existing records, so a host
-/// that never had a certificate kept no trace of its failures, and it kept
-/// no time, so a host that failed once was never tried again.
+/// `failed at <unix time>`), also for a host that never had a certificate.
+/// The time is what lets a host that failed be tried again later.
 pub async fn record_failure(pg: &PgPool, subject: &str, error: &str, now: i64) -> Result<()> {
     let progress = format!("failed at {now}");
     let updated = sqlx::query(

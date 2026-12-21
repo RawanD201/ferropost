@@ -1,9 +1,9 @@
-//! Operation log for write endpoints, compatible with Go's `public.WriteLog`.
+//! Operation log for write endpoints.
 //!
 //! Each entry is a `bm_operation_logs` row. When there is request data to
 //! keep, it is written as a pretty-printed JSON snapshot under
 //! `<root>/../logs/core/operation_log/<date>/` and the row points at it.
-//! Failures are logged and never fail the request, as in Go.
+//! Failures are logged and never fail the request.
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
@@ -54,8 +54,8 @@ impl Audit {
     }
 
     /// Records an entry and keeps `data` as a JSON snapshot. Pass the
-    /// request payload, never credentials: unlike Go, the `Authorization`
-    /// header is not part of the snapshot.
+    /// request payload, never credentials: the `Authorization` header is not
+    /// part of the snapshot.
     pub async fn record_with<T: Serialize>(&self, log_type: LogType, log: &str, data: &T) {
         let data = serde_json::to_value(data).ok();
         self.write(log_type, log, data).await;
@@ -113,8 +113,7 @@ impl Audit {
     }
 }
 
-/// Five ASCII letters, like Go's `RandomStr(5)`; only used to keep file
-/// names unique within a second.
+/// Five ASCII letters; only used to keep file names unique within a second.
 fn random_suffix() -> String {
     use std::hash::{BuildHasher, Hasher};
     let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();

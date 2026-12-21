@@ -1,19 +1,11 @@
-//! The DKIM keys rspamd signs with and its signing configuration (Go:
-//! `getDKIMRecordWithKeySize`, `RepairDKIMSigningConfig`,
-//! `FixRspamdDKIMSigningConfig`).
+//! The DKIM keys rspamd signs with and its signing configuration.
 //!
-//! Differences from Go:
-//! - Keys are made here, when a domain is created or found without them
-//!   (Go ran `rspamadm dkim_keygen` in the rspamd container from whatever
-//!   asked for the record, the domain list included, and restarted rspamd
-//!   once per key).
+//! - Keys are made here, when a domain is created or found without them.
 //! - An existing private key is never replaced: a missing public half is
-//!   derived from it (Go made a new pair, so the published record stopped
-//!   matching).
-//! - Private keys belong to rspamd's user and are readable by it only (Go:
-//!   0644, readable by every account on the host).
+//!   derived from it, so the published record keeps matching.
+//! - Private keys belong to rspamd's user and are readable by it only.
 //! - The signing configuration is rewritten and rspamd restarted only when
-//!   something changed (Go restarted rspamd at every start of the core).
+//!   something changed.
 
 use std::path::{Path, PathBuf};
 
@@ -63,7 +55,7 @@ fn load(pem: &str) -> Option<RsaPrivateKey> {
 }
 
 /// Hands a new file to rspamd's user; where that is not possible (not
-/// root), leaves it readable as Go did, so signing keeps working.
+/// root), leaves it readable by everyone, so signing keeps working.
 fn give_to_rspamd(path: &Path, owner: Option<(u32, u32)>) {
     use std::os::unix::fs::PermissionsExt;
     let Some((uid, gid)) = owner else {
@@ -162,7 +154,7 @@ pub async fn record(state: &AppState, domain: &str, selector: &str) -> Option<St
 }
 
 /// Makes existing private keys readable by rspamd only, where they already
-/// belong to it (Go left them readable by everyone).
+/// belong to it (BillionMail left them readable by everyone).
 pub async fn tighten_keys(state: &AppState) -> Result<usize> {
     let root = state.config.rspamd_data_dir.join("dkim");
     let Some((uid, _)) = rspamd_owner(state) else {
@@ -229,8 +221,8 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
     let dir = state.config.rspamd_local_d.clone();
     if dir.is_dir() {
         let path = dir.join("dkim_signing.conf");
-        // The same domains in another order is no change (Go wrote the
-        // file in its own order; rewriting would restart rspamd for
+        // The same domains in another order is no change (BillionMail wrote
+        // the file in its own order; rewriting would restart rspamd for
         // nothing).
         let mut wanted = domains.clone();
         wanted.sort();

@@ -1,22 +1,18 @@
-//! Sender IP warmup (Go: `service/warmup`). A new sending IP starts on a
-//! seven-day volume schedule that then grows 30% a day; each mail provider
-//! group gets a share of that volume according to its reputation score,
-//! which an hourly job recomputes from delivery, bounce, open and click
-//! data.
+//! Sender IP warmup. A new sending IP starts on a seven-day volume schedule
+//! that then grows 30% a day; each mail provider group gets a share of that
+//! volume according to its reputation score, which an hourly job recomputes
+//! from delivery, bounce, open and click data.
 //!
-//! Differences from Go:
-//! - Finishing a warmup (70,000 messages in the window) sticks. Go set the
-//!   period to 0 and, in the same pass, its period update reset it to 21 or
-//!   45 days and the progress update pulled progress back below 100.
-//! - Limits saturate instead of overflowing: after about 140 days Go's
-//!   float-to-int conversion turned the daily limit negative, which reads
-//!   as "no sending allowed", so every warmup campaign stopped for good.
+//! - Finishing a warmup (70,000 messages in the window) sticks: later period
+//!   and progress updates leave it alone.
+//! - Limits saturate: an overflow after about 140 days would turn the daily
+//!   limit negative, which reads as "no sending allowed", and every warmup
+//!   campaign would stop for good.
 
 /// Seconds in a day.
 pub const DAY: i64 = 86_400;
 
-/// The mail provider groups limits are kept for (Go:
-/// `consts.MailProviderGroup*`, in Go's evaluation order).
+/// The mail provider groups limits are kept for, in evaluation order.
 pub const PROVIDER_GROUPS: [&str; 8] = [
     "google", "yahoo", "outlook", "apple", "proton", "zoho", "amazon", "other",
 ];
@@ -119,7 +115,7 @@ pub fn base_limits(begin_time: i64, now: i64) -> (i64, i64) {
     }
     let (daily, hourly) = SCHEDULE[SCHEDULE.len() - 1];
     let growth = DAILY_GROWTH.powf((day - len) as f64);
-    // `as` saturates in Rust; Go's conversion wrapped to a negative value.
+    // `as` saturates, so a huge limit never wraps to a negative value.
     (
         (daily as f64 * growth) as i64,
         (hourly as f64 * growth) as i64,
@@ -182,7 +178,7 @@ pub fn provider_window_start(rec: &ProviderWarmup, now_ms: i64) -> i64 {
 }
 
 fn clamp_score(score: f64) -> i32 {
-    // Truncates like Go's `int()`.
+    // Truncates to a whole score.
     score.clamp(0.0, 100.0) as i32
 }
 
@@ -377,7 +373,7 @@ mod tests {
         );
         assert_eq!(base_limits(NOW - 6 * DAY - 1, NOW), (10_000, 1000), "day 7");
         assert_eq!(base_limits(NOW - 7 * DAY, NOW), (13_000, 1300), "day 8");
-        // Go wrapped to a negative limit here and stopped all sending.
+        // A limit wrapped to a negative value would stop all sending.
         let (daily, hourly) = base_limits(NOW - 400 * DAY, NOW);
         assert_eq!((daily, hourly), (i64::MAX, i64::MAX));
         assert!(adjusted_limits((daily, hourly), 40).0 > 0);
@@ -388,8 +384,8 @@ mod tests {
         assert!((provider_rate_factor(40) - 0.28).abs() < 1e-9);
         assert_eq!(provider_rate_factor(0), 0.05);
         assert_eq!(provider_rate_factor(100), 1.0);
-        // Values computed with Go's expressions: 100 * 0.28 is
-        // 28.000000000000004 in floating point, so it rounds up to 29.
+        // 100 * 0.28 is 28.000000000000004 in floating point, so it rounds
+        // up to 29.
         assert_eq!(adjusted_limits((1000, 100), 40), (280, 29));
         assert_eq!(adjusted_limits((13_000, 1300), 55), (5981, 599));
     }
@@ -408,7 +404,7 @@ mod tests {
         let none = SendStats::default();
         assert_eq!(evaluate_ip(&rec, &none, false).score, 40);
         // Low volume: a hard bounce costs 1.5, a success adds 0.2, which
-        // the integer column truncates away (as in Go).
+        // the integer column truncates away.
         let low = SendStats {
             total: 5,
             sent: 4,
@@ -586,7 +582,7 @@ mod tests {
             ..ip()
         };
         assert!(done.finished());
-        assert_eq!(next_period(&done), None, "Go reset the period here");
+        assert_eq!(next_period(&done), None, "the period is kept");
         assert_eq!(next_progress(&done, NOW), None);
         assert!(rewarmup_check_due(&done, NOW));
         assert!(!needs_rewarmup(&done));

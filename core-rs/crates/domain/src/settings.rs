@@ -1,11 +1,9 @@
-//! Console settings kept in the shared `.env` file (Go:
-//! `controller/settings`): which keys the console may change and how their
-//! values are checked.
+//! Console settings kept in the shared `.env` file: which keys the console
+//! may change and how their values are checked.
 //!
 //! `bm.sh` runs `source .env` as root, so a value is shell code waiting to
-//! happen. Go refused a list of characters but let spaces and quotes through
-//! (`ADMIN_PASSWORD=x touch /tmp/owned` runs `touch`); values are checked
-//! against an allow-list here instead.
+//! happen (`ADMIN_PASSWORD=x touch /tmp/owned` runs `touch`). Values are
+//! therefore checked against an allow-list.
 
 /// How a console key takes effect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,9 +12,9 @@ pub enum Apply {
     Live,
     /// Only takes effect when `bm.sh` recreates the containers (published
     /// ports, the container time zone, the Docker network, credentials the
-    /// databases were created with). Go wrote these and restarted the core,
-    /// which applied nothing and, for the HTTP ports, left the console
-    /// listening on a port Docker does not publish.
+    /// databases were created with). Restarting only the core would apply
+    /// nothing and, for the HTTP ports, leave the console listening on a
+    /// port Docker does not publish.
     Host,
 }
 
@@ -33,7 +31,7 @@ const fn key(json: &'static str, env: &'static str, apply: Apply) -> Key {
     Key { json, env, apply }
 }
 
-/// Go's `convertJsonKeyToEnvKey` table.
+/// The keys the console may change, with their `.env` names.
 pub const KEYS: &[Key] = &[
     key("admin_username", "ADMIN_USERNAME", Apply::Live),
     key("admin_password", "ADMIN_PASSWORD", Apply::Live),
@@ -60,13 +58,13 @@ pub const KEYS: &[Key] = &[
     key("fail2ban", "FAIL2BAN_INIT", Apply::Host),
 ];
 
-/// Looks a console key up (any case, as Go lowercased it).
+/// Looks a console key up, in any case.
 pub fn lookup(json: &str) -> Option<&'static Key> {
     let json = json.trim().to_ascii_lowercase();
     KEYS.iter().find(|k| k.json == json)
 }
 
-/// Go's `maxLength` for any value.
+/// Longest value of any key.
 pub const MAX_VALUE_LEN: usize = 1024;
 
 /// Characters a `.env` value may contain: nothing the shell treats
@@ -78,8 +76,9 @@ pub fn shell_safe(value: &str) -> bool {
         .all(|b| b.is_ascii_alphanumeric() || b"_-.@%+=:,/^*?!".contains(&b))
 }
 
-/// Go's `IsValidHostname`: dot-separated labels of 1-63 letters, digits and
-/// hyphens, not starting or ending with a hyphen, 255 characters at most.
+/// Whether `name` is a host name: dot-separated labels of 1-63 letters,
+/// digits and hyphens, not starting or ending with a hyphen, 255 characters
+/// at most.
 pub fn is_valid_hostname(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 255
@@ -94,8 +93,7 @@ pub fn is_valid_hostname(name: &str) -> bool {
         })
 }
 
-/// Checks a value for `env_key` and returns it as it is stored. Messages
-/// are Go's (`validateConfigValue`).
+/// Checks a value for `env_key` and returns it as it is stored.
 pub fn normalize(env_key: &str, value: &str) -> Result<String, &'static str> {
     let value = value.trim();
     if value.len() > MAX_VALUE_LEN {
@@ -163,7 +161,7 @@ pub fn is_secret(env_key: &str) -> bool {
     matches!(env_key, "ADMIN_PASSWORD" | "DBPASS" | "REDISPASS")
 }
 
-/// Settings for the blacklist alert mail (Go: `BlacklistAlertSettings`).
+/// Settings for the blacklist alert mail.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AlertSettings {
     #[serde(default)]
@@ -181,8 +179,8 @@ pub struct AlertSettings {
 }
 
 impl AlertSettings {
-    /// Trims the fields, drops blank recipients and checks what Go checked
-    /// (with Go's messages), plus that addresses and the host are well formed.
+    /// Trims the fields, drops blank recipients and checks that the required
+    /// ones are given and that addresses and the host are well formed.
     pub fn validated(mut self) -> Result<Self, String> {
         self.name = self.name.trim().to_owned();
         self.sender_email = self.sender_email.trim().to_owned();
@@ -258,7 +256,7 @@ mod tests {
             normalize("ADMIN_PASSWORD", "S3cret!pass").as_deref(),
             Ok("S3cret!pass")
         );
-        // Go let these through to `source .env`.
+        // `source .env` would run or misread these.
         for evil in [
             "x touch /tmp/p",
             "pass'word",

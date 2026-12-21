@@ -39,8 +39,8 @@ pub async fn get_or_init(pg: &PgPool, name: &str, value: &str) -> Result<String>
     .await?)
 }
 
-/// A string option written by Go's options manager, which stores values as
-/// JSON (`"text"`); plain values are returned as they are.
+/// A string option. Older installs hold some values as JSON (`"text"`);
+/// plain values are returned as they are.
 pub async fn get_string(pg: &PgPool, name: &str) -> Result<Option<String>> {
     Ok(get(pg, name)
         .await?
@@ -48,14 +48,13 @@ pub async fn get_string(pg: &PgPool, name: &str) -> Result<Option<String>> {
         .filter(|v| !v.trim().is_empty()))
 }
 
-/// Writes a string option the way Go's options manager does (strings are
-/// stored as they are).
+/// Writes a string option, stored as it is.
 pub async fn set_string(pg: &PgPool, name: &str, value: &str) -> Result<()> {
     set(pg, name, value).await
 }
 
-/// A boolean option (Go stores `true`/`false`); `None` when unset or not
-/// a boolean.
+/// A boolean option (stored as `true`/`false`); `None` when unset or not a
+/// boolean.
 pub async fn get_bool(pg: &PgPool, name: &str) -> Result<Option<bool>> {
     Ok(get(pg, name)
         .await?

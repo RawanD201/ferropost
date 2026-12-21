@@ -96,7 +96,7 @@ async fn contact_groups() {
         ]
     );
 
-    // A file without valid contacts creates nothing (Go kept an empty group).
+    // A file without valid contacts creates nothing, not even the group.
     let r = post(
         &app,
         "/api/contact/group/create",

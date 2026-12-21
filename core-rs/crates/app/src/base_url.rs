@@ -1,5 +1,4 @@
-//! Public URL of the console, used in links inside mail (Go:
-//! `domains/baseurl.go`).
+//! Public URL of the console, used in links inside mail.
 //!
 //! `reverse_proxy_domain` wins when set. Otherwise `https://` plus, for a
 //! sender's domain, its mail host name when that resolves to this server,

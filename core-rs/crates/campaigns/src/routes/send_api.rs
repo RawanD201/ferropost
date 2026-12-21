@@ -1,14 +1,13 @@
-//! `/api/batch_mail/api/*` (Go: `controller/batch_mail` `api_*`): managing
-//! send-API keys (console) and queueing mail with one (`send`,
-//! `batch_send`, public, authenticated by the `x-api-key` header).
+//! `/api/batch_mail/api/*`: managing send-API keys (console) and queueing
+//! mail with one (`send`, `batch_send`, public, authenticated by the
+//! `x-api-key` header).
 //!
-//! Differences from Go: an expired key (`expire_time` seconds after it was
-//! issued) is refused, and `reset_key` issues a new key (Go ignored both);
-//! a different sender must be on the API's own domain (Go let a key send
-//! as any mailbox on the server); addresses are validated and people who
-//! unsubscribed from the API's group are not mailed (Go mailed them when
-//! the API had its own group); `update` keeps settings it is not given;
-//! stats are computed in a few queries over the chosen window.
+//! An expired key (`expire_time` seconds after it was issued) is refused,
+//! and `reset_key` issues a new key; a different sender must be on the
+//! API's own domain, so a key cannot send as any mailbox on the server;
+//! addresses are validated and people who unsubscribed from the API's group
+//! are not mailed; `update` keeps settings it is not given; stats are
+//! computed in a few queries over the chosen window.
 
 use std::collections::HashSet;
 
@@ -115,7 +114,7 @@ async fn list(
                 send_count: s.sends,
                 success_count: s.delivered,
                 fail_count: s.bounced,
-                // Go divided opens and clicks by sends here too.
+                // Opens and clicks are per send, not per delivery.
                 open_rate: rate(s.opened, s.sends),
                 click_rate: rate(s.clicked, s.sends),
                 delivery_rate: rate(s.delivered, s.sends),
@@ -217,8 +216,8 @@ fn whitelist(ips: &[String]) -> Result<Vec<String>, ApiError> {
     })
 }
 
-/// Checks the settings, filling absent ones from `current` (or Go's
-/// defaults for a new API).
+/// Checks the settings, filling absent ones from `current` (or the defaults
+/// for a new API).
 async fn settings<'a>(
     state: &AppState,
     lang: &str,
@@ -329,7 +328,7 @@ async fn create(
 ) -> Result<ApiResponse<()>, ApiError> {
     let whitelist = whitelist(body.ip_whitelist.as_deref().unwrap_or_default())?;
     let mut s = settings(&state, &lang, &body, None, &whitelist).await?;
-    // Go ignored a given expiry on creation.
+    // An expiry given on creation is ignored.
     s.expire_time = 0;
     let key = ferropost_sender::tokens::new_secret();
     store::create(&state.store.pg, &s, &key, now()).await?;
@@ -495,7 +494,7 @@ async fn sender(
     Ok(addresser)
 }
 
-/// Custom properties as Go stored them: text values.
+/// Custom properties, stored as text values.
 fn attributes(raw: &Option<serde_json::Map<String, serde_json::Value>>) -> serde_json::Value {
     serde_json::Value::Object(
         raw.iter()

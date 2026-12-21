@@ -1,5 +1,5 @@
-//! `/api/askai/chat/*` (Go: `controller/askai`, chats): designing email
-//! templates with an AI model. See `crate::askai::chat`.
+//! `/api/askai/chat/*`: designing email templates with an AI model. See
+//! `crate::askai::chat`.
 
 use axum::Router;
 use axum::extract::State;

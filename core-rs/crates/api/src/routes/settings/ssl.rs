@@ -1,12 +1,10 @@
 //! The console's own TLS certificate (`<ssl_dir>/cert.pem`, `key.pem`).
 //!
-//! Differences from Go: the key must belong to the certificate (Go saved
-//! any PEM block, leaving the console on a certificate it could not serve);
-//! an empty key keeps the stored one when it matches the new certificate;
-//! the private key is never sent back, nor written to the audit log (Go
-//! logged the whole request, key included); files are replaced atomically;
-//! no restart is needed, as the server reloads its default certificate
-//! within a minute.
+//! The key must belong to the certificate, or the console would be left on
+//! a certificate it cannot serve; an empty key keeps the stored one when it
+//! matches the new certificate; the private key is never sent back, nor
+//! written to the audit log; files are replaced atomically; no restart is
+//! needed, as the server reloads its default certificate within a minute.
 
 use std::path::PathBuf;
 
@@ -32,7 +30,7 @@ fn paths(state: &AppState) -> (PathBuf, PathBuf) {
     (dir.join("cert.pem"), dir.join("key.pem"))
 }
 
-/// Go's `SSLConfig` for the console certificate, without the key.
+/// The console certificate's details, without the key.
 pub(super) fn summary(state: &AppState) -> Value {
     let (cert_path, key_path) = paths(state);
     let empty = json!({

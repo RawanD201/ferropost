@@ -351,7 +351,7 @@ async fn mail_services() {
     assert_eq!(
         state_of().await,
         ("c@z.test".into(), 1),
-        "a targets-only edit keeps it on (Go switched it off)"
+        "a targets-only edit keeps it on"
     );
     let r = send_json(
         &app,

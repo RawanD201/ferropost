@@ -63,8 +63,7 @@ async fn domains() {
         let r = post(&app, "/api/domains/create", auth, body.clone()).await;
         assert_eq!(r.body["code"], 412, "{body}: {}", r.body);
     }
-    // A dedicated address is checked first: no half-made domain (Go
-    // created the domain, then failed).
+    // A dedicated address is checked first: no half-made domain.
     let r = post(
         &app,
         "/api/domains/create",
@@ -152,7 +151,7 @@ async fn domains() {
     assert_eq!(
         state.config.env.get("BILLIONMAIL_HOSTNAME").as_deref(),
         Some("mail.ex.test"),
-        "the first domain names the server, as in Go"
+        "the first domain names the server"
     );
 
     let r = post(
@@ -254,7 +253,7 @@ async fn domains() {
     assert_eq!(
         defaults,
         [("ex.test", 1), ("other.test", 0)],
-        "Go never marked it here"
+        "only the default domain is marked"
     );
 
     // --- Update: only what is given -----------------------------------------------------
@@ -281,7 +280,7 @@ async fn domains() {
             1,
             vec!["https://ex.test".to_owned()]
         ),
-        "Go cleared the brand flag and re-enabled the domain on every edit"
+        "an edit keeps the brand flag and the active state"
     );
     let active: i16 = sqlx::query_scalar("SELECT active FROM alias WHERE address = '@ex.test'")
         .fetch_one(pg)
@@ -408,8 +407,8 @@ async fn domains() {
         "203.0.113.7"
     );
 
-    // Absent keeps it (the console's form never filled it in, so Go
-    // removed it on every edit); empty removes it.
+    // Absent keeps it (the console's form never fills it in); empty removes
+    // it.
     let r = post(
         &app,
         "/api/domains/update",

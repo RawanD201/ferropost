@@ -1,7 +1,5 @@
-//! `/api/contact/*` contact routes (Go: `internal/controller/contact`).
-//!
-//! Fully ported: `list`, `list_ndp`, `edit`, `edit_ndp`, `delete`,
-//! `delete_ndp`, `update_group`, `batch_tags_opt`, `trend`.
+//! `/api/contact/*` contact routes: `list`, `list_ndp`, `edit`, `edit_ndp`,
+//! `delete`, `delete_ndp`, `update_group`, `batch_tags_opt`, `trend`.
 
 use axum::Router;
 use axum::extract::State;
@@ -149,8 +147,8 @@ async fn list_ndp(
     Ok(ApiResponse::ok(state.i18n.tr(&lang, LIST_OK, &[]), data))
 }
 
-/// Parses the console's attribute JSON (Go's quote handling) into a JSON
-/// object string for the `attribs` column.
+/// Parses the console's attribute JSON into a JSON object string for the
+/// `attribs` column.
 fn attributes(state: &AppState, lang: &str, raw: Option<&str>) -> Result<Option<String>, ApiError> {
     let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else {
         return Ok(None);
@@ -198,7 +196,7 @@ async fn edit(
     let pg = &state.store.pg;
 
     if body.group_ids.is_empty() {
-        // Go did nothing here but reported success.
+        // Without groups, the address is updated where it is.
         ferropost_store::contacts::update_address(pg, email, active, attribs.as_deref()).await?;
     } else {
         let group_ids = validate::id_list("group_ids", &body.group_ids)?;
@@ -241,8 +239,7 @@ struct EditRowBody {
     attribs: Option<String>,
 }
 
-/// Edits one membership row. Fields left out keep their value (Go reset
-/// `active` and `status` to 0).
+/// Edits one membership row. Fields left out keep their value.
 async fn edit_ndp(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -392,7 +389,6 @@ async fn update_group(
     let updated_count =
         ferropost_store::contacts::move_addresses(pg, &emails, active, &group_ids, now()).await?;
 
-    // Go did not record group moves in the operation log.
     let log = format!(
         "Update contacts group: {} contacts successfully",
         emails.len()
@@ -537,7 +533,7 @@ async fn trend(
 }
 
 /// Comma-separated tag IDs; `-1`, empty, invalid or non-positive entries
-/// are ignored (as in Go).
+/// are ignored.
 fn parse_tag_ids(raw: Option<&str>) -> Vec<i32> {
     raw.unwrap_or_default()
         .split(',')

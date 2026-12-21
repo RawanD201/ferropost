@@ -1,12 +1,10 @@
-//! Spintax: `{Hello|Hi|Hey}` picks one option per message (Go:
-//! `batch_mail/spintax.go`).
+//! Spintax: `{Hello|Hi|Hey}` picks one option per message.
 //!
-//! Same rules as Go: text inside HTML tags and `<style>`/`<script>` blocks
-//! is left alone, braces may nest (the whole block is split on every `|`,
-//! as Go did), options are trimmed and empty ones dropped, and a block
-//! without `|` is kept as written. Go re-scanned the text before every
-//! position to know whether it was inside a tag, which is quadratic in the
-//! message size; this tracks it in one pass.
+//! Text inside HTML tags and `<style>`/`<script>` blocks is left alone,
+//! braces may nest (the whole block is split on every `|`), options are
+//! trimmed and empty ones dropped, and a block without `|` is kept as
+//! written. Whether a position is inside a tag is tracked in one pass, so
+//! the work stays linear in the message size.
 
 use rand::Rng;
 
@@ -74,8 +72,8 @@ fn raw_block_len(content: &str, pos: usize) -> Option<usize> {
                 .get(open.len())
                 .is_none_or(|b| matches!(b, b'>' | b' ' | b'\t' | b'\n'))
         {
-            // Case-insensitive like the opening tag (Go matched `</script>`
-            // case-sensitively, so `<SCRIPT>` blocks were spun).
+            // Case-insensitive like the opening tag, so `<SCRIPT>` blocks are
+            // left alone too.
             let close = format!("</{tag}>");
             if let Some(end) = rest.to_ascii_lowercase().find(&close) {
                 return Some(end + close.len());
@@ -151,7 +149,7 @@ mod tests {
     }
 
     #[test]
-    fn go_edge_cases() {
+    fn edge_cases() {
         assert_eq!(spun("{no pipe} {|} {a| }"), "{no pipe} {|} a");
         assert_eq!(spun("unclosed {a|b"), "unclosed {a|b");
         assert_eq!(spun("héllo {ünï|ünï} ✓"), "héllo ünï ✓");

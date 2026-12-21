@@ -1,18 +1,14 @@
-//! Dedicated sending IPs (Go: `service/multi_ip_domain`), and the
-//! `multi_ip` job: the host's SNAT rules at start-up (Go's
-//! `ReapplyAllIptablesRules`).
+//! Dedicated sending IPs, and the `multi_ip` job: the host's SNAT rules at
+//! start-up.
 //!
-//! Differences from Go:
 //! - Host commands run as argument lists in one helper container started
-//!   from the core's own image (Go pulled `alpine:latest` and pasted values
-//!   into a `sh -c` string for every rule).
+//!   from the core's own image.
 //! - Old SNAT rules are removed by specification, not line number, and are
-//!   removed even once no dedicated IP is left (Go left them in place).
-//! - Postfix joins the main network at `<IPV4_NETWORK>.100` (Go:
-//!   `172.66.1.100` whatever the network), and the rewritten compose file
-//!   keeps the blank lines between services.
+//!   removed even once no dedicated IP is left.
+//! - Postfix joins the main network at `<IPV4_NETWORK>.100`, and the
+//!   rewritten compose file keeps the blank lines between services.
 //! - Applying with no dedicated IP left removes the earlier transports from
-//!   `master.cf` (Go did nothing).
+//!   `master.cf`.
 
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
@@ -27,7 +23,7 @@ use tokio::task::JoinHandle;
 use crate::postfix::{conf, edit_main_cf_at, write_if_changed};
 use crate::state::AppState;
 
-/// Job name shared with Go's `timers.OwnedByRust`.
+/// The job's name in the configuration.
 pub const JOB: &str = "multi_ip";
 /// Option counting the SNAT rules last installed, so a start-up with none
 /// to keep does not start a privileged helper for nothing.
@@ -128,8 +124,7 @@ pub struct Applied {
 }
 
 /// Writes the compose file and Postfix's files for every active dedicated
-/// IP; on failure the Postfix files are put back (Go's
-/// `ApplyConfigsWithRollback`).
+/// IP; on failure the Postfix files are put back.
 pub async fn apply(state: &AppState) -> Result<Applied> {
     let _one = ONE.lock().await;
     let pg = &state.store.pg;
@@ -204,8 +199,8 @@ pub async fn apply(state: &AppState) -> Result<Applied> {
     }
 }
 
-/// Go's `ValidateDNSRecords`: the domain's mail host must resolve to the
-/// IP; the SPF record is advice only (`Ok(Some(advice))`).
+/// Checks a domain's DNS: its mail host must resolve to the IP; the SPF
+/// record is advice only (`Ok(Some(advice))`).
 pub async fn test(state: &AppState, domain: &str, outbound_ip: Ipv4Addr) -> Result<Option<String>> {
     let host = ferropost_store::domains::format_mx(&state.store.pg, domain).await?;
     check_address(domain, &host, outbound_ip).await
@@ -244,9 +239,8 @@ pub async fn check_address(
     ))
 }
 
-/// Gives a domain a dedicated sending address (Go: `AddConfig`) on the
-/// next free network; it is used once applied. Check the address first
-/// ([`check_address`]).
+/// Gives a domain a dedicated sending address on the next free network; it
+/// is used once applied. Check the address first ([`check_address`]).
 pub async fn add_config(state: &AppState, domain: &str, outbound_ip: Ipv4Addr) -> Result<()> {
     let _one = ONE.lock().await;
     let pg = &state.store.pg;
@@ -276,8 +270,7 @@ pub async fn add_config(state: &AppState, domain: &str, outbound_ip: Ipv4Addr) -
     Ok(())
 }
 
-/// Replaces the host's SNAT rules with the active configurations' (Go's
-/// `ReapplyAllIptablesRules`).
+/// Replaces the host's SNAT rules with the active configurations'.
 pub async fn reapply_rules(state: &AppState) -> Result<usize> {
     let pg = &state.store.pg;
     let pairs: Vec<(String, String)> = store::active(pg)

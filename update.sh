@@ -338,7 +338,7 @@ Update_Ferropost(){
         echo -e "\033[31m❌ The code was updated, but Ferropost did not start. Check the messages above and the container logs, then run: ${DOCKER_COMPOSE} up -d\033[0m"
     fi
 
-    # Only the retired Go core kept this file up to date.
+    # Only older versions kept this file up to date.
     rm -f core-data/billionmail_hostname.txt
 
     [ ! -d "/opt" ] && mkdir /opt

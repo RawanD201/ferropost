@@ -33,8 +33,7 @@ pub struct BccRule {
 const BCC_COLUMNS: &str = "id, type, address, goto, domain, create_time::bigint AS create_time,
     update_time::bigint AS update_time, active::int AS active";
 
-/// Newest first. Unlike Go, the search narrows the type and domain filters
-/// instead of replacing them.
+/// Newest first. The search applies on top of the type and domain filters.
 pub async fn bcc_list(
     pg: &PgPool,
     kind: Option<&str>,

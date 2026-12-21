@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 
-/// A row of `bm_operation_logs` as the log viewer receives it (Go's
-/// `entity.OperationLog`). `info` is the snapshot file path, if any.
+/// A row of `bm_operation_logs` as the log viewer receives it. `info` is
+/// the snapshot file path, if any.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct LogEntry {
@@ -21,8 +21,8 @@ pub struct LogEntry {
 }
 
 /// Categories stored in `bm_operation_logs.type`. The string values are the
-/// ones Go writes (`consts.LOGTYPE`), so filters in the log viewer keep
-/// working across both servers.
+/// ones BillionMail wrote, so filters in the log viewer keep finding rows
+/// of older installs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogType {
     Task,
@@ -91,8 +91,7 @@ impl LogType {
         }
     }
 
-    /// Go field name (`LOGTYPE.<Key>`), used as the key of the type list the
-    /// log viewer requests.
+    /// Key of this category in the type list the log viewer requests.
     pub fn key(self) -> &'static str {
         match self {
             Self::Task => "Task",
@@ -122,7 +121,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn values_match_go() {
+    fn values_and_keys_are_stable() {
         assert_eq!(LogType::Tag.as_str(), "Contacts-Tag");
         assert_eq!(LogType::Contacts.as_str(), "Contacts-Subscribers");
         assert_eq!(LogType::SendApi.key(), "SendAPI");

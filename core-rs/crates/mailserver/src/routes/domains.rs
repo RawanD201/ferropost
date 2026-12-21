@@ -1,16 +1,12 @@
-//! `/api/domains/*` (Go: `controller/domains`): the server's sending
-//! domains. See `crate::domains` for their records and job, `crate::dkim`
-//! for their keys.
+//! `/api/domains/*`: the server's sending domains. See `crate::domains` for
+//! their records and job, `crate::dkim` for their keys.
 //!
-//! Differences from Go:
-//! - The list no longer sends every domain's TLS private key, and `all`
-//!   marks the default domain (Go never did, so the campaign form could
-//!   not preselect it).
-//! - An update changes only what it is given: Go set `active` to 1 and
-//!   `hasbrandinfo` to 0 unless sent (the console sends neither, so every
-//!   edit cleared the brand flag), and could not turn the catch-all off.
+//! - The list never sends a domain's TLS private key, and `all` marks the
+//!   default domain, which the campaign form preselects.
+//! - An update changes only what it is given: the console sends neither
+//!   `active` nor `hasbrandinfo`, so both keep their value.
 //! - A dedicated address is checked before the domain is created, so a
-//!   failed check no longer leaves a half-made domain behind.
+//!   failed check does not leave a half-made domain behind.
 //! - Deleting a domain also removes its BCC rules, dedicated address and
 //!   default-domain setting, and stops rspamd signing for it; unknown
 //!   domains are refused instead of "updated" or "deleted".
@@ -106,7 +102,7 @@ fn domain_name(field: &str, raw: Option<&str>) -> Result<String, ApiError> {
     Ok(name)
 }
 
-/// A changed number: zero or absent keeps the value (as in Go).
+/// A changed number: zero or absent keeps the value.
 fn positive(field: &str, value: Option<i64>) -> Result<Option<i64>, ApiError> {
     match value {
         Some(v) if v < 0 => Err(ApiError::Validation(format!(
@@ -184,8 +180,7 @@ async fn check_dedicated(
         })
 }
 
-/// Requests the mail host's certificate in the background (Go did, half
-/// a second after creating the domain).
+/// Requests the mail host's certificate in the background.
 fn obtain_certificate(state: &AppState, domain: &str, account_id: i64) {
     let (state, domain) = (state.clone(), domain.to_owned());
     tokio::spawn(async move {
@@ -434,8 +429,7 @@ async fn update(
         )
         .await;
 
-    // Absent: kept (Go removed it, and the console's form never filled
-    // the field in).
+    // Absent: kept, as the console's form never fills the field in.
     match (dedicated, new_ip, existing_ip) {
         (Some(None), _, Some(_)) => {
             multi_ip_store::delete_for_domain(pg, &domain).await?;
@@ -559,7 +553,7 @@ async fn delete(
     ))
 }
 
-/// Go's `BlacklistCheckResult`.
+/// A mail host's last blocklist check, as the console reads it.
 #[derive(Debug, Default, Serialize)]
 struct BlockCheck {
     time: i64,
@@ -587,7 +581,7 @@ impl From<CheckResult> for BlockCheck {
     }
 }
 
-/// A domain as the console lists it (Go's `Domain`).
+/// A domain as the console lists it.
 #[derive(Serialize)]
 struct DomainView {
     #[serde(flatten)]

@@ -2,11 +2,11 @@
 //! (`<root>/data/blacklist_alert_settings.json`, read by the blacklist
 //! check).
 //!
-//! Differences from Go: the alert mailbox password is never sent back to
-//! the console, and an empty password keeps the stored one as long as the
-//! server, port and sender stay the same (so it cannot be replayed to
-//! another server); the login goes over verified TLS (implicit on 465,
-//! STARTTLS otherwise); the settings file is readable by its owner only.
+//! The alert mailbox password is never sent back to the console, and an
+//! empty password keeps the stored one as long as the server, port and
+//! sender stay the same (so it cannot be replayed to another server); the
+//! login goes over verified TLS (implicit on 465, STARTTLS otherwise); the
+//! settings file is readable by its owner only.
 
 use std::path::PathBuf;
 

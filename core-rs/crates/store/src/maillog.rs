@@ -12,16 +12,17 @@ use sqlx::{PgConnection, PgPool};
 pub struct Cursor {
     pub inode: u64,
     pub offset: u64,
-    /// Lines at or before this time (Unix ms) are skipped. Set to Go's
-    /// watermark on the first pass so history Go already stored is not
-    /// stored again; reset when the log rotates.
+    /// Lines at or before this time (Unix ms) are skipped. Set to
+    /// BillionMail's watermark on the first pass so history it already
+    /// stored is not stored again; reset when the log rotates.
     #[serde(default)]
     pub skip_until: i64,
 }
 
 const CURSOR_OPTION: &str = "ferropost_maillog_cursor";
-/// Go's watermark, still maintained so Go can resume if switched back.
-const GO_WATERMARK: &str = "last_maillog_time_millis";
+/// BillionMail's watermark, still maintained so it can resume if an install
+/// is switched back.
+const OLD_WATERMARK: &str = "last_maillog_time_millis";
 const AGGREGATE_WATERMARK: &str = "last_maillog_aggregate_time_millis";
 
 pub async fn cursor(pg: &PgPool) -> Result<Option<Cursor>> {
@@ -30,18 +31,17 @@ pub async fn cursor(pg: &PgPool) -> Result<Option<Cursor>> {
         .and_then(|raw| serde_json::from_str(&raw).ok()))
 }
 
-/// Go's last processed log time, used once to start where Go stopped.
-pub async fn go_watermark(pg: &PgPool) -> Result<i64> {
-    Ok(crate::options::get(pg, GO_WATERMARK)
+/// The last log time BillionMail processed, used once to start where it
+/// stopped.
+pub async fn old_watermark(pg: &PgPool) -> Result<i64> {
+    Ok(crate::options::get(pg, OLD_WATERMARK)
         .await?
         .and_then(|v| v.parse().ok())
         .unwrap_or(0))
 }
 
 /// Writes one batch of events and the cursor after it atomically, so every
-/// line is stored exactly once even if the process stops mid-way. Go's
-/// timestamp watermark re-read the last second each round, duplicating
-/// deferred entries.
+/// line is stored exactly once even if the process stops mid-way.
 ///
 /// Returns `false` without writing when another instance holds the lock.
 pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -> Result<bool> {
@@ -174,7 +174,7 @@ pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -
                  THEN GREATEST(bm_options.value::bigint, EXCLUDED.value::bigint)::text
                  ELSE EXCLUDED.value END",
         )
-        .bind(GO_WATERMARK)
+        .bind(OLD_WATERMARK)
         .bind(newest.to_string())
         .execute(&mut *tx)
         .await?;
@@ -286,9 +286,9 @@ async fn set_option(conn: &mut PgConnection, name: &str, value: &str) -> Result<
 
 /// Copies deliveries between your own domains (sender and recipient both
 /// on an active domain) from `mailstat_receive_mails` into
-/// `mailstat_send_mails` as provider `local` (Go's `AggregateMaillogs`).
-/// Idempotent, and each run re-scans the last hour so senders whose
-/// delivery line arrived later are not skipped. Returns rows added.
+/// `mailstat_send_mails` as provider `local`. Idempotent, and each run
+/// re-scans the last hour so senders whose delivery line arrived later are
+/// not skipped. Returns rows added.
 pub async fn aggregate_local(pg: &PgPool, now_millis: i64) -> Result<u64> {
     const OVERLAP_MILLIS: i64 = 3_600_000;
     const FIRST_RUN_MILLIS: i64 = 90 * 86_400_000;

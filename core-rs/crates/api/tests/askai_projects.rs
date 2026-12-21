@@ -223,7 +223,7 @@ async fn projects() {
     assert_eq!(
         (style["accent_color"].clone(), style["heading_font"].clone()),
         (json!("#123abc"), json!("Georgia, serif")),
-        "Go wiped the colours when only fonts were saved"
+        "saving only fonts keeps the colours"
     );
     let r = post_json(
         &app,
@@ -259,7 +259,7 @@ async fn projects() {
     );
     assert!(
         !h.root.path().join("conf/askai/fresh.test").exists(),
-        "reading no longer writes (Go wrote the default, or failed)"
+        "reading writes nothing"
     );
 
     // --- Knowledge base ------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-//! DNS lookups (Go used the standard library resolver).
+//! DNS lookups.
 
 use std::sync::LazyLock;
 
@@ -24,9 +24,9 @@ pub enum MailDomain {
 }
 
 /// MX records, falling back to an address record as RFC 5321 allows; a
-/// null MX (RFC 7505) means no mail. Go treated a domain without MX as
-/// invalid and a failed lookup the same as a missing record, so a DNS
-/// hiccup could get a whole domain's contacts blocked or deleted.
+/// null MX (RFC 7505) means no mail. A failed lookup is not a missing
+/// record: a DNS hiccup must not get a whole domain's contacts blocked or
+/// deleted.
 pub async fn mail_domain(domain: &str) -> MailDomain {
     let name = format!("{}.", domain.trim_end_matches('.'));
     match RESOLVER.mx_lookup(name.as_str()).await {
@@ -81,7 +81,7 @@ pub async fn spf_record(domain: &str) -> Option<String> {
 }
 
 /// A blocklist query: no record means not listed. Uses the system resolver
-/// (Go asked Google's, whose queries Spamhaus refuses).
+/// (Spamhaus refuses queries from Google's).
 pub async fn dnsbl(name: &str) -> ferropost_domain::blocklist::Answer {
     use ferropost_domain::blocklist::Answer;
     let fqdn = format!("{}.", name.trim_end_matches('.'));

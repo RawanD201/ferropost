@@ -54,9 +54,8 @@ pub async fn insert_new(
 }
 
 /// Inserts contacts, or for addresses already in the group updates the
-/// subscription state and (when the import has any) the attributes, like
-/// Go's overwrite import. `contacts` must not repeat an address. Returns
-/// rows inserted or updated.
+/// subscription state and (when the import has any) the attributes.
+/// `contacts` must not repeat an address. Returns rows inserted or updated.
 pub async fn upsert(
     conn: &mut PgConnection,
     group_id: i32,
@@ -265,9 +264,8 @@ pub async fn list_rows(
 }
 
 /// Places one address in exactly `group_ids`, keeping the rows (and their
-/// tags and history) of groups it stays in. Go deleted every row of the
-/// address and recreated them. Attributes and status come from the
-/// address's newest row unless `attribs` is given.
+/// tags and history) of groups it stays in. Attributes and status come from
+/// the address's newest row unless `attribs` is given.
 pub async fn set_groups(
     pg: &PgPool,
     email: &str,
@@ -363,7 +361,7 @@ pub async fn update_row(
 }
 
 /// Deletes the rows of these addresses in the given subscription state, in
-/// every group, with their tag assignments (Go left those behind).
+/// every group, with their tag assignments.
 pub async fn delete_addresses(pg: &PgPool, emails: &[String], active: i32) -> Result<u64> {
     let mut tx = pg.begin().await?;
     sqlx::query(
@@ -405,9 +403,8 @@ pub async fn delete_rows(pg: &PgPool, ids: &[i32]) -> Result<Vec<(i32, String, i
 /// Moves addresses (in one subscription state) into exactly `group_ids`:
 /// rows in other groups are removed, missing memberships are added with the
 /// address's newest attributes and status, and rows already in a target
-/// group are kept with their tags. Go deleted and re-inserted everything,
-/// and failed outright when an address was already in a target group with
-/// another state. Returns the memberships now in place.
+/// group are kept with their tags, whatever their state. Returns the
+/// memberships now in place.
 pub async fn move_addresses(
     pg: &PgPool,
     emails: &[String],
@@ -610,9 +607,8 @@ pub struct ExportRow {
 }
 
 /// One row per address across the groups. Subscription state is kept when
-/// every group agrees, otherwise unsubscribed (Go's rule); attributes and
-/// creation time come from the oldest row. Sorted by address (Go's order
-/// was random).
+/// every group agrees, otherwise unsubscribed; attributes and creation time
+/// come from the oldest row. Sorted by address.
 pub async fn export_merged(
     pg: &PgPool,
     group_ids: &[i32],

@@ -62,7 +62,7 @@ pub fn spawn(
 }
 
 /// Copies deliveries between your own domains into the sending stats every
-/// minute (Go's `AggregateMaillogsTask`).
+/// minute.
 async fn aggregate(pg: sqlx::PgPool, mut shutdown: watch::Receiver<bool>) {
     loop {
         tokio::select! {

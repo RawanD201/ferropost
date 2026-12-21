@@ -1,5 +1,5 @@
 //! Size of Postfix's deferred queue, read with `postqueue -j` inside the
-//! Postfix container through the Docker socket (as Go did).
+//! Postfix container through the Docker socket.
 
 use anyhow::Result;
 

@@ -7,7 +7,7 @@ use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::{Write, like_contains};
 
-/// Most text columns are nullable in the Go schema.
+/// Most text columns are nullable in the schema.
 const GROUP_COLUMNS: &str = "g.id, g.name, COALESCE(g.description, '') AS description,
     g.create_time, g.update_time, g.token, g.double_optin,
     COALESCE(g.welcome_mail_html, '') AS welcome_mail_html,
@@ -24,9 +24,8 @@ const GROUP_COLUMNS: &str = "g.id, g.name, COALESCE(g.description, '') AS descri
     COALESCE(g.unsubscribe_redirect_url, '') AS unsubscribe_redirect_url,
     g.send_unsubscribe_email";
 
-/// Random 12-hex-character token for public subscribe links. Uses
-/// `gen_random_uuid()` (cryptographically random) rather than Go's
-/// time-seeded MD5.
+/// Random 12-hex-character token for public subscribe links, from
+/// `gen_random_uuid()` (cryptographically random).
 const NEW_TOKEN: &str = "substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)";
 
 pub async fn name(pg: &PgPool, id: i32) -> Result<Option<String>> {
@@ -105,8 +104,8 @@ pub async fn update(pg: &PgPool, id: i32, changes: &GroupChanges<'_>, now: i32) 
 }
 
 /// Deletes a group with its contacts, its tags and every tag assignment of
-/// those, atomically. Go left the group's tags and assignments behind.
-/// Returns the group's name, or `None` when it did not exist.
+/// those, atomically. Returns the group's name, or `None` when it did not
+/// exist.
 pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<String>> {
     let mut tx = pg.begin().await?;
     let Some(name) = sqlx::query_scalar::<_, String>(
@@ -145,8 +144,7 @@ pub async fn backfill_tokens(pg: &PgPool) -> Result<()> {
 const KEYWORD_FILTER: &str =
     "($1::text IS NULL OR g.name LIKE $1 ESCAPE '\\' OR g.description LIKE $1 ESCAPE '\\')";
 
-/// Paged groups with subscriber counts, computed in one query (Go ran two
-/// counts per group).
+/// Paged groups with subscriber counts, computed in one query.
 pub async fn list(
     pg: &PgPool,
     keyword: Option<&str>,
@@ -253,9 +251,9 @@ pub async fn tag_contact_count(
 
 /// Copies the contacts of `sources` into `target`, one row per address.
 /// An address keeps its subscription state when every source agrees and
-/// becomes unsubscribed otherwise (Go's rule). Unlike Go, the confirmed
-/// status (if confirmed anywhere) and the newest attributes are kept.
-/// Addresses already in the target are left alone. Returns rows added.
+/// becomes unsubscribed otherwise. The confirmed status (if confirmed
+/// anywhere) and the newest attributes are kept. Addresses already in the
+/// target are left alone. Returns rows added.
 pub async fn merge(pg: &PgPool, sources: &[i32], target: i32, now: i32) -> Result<u64> {
     Ok(sqlx::query(
         "INSERT INTO bm_contacts (email, group_id, active, status, attribs, create_time)

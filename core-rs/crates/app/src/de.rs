@@ -1,8 +1,7 @@
 //! Lenient request decoding.
 //!
-//! GoFrame converted request values loosely, so the frontend sends things like
-//! `group_id=` (empty) for "no filter". These helpers accept that while still
-//! rejecting garbage.
+//! The frontend sends things like `group_id=` (empty) for "no filter". These
+//! helpers accept that while still rejecting garbage.
 
 use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
@@ -29,7 +28,7 @@ impl<S: Send + Sync, T: DeserializeOwned> FromRequestParts<S> for ApiQuery<T> {
 #[serde(untagged)]
 enum IntOrString {
     Int(i64),
-    /// GoFrame truncated fractions (the console sends `Date.now() / 1000`).
+    /// Fractions are truncated (the console sends `Date.now() / 1000`).
     Float(f64),
     Str(String),
 }

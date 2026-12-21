@@ -2,10 +2,10 @@
 
 use serde::Serialize;
 
-/// Go capped the window at one year (366 days).
+/// The window is capped at one year (366 days).
 pub const MAX_WINDOW_SECS: i64 = 31_622_400;
 
-/// Chart bucket size, chosen from the window length like Go.
+/// Chart bucket size, chosen from the window length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bucket {
     /// Hour of day 0–23 (windows under a day).
@@ -67,8 +67,7 @@ impl Counts {
     }
 }
 
-/// `part / whole` as a percentage with two decimals (Go's `Round`), 0 when
-/// `whole` is 0.
+/// `part / whole` as a percentage with two decimals, 0 when `whole` is 0.
 pub fn rate(part: i64, whole: i64) -> f64 {
     if whole <= 0 {
         return 0.0;
@@ -111,8 +110,8 @@ impl Dashboard {
     }
 }
 
-/// One row of the per-provider table. Unlike the dashboard, Go computed
-/// open and click rates over all sends here; that is kept.
+/// One row of the per-provider table. Unlike on the dashboard, open and
+/// click rates are over all sends here.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProviderRow {
     pub mail_provider: String,
@@ -226,8 +225,8 @@ pub struct Charts {
 }
 
 /// Builds the charts from `(x, counts)` buckets (already complete and in
-/// order) and the window's totals. Rates follow Go: bounces over sends,
-/// opens over delivered, clicks over opened.
+/// order) and the window's totals. Rates: bounces over sends, opens over
+/// delivered, clicks over opened.
 pub fn charts(bucket: Bucket, series: &[(i64, Counts)], totals: Counts) -> Charts {
     let column_type = bucket.column_type();
     let rate_chart = |field: &'static str, f: fn(&Counts) -> f64| RateChart {
@@ -275,14 +274,14 @@ mod tests {
     }
 
     #[test]
-    fn rates_round_like_go() {
+    fn rates_round_to_two_decimals() {
         assert_eq!(rate(1, 3), 33.33);
         assert_eq!(rate(2, 3), 66.67);
         assert_eq!(rate(5, 0), 0.0);
     }
 
     #[test]
-    fn chart_json_matches_go() {
+    fn chart_json_shape() {
         let counts = Counts {
             sends: 4,
             delivered: 2,

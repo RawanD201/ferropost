@@ -6,8 +6,8 @@ use fred::types::Expiration;
 
 use crate::RedisClient;
 
-/// Key prefix shared with Go (`consts.JWT_BLACK_LIST_KEY_PREFIX`), so a
-/// token revoked here is refused by Go too.
+/// Key prefix shared with BillionMail, so a token revoked by either is refused
+/// by both.
 pub const REVOKED_PREFIX: &str = "JWT_BLACK_LIST:";
 const SESSION_PREFIX: &str = "ferropost:session-revoked:";
 const LOGIN_FAILURES_PREFIX: &str = "ferropost:login-failures:";

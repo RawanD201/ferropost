@@ -140,7 +140,7 @@ async fn tag_writes() {
     .await;
     assert_eq!(r.body["code"], 409, "duplicate within the group");
 
-    // Form-encoded bodies work like they did in GoFrame.
+    // Form-encoded bodies work too.
     let r = send(
         &app,
         "POST",

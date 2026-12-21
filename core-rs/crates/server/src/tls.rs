@@ -1,11 +1,11 @@
 //! TLS certificate selection by SNI.
 //!
-//! Same rules as the Go server: a host that belongs to a configured sending
-//! domain gets `<ssl_dir>/<mail hostname>/fullchain.pem`; everything else gets
-//! `<ssl_dir>/cert.pem`. Improvements over Go: renewed certificates are
-//! picked up without a restart (entries expire after a few minutes), and a
-//! missing default certificate falls back to an in-memory self-signed one
-//! instead of failing the handshake.
+//! A host that belongs to a configured sending domain gets
+//! `<ssl_dir>/<mail hostname>/fullchain.pem`; everything else gets
+//! `<ssl_dir>/cert.pem`. Renewed certificates are picked up without a
+//! restart (entries expire after a few minutes), and a missing default
+//! certificate falls back to an in-memory self-signed one instead of
+//! failing the handshake.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

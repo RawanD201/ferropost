@@ -8,8 +8,8 @@ use serde::de::DeserializeOwned;
 
 use crate::envelope::ApiError;
 
-/// JSON body (what the console sends) or form-encoded body (what GoFrame
-/// also accepted). Decoding failures become a 412 envelope. An empty body
+/// JSON body (what the console sends) or form-encoded body (which API
+/// clients may send). Decoding failures become a 412 envelope. An empty body
 /// decodes as `{}`, so request types should default every field and leave
 /// "required" checks to [`crate::validate`], which gives readable messages.
 pub struct ApiBody<T>(pub T);
@@ -45,8 +45,8 @@ impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for ApiBody<T> {
     }
 }
 
-/// The query string of a `GET`, else the body: for routes Go served on
-/// both methods.
+/// The query string of a `GET`, else the body: for routes served on both
+/// methods.
 pub struct Input<T>(pub T);
 
 impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for Input<T> {

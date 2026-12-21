@@ -1,28 +1,28 @@
-//! Sending domains (Go: `service/domains`): what a domain's DNS must say,
-//! how to tell it does, and the files rspamd keeps its DKIM keys in.
+//! Sending domains: what a domain's DNS must say, how to tell it does, and
+//! the files rspamd keeps its DKIM keys in.
 
 use std::net::IpAddr;
 
 use serde::{Deserialize, Serialize};
 
-/// Mailboxes made with every new domain (Go's list).
+/// Mailboxes made with every new domain.
 pub const SYSTEM_MAILBOXES: [&str; 5] = ["abuse", "postmaster", "admin", "noreply", "support"];
-/// Their quota (Go's).
+/// Their quota.
 pub const SYSTEM_MAILBOX_QUOTA: i64 = 5_242_880;
 
-/// Defaults of the domain form (Go's `AddDomainReq`).
+/// Defaults of the domain form.
 pub const DEFAULT_MAILBOXES: i64 = 50;
 pub const DEFAULT_MAILBOX_QUOTA: i64 = 5_242_880;
 pub const DEFAULT_QUOTA: i64 = 10_485_760;
 pub const DEFAULT_RATE_LIMIT: i64 = 12;
 
-/// The keys rspamd signs with: selector and RSA size (Go's).
+/// The keys rspamd signs with: selector and RSA size.
 pub const DKIM_SELECTORS: [(&str, usize); 2] = [("default", 2048), ("short", 1024)];
 
 const MAX_URLS: usize = 10;
 const MAX_URL_LEN: usize = 2048;
 
-/// One record the console asks for (Go's `DNSRecord`).
+/// One record the console asks for.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DnsRecord {
     #[serde(rename = "type")]
@@ -32,7 +32,7 @@ pub struct DnsRecord {
     pub valid: bool,
 }
 
-/// Every record of a domain (Go's `DNSRecords`).
+/// Every record of a domain.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DnsRecords {
     pub spf: DnsRecord,
@@ -81,10 +81,8 @@ fn spf_term(ip: IpAddr) -> String {
     }
 }
 
-/// The records a domain needs, not yet checked. As Go's, except that a
-/// dedicated sending address is in the SPF and PTR records too (Go only
-/// used it for the A record, so the PTR record it asked for was the shared
-/// address's).
+/// The records a domain needs, not yet checked. A dedicated sending address
+/// is in the A, SPF and PTR records.
 pub fn expected(setup: &Setup<'_>) -> DnsRecords {
     let mut spf = String::from("v=spf1 +a +mx");
     for ip in [setup.server_ip, setup.dedicated_ip]
@@ -137,8 +135,7 @@ pub fn expected(setup: &Setup<'_>) -> DnsRecords {
     }
 }
 
-/// Whether two host names are the same (case and a final dot aside; Go
-/// compared them as text).
+/// Whether two host names are the same, case and a final dot aside.
 pub fn same_host(a: &str, b: &str) -> bool {
     a.trim_end_matches('.')
         .eq_ignore_ascii_case(b.trim_end_matches('.'))
@@ -166,8 +163,8 @@ fn without_spaces(value: &str) -> String {
 }
 
 /// Whether a published TXT record carries the expected DKIM key. Tags are
-/// compared, not text: Go wanted the exact text, so a record written with
-/// other spacing, without `v=`, or with extra tags looked missing.
+/// compared, not text: a record written with other spacing, without `v=`,
+/// or with extra tags is still valid.
 pub fn dkim_published(records: &[String], expected: &str) -> bool {
     let wanted = tags(expected);
     let Some(key) = tag(&wanted, "p")
@@ -185,9 +182,8 @@ pub fn dkim_published(records: &[String], expected: &str) -> bool {
     })
 }
 
-/// Whether the domain publishes one usable DMARC policy. Go accepted any
-/// record starting with `v=DMARC1` (it tested the expected value, not the
-/// published one), even two of them, which leaves a domain without DMARC.
+/// Whether the domain publishes one usable DMARC policy. Two of them leave
+/// a domain without DMARC.
 pub fn dmarc_published(records: &[String]) -> bool {
     let policies: Vec<Vec<(String, String)>> = records
         .iter()
@@ -213,7 +209,7 @@ pub fn dkim_value(public_key_b64: &str) -> String {
 }
 
 /// A `.pub` file as `rspamadm dkim_keygen` writes it (a zone-file record
-/// split into quoted strings), which Go read back.
+/// split into quoted strings).
 pub fn dkim_pub_file(selector: &str, public_key_b64: &str) -> String {
     let mut out = format!("{selector}._domainkey IN TXT ( \"v=DKIM1; k=rsa; \"\n");
     let mut rest = format!("p={public_key_b64}");
@@ -227,7 +223,7 @@ pub fn dkim_pub_file(selector: &str, public_key_b64: &str) -> String {
 }
 
 /// The TXT value in a `.pub` file: rspamadm's quoted strings joined, or a
-/// PEM public key (both of which Go read).
+/// PEM public key.
 pub fn dkim_value_from_pub(content: &str) -> Option<String> {
     if content.contains('"') {
         let mut joined = String::new();
@@ -258,8 +254,8 @@ pub fn dkim_value_from_pub(content: &str) -> Option<String> {
         .then(|| line.to_owned())
 }
 
-/// A domain name as the console accepts it (GoFrame's `domain` rule): two
-/// or more labels, the last one letters (or an IDN `xn--` label).
+/// A domain name as the console accepts it: two or more labels, the last
+/// one letters (or an IDN `xn--` label).
 pub fn is_domain_name(name: &str) -> bool {
     crate::settings::is_valid_hostname(name)
         && name.contains('.')
@@ -374,7 +370,7 @@ mod tests {
         assert!(found("v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG"));
         assert!(
             found("v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG"),
-            "spacing (Go: exact text)"
+            "spacing does not matter"
         );
         assert!(found("p=MIIBIjANBgkqhkiG"), "v and k are optional");
         assert!(found("v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG; t=s"));
@@ -393,7 +389,7 @@ mod tests {
         assert!(!dmarc(&["p=reject; v=DMARC1"]), "v must come first");
         assert!(
             !dmarc(&["v=DMARC1; p=reject", "v=DMARC1; p=none"]),
-            "two policies leave the domain without DMARC (Go passed them)"
+            "two policies leave the domain without DMARC"
         );
         assert!(dmarc(&["v=DMARC1; p=quarantine", "some-verification=1"]));
         assert!(same_host("Mail.Ex.Test.", "mail.ex.test"));

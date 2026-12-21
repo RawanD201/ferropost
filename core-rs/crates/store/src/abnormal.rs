@@ -58,8 +58,7 @@ pub async fn list(
 }
 
 /// Blocks an address by hand. An address already recorded is raised to the
-/// blocking count too (Go left an existing entry as it was, so a manual
-/// block of an address seen once did not block it).
+/// blocking count too, so a manual block always blocks.
 pub async fn add_manual(pg: &PgPool, recipient: &str, now: i32) -> Result<()> {
     sqlx::query(
         "INSERT INTO abnormal_recipient (recipient, count, add_type, description, create_time)
@@ -94,8 +93,7 @@ pub async fn clear(pg: &PgPool) -> Result<u64> {
         .rows_affected())
 }
 
-/// Counts one more failure for each `(address, reason)`, in one statement
-/// (Go: `BatchUpsertAbnormalRecipientsWithDetails`).
+/// Counts one more failure for each `(address, reason)`, in one statement.
 pub async fn record_failures(
     pg: &PgPool,
     failures: &[(String, String)],
@@ -108,7 +106,7 @@ pub async fn record_failures(
     }
     let (emails, reasons): (Vec<&str>, Vec<String>) = failures
         .iter()
-        // `description` is VARCHAR(255); a long bounce text failed Go's
+        // `description` is VARCHAR(255); a longer bounce text would fail the
         // whole batch.
         .map(|(e, r)| {
             let d: String = format!("{base_description} - {r}")
@@ -135,7 +133,7 @@ pub async fn record_failures(
 }
 
 /// Addresses that bounced in `(since, until]` (Unix seconds) with the
-/// latest reason each (Go kept the oldest).
+/// latest reason each.
 pub async fn bounced_between(pg: &PgPool, since: i64, until: i64) -> Result<Vec<(String, String)>> {
     Ok(sqlx::query_as(
         "SELECT DISTINCT ON (recipient) recipient, description

@@ -1,5 +1,4 @@
-//! Maildir files the core keeps for Dovecot (Go: `ensureMaildirAndQuotaFile`,
-//! `updateMaildirQuotaHeader`, `recalcQuotaAsync`): the directory and the
+//! Maildir files the core keeps for Dovecot: the directory and the
 //! `maildirsize` file whose first line is the quota.
 
 use std::io;
