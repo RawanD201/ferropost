@@ -52,10 +52,7 @@ async fn mail_services() {
             .expect("repair")
     );
     let repaired = read(&main);
-    assert!(
-        repaired.contains("mail_name = PostBillionMail\n"),
-        "{repaired}"
-    );
+    assert!(repaired.contains("mail_name = Ferropost\n"), "{repaired}");
     assert!(
         repaired.contains("myhostname = mail.example.test\n"),
         "the mail host name, not the bare domain: {repaired}"

@@ -106,7 +106,7 @@
 		}
 	},
 	"login": {
-		"title": "BillionMail",
+		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "ユーザー名",
 			"passwordPlaceholder": "パスワード",
@@ -423,7 +423,7 @@
 			"useAiTools": "AIツールを使用してメールコンテンツを自動生成し、作業効率を向上させます。",
 			"create": "作成",
 			"notices": {
-				"domainListEmpty": "BillionMailでメール送信用の最初のドメインを作成してください",
+				"domainListEmpty": "Ferropostでメール送信用の最初のドメインを作成してください",
 				"aiConfigurationInvalid": "現在AIモデルが設定されていないため、AIモデルを使用してメールテンプレートを作成できません",
 				"invalidBrandDomain": "まずドメインのブランド情報を作成してください"
 			},
@@ -436,7 +436,7 @@
 			"title": "AIテンプレート",
 			"welcomeMessage": "例：{domain}に参加するユーザー向けのウェルカムメールを作成してください",
 			"greeting": "美しいメールテンプレートを作成しましょう。",
-			"brandName": "BillionMail",
+			"brandName": "Ferropost",
 			"buttons": {
 				"regenerate": "再生成",
 				"info": "情報",
@@ -813,10 +813,10 @@
 			"addTitle": "ドメイン追加",
 			"editTitle": "ドメイン編集",
 			"domain": "ドメイン",
-			"domainPlaceholder": "例: aapanel.com",
-			"urlsPlacement": "例: https://aapanel.com",
+			"domainPlaceholder": "例: example.com",
+			"urlsPlacement": "例: https://example.com",
 			"aRecord": "A レコード",
-			"aRecordPlaceholder": "例: mail.aapanel.com",
+			"aRecordPlaceholder": "例: mail.example.com",
 			"quota": "ドメインクォータ",
 			"mailboxCount": "メールボックス数",
 			"globalCatch": "Catch All",
@@ -925,7 +925,7 @@
 			"title": "ブラックリストチェック",
 			"checking": "{results} は {ip} に解決され、既知のブラックリスト {tested} 件に対してチェックしています...",
 			"listed": "リスト件数: {count}",
-			"success": "aaPanel が認識するブラックリストには IP は存在しません",
+			"success": "IP は既知のブラックリストに登録されていません",
 			"columns": {
 				"blacklist": "ブラックリスト",
 				"responseIp": "レスポンス IP",

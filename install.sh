@@ -45,7 +45,7 @@ fi
 
 is64bit=$(getconf LONG_BIT)
 if [ "${is64bit}" != '64' ];then
-    echo -e "\033[31m Sorry, BillionMail does not support 32-bit systems \033[0m"
+    echo -e "\033[31m Sorry, Ferropost does not support 32-bit systems \033[0m"
     exit 1
 fi
 
@@ -220,7 +220,7 @@ PORT(){
         if [[ ! -z "$check_command" ]]; then
             echo "Checking the port is used:"
             echo "$check_command"|grep -v "docker-proxy"
-            echo -e "\033[1;31m BillionMail need use port ${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}.\033[0m There are already services ports in the system. "
+            echo -e "\033[1;31m Ferropost need use port ${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}.\033[0m There are already services ports in the system. "
             # exit 1
         fi
     fi
@@ -430,7 +430,7 @@ Docker_Start() {
                     if [ "$?" != "0" ];then
                         docker_status=$(systemctl status docker.service)
                         echo "$docker_status"
-                        Red_Error "docker start failed" "Please try again later execute the restart docker command: systemctl restart docker.service (no content returns normal)" "Finally, re-execute install BillionMail"
+                        Red_Error "docker start failed" "Please try again later execute the restart docker command: systemctl restart docker.service (no content returns normal)" "Finally, re-execute install Ferropost"
                     fi
                 fi
             fi
@@ -1111,7 +1111,7 @@ Domain_record() {
     fi
 }
 
-Init_Billionmail()
+Init_Ferropost()
 {
     # SQL file path
     SQL_FILE="./init.sql"
@@ -1221,7 +1221,7 @@ Init_Billionmail()
 }
 
 
-Billionmail(){
+Ferropost(){
     Check_Port=$(ss -tlnp | grep -E ":(${HTTP_PORT})\b")
     if [ ! -z "${Check_Port}" ]; then
         HTTP_PORT=5678
@@ -1258,7 +1258,7 @@ Billionmail(){
     touch billionmail.conf .env
     chmod 600 billionmail.conf .env
     cat << EOF > billionmail.conf
-# Default BillionMail Username password
+# Default Ferropost Username password
 ADMIN_USERNAME=${ADMIN_USERNAME}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 
@@ -1297,7 +1297,7 @@ HTTPS_PORT=${HTTPS_PORT}
 # Set to /billionmail when embedding behind aaPanel path proxy.
 WEB_BASE_PATH=
 
-# Shared secret used by aaPanel to request trusted BillionMail SSO tokens.
+# Shared secret used by aaPanel to request trusted Ferropost SSO tokens.
 # Keep empty to disable aaPanel SSO.
 AAPANEL_SSO_SECRET=
 
@@ -1351,7 +1351,7 @@ EOF
     fi
     ${DOCKER_COMPOSE} up -d
     if [ $? -eq 0 ]; then
-        echo -e "Billionmail installation completed successfully!"
+        echo -e "Ferropost installation completed successfully!"
     else
         echo ""
         echo -e "--------------------------------------------------"
@@ -1365,7 +1365,7 @@ EOF
 
     # echo -e "Initialize the data..."
     # sleep 5
-    # Init_Billionmail
+    # Init_Ferropost
 
     [ ! -d "/opt" ] && mkdir /opt
     echo "${PWD_d}" > /opt/PWD-Billion-Mail.txt
@@ -1406,7 +1406,7 @@ Install_Main(){
    
     Docker_Start
 
-    Billionmail
+    Ferropost
     
     Set_Firewall
     
@@ -1436,11 +1436,11 @@ intenal_ip=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3
 # echo -e "Webmail Username(e-mail): \e[1;33m${mailbox}@${BILLIONMAIL_HOSTNAME}\e[0m Password: \e[1;33m${Generate_mailbox_password}\e[0m"
 # echo -e ""
 if [ ${HTTPS_PORT} = "443" ]; then
-    echo -e "BillionMail Internet address: \e[1;33mhttps://${IPV4_ADDRESS}/${SafePath}\e[0m"
-    echo -e "BillionMail Internal address: \e[1;33mhttps://${intenal_ip}/${SafePath}\e[0m"
+    echo -e "Ferropost Internet address: \e[1;33mhttps://${IPV4_ADDRESS}/${SafePath}\e[0m"
+    echo -e "Ferropost Internal address: \e[1;33mhttps://${intenal_ip}/${SafePath}\e[0m"
 else
-    echo -e "BillionMail Internet address: \e[1;33mhttps://${IPV4_ADDRESS}:${HTTPS_PORT}/${SafePath}\e[0m"
-    echo -e "BillionMail Internal address: \e[1;33mhttps://${intenal_ip}:${HTTPS_PORT}/${SafePath}\e[0m"
+    echo -e "Ferropost Internet address: \e[1;33mhttps://${IPV4_ADDRESS}:${HTTPS_PORT}/${SafePath}\e[0m"
+    echo -e "Ferropost Internal address: \e[1;33mhttps://${intenal_ip}:${HTTPS_PORT}/${SafePath}\e[0m"
 fi
 echo -e "Username: \e[1;33m${ADMIN_USERNAME}\e[0m"
 echo -e "Password: \e[1;33m${ADMIN_PASSWORD}\e[0m"

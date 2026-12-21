@@ -192,9 +192,10 @@ pub fn per_id_script(command: &str) -> String {
 // ---- start-up repair (Go: FixPostfixMainConfig) ---------------------------------
 
 /// Rewrites the `Received:` header of authenticated submissions so the
-/// sender's own IP address does not travel with the mail.
-pub const HEADER_CHECKS: &str = r"if /^\s*Received:.*Authenticated sender.*\(PostBillionMail\)/
-/^Received: from .*? \([\w\-.]* \[.*?\]\)(.*|\n.*)\(Authenticated sender: (.+)\)\s+by.+\(PostBillionMail\) with (.*)/
+/// sender's own IP address does not travel with the mail. The name in it is
+/// `mail_name`, which was `PostBillionMail` before.
+pub const HEADER_CHECKS: &str = r"if /^\s*Received:.*Authenticated sender.*\((?:PostBillionMail|Ferropost)\)/
+/^Received: from .*? \([\w\-.]* \[.*?\]\)(.*|\n.*)\(Authenticated sender: (.+)\)\s+by.+\((?:PostBillionMail|Ferropost)\) with (.*)/
   REPLACE Received: from [127.0.0.1] (localhost [127.0.0.1]) by localhost (Mailerdaemon) with $3
 endif
 
@@ -204,6 +205,8 @@ endif
 ";
 
 /// `conf/header_checks` with the rules above, or `None` when it has them.
+/// Older rules know only the old `mail_name`: they must learn the new one
+/// before Postfix uses it.
 pub fn fix_header_checks(existing: Option<&str>) -> Option<String> {
     match existing {
         None => Some(HEADER_CHECKS.to_owned()),
@@ -214,9 +217,15 @@ pub fn fix_header_checks(existing: Option<&str>) -> Option<String> {
         {
             Some(format!("{text}\n{HEADER_CHECKS}"))
         }
-        Some(_) => None,
+        Some(text) => {
+            let both = text.replace(OLD_NAME, BOTH_NAMES);
+            (both != text).then_some(both)
+        }
     }
 }
+
+const OLD_NAME: &str = r"\(PostBillionMail\)";
+const BOTH_NAMES: &str = r"\((?:PostBillionMail|Ferropost)\)";
 
 /// Go's `FixPostfixMainConfig`: the server name and header checks follow
 /// `compatibility_level`; a placeholder `myhostname` is replaced by
@@ -243,7 +252,7 @@ pub fn fix_main_cf(content: &str, hostname: &str) -> String {
         }
         if text.starts_with("compatibility_level") {
             out.push_str(
-                "compatibility_level = 3.7\nmail_name = PostBillionMail\n\n\
+                "compatibility_level = 3.7\nmail_name = Ferropost\n\n\
                  smtp_header_checks = pcre:/etc/postfix/conf/header_checks\n\
                  lmtp_header_checks = pcre:/etc/postfix/conf/header_checks\n\n",
             );
@@ -379,13 +388,20 @@ not json"#;
         let fixed = fix_main_cf(content, "mail.ex.test");
         assert_eq!(
             fixed,
-            "smtpd_banner = $myhostname ESMTP $mail_name\ncompatibility_level = 3.7\nmail_name = PostBillionMail\n\nsmtp_header_checks = pcre:/etc/postfix/conf/header_checks\nlmtp_header_checks = pcre:/etc/postfix/conf/header_checks\n\nqueue_directory = /q\nmyhostname = mail.ex.test\n"
+            "smtpd_banner = $myhostname ESMTP $mail_name\ncompatibility_level = 3.7\nmail_name = Ferropost\n\nsmtp_header_checks = pcre:/etc/postfix/conf/header_checks\nlmtp_header_checks = pcre:/etc/postfix/conf/header_checks\n\nqueue_directory = /q\nmyhostname = mail.ex.test\n"
         );
         assert_eq!(fix_main_cf(&fixed, "other"), fixed, "idempotent");
         let kept = "myhostname = real.host\n";
         assert_eq!(fix_main_cf(kept, "x"), kept);
         assert_eq!(fix_header_checks(None).as_deref(), Some(HEADER_CHECKS));
         assert_eq!(fix_header_checks(Some(HEADER_CHECKS)), None);
+        let old = HEADER_CHECKS.replace(BOTH_NAMES, OLD_NAME);
+        assert_ne!(old, HEADER_CHECKS);
+        assert_eq!(
+            fix_header_checks(Some(&old)).as_deref(),
+            Some(HEADER_CHECKS),
+            "rules written before the rename"
+        );
         assert!(
             fix_header_checks(Some("/x/ IGNORE\n"))
                 .is_some_and(|t| t.starts_with("/x/ IGNORE\n\nif "))

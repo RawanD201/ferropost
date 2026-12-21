@@ -115,7 +115,7 @@
 		}
 	},
 	"login": {
-		"title": "BillionMail",
+		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "用户名",
 			"passwordPlaceholder": "密码",
@@ -445,7 +445,7 @@
 			"useAiTools": "使用人工智能工具帮您自动生成邮件内容，提升工作您的效率",
 			"create": "创建",
 			"notices": {
-				"domainListEmpty": "请先为BillionMail创建第一个用于发件的域名",
+				"domainListEmpty": "请先为Ferropost创建第一个用于发件的域名",
 				"aiConfigurationInvalid": "当前并未配置AI大模型，您无法使用AI模型创建邮件模板",
 				"invalidBrandDomain": "请先为域名创建品牌信息"
 			},
@@ -458,7 +458,7 @@
 			"title": "AI 模板",
 			"welcomeMessage": "您可以说：创建一份欢迎用户加入{domain}的欢迎邮件",
 			"greeting": "让我们创建一个漂亮的邮件模板。",
-			"brandName": "BillionMail",
+			"brandName": "Ferropost",
 			"buttons": {
 				"regenerate": "重新生成",
 				"info": "信息",
@@ -848,7 +848,7 @@
 			"title": "黑名单检测",
 			"checking": "正在检测解析到 {ip} 的 {results}，对比 {tested} 个已知黑名单...",
 			"listed": "已列入黑名单数：{count}",
-			"success": "您的 IP 未在 aaPanel 已知的黑名单中",
+			"success": "您的 IP 不在任何已知的黑名单中",
 			"columns": {
 				"blacklist": "黑名单",
 				"responseIp": "响应 IP",
@@ -869,10 +869,10 @@
 			"addTitle": "添加域名",
 			"editTitle": "编辑域名",
 			"domain": "域名",
-			"domainPlaceholder": "请输入域名，例如：billionmail.com",
-			"urlsPlacement": "请输入域名，例如：http://billionmail.com",
+			"domainPlaceholder": "请输入域名，例如：example.com",
+			"urlsPlacement": "请输入域名，例如：https://example.com",
 			"aRecord": "A记录",
-			"aRecordPlaceholder": "请输入A记录，例如：mailAapanelCom",
+			"aRecordPlaceholder": "请输入A记录，例如：mail.example.com",
 			"quota": "域名配额",
 			"mailboxCount": "邮箱数量",
 			"globalCatch": "Catch All",

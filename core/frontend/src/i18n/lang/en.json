@@ -115,7 +115,7 @@
 		}
 	},
 	"login": {
-		"title": "BillionMail",
+		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "Username",
 			"passwordPlaceholder": "Password",
@@ -441,7 +441,7 @@
 			"useAiTools": "Use AI tools to help you automatically generate email content and improve your work efficiency.",
 			"create": "Create",
 			"notices": {
-				"domainListEmpty": "Please create the first domain for BillionMail to send emails",
+				"domainListEmpty": "Please create the first domain for Ferropost to send emails",
 				"aiConfigurationInvalid": "AI large model is not currently configured, you cannot use AI model to create email templates",
 				"invalidBrandDomain": "Please create brand information for the domain first"
 			},
@@ -454,7 +454,7 @@
 			"title": "AI Template",
 			"welcomeMessage": "You can say: Create a welcome email for users joining {domain}",
 			"greeting": "Let's create a beautiful email template.",
-			"brandName": "BillionMail",
+			"brandName": "Ferropost",
 			"buttons": {
 				"regenerate": "Regenerate",
 				"info": "Info",
@@ -859,7 +859,7 @@
 			"title": "Black List Check",
 			"checking": "Checking {results} which resolves to {ip} against {tested} known blacklists...",
 			"listed": "Listed: {count}",
-			"success": "Your IP does not exist in the blacklist known by aaPanel",
+			"success": "Your IP is not on any known blacklist",
 			"columns": {
 				"blacklist": "Black List",
 				"responseIp": "Response IP",
@@ -883,10 +883,10 @@
 			"addTitle": "Add Domain",
 			"editTitle": "Edit Domain",
 			"domain": "Domain",
-			"domainPlaceholder": "Please enter domain, e.g.: billionmail.com",
-			"urlsPlacement": "Please enter url, e.g.: https://billionmail.com",
+			"domainPlaceholder": "Please enter domain, e.g.: example.com",
+			"urlsPlacement": "Please enter url, e.g.: https://example.com",
 			"aRecord": "A Record",
-			"aRecordPlaceholder": "Please enter A record, e.g.: mail.aapanel.com",
+			"aRecordPlaceholder": "Please enter A record, e.g.: mail.example.com",
 			"quota": "Domain Quota",
 			"mailboxCount": "Mailbox Count",
 			"globalCatch": "Catch All",

@@ -420,14 +420,14 @@ export const copyrightVNode = h(
 		h(
 			'a',
 			{
-				href: 'https://www.billionmail.com',
+				href: 'https://github.com/RawanD201/ferropost',
 				target: '_blank',
 				style: {
 					color: '#999',
 					textDecoration: 'underline',
 				},
 			},
-			'BillionMail'
+			'Ferropost'
 		),
 	]
 )

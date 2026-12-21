@@ -24,7 +24,7 @@ SWITCH_TO_BILLIONMAIL_DIR(){
         DIR=$(cat /opt/PWD-Billion-Mail.txt)
         if [ -d "${DIR}" ]; then
             cd "${DIR}"
-            echo "Enter the BillionMail project directory: ${DIR}"
+            echo "Enter the Ferropost project directory: ${DIR}"
         fi
     fi
 }
@@ -40,7 +40,7 @@ fi
 
 if [ ! -s ".env" ]; then
     ls -al
-    echo " The .env file does not exist. Cannot continue operation, please operate in the BillionMail project directory"
+    echo " The .env file does not exist. Cannot continue operation, please operate in the Ferropost project directory"
     exit 1
 fi
 
@@ -473,7 +473,7 @@ Del_Email() {
     fi
 }
 
-Update_BillionMail() {
+Update_Ferropost() {
     BRANCH="main"
     if [ -f "update.sh" ]; then
         echo -e "Checking for update.sh script..."
@@ -532,51 +532,51 @@ Default_info() {
 
     LOCAL_IP=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' | grep -E -v "^127\.|^255\.|^0\." | head -n 1)
     echo -e "=================================================================="
-    echo -e "\033[32mBillionMail default info!\033[0m"
+    echo -e "\033[32mFerropost default info!\033[0m"
     echo -e "=================================================================="
     pool=https
 
     if [ -n "${BILLIONMAIL_HOSTNAME}" ] && [ "${BILLIONMAIL_HOSTNAME}" != "mail.example.com" ];then
         BILLIONMAIL_Domain=${BILLIONMAIL_HOSTNAME}
         if [ "${HTTPS_PORT}" = "443" ];then
-            echo  "BillionMail Domain Address:        ${pool}://${BILLIONMAIL_Domain}/${SafePath}"
+            echo  "Ferropost Domain Address:        ${pool}://${BILLIONMAIL_Domain}/${SafePath}"
         else
-            echo  "BillionMail Domain Address:        ${pool}://${BILLIONMAIL_Domain}:${HTTPS_PORT}/${SafePath}"
+            echo  "Ferropost Domain Address:        ${pool}://${BILLIONMAIL_Domain}:${HTTPS_PORT}/${SafePath}"
         fi
     fi
     
     if [ "${ipv6_address}" ];then
         if [ "${HTTPS_PORT}" = "443" ];then
-            echo  "BillionMail Internet IPv6 Address: ${pool}://${ipv6_address}/${SafePath}"
+            echo  "Ferropost Internet IPv6 Address: ${pool}://${ipv6_address}/${SafePath}"
         else
-            echo  "BillionMail Internet IPv6 Address: ${pool}://${ipv6_address}:${HTTPS_PORT}/${SafePath}"
+            echo  "Ferropost Internet IPv6 Address: ${pool}://${ipv6_address}:${HTTPS_PORT}/${SafePath}"
         fi
     fi
     if [ "${ipv4_address}" ];then
         if [ "${HTTPS_PORT}" = "443" ];then
-            echo  "BillionMail Internet IPv4 Address: ${pool}://${ipv4_address}/${SafePath}"
+            echo  "Ferropost Internet IPv4 Address: ${pool}://${ipv4_address}/${SafePath}"
         else
-            echo  "BillionMail Internet IPv4 Address: ${pool}://${ipv4_address}:${HTTPS_PORT}/${SafePath}"
+            echo  "Ferropost Internet IPv4 Address: ${pool}://${ipv4_address}:${HTTPS_PORT}/${SafePath}"
         fi
     fi
     if [ "${address}" ];then
         if [ "${HTTPS_PORT}" = "443" ];then
-            echo  "BillionMail Internet Address:      ${pool}://${address}/${SafePath}"
+            echo  "Ferropost Internet Address:      ${pool}://${address}/${SafePath}"
         else
-            echo  "BillionMail Internet Address:      ${pool}://${address}:${HTTPS_PORT}/${SafePath}"
+            echo  "Ferropost Internet Address:      ${pool}://${address}:${HTTPS_PORT}/${SafePath}"
         fi
 
     fi
 
     if [ "${HTTPS_PORT}" = "443" ];then
-        echo  "BillionMail Internal Address:      ${pool}://${LOCAL_IP}/${SafePath}"
+        echo  "Ferropost Internal Address:      ${pool}://${LOCAL_IP}/${SafePath}"
     else
-        echo  "BillionMail Internal Address:      ${pool}://${LOCAL_IP}:${HTTPS_PORT}/${SafePath}"
+        echo  "Ferropost Internal Address:      ${pool}://${LOCAL_IP}:${HTTPS_PORT}/${SafePath}"
     fi
     
     echo -e "Username: ${ADMIN_USERNAME} \nPassword: ${ADMIN_PASSWORD}"
     echo -e "\033[33mWarning:\033[0m"
-    echo -e "\033[33mIf you cannot access the BillionMail, \033[0m"
+    echo -e "\033[33mIf you cannot access the Ferropost, \033[0m"
     echo -e "\033[33mrelease the following port ${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}|${HTTP_PORT}|${HTTPS_PORT} in the security group\033[0m"
     echo -e "=================================================================="
 }
@@ -605,7 +605,7 @@ MODIFY_HTTP_SSL_PORT() {
 
     # Perform modification
     sed -i 's/^HTTP_PORT=.*/HTTP_PORT='"${NEW_PORT}"'/' .env
-    echo -e "The BillionMail apply SSL port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
+    echo -e "The Ferropost apply SSL port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
 
     sleep 3
     # Find the container ID of the core image in the current project and rebuild the container
@@ -619,7 +619,7 @@ MODIFY_HTTP_SSL_PORT() {
         ${DOCKER_COMPOSE} up -d
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
 
@@ -644,7 +644,7 @@ MODIFY_HTTPS_PORT() {
 
     NEW_PORT="$2"
     if [ -z "${NEW_PORT}" ]; then
-        read -p "Please enter the new BillionMail management port: " NEW_PORT
+        read -p "Please enter the new Ferropost management port: " NEW_PORT
     fi
 
     # Verify that the input is a number
@@ -663,11 +663,11 @@ MODIFY_HTTPS_PORT() {
     # Perform modification
     sed -i 's/^HTTPS_PORT=.*/HTTPS_PORT='"${NEW_PORT}"'/' .env
     if [ $? -ne 0 ]; then
-        echo -e "\033[31m Error: The BillionMail management port modification failed! \033[0m"
+        echo -e "\033[31m Error: The Ferropost management port modification failed! \033[0m"
         exit 1
     fi
     
-    echo -e "The BillionMail management port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
+    echo -e "The Ferropost management port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
     sleep 3
     # Find the container ID of the core image in the current project and rebuild the container
     # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
@@ -680,7 +680,7 @@ MODIFY_HTTPS_PORT() {
         ${DOCKER_COMPOSE} up -d
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
 
@@ -727,7 +727,7 @@ MODIFY_TZ() {
     # Perform modification
     sed -i "s|^TZ=.*|TZ=${NEW_TZ}|" .env
     if [ $? -ne 0 ]; then
-        echo -e "\033[31m Error: The BillionMail time zone modification failed! \033[0m"
+        echo -e "\033[31m Error: The Ferropost time zone modification failed! \033[0m"
         exit 1
     fi
 
@@ -737,7 +737,7 @@ MODIFY_TZ() {
         sed -i "s|^timezone = .*|timezone = \'${NEW_TZ}\'|" postgresql-data/postgresql.conf
     fi
 
-    echo -e "The BillionMail time zone has been modified to: ${NEW_TZ} \n Rebuild the container, please wait..."
+    echo -e "The Ferropost time zone has been modified to: ${NEW_TZ} \n Rebuild the container, please wait..."
     sleep 3
     ${DOCKER_COMPOSE} down
     ${DOCKER_COMPOSE} up -d
@@ -750,7 +750,7 @@ MODIFY_ADMIN_USERNAME() {
 
     NEW_ADMIN="$2"
     if [ -z "${NEW_ADMIN}" ]; then
-        read -p "Please enter the new BillionMail administrator username (minimum 5 characters): " NEW_ADMIN
+        read -p "Please enter the new Ferropost administrator username (minimum 5 characters): " NEW_ADMIN
     fi
     if [ -z "${NEW_ADMIN}" ]; then
         echo -e "\033[31mError: Administrator username is required!\033[0m"
@@ -767,10 +767,10 @@ MODIFY_ADMIN_USERNAME() {
     # Perform modification
     sed -i "s|^ADMIN_USERNAME=.*|ADMIN_USERNAME="${NEW_ADMIN}"|" .env
     if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update BillionMail administrator username!\033[0m"
+        echo -e "\033[31mError: Failed to update Ferropost administrator username!\033[0m"
         exit 1
     fi
-    echo -e "BillionMail administrator username has been updated. Restarting container, please wait..."
+    echo -e "Ferropost administrator username has been updated. Restarting container, please wait..."
     sleep 3
     # Find the container ID of the core image in the current project and rebuild the container
     # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
@@ -781,7 +781,7 @@ MODIFY_ADMIN_USERNAME() {
         docker restart ${CONTAINER_ID}
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
@@ -794,7 +794,7 @@ MODIFY_ADMIN_PASSWORD() {
 
     NEW_PASSWORD="$2"
     if [ -z "${NEW_PASSWORD}" ]; then
-        read -p "Please enter the new BillionMail administrator password (minimum 5 characters): " NEW_PASSWORD
+        read -p "Please enter the new Ferropost administrator password (minimum 5 characters): " NEW_PASSWORD
     fi
     if [ -z "${NEW_PASSWORD}" ]; then
         echo -e "\033[31mError: Administrator password is required!\033[0m"
@@ -811,10 +811,10 @@ MODIFY_ADMIN_PASSWORD() {
     # Perform modification
     sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD="${NEW_PASSWORD}"|" .env
     if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update BillionMail administrator password!\033[0m"
+        echo -e "\033[31mError: Failed to update Ferropost administrator password!\033[0m"
         exit 1
     fi
-    echo -e "BillionMail administrator password has been updated. Restarting container, please wait..."
+    echo -e "Ferropost administrator password has been updated. Restarting container, please wait..."
     sleep 3
     # Find the container ID of the core image in the current project and rebuild the container
     #CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
@@ -825,7 +825,7 @@ MODIFY_ADMIN_PASSWORD() {
         docker restart ${CONTAINER_ID}
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
@@ -839,7 +839,7 @@ MODIFY_SAFE_ENTRANCE() {
 
     NEW_ENTRANCE="$2"
     if [ -z "${NEW_ENTRANCE}" ]; then
-        read -p "Please enter the new BillionMail security entrance path (minimum 5 characters): " NEW_ENTRANCE
+        read -p "Please enter the new Ferropost security entrance path (minimum 5 characters): " NEW_ENTRANCE
     fi
     if [ -z "${NEW_ENTRANCE}" ]; then
         echo -e "\033[31mError: Security entrance path is required!\033[0m"
@@ -856,10 +856,10 @@ MODIFY_SAFE_ENTRANCE() {
     # Perform modification
     sed -i "s|^SafePath=.*|SafePath=${NEW_ENTRANCE}|" .env
     if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update BillionMail security entrance path!\033[0m"
+        echo -e "\033[31mError: Failed to update Ferropost security entrance path!\033[0m"
         exit 1
     fi
-    echo -e "BillionMail security entrance path has been updated. Restarting container, please wait..."
+    echo -e "Ferropost security entrance path has been updated. Restarting container, please wait..."
     sleep 3
     # Find the container ID of the core image in the current project and rebuild the container
     # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
@@ -870,16 +870,16 @@ MODIFY_SAFE_ENTRANCE() {
         docker restart ${CONTAINER_ID}
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
     bash bm.sh default
 }
 
-# Rebuild the BillionMail project
+# Rebuild the Ferropost project
  REBUILD_PROJECT() {
-    echo "Rebuilding BillionMail..."
+    echo "Rebuilding Ferropost..."
     echo -e "\033[31mWarning: This operation will rebuild all containers, service will be unavailable during the rebuild process. \033[0m"
     read -p "Are you sure you want to continue? (yes/no): " NEW_REBUILD
     if [[ "$NEW_REBUILD" =~ ^(yes|y|Y)$ ]]; then
@@ -892,28 +892,28 @@ MODIFY_SAFE_ENTRANCE() {
     fi
  }
 
-# Restart the BillionMail project
+# Restart the Ferropost project
 RESTART_PROJECT() {
-    echo "Restarting BillionMail..."
+    echo "Restarting Ferropost..."
     sleep 1
     ${DOCKER_COMPOSE} restart
 }
 
-# Stop the BillionMail project
+# Stop the Ferropost project
 STOP_PROJECT() {
-    echo "Stop BillionMail..."
+    echo "Stop Ferropost..."
     sleep 1
     ${DOCKER_COMPOSE} stop
 }
 
 START_PROJECT() {
-    echo "Start BillionMail..."
+    echo "Start Ferropost..."
     sleep 1
     ${DOCKER_COMPOSE} up -d
 }
 
 DOWN_PROJECT() {
-    echo "Stop all BillionMail services and delete all BillionMail containers..."
+    echo "Stop all Ferropost services and delete all Ferropost containers..."
     sleep 3
     ${DOCKER_COMPOSE} down
 }
@@ -968,7 +968,7 @@ GET_CONTAINER_LOG() {
 
     GET_CONTAINER_ID ${CONTAINER}
     if [ -z "${CONTAINER_ID}" ]; then
-        Red_Error "ERROR: The "${CONTAINER}" container does not exist, Please execute '${DOCKER_COMPOSE} up -d' to start BillionMail"
+        Red_Error "ERROR: The "${CONTAINER}" container does not exist, Please execute '${DOCKER_COMPOSE} up -d' to start Ferropost"
     fi
     docker logs ${follow} --tail="${log_num}" ${CONTAINER_ID}
 }
@@ -1180,7 +1180,7 @@ CANCEL_IP_WHITELIST_LIMIT() {
     # Perform modification
     sed -i 's/^IP_WHITELIST_ENABLE=.*/IP_WHITELIST_ENABLE=false/' .env
     
-    echo -e "The BillionMail IP access whitelist Restrictions: Closed \n Restart the container, please wait..."
+    echo -e "The Ferropost IP access whitelist Restrictions: Closed \n Restart the container, please wait..."
     sleep 3
     CONTAINER="core"
     GET_CONTAINER_ID ${CONTAINER}
@@ -1191,7 +1191,7 @@ CANCEL_IP_WHITELIST_LIMIT() {
         ${DOCKER_COMPOSE} up -d
     else
         echo "The "core" container does not exist"
-        echo "Starting BillionMail..."
+        echo "Starting Ferropost..."
         ${DOCKER_COMPOSE} up -d
     fi
 }
@@ -1393,7 +1393,7 @@ APPLY_MULTI_IP() {
       fi
 
     # ============ 4. Restart services ============
-    echo "🔄 Restarting BillionMail services"
+    echo "🔄 Restarting Ferropost services"
     if ! ${DOCKER_COMPOSE} down; then
         Red_Error "❌ docker-compose down failed"
     fi
@@ -1560,7 +1560,7 @@ FIX_MULTI_IP() {
     echo "   Remaining applied status domains: ${REMAINING_APPLIED_COUNT}"
 
     # ============ 4. Restart services ============
-    echo "🔄 Restarting BillionMail services..."
+    echo "🔄 Restarting Ferropost services..."
 
     echo "🛑 Stopping services..."
     if ! ${DOCKER_COMPOSE} down; then
@@ -1634,27 +1634,27 @@ FIX_MULTI_IP() {
 
 SHOW_HELP() {
         echo "Help Information:"
-        echo "  default                   - Show BillionMail login default info: $0 default"
-        echo "  update                    - Update BillionMail: $0 update"
-        echo "  change-port               - Modify BillionMail access management port: $0 change-port"
-        echo "  change-tz                 - Modify BillionMail time zone: $0 change-tz"
-        echo "  change-user               - Modify BillionMail Administrator user: $0 change-user"
-        echo "  change-password           - Modify BillionMail Administrator password: $0 change-password"
-        echo "  change-safe-path          - Modify BillionMail security entrance path: $0 change-safe-path"
-        echo "  change-apply-ssl-port     - Modify BillionMail apply ssl port: $0 change-apply-ssl-port"
-        echo "  start                     - Start BillionMail: $0 start"
-        echo "  stop                      - Stop BillionMail: $0 stop"
-        echo "  restart                   - Restart BillionMail: $0 restart"
-        echo "  status                    - Show BillionMail containers running status : $0 status"
+        echo "  default                   - Show Ferropost login default info: $0 default"
+        echo "  update                    - Update Ferropost: $0 update"
+        echo "  change-port               - Modify Ferropost access management port: $0 change-port"
+        echo "  change-tz                 - Modify Ferropost time zone: $0 change-tz"
+        echo "  change-user               - Modify Ferropost Administrator user: $0 change-user"
+        echo "  change-password           - Modify Ferropost Administrator password: $0 change-password"
+        echo "  change-safe-path          - Modify Ferropost security entrance path: $0 change-safe-path"
+        echo "  change-apply-ssl-port     - Modify Ferropost apply ssl port: $0 change-apply-ssl-port"
+        echo "  start                     - Start Ferropost: $0 start"
+        echo "  stop                      - Stop Ferropost: $0 stop"
+        echo "  restart                   - Restart Ferropost: $0 restart"
+        echo "  status                    - Show Ferropost containers running status : $0 status"
         echo "  down                      - Stop and remove containers, networks: $0 down"
-        echo "  rebuild                   - Rebuild all BillionMail containers: $0 rebuild"
-        echo "  top                       - Show all BillionMail processes: $0 top"
-        echo "  ps                        - Show all BillionMail containers: $0 ps"
-        echo "  service-top               - Show processes of a specific BillionMail service: $0 s-t postfix"
+        echo "  rebuild                   - Rebuild all Ferropost containers: $0 rebuild"
+        echo "  top                       - Show all Ferropost processes: $0 top"
+        echo "  ps                        - Show all Ferropost containers: $0 ps"
+        echo "  service-top               - Show processes of a specific Ferropost service: $0 s-t postfix"
         echo "  log-file <service>            - View logs of a specific service: $0 l-f postfix"
         echo "  log-container <container>     - View logs of a specific container: $0 l-c postfix"
         echo "  restart-service <service>     - Restart a specific service and its container: $0 r-s postfix"
-        echo "  clear                     - Clear BillionMail old images: $0 clear"
+        echo "  clear                     - Clear Ferropost old images: $0 clear"
         echo "  cancel-ip-limit           - Cancel IP access limit : $0 c-i-l"
         # echo "  add-domain <domain>       - Add domain. Example: $0 add-domain example.com"
         # echo "  del-domain <domain>       - Delete domain. Example: $0 del-domain example.com"
@@ -1676,7 +1676,7 @@ case "$1" in
         Default_info
         ;;
     update)
-        Update_BillionMail
+        Update_Ferropost
         ;;
     add-domain)
         Init_Domain "$@"
@@ -1779,18 +1779,18 @@ case "$1" in
 
 
     *)
-        echo "=============== BillionMail CLI =================="
-        echo "1) Restart BillionMail          2) View login info"
+        echo "=============== Ferropost CLI =================="
+        echo "1) Restart Ferropost          2) View login info"
         echo ""
-        echo "3) View running status          4) Stop BillionMail"
+        echo "3) View running status          4) Stop Ferropost"
         echo ""
-        echo "5) Start BillionMail            6) Restart manage only (mail unaffected)"
+        echo "5) Start Ferropost            6) Restart manage only (mail unaffected)"
         echo ""
         echo "7) Change manage password       8) Change manage username"
         echo ""
         echo "9) Change secure entry          10) Change manage access port"
         echo ""
-        echo "11) View all processes          12) Update BillionMail"
+        echo "11) View all processes          12) Update Ferropost"
         echo ""
         echo "13) Cancel IP access limit          "
         echo ""
@@ -1832,7 +1832,7 @@ case "$1" in
             GET_SERVICE_TOP_ALL
             ;;
         12)
-            Update_BillionMail
+            Update_Ferropost
             ;;
         13)
             CANCEL_IP_WHITELIST_LIMIT
