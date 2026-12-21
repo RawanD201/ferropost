@@ -17,18 +17,18 @@ const routesReflectList = [
 	'Logs',
 	'Settings',
 	'Automation',
-	'Video Outreach',
 ]
 
 // Import routes from modules
 const modules = import.meta.webpackContext('./modules', {
 	// Whether to search for subdirectories
 	recursive: false,
-	regExp: /^[^.]+\.ts$/,
+	// Names look like './mailbox.ts'; tests are left out
+	regExp: /^\.\/[^.]+\.ts$/,
 })
 
 // Module routes
-export let menuList: RouteRecordRaw[] = []
+export const menuList: RouteRecordRaw[] = []
 
 // Iterate through the module list to generate module routes
 for (const path of modules.keys()) {
@@ -38,12 +38,12 @@ for (const path of modules.keys()) {
 	}
 }
 
-// Sort module routes
-menuList = menuList.reduce((p: RouteRecordRaw[], v: RouteRecordRaw) => {
-	const routeIndex = routesReflectList.findIndex(item => item == v.meta!.title)
-	p[routeIndex] = v
-	return p
-}, [] as RouteRecordRaw[])
+// Sort module routes; ones missing from the list come last
+const position = (route: RouteRecordRaw) => {
+	const index = routesReflectList.findIndex(item => item == route.meta?.title)
+	return index < 0 ? routesReflectList.length : index
+}
+menuList.sort((a, b) => position(a) - position(b))
 
 const otherArray: RouteRecordRaw[] = []
 

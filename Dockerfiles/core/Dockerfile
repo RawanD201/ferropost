@@ -24,7 +24,8 @@ WORKDIR /src/core/frontend
 COPY core/frontend/package.json core/frontend/pnpm-lock.yaml core/frontend/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY core/frontend/ ./
-RUN pnpm build
+# A console without its pages or icons builds just as well: look for them.
+RUN pnpm build && grep -rqF '"/mailbox"' dist/static/js && grep -rqF 'un-icon' dist/static/css
 
 # --- The crates' manifests -----------------------------------------------------------------
 # Only every crate's Cargo.toml, whatever crates there are: the dependency
