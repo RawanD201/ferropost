@@ -201,9 +201,12 @@ mail, the databases, the keys and `.env`; `.dockerignore` is an allowlist of
 the files the image copies. Compose names the image `ferropost/core:local`
 with `pull_policy: never`: it builds the image when it is missing and never
 pulls it itself, so only `core-image.sh` can bring in a published one.
-`update.sh` gets the new image while the old containers keep running (a
-failure stops nothing), then restarts. The image it replaced stays as
-`ferropost/core:previous` (the one before that is removed), so going back is:
+`update.sh` gets every new image (mail services and core) while the old
+containers keep running, so a failed download or build stops nothing, then
+restarts; it exits with an error if the stack does not start. Before
+stopping anything it tags the image being replaced as
+`ferropost/core:previous` (the one before that is removed once the new
+version has started), so going back is, as root:
 
 ```bash
 docker tag ferropost/core:previous ferropost/core:local && docker compose up -d
@@ -215,8 +218,18 @@ tables and columns; a migration that changes or removes one breaks going
 back, and its release notes must say so.
 
 The Dockerfile uses only classic instructions (no cache mounts): without the
-buildx plugin, as after `install.sh`'s fallback to Docker's static binaries,
-Compose builds with Docker's classic builder.
+buildx plugin, Compose builds with Docker's classic builder.
+
+The scripts need Docker Compose v2 (the `docker compose` plugin, or a
+standalone `docker-compose` 2 or later). `install.sh` installs Docker from
+Docker's package repositories only; where that fails it stops and points to
+Docker's instructions. `.env`, `billionmail.conf` and the private keys are
+readable by root only; `update.sh` also applies this to older installs, so
+run `docker compose` as root.
+
+`bm fix_multi_ip` removes the dedicated IP networks from the current
+`docker-compose.yml`. `bm multi_ip` refuses a generated file made from
+another version of it: apply the IPs in the console again first.
 
 The first build compiles every dependency; later ones recompile only
 Ferropost's crates (about six minutes on two desktop cores, longer on a slow

@@ -11,6 +11,7 @@ ssl/*
 bm
 .env
 billionmail.conf
+/env_[0-9]*
 DBPASS_file.pl
 logs/
 backup/

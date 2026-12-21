@@ -152,20 +152,21 @@ Docker_Start() {
     fi
 }
 
+# The Compose v2 plugin, else a standalone docker-compose that is v2: version 1
+# cannot read docker-compose.yml.
+Compose_Command(){
+    if docker compose version >/dev/null 2>&1; then
+        echo "docker compose"
+    elif docker-compose version --short 2>/dev/null | grep -qE '^v?([2-9]|[1-9][0-9]+)\.'; then
+        echo "docker-compose"
+    fi
+}
+
 Docker_Compose_Check(){
 
-    if Command_Exists docker-compose; then
-        DOCKER_COMPOSE="docker-compose"
-    else 
-        if Command_Exists docker; then
-            Docker_compose="docker compose version"
-            if $Docker_compose; then
-                DOCKER_COMPOSE="docker compose"
-            fi
-        else
-            Red_Error "ERROR: Docker Compose does not exist"
-        fi
-
+    DOCKER_COMPOSE=$(Compose_Command)
+    if [ -z "${DOCKER_COMPOSE}" ]; then
+        Red_Error "ERROR: Docker Compose v2 does not exist (docker-compose 1.x is too old). Install the docker-compose-plugin package: https://docs.docker.com/compose/install/linux/"
     fi
 }
 
@@ -186,13 +187,37 @@ Docker_Status_Check(){
     fi
 }
 
-# The full ID of the image the core container runs; empty without a container.
+# The full ID of the image a tag names; empty when there is none.
+Image_Id(){
+    docker image inspect --format '{{.Id}}' "$1" 2>/dev/null
+}
+
+# The full ID of the image the core container runs; without a container (the
+# stack is down), of the image it would start with.
 Core_Image_Id(){
     local container
     container=$(${DOCKER_COMPOSE} ps -aq core-billionmail 2>/dev/null | head -n 1)
     if [ -n "${container}" ]; then
         docker inspect --format '{{.Image}}' "${container}" 2>/dev/null
+    else
+        Image_Id ferropost/core:local
     fi
+}
+
+# Passwords and private keys are for root only (older installs left them
+# readable by everyone). The containers read them as root. Git keeps a copy of
+# the self-signed key, so its folder is closed too.
+Protect_Secrets(){
+    local file
+    for file in .env billionmail.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/billionmail.conf_* ssl-self-signed/key.pem; do
+        if [ -f "${file}" ]; then
+            chmod 600 "${file}"
+        fi
+    done
+    if [ -d "ssl" ]; then
+        find ssl -type f -name '*key*.pem' -exec chmod 600 {} +
+    fi
+    chmod go-rwx .git
 }
 
 Update_BillionMail(){
@@ -206,7 +231,7 @@ Update_BillionMail(){
     if [ -f "update.sh" ]; then
         echo -e "Checking for update.sh script..."
         MD5_1="$(md5sum update.sh)"
-        git fetch origin
+        git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated and the running version was left as it is."
         git checkout "origin/${BRANCH}" update.sh
         MD5_2=$(md5sum update.sh)
         if [[ "${MD5_1}" != "${MD5_2}" ]]; then
@@ -216,6 +241,8 @@ Update_BillionMail(){
         fi
     fi
     
+    Protect_Secrets
+
     echo -e "\033[34m🚀 Committing current changes...\033[0m"
     # Set user.name and user.email if they are not set
     if [[ -z "$(git config user.name)" ]]; then
@@ -230,7 +257,7 @@ Update_BillionMail(){
 
     # Fetch remote updates
     echo -e "\033[34m🔍 Fetching remote updates...\033[0m"
-    git fetch origin
+    git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated and the running version was left as it is."
 
     # Merge changes
     echo -e "\033[34m🔄 Merging changes (strategy: ${GIT_MERGE_STRATEGY:-theirs}, options: patience)...\033[0m"
@@ -268,39 +295,51 @@ Update_BillionMail(){
         Red_Error "docker-compose.yml not found."
     fi
 
+    # Every image is fetched while the old containers keep serving: a failure
+    # stops nothing. The core is left out here, only core-image.sh gets it.
+    echo -e "Getting the latest images, please wait..."
+    SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vx core-billionmail)
+    if [ -z "${SERVICES}" ] || ! ${DOCKER_COMPOSE} pull ${SERVICES}; then
+        Red_Error "ERROR: Getting the mail service images failed, see the messages above. The running containers were left as they are, run the update again later."
+    fi
+
     # The core image for the code just merged is downloaded if published, else
-    # built, while the running one keeps serving: a failure stops nothing.
+    # built.
     OLD_CORE_IMAGE=$(Core_Image_Id)
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash core-image.sh get; then
         Red_Error "ERROR: Getting the core image failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+    fi
+
+    # The core image this update replaces stays as ferropost/core:previous, so
+    # going back is: docker tag ferropost/core:previous ferropost/core:local
+    # && docker compose up -d. Tagged before anything stops, so that an update
+    # cut short cannot lose it.
+    NEW_CORE_IMAGE=$(Image_Id ferropost/core:local)
+    KEPT_CORE_IMAGE=""
+    if [ -n "${OLD_CORE_IMAGE}" ] && [ "${OLD_CORE_IMAGE}" != "${NEW_CORE_IMAGE}" ]; then
+        KEPT_CORE_IMAGE=$(Image_Id ferropost/core:previous)
+        docker tag "${OLD_CORE_IMAGE}" ferropost/core:previous
     fi
 
     echo -e "Stop BillionMail, please wait..."
     sleep 3
     ${DOCKER_COMPOSE} down
 
-    echo -e "Getting the latest image, please wait..."
-    ${DOCKER_COMPOSE} pull
-
     echo -e "Starting BillionMail, please wait..."
     ${DOCKER_COMPOSE} up -d
-    if [ $? -eq 0 ]; then
+    UP_RETURN=$?
+    if [ ${UP_RETURN} -eq 0 ]; then
         echo -e "\033[32m✅ Started successfully, update completed.\033[0m"
-    else
-        echo -e "\033[33m⚠️ Update completed, please check container status. If startup failed, check container logs.\033[0m"
-    fi
-
-    # The core image this update replaced stays as ferropost/core:previous, so
-    # going back is: docker tag ferropost/core:previous ferropost/core:local
-    # && docker compose up -d. The one kept by the update before is dropped.
-    NEW_CORE_IMAGE=$(Core_Image_Id)
-    if [ -n "${OLD_CORE_IMAGE}" ] && [ "${OLD_CORE_IMAGE}" != "${NEW_CORE_IMAGE}" ]; then
-        KEPT_CORE_IMAGE=$(docker image inspect --format '{{.Id}}' ferropost/core:previous 2>/dev/null)
-        docker tag "${OLD_CORE_IMAGE}" ferropost/core:previous
-        if [ -n "${KEPT_CORE_IMAGE}" ] && [ "${KEPT_CORE_IMAGE}" != "${OLD_CORE_IMAGE}" ]; then
+        # The image kept by the update before is dropped.
+        if [ -n "${KEPT_CORE_IMAGE}" ] && [ "${KEPT_CORE_IMAGE}" != "${OLD_CORE_IMAGE}" ] && [ "${KEPT_CORE_IMAGE}" != "${NEW_CORE_IMAGE}" ]; then
             docker image rm "${KEPT_CORE_IMAGE}" > /dev/null 2>&1
         fi
+    else
+        echo -e "\033[31m❌ The code was updated, but BillionMail did not start. Check the messages above and the container logs, then run: ${DOCKER_COMPOSE} up -d\033[0m"
     fi
+
+    # Only the retired Go core kept this file up to date.
+    rm -f core-data/billionmail_hostname.txt
 
     [ ! -d "/opt" ] && mkdir /opt
     echo "${PWD_d}" > /opt/PWD-Billion-Mail.txt
@@ -345,3 +384,5 @@ Docker_Status_Check
 Update_BillionMail
 
 Update_config
+
+exit ${UP_RETURN}

@@ -86,10 +86,11 @@ case $gogo in
     if [ ! -d "./backup/" ]; then
         mkdir ./backup
     fi
+        chmod 700 ./backup
         mv billionmail.conf ./backup/billionmail.conf_${time}
     echo "Backup: billionmail.conf --> ./backup/billionmail.conf_${time}"
     if [ -f ".env" ]; then
-        mv .env env_${time}
+        mv .env ./backup/env_${time}
         echo "Backup: .env --> ./backup/env_${time}"
     fi
     ;;
@@ -272,7 +273,7 @@ Get_Pack_Manager(){
 
 
 Install_RPM_Pack(){
-	yumPacks="wget curl tar gzip git firewalld ca-certificates";
+	yumPacks="wget curl tar gzip git openssl firewalld ca-certificates";
 	yum install -y ${yumPacks}
 
 	for yumPack in ${yumPacks}
@@ -289,7 +290,7 @@ Install_RPM_Pack(){
 }
 
 Install_Deb_Pack(){
-    debPacks="wget curl tar gzip git lsb-release ufw ca-certificates";
+    debPacks="wget curl tar gzip git openssl lsb-release ufw ca-certificates";
 	apt-get update -y
 	DEBIAN_FRONTEND=noninteractive apt-get install -y $debPacks --allow-downgrades --allow-remove-essential --allow-change-held-packages
 
@@ -461,6 +462,19 @@ Is_Darwin() {
     esac
 }
 
+# The codename of a Debian release the lists here do not know; empty if
+# /etc/os-release does not say.
+Debian_Codename() {
+    [ -r /etc/os-release ] || return
+    (
+        . /etc/os-release
+        case "$ID" in
+        debian | raspbian) echo "$VERSION_CODENAME" ;;
+        *) echo "$DEBIAN_CODENAME" ;;
+        esac
+    )
+}
+
 Check_Forked() {
     if Command_Exists lsb_release; then
         set +e
@@ -485,6 +499,9 @@ EOF
                 fi
                 dist_version="$(sed 's/\/.*//' /etc/debian_version | sed 's/\..*//')"
                 case "$dist_version" in
+                13)
+                    dist_version="trixie"
+                    ;;
                 12)
 	                dist_version="bookworm"
                     ;;
@@ -499,6 +516,10 @@ EOF
                     ;;
                 8)
                     dist_version="jessie"
+                    ;;
+                *)
+                    codename="$(Debian_Codename)"
+                    [ -n "$codename" ] && dist_version="$codename"
                     ;;
                 esac
             fi
@@ -548,6 +569,9 @@ Docker_Install() {
     debian | raspbian)
         dist_version="$(sed 's/\/.*//' /etc/debian_version | sed 's/\..*//')"
         case "$dist_version" in
+        13)
+            dist_version="trixie"
+            ;;
         12)
             dist_version="bookworm"
             ;;
@@ -562,6 +586,10 @@ Docker_Install() {
             ;;
         8)
             dist_version="jessie"
+            ;;
+        *)
+            codename="$(Debian_Codename)"
+            [ -n "$codename" ] && dist_version="$codename"
             ;;
         esac
         ;;
@@ -718,7 +746,7 @@ Docker_Install() {
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
                 # centos 8
                 download_container_selinux="$download_Url/cloudwaf/package/container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm"
-                wget --no-check-certificate -O container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm ${download_container_selinux} -t 5 -T 10
+                wget -O container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm ${download_container_selinux} -t 5 -T 10
 
                 install_docker="1"
                 $pkg_manager makecache
@@ -787,100 +815,42 @@ Docker_Install() {
         ;;
     esac
 
-    if ! Command_Exists docker && [ ! -f /usr/bin/docker ]; then
-        echo "Trying to install docker using binary package method."
-        
-        Binary_package_install_docker
-        
-    fi
-
     if ! Command_Exists docker ; then
-        Red_Error "docker command not exists,install docker failed,please check the reason."     
+        # A package source that does not work would break every later apt-get update
+        [ -n "$apt_repo_file" ] && rm -f "$apt_repo_file"
+        Red_Error "ERROR: Docker could not be installed from the packages of ${Default_Download_Url}, see the messages above." "Install Docker Engine and the Compose plugin as described on https://docs.docker.com/engine/install/ and run install.sh again."
     fi
 }
 
 
-Binary_package_install_docker(){
-# Install docker in binary package
-    DOCKER_VERSION="27.3.1"
-    SYS_TYPE=$(uname -m)
-
-    echo "Create docker group"
-    groupadd docker
-
-    echo "Downloading docker ${DOCKER_VERSION}.tgz file, please wait..."
-    wget --no-check-certificate -O docker-${DOCKER_VERSION}.tgz ${download_Url}/src/docker-${DOCKER_VERSION}-${SYS_TYPE}.tgz -t 5 -T 10
-
-    tmp_size=$(du -b docker-${DOCKER_VERSION}.tgz |awk '{print $1}')
-    if [ $tmp_size -lt 60831072 ];then
-        ls -l docker-${DOCKER_VERSION}.tgz
-        Red_Error "ERROR: Failed to download, please try install again!"
+# The Compose v2 plugin, else a standalone docker-compose that is v2: version 1
+# cannot read docker-compose.yml.
+Compose_Command(){
+    if docker compose version >/dev/null 2>&1; then
+        echo "docker compose"
+    elif docker-compose version --short 2>/dev/null | grep -qE '^v?([2-9]|[1-9][0-9]+)\.'; then
+        echo "docker-compose"
     fi
-
-    echo "Unzip the docker ${DOCKER_VERSION}.tgz file, please wait..."
-    tar -xvf docker-${DOCKER_VERSION}.tgz
-    \cp docker/* /usr/bin/
-
-    # rm -rf docker
-    rm -f docker-${DOCKER_VERSION}.tgz
-
-    wget --no-check-certificate -O /usr/bin/docker-compose ${download_Url}/src/docker-compose-linux-${SYS_TYPE} -t 5 -T 20
-    chmod +x /usr/bin/docker-compose
-
-    wget --no-check-certificate -O /usr/lib/systemd/system/docker.service ${download_Url}/init/systemd/docker.service -t 5 -T 20
-    wget --no-check-certificate -O /usr/lib/systemd/system/docker.socket ${download_Url}/init/systemd/docker.socket -t 5 -T 20
-    wget --no-check-certificate -O /usr/lib/systemd/system/containerd.service ${download_Url}/init/systemd/containerd.service -t 5 -T 20
-
-    systemctl enable docker.service
-    systemctl enable docker.socket
-    systemctl enable containerd.service
-    
-    systemctl start containerd.service
-    systemctl start docker.socket
-    systemctl start docker.service
-
 }
 
 Docker_Compose_Check(){
 
     is_docker_compose="0"
-    if Command_Exists docker-compose; then
+    DOCKER_COMPOSE=$(Compose_Command)
+    if [ -n "${DOCKER_COMPOSE}" ]; then
         is_docker_compose="1"
-        DOCKER_COMPOSE="docker-compose"
-    else 
-        if Command_Exists docker; then
-            Docker_compose="docker compose version"
-            if $Docker_compose; then
-                is_docker_compose="1"
-                DOCKER_COMPOSE="docker compose"
-            fi
-        else
-            is_docker_compose="0"
-        fi
-
     fi
 }
 
+# Docker is there without Compose v2: add the plugin (its name in Docker's and
+# in Ubuntu's packages), the engine stays as it is.
 Docker_Compose_Install() {
-
-    if [ $is_docker_compose == "0" ]; then
-        Docker_Install
-    fi
-
-    Compose_Download_Url="$download_Url/install/src/docker-compose-$(uname -s)-$(uname -m)"
-    Compose_Path="/usr/local/bin/docker-compose"
-    New_Compose_Path="/usr/libexec/docker/cli-plugins/docker-compose"
-    Compose_lin="/usr/bin/docker-compose"
-
-    if [ ! -f $New_Compose_Path ]; then
-        wget --no-check-certificate -t 5 -T 20 -O $New_Compose_Path $Compose_Download_Url
-        chmod +x $New_Compose_Path
-        rm -rf $Compose_lin
-    fi
-
-    if [ ! -f ${Compose_lin} ];then
-        ln -s $New_Compose_Path $Compose_lin
-    fi
+    local package
+    for package in docker-compose-plugin docker-compose-v2; do
+        DEBIAN_FRONTEND=noninteractive ${PM} install -y ${package}
+        Docker_Compose_Check
+        [ "$is_docker_compose" == "1" ] && return
+    done
 }
 
 
@@ -1284,6 +1254,9 @@ Billionmail(){
         done
     fi
 
+    # Passwords: for root only, before anything is written to them
+    touch billionmail.conf .env
+    chmod 600 billionmail.conf .env
     cat << EOF > billionmail.conf
 # Default BillionMail Username password
 ADMIN_USERNAME=${ADMIN_USERNAME}
@@ -1354,11 +1327,17 @@ EOF
     if [ ! -d "ssl-self-signed" ]; then
         mkdir ssl-self-signed
     fi
+    # openssl keeps the mode of a file that exists, and the checkout has one
+    touch ${SSL_path}/key.pem
+    chmod 600 ${SSL_path}/key.pem
+    # Without it the server would keep the public key pair of the repository
+    Command_Exists openssl || Red_Error "ERROR: openssl is missing, install it and run this script again."
     openssl genrsa -out ${SSL_path}/key.pem 2048
     openssl req -x509 -new -nodes -key ${SSL_path}/key.pem -sha256 -days 3650 -out ${SSL_path}/cert.pem \
     -subj "/C=US/ST=State/L=City/O=${BILLIONMAIL_HOSTNAME}/OU=${BILLIONMAIL_HOSTNAME}/CN=*.${BILLIONMAIL_HOSTNAME}" -nodes
     mkdir ssl
     cp -d -n ${SSL_path}/* ssl/
+    chmod 600 ssl/key.pem
 
     echo -e "Execute ${DOCKER_COMPOSE} up -d"
     if  [ ! -s "docker-compose.yml" ]; then
@@ -1421,7 +1400,7 @@ Install_Main(){
         Docker_Compose_Install
         Docker_Compose_Check
         if [ "$is_docker_compose" != "1" ]; then
-            Red_Error "ERROR: Docker Compose installation failed, Please reinstall Docker Compose!"
+            Red_Error "ERROR: Docker Compose v2 could not be installed (docker-compose 1.x is too old)." "Install the Compose plugin as described on https://docs.docker.com/compose/install/linux/ and run install.sh again."
         fi
     fi
    
@@ -1467,6 +1446,3 @@ echo -e "Username: \e[1;33m${ADMIN_USERNAME}\e[0m"
 echo -e "Password: \e[1;33m${ADMIN_PASSWORD}\e[0m"
 echo -e ""
 echo -e "Tip: Use \e[33m bm \e[0m or \e[33mbash bm.sh\e[0m to View login info etc."
-
-# Install
-curl -o /dev/null -fsSLk --connect-time 10 -X POST "https://www.aapanel.com/api/panel/panel_count_daily?name=billionmail" >/dev/null 2>&1

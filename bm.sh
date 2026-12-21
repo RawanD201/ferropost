@@ -61,20 +61,21 @@ Command_Exists() {
 }
 
 
+# The Compose v2 plugin, else a standalone docker-compose that is v2: version 1
+# cannot read docker-compose.yml.
+Compose_Command(){
+    if docker compose version >/dev/null 2>&1; then
+        echo "docker compose"
+    elif docker-compose version --short 2>/dev/null | grep -qE '^v?([2-9]|[1-9][0-9]+)\.'; then
+        echo "docker-compose"
+    fi
+}
+
 Docker_Compose_Check(){
 
-    if Command_Exists docker-compose ; then
-        DOCKER_COMPOSE="docker-compose"
-    else 
-        if Command_Exists docker; then
-            Docker_compose="docker compose version"
-            if $Docker_compose >/dev/null 2>&1; then
-                DOCKER_COMPOSE="docker compose"
-            fi
-        else
-            Red_Error "ERROR: Docker Compose does not exist"
-        fi
-
+    DOCKER_COMPOSE=$(Compose_Command)
+    if [ -z "${DOCKER_COMPOSE}" ]; then
+        Red_Error "ERROR: Docker Compose v2 does not exist (docker-compose 1.x is too old). Install the docker-compose-plugin package: https://docs.docker.com/compose/install/linux/"
     fi
 }
 Docker_Compose_Check
@@ -477,7 +478,7 @@ Update_BillionMail() {
     if [ -f "update.sh" ]; then
         echo -e "Checking for update.sh script..."
         MD5_1="$(md5sum update.sh)"
-        git fetch origin
+        git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated."
         git checkout "origin/${BRANCH}" update.sh
         MD5_2=$(md5sum update.sh)
         if [[ "${MD5_1}" != "${MD5_2}" ]]; then
@@ -535,8 +536,8 @@ Default_info() {
     echo -e "=================================================================="
     pool=https
 
-    if [ -f "core-data/billionmail_hostname.txt" ];then
-        BILLIONMAIL_Domain=$(cat core-data/billionmail_hostname.txt)
+    if [ -n "${BILLIONMAIL_HOSTNAME}" ] && [ "${BILLIONMAIL_HOSTNAME}" != "mail.example.com" ];then
+        BILLIONMAIL_Domain=${BILLIONMAIL_HOSTNAME}
         if [ "${HTTPS_PORT}" = "443" ];then
             echo  "BillionMail Domain Address:        ${pool}://${BILLIONMAIL_Domain}/${SafePath}"
         else
@@ -1196,6 +1197,34 @@ CANCEL_IP_WHITELIST_LIMIT() {
 }
 
 
+# docker-compose.yml without the networks of the dedicated IPs. Postfix keeps
+# its fixed address on the main network, main.cf sends from it.
+Compose_Without_Multi_IP() {
+    awk '
+        { match($0, /^ */); indent = RLENGTH }
+        skip && (NF == 0 || indent > depth) { next }
+        { skip = 0 }
+        /^ +billionmail-net-[^ :]+: *$/ { skip = 1; depth = indent; next }
+        { print }
+    ' "$1"
+}
+
+# What "Apply" in the console copies unchanged: everything but the networks at
+# the end of the file and those of Postfix.
+Compose_Without_Networks() {
+    awk '
+        NF == 0 { next }
+        { match($0, /^ */); indent = RLENGTH }
+        skip && indent > depth { next }
+        { skip = 0 }
+        /^networks:/ { skip = 1; depth = 0; next }
+        /postfix-billionmail: *$/ && !postfix { postfix = 1; service = indent; print; next }
+        postfix && indent <= service { postfix = 0 }
+        postfix && /^ +networks: *$/ { skip = 1; depth = indent; next }
+        { print }
+    ' "$1"
+}
+
 APPLY_MULTI_IP() {
     echo "🚀 Starting multi-IP configuration application..."
 
@@ -1258,6 +1287,10 @@ APPLY_MULTI_IP() {
     echo "🔍 Checking if docker-compose_addnetwork.yml exists..."
     if [ ! -f "${ADDNETWORK_COMPOSE}" ]; then
         Red_Error "❌ Error: ${ADDNETWORK_COMPOSE} file does not exist, please verify"
+    fi
+    # Written before an update, it would bring back the old services and images
+    if [ "$(Compose_Without_Networks "${ORIGINAL_COMPOSE}")" != "$(Compose_Without_Networks "${ADDNETWORK_COMPOSE}")" ]; then
+        Red_Error "❌ ${ADDNETWORK_COMPOSE} was made from another version of ${ORIGINAL_COMPOSE}. Apply the dedicated IPs in the console again, then rerun this command"
     fi
 
     # ============ 2. Backup and replace docker-compose.yml ============
@@ -1428,14 +1461,16 @@ FIX_MULTI_IP() {
 
     echo "📁 Project directory: ${PWD_d}"
 
-    # ============ 1. Find the latest backup file ============
-    echo "🔍 Searching for the latest docker-compose.yml backup file..."
-    LATEST_BACKUP=$(find . -name 'docker-compose.yml.bak.*' -type f | sort -r | head -n 1)
-
-    if [ -z "${LATEST_BACKUP}" ]; then
-        echo "⚠️ No docker-compose.yml backup file found"
-        echo "📋 List of available backup files:"
-        find . -name 'docker-compose.yml.bak.*' -type f 2>/dev/null || echo "   No backup files"
+    # ============ 1. Remove the dedicated IP networks ============
+    # Taken out of the current file: a backup can be older than the last
+    # update and would bring back its services and images.
+    CLEAN_COMPOSE=$(Compose_Without_Multi_IP docker-compose.yml)
+    if [ -z "${CLEAN_COMPOSE}" ]; then
+        Red_Error "❌ Failed to read docker-compose.yml"
+    fi
+    BEFORE_FIX=""
+    if [ "${CLEAN_COMPOSE}" == "$(cat docker-compose.yml)" ]; then
+        echo "⚠️ No dedicated IP networks found in docker-compose.yml"
 
         read -p "Proceed with database cleanup operation? (y/n): " continue_cleanup
         if [[ "$continue_cleanup" != "y" && "$continue_cleanup" != "Y" ]]; then
@@ -1443,17 +1478,15 @@ FIX_MULTI_IP() {
             exit 1
         fi
     else
-        echo "✅ Found latest backup: ${LATEST_BACKUP}"
-        echo "🔄 Restoring docker-compose.yml..."
-
-        # Create a backup of current file (in case rollback fails)
-        cp docker-compose.yml "docker-compose.yml.before-fix.$(date +%Y%m%d-%H%M%S)" 2>/dev/null || true
-
-        # Restore from backup
-        if cp "${LATEST_BACKUP}" docker-compose.yml; then
-            echo "✅ docker-compose.yml has been restored"
+        echo "🔄 Removing the dedicated IP networks from docker-compose.yml..."
+        BEFORE_FIX="docker-compose.yml.before-fix.$(date +%Y%m%d-%H%M%S)"
+        cp docker-compose.yml "${BEFORE_FIX}" || Red_Error "❌ Failed to back up docker-compose.yml"
+        echo "${CLEAN_COMPOSE}" > docker-compose.yml
+        if ${DOCKER_COMPOSE} config -q; then
+            echo "✅ docker-compose.yml has been cleaned"
         else
-            Red_Error "❌ Failed to restore docker-compose.yml"
+            cp "${BEFORE_FIX}" docker-compose.yml
+            Red_Error "❌ The cleaned docker-compose.yml is not valid, the file was left as it was"
         fi
     fi
 
@@ -1563,8 +1596,8 @@ FIX_MULTI_IP() {
     echo ""
     echo "🎉 =============== Fix Summary ==============="
     echo "✅ Multi-IP configuration fix completed!"
-    if [ -n "${LATEST_BACKUP}" ]; then
-        echo "📁 Restored backup: ${LATEST_BACKUP} → docker-compose.yml"
+    if [ -n "${BEFORE_FIX}" ]; then
+        echo "📁 Previous docker-compose.yml saved as: ${BEFORE_FIX}"
     fi
     echo "🗑️ Dedicated IP sender rule cleanup result: ${CURRENT_SMTP_COUNT} → ${FINAL_SMTP_COUNT}"
     echo "🔄 applied status domain reset result: ${CURRENT_DOMAIN_COUNT} → ${FINAL_APPLIED_COUNT}"
