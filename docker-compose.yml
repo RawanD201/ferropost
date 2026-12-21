@@ -2,7 +2,7 @@ name: billionmail
 
 services:
     pgsql-billionmail:
-      image: postgres:17.4-alpine
+      image: postgres:17.12-alpine
       hostname: pgsql
       volumes:
         - ./postgresql-data:/var/lib/postgresql/data
@@ -21,7 +21,7 @@ services:
             - pgsql
 
     redis-billionmail:
-      image: redis:7.4.2-alpine
+      image: redis:7.4.12-alpine
       hostname: redis
       entrypoint: ["/bin/sh","/redis-conf.sh"]
       volumes:
@@ -142,7 +142,7 @@ services:
 
 
     webmail-billionmail:
-      image: roundcube/roundcubemail:1.6.11-fpm-alpine
+      image: roundcube/roundcubemail:1.6.22-fpm-alpine
       hostname: roundcube
       depends_on:
         - pgsql-billionmail

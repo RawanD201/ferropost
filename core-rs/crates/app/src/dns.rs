@@ -2,16 +2,54 @@
 
 use std::sync::LazyLock;
 
-use hickory_resolver::TokioAsyncResolver;
-use hickory_resolver::config::{ResolverConfig, ResolverOpts};
-use hickory_resolver::error::ResolveErrorKind;
-use hickory_resolver::proto::op::ResponseCode;
+use hickory_resolver::TokioResolver;
+use hickory_resolver::config::{GOOGLE, ResolverConfig};
+use hickory_resolver::lookup::Lookup;
+use hickory_resolver::net::NetError;
+use hickory_resolver::net::runtime::TokioRuntimeProvider;
+use hickory_resolver::proto::rr::RData;
 
-static RESOLVER: LazyLock<TokioAsyncResolver> = LazyLock::new(|| {
-    TokioAsyncResolver::tokio_from_system_conf().unwrap_or_else(|_| {
-        TokioAsyncResolver::tokio(ResolverConfig::default(), ResolverOpts::default())
-    })
+static RESOLVER: LazyLock<TokioResolver> = LazyLock::new(|| {
+    TokioResolver::builder_tokio()
+        .and_then(|builder| builder.build())
+        .or_else(|_| {
+            TokioResolver::builder_with_config(
+                ResolverConfig::udp_and_tcp(&GOOGLE),
+                TokioRuntimeProvider::default(),
+            )
+            .build()
+        })
+        .expect("a resolver without TLS always builds")
 });
+
+/// The answers `read` accepts; an answer may also hold the CNAMEs on the way.
+fn records<T>(found: &Lookup, read: impl Fn(&RData) -> Option<T>) -> Vec<T> {
+    found
+        .answers()
+        .iter()
+        .filter_map(|record| read(&record.data))
+        .collect()
+}
+
+fn ipv4(data: &RData) -> Option<std::net::Ipv4Addr> {
+    match data {
+        RData::A(a) => Some(a.0),
+        _ => None,
+    }
+}
+
+/// A TXT record's strings, joined.
+fn text(data: &RData) -> Option<String> {
+    match data {
+        RData::TXT(txt) => Some(
+            txt.txt_data
+                .iter()
+                .map(|part| String::from_utf8_lossy(part))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
 
 /// Whether a domain can receive mail.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,31 +68,31 @@ pub enum MailDomain {
 pub async fn mail_domain(domain: &str) -> MailDomain {
     let name = format!("{}.", domain.trim_end_matches('.'));
     match RESOLVER.mx_lookup(name.as_str()).await {
-        Ok(mx) => {
-            if mx.iter().any(|r| !r.exchange().is_root()) {
-                MailDomain::Reachable
-            } else {
-                MailDomain::Unreachable("null MX: the domain accepts no mail".to_owned())
+        Ok(found) => {
+            let hosts = records(&found, |data| match data {
+                RData::MX(mx) => Some(!mx.exchange.is_root()),
+                _ => None,
+            });
+            if hosts.contains(&true) {
+                return MailDomain::Reachable;
+            }
+            if !hosts.is_empty() {
+                return MailDomain::Unreachable("null MX: the domain accepts no mail".to_owned());
             }
         }
-        Err(err) => match err.kind() {
-            ResolveErrorKind::NoRecordsFound { response_code, .. } => {
-                if *response_code == ResponseCode::NXDomain {
-                    return MailDomain::Unreachable("the domain does not exist".to_owned());
-                }
-                match RESOLVER.lookup_ip(name.as_str()).await {
-                    Ok(ips) if ips.iter().next().is_some() => MailDomain::Reachable,
-                    Ok(_) => MailDomain::Unreachable("no MX or address record".to_owned()),
-                    Err(e) => match e.kind() {
-                        ResolveErrorKind::NoRecordsFound { .. } => {
-                            MailDomain::Unreachable("no MX or address record".to_owned())
-                        }
-                        _ => MailDomain::Unknown(format!("DNS lookup failed: {e}")),
-                    },
-                }
-            }
-            _ => MailDomain::Unknown(format!("DNS lookup failed: {err}")),
-        },
+        Err(err) if err.is_nx_domain() => {
+            return MailDomain::Unreachable("the domain does not exist".to_owned());
+        }
+        Err(err) if err.is_no_records_found() => {}
+        Err(err) => return MailDomain::Unknown(format!("DNS lookup failed: {err}")),
+    }
+    match RESOLVER.lookup_ip(name.as_str()).await {
+        Ok(ips) if ips.iter().next().is_some() => MailDomain::Reachable,
+        Ok(_) => MailDomain::Unreachable("no MX or address record".to_owned()),
+        Err(err) if err.is_no_records_found() => {
+            MailDomain::Unreachable("no MX or address record".to_owned())
+        }
+        Err(err) => MailDomain::Unknown(format!("DNS lookup failed: {err}")),
     }
 }
 
@@ -69,14 +107,8 @@ pub async fn spf_record(domain: &str) -> Option<String> {
     .await
     .ok()?
     .ok()?;
-    lookup
-        .iter()
-        .map(|txt| {
-            txt.txt_data()
-                .iter()
-                .map(|part| String::from_utf8_lossy(part))
-                .collect::<String>()
-        })
+    records(&lookup, text)
+        .into_iter()
         .find(|text| text.trim_start().to_ascii_lowercase().starts_with("v=spf1"))
 }
 
@@ -91,14 +123,11 @@ pub async fn dnsbl(name: &str) -> ferropost_domain::blocklist::Answer {
     )
     .await
     {
-        Ok(Ok(found)) => found
-            .iter()
-            .next()
-            .map_or(Answer::NotListed, |a| Answer::Address(a.0)),
-        Ok(Err(err)) => match err.kind() {
-            ResolveErrorKind::NoRecordsFound { .. } => Answer::NotListed,
-            _ => Answer::Failed,
-        },
+        Ok(Ok(found)) => records(&found, ipv4)
+            .first()
+            .map_or(Answer::NotListed, |a| Answer::Address(*a)),
+        Ok(Err(err)) if err.is_no_records_found() => Answer::NotListed,
+        Ok(Err(_)) => Answer::Failed,
         Err(_) => Answer::Failed,
     }
 }
@@ -113,7 +142,7 @@ pub async fn first_ipv4(host: &str) -> Option<std::net::Ipv4Addr> {
     .await
     .ok()?
     .ok()?;
-    found.iter().next().map(|a| a.0)
+    records(&found, ipv4).first().copied()
 }
 
 /// How long one record check may wait for DNS.
@@ -125,38 +154,21 @@ fn fqdn(name: &str) -> String {
 
 /// An answer for the record checks: no such name or record is an empty
 /// answer; a timeout or server failure is `TempFail`.
-async fn answer<T, L, F>(
-    lookup: F,
-    read: impl FnOnce(L) -> Vec<T>,
-) -> Result<Vec<T>, ferropost_domain::spf::TempFail>
-where
-    F: std::future::Future<Output = Result<L, hickory_resolver::error::ResolveError>>,
-{
+async fn answer<T>(
+    lookup: impl Future<Output = Result<Lookup, NetError>>,
+    read: impl Fn(&RData) -> Option<T>,
+) -> Result<Vec<T>, ferropost_domain::spf::TempFail> {
     use ferropost_domain::spf::TempFail;
     match tokio::time::timeout(CHECK_TIMEOUT, lookup).await {
-        Ok(Ok(found)) => Ok(read(found)),
-        Ok(Err(err)) => match err.kind() {
-            ResolveErrorKind::NoRecordsFound { .. } => Ok(Vec::new()),
-            _ => Err(TempFail),
-        },
-        Err(_) => Err(TempFail),
+        Ok(Ok(found)) => Ok(records(&found, read)),
+        Ok(Err(err)) if err.is_no_records_found() => Ok(Vec::new()),
+        _ => Err(TempFail),
     }
 }
 
 /// TXT records of `name`, each one's strings joined.
 pub async fn txt(name: &str) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
-    answer(RESOLVER.txt_lookup(fqdn(name)), |found| {
-        found
-            .iter()
-            .map(|txt| {
-                txt.txt_data()
-                    .iter()
-                    .map(|part| String::from_utf8_lossy(part))
-                    .collect::<String>()
-            })
-            .collect()
-    })
-    .await
+    answer(RESOLVER.txt_lookup(fqdn(name)), text).await
 }
 
 /// A and AAAA records of `name`.
@@ -165,11 +177,12 @@ pub async fn addresses(
 ) -> Result<Vec<std::net::IpAddr>, ferropost_domain::spf::TempFail> {
     let name = fqdn(name);
     let (v4, v6) = tokio::join!(
-        answer(RESOLVER.ipv4_lookup(name.as_str()), |found| {
-            found.iter().map(|a| std::net::IpAddr::V4(a.0)).collect()
+        answer(RESOLVER.ipv4_lookup(name.as_str()), |data| {
+            ipv4(data).map(std::net::IpAddr::V4)
         }),
-        answer(RESOLVER.ipv6_lookup(name.as_str()), |found| {
-            found.iter().map(|a| std::net::IpAddr::V6(a.0)).collect()
+        answer(RESOLVER.ipv6_lookup(name.as_str()), |data| match data {
+            RData::AAAA(a) => Some(std::net::IpAddr::V6(a.0)),
+            _ => None,
         }),
     );
     match (v4, v6) {
@@ -184,11 +197,9 @@ pub async fn addresses(
 
 /// The exchanges of `name`'s MX records, without the final dot.
 pub async fn mx_hosts(name: &str) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
-    answer(RESOLVER.mx_lookup(fqdn(name)), |found| {
-        found
-            .iter()
-            .map(|mx| mx.exchange().to_ascii().trim_end_matches('.').to_owned())
-            .collect()
+    answer(RESOLVER.mx_lookup(fqdn(name)), |data| match data {
+        RData::MX(mx) => Some(mx.exchange.to_ascii().trim_end_matches('.').to_owned()),
+        _ => None,
     })
     .await
 }
@@ -197,11 +208,9 @@ pub async fn mx_hosts(name: &str) -> Result<Vec<String>, ferropost_domain::spf::
 pub async fn ptr_names(
     ip: std::net::IpAddr,
 ) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
-    answer(RESOLVER.reverse_lookup(ip), |found| {
-        found
-            .iter()
-            .map(|ptr| ptr.to_string().trim_end_matches('.').to_owned())
-            .collect()
+    answer(RESOLVER.reverse_lookup(ip), |data| match data {
+        RData::PTR(ptr) => Some(ptr.to_string().trim_end_matches('.').to_owned()),
+        _ => None,
     })
     .await
 }

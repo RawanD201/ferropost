@@ -4,7 +4,6 @@
 //! otherwise the console would serve a certificate the server cannot use.
 
 use anyhow::{Context, Result, anyhow, bail};
-use rustls::crypto::ring;
 use rustls::sign::CertifiedKey;
 use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer};
@@ -94,12 +93,20 @@ pub fn info(pem: &[u8], now: i64) -> Result<CertInfo> {
     })
 }
 
+/// The TLS crypto the core uses. rustls deprecates ring for lacking
+/// post-quantum key exchange; its successor needs a C toolchain in the image
+/// build.
+#[allow(deprecated)]
+pub fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 /// Checks that `key_pem` is the private key of the first certificate in
 /// `cert_pem`.
 pub fn check_pair(cert_pem: &[u8], key_pem: &[u8]) -> Result<()> {
     let chain = chain(cert_pem).context("certificate")?;
     let key = PrivateKeyDer::from_pem_slice(key_pem).map_err(|e| anyhow!("private key: {e}"))?;
-    CertifiedKey::from_der(chain, key, &ring::default_provider())
+    CertifiedKey::from_der(chain, key, &crypto_provider())
         .map_err(|e| anyhow!("{e}"))
         .context("the private key does not belong to the certificate")?;
     Ok(())

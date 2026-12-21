@@ -90,7 +90,7 @@ fn init_logging(config: &Config) -> Option<tracing_appender::non_blocking::Worke
 
 async fn run(config: Config) -> Result<()> {
     // Several dependencies enable rustls; pick the provider explicitly.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = ferropost_api::certs::crypto_provider().install_default();
 
     tracing::info!(
         root = %config.root.display(),
