@@ -190,7 +190,7 @@ async fn send_api() {
             &shop_key,
             json!({"recipient": "r1@x.test", "addresser": "ghost@example.test"}),
             1005,
-            "Failed to create email sender: password not found for ghost@example.test",
+            "Failed to create email sender: password not found for ghost@example.test, set a new password for this mailbox",
         ),
         (
             &group_key,

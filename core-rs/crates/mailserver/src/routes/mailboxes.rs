@@ -21,7 +21,7 @@ use ferropost_domain::audit::LogType;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::mail::{is_safe_hostname, mx_hostname_fallback};
 use ferropost_domain::mailboxes::{
-    DEFAULT_QUOTA, ImportEntry, Mailbox, export, local_part_valid, parse_import,
+    DEFAULT_QUOTA, ImportEntry, Mailbox, export, is_password_hash, local_part_valid, parse_import,
 };
 use ferropost_domain::paging::Page;
 use ferropost_sender::smtp::{decode_mailbox_password, mailbox_credentials, random_password};
@@ -346,12 +346,19 @@ fn random_letters(n: usize) -> String {
         .collect()
 }
 
+/// A mailbox just created with a generated password, shown this once.
+#[derive(Debug, Serialize)]
+struct Created {
+    username: String,
+    password: String,
+}
+
 async fn batch_create(
     State(state): State<AppState>,
     Lang(lang): Lang,
     audit: Audit,
     ApiBody(body): ApiBody<BatchBody>,
-) -> Result<ApiResponse<Vec<String>>, ApiError> {
+) -> Result<ApiResponse<Vec<Created>>, ApiError> {
     let domain = known_domain(&state, &lang, &body.domain).await?;
     let count = body
         .count
@@ -402,8 +409,9 @@ async fn batch_create(
                     scope.spawn(move || {
                         part.iter()
                             .map(|local| {
-                                let (hash, encoded) = mailbox_credentials(&random_password())?;
-                                Ok::<_, anyhow::Error>((local.clone(), hash, encoded))
+                                let password = random_password();
+                                let (hash, encoded) = mailbox_credentials(&password)?;
+                                Ok::<_, anyhow::Error>((local.clone(), hash, encoded, password))
                             })
                             .collect::<Result<Vec<_>, _>>()
                     })
@@ -429,7 +437,7 @@ async fn batch_create(
     let rows: Vec<NewMailbox> = hashed
         .iter()
         .zip(&usernames)
-        .map(|((local, hash, encoded), username)| NewMailbox {
+        .map(|((local, hash, encoded, _), username)| NewMailbox {
             username,
             local_part: local,
             domain: &domain,
@@ -467,14 +475,19 @@ async fn batch_create(
             &serde_json::json!({"domain": domain, "count": count, "prefix": prefix, "quota": quota}),
         )
         .await;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(
-            &lang,
-            "{} email accounts were successfully created",
-            &[&created.len()],
-        ),
-        created,
-    ))
+    let msg = state.i18n.tr(
+        &lang,
+        "{} email accounts were successfully created",
+        &[&created.len()],
+    );
+    let created: std::collections::HashSet<String> = created.into_iter().collect();
+    let created = usernames
+        .into_iter()
+        .zip(hashed)
+        .filter(|(username, _)| created.contains(username))
+        .map(|(username, (.., password))| Created { username, password })
+        .collect();
+    Ok(ApiResponse::ok(msg, created))
 }
 
 #[derive(Debug, Deserialize)]
@@ -552,8 +565,8 @@ struct Listed {
     mx: String,
 }
 
-/// Mailboxes with their password in clear, which the console shows (as in
-/// Go); the reversible copy itself is not sent.
+/// Mailboxes, without their passwords (Go sent them in clear and the
+/// console showed them).
 async fn list(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -574,8 +587,8 @@ async fn list(
                 .unwrap_or_else(|| mx_hostname_fallback(&mailbox.domain));
             hosts.insert(mailbox.domain.clone(), host);
         }
-        mailbox.password = decode_mailbox_password(&mailbox.password_encode).unwrap_or_default();
-        mailbox.password_encode = String::new();
+        mailbox.password.clear();
+        mailbox.password_encode.clear();
         list.push(Listed {
             mx: hosts[&mailbox.domain].clone(),
             mailbox,
@@ -626,7 +639,8 @@ struct ExportBody {
 }
 
 /// A file with the mailboxes, for moving them to another server: the CSV
-/// and JSON files hold the hashes and reversible passwords, as in Go.
+/// and JSON files hold the password hashes, so their users keep their
+/// passwords (Go added the reversible copy, which anyone can decode).
 async fn export_file(
     State(state): State<AppState>,
     audit: Audit,
@@ -643,7 +657,10 @@ async fn export_file(
         &Some(file_type.clone()),
         &["csv", "txt", "json"],
     )?;
-    let rows = store::all(&state.store.pg, domain.as_deref()).await?;
+    let mut rows = store::all(&state.store.pg, domain.as_deref()).await?;
+    for m in &mut rows {
+        m.password_encode.clear();
+    }
     let (content, _kind, name) = export(&file_type, &rows)
         .ok_or_else(|| ApiError::Rejected("Unsupported export type".to_owned()))?;
     audit
@@ -671,12 +688,15 @@ struct ImportBody {
     file_type: Option<String>,
 }
 
-/// Credentials of an imported mailbox: Go's export carries the hash and
-/// the reversible copy; otherwise a plaintext password or a random one.
+/// Credentials of an imported mailbox: the hash of an export (with the
+/// reversible copy when Go wrote it; without it the server cannot send as
+/// this mailbox until it gets a new password), a plaintext password, or a
+/// random one.
 fn import_credentials(e: &ImportEntry) -> anyhow::Result<(String, String)> {
     match (e.password.is_empty(), e.password_encode.is_empty()) {
         (false, false) => Ok((e.password.clone(), e.password_encode.clone())),
         (true, false) => mailbox_credentials(&decode_mailbox_password(&e.password_encode)?),
+        (false, true) if is_password_hash(&e.password) => Ok((e.password.clone(), String::new())),
         (false, true) => mailbox_credentials(&e.password),
         (true, true) => mailbox_credentials(&random_password()),
     }

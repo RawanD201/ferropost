@@ -328,9 +328,8 @@ These are security fixes that keep the frontend working unchanged:
 - **Outgoing mail** (subscription mail now, campaigns from step 4c): headers are encoded and cannot be
   injected, a plain-text part accompanies the HTML, and the session to
   Postfix upgrades to TLS. Mailbox passwords stay stored reversibly (hex of
-  base64): the core submits as each sender with them, and the console shows
-  them. Removing that needs Dovecot master-user submission and dropping the
-  console's password column.
+  base64): the core submits as each
+  sender with them. They never leave the server.
 - **Unsubscribe links:** Go signed them with a secret derived from fixed
   default values, identical on default installs, so anyone could forge an
   unsubscribe for any address. New links use a random secret; Go's links
@@ -418,14 +417,17 @@ These are security fixes that keep the frontend working unchanged:
   (with Dovecot's `{SHA512-CRYPT}` prefix; Go and Roundcube write MD5-CRYPT,
   which keeps working). An imported mailbox without a password gets a random
   one: Go gave every such mailbox `123456`, open to anyone over IMAP and
-  SMTP. Imports default to the normal quota (Go: 1000 bytes). `mailbox/all`
-  no longer returns hashes, the list leaves out the reversible copy, and the
-  audit log never records passwords (Go logged the reversible copy).
-  `update` keeps fields it is not sent, the domain must exist, local parts
-  are validated (Go's pattern was unanchored), batch passwords come from a
-  secure generator (Go seeded `math/rand` with the time) and only mailboxes
-  actually created are reported. Quota alerts for a domain go to its
-  administrator mailboxes (Go mailed `noreply@` from itself). An import
+  SMTP. Imports default to the normal quota (Go: 1000 bytes). Passwords are
+  not shown after a mailbox is created: Go's list sent them in clear and its
+  export held the reversible copy, so whoever got into the console could
+  read everyone's mail. An export holds the hashes, so users keep their
+  passwords on the new server; a mailbox that sends campaigns needs a new
+  one there. The audit log never records passwords (Go logged the reversible
+  copy). `update` keeps fields it is not sent, the domain must exist, local
+  parts are validated (Go's pattern was unanchored), batch passwords come
+  from a secure generator (Go seeded `math/rand` with the time) and only
+  mailboxes actually created are reported. Quota alerts for a domain go to
+  its administrator mailboxes (Go mailed `noreply@` from itself). An import
   keeps a mailbox switched off, its quota switch and a quota of 0 (no limit)
   as exported; defaults apply only to what the file leaves out (Go switched
   every imported mailbox on).

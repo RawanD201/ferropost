@@ -483,7 +483,8 @@ async fn sender(
         .await?
         .is_none()
     {
-        let why = format!("password not found for {addresser}");
+        let why =
+            format!("password not found for {addresser}, set a new password for this mailbox");
         return Err(ApiError::Coded(
             code::NOT_QUEUED,
             state

@@ -1166,7 +1166,11 @@ async fn send_test(
     };
     let encoded = ferropost_store::mailboxes::encoded_password(pg, addresser)
         .await?
-        .ok_or_else(|| sender_failed(format!("password not found for {addresser}")))?;
+        .ok_or_else(|| {
+            sender_failed(format!(
+                "password not found for {addresser}, set a new password for this mailbox"
+            ))
+        })?;
     let password = decode_mailbox_password(&encoded).map_err(|e| sender_failed(e.to_string()))?;
     let template = ferropost_store::templates::get(pg, template_id)
         .await?

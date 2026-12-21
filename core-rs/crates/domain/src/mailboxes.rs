@@ -12,8 +12,7 @@ pub const DEFAULT_QUOTA: i64 = 5_242_880;
 #[serde(default)]
 pub struct Mailbox {
     pub username: String,
-    /// The Dovecot hash, or the plaintext in list responses (the console
-    /// shows it, as with Go).
+    /// The Dovecot hash; empty in the console's lists.
     pub password: String,
     /// Reversible copy (hex of base64) the core logs in with.
     pub password_encode: String,
@@ -164,10 +163,30 @@ pub struct ImportEntry {
     pub local_part: String,
     pub domain: String,
     pub active: Option<i32>,
-    /// A hash when `password_encode` is also given (Go's export), else the
-    /// plaintext.
+    /// A hash ([`is_password_hash`], or any value when `password_encode` is
+    /// also given, as in Go's export), else the plaintext.
     pub password: String,
     pub password_encode: String,
+}
+
+/// Whether an imported password is a hash Dovecot reads, as an export
+/// holds it: `{SCHEME}...` or a crypt string (`$1$`, `$2y$`, `$5$`, `$6$`).
+pub fn is_password_hash(password: &str) -> bool {
+    let scheme = password
+        .strip_prefix('{')
+        .and_then(|rest| rest.split_once('}'))
+        .is_some_and(|(name, hash)| {
+            hash.len() >= 13
+                && !name.is_empty()
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b"-._".contains(&b))
+        });
+    let crypt = ["$1$", "$2a$", "$2b$", "$2y$", "$5$", "$6$"]
+        .iter()
+        .any(|p| password.starts_with(p))
+        && password.len() >= 26;
+    scheme || crypt
 }
 
 /// Reads an import file (`csv`, `json` or one address per line in `txt`).
@@ -281,7 +300,6 @@ pub fn export(
                 "domain",
                 "active",
                 "password",
-                "password_encode",
             ]);
             for m in mailboxes {
                 let _ = writer.write_record([
@@ -294,7 +312,6 @@ pub fn export(
                     m.domain.clone(),
                     m.active.to_string(),
                     m.password.clone(),
-                    m.password_encode.clone(),
                 ]);
             }
             Some((
@@ -310,6 +327,20 @@ pub fn export(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hashes_and_passwords_are_told_apart() {
+        for hash in [
+            "{SHA512-CRYPT}$6$salt$abcdefghijklmnop",
+            "$1$abcdefgh$1234567890123456789012",
+            "$2y$10$abcdefghijklmnopqrstuv1234567890123456789012345678901",
+        ] {
+            assert!(is_password_hash(hash), "{hash}");
+        }
+        for plain in ["An0therSecret", "$1$short", "{a}Secret12345678", "$6$x", ""] {
+            assert!(!is_password_hash(plain), "{plain}");
+        }
+    }
 
     #[test]
     fn local_parts() {

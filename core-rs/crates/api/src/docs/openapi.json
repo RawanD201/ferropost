@@ -8509,7 +8509,7 @@
   "/api/mailbox/export": {
    "post": {
     "summary": "Export file",
-    "description": "A file with the mailboxes, for moving them to another server: the CSV and JSON files hold the hashes and reversible passwords, as in Go.",
+    "description": "A file with the mailboxes, for moving them to another server: the CSV and JSON files hold the password hashes, so their users keep their passwords (Go added the reversible copy, which anyone can decode).",
     "parameters": [
      {
       "name": "domain",
@@ -8596,7 +8596,7 @@
   "/api/mailbox/list": {
    "get": {
     "summary": "List",
-    "description": "Mailboxes with their password in clear, which the console shows (as in Go); the reversible copy itself is not sent.",
+    "description": "Mailboxes, without their passwords (Go sent them in clear and the console showed them).",
     "parameters": [
      {
       "name": "keyword",

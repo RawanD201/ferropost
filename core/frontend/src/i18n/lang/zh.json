@@ -1127,6 +1127,11 @@
 		}
 	},
 	"mailbox": {
+		"created": {
+			"title": "新邮箱的登录信息",
+			"once": "请立即保存这些密码：之后不会再次显示。忘记密码时只能在“编辑”中重新设置。",
+			"download": "下载"
+		},
 		"title": "邮箱管理",
 		"actions": {
 			"add": "添加邮箱",
@@ -1142,7 +1147,6 @@
 		},
 		"columns": {
 			"username": "用户名",
-			"password": "密码",
 			"loginInfo": "登录信息（WebMail / SMTP）",
 			"quota": "配额",
 			"type": "类型",
@@ -1161,6 +1165,7 @@
 			"emailAddress": "邮箱地址",
 			"password": "密码",
 			"passwordPlaceholder": "请输入您的邮箱密码",
+			"passwordKeep": "留空则保持当前密码",
 			"quota": "配额",
 			"userType": "用户类型",
 			"status": "状态",
@@ -1183,7 +1188,7 @@
 			"batchConfirm": "确定删除{count}个邮箱？"
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\n用户名: {username}\n密码: {password}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
+			"template": "WebMail: {webmail}\n用户名: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
 		},
 		"api": {
 			"loading": {

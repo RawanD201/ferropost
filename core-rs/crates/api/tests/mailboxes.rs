@@ -143,7 +143,7 @@ async fn mailboxes() {
         ),
         (
             json!("ann@example.test"),
-            json!(SECRET),
+            json!(""),
             json!(""),
             json!("mail.example.test"),
             json!(1)
@@ -254,12 +254,24 @@ async fn mailboxes() {
         "{}",
         r.body
     );
-    let team: Vec<String> = serde_json::from_value(r.body["data"].clone()).expect("names");
-    assert!(
-        team.iter()
-            .all(|t| t.starts_with("team") && t.ends_with("@example.test")),
-        "{team:?}"
-    );
+    let team = r.body["data"].as_array().expect("created").clone();
+    assert_eq!(team.len(), 3);
+    for made in &team {
+        let name = made["username"].as_str().expect("username");
+        assert!(name.starts_with("team") && name.ends_with("@example.test"));
+        let hash = scalar_text(
+            &h,
+            &format!("SELECT password FROM mailbox WHERE username = '{name}'"),
+        )
+        .await;
+        assert!(
+            pwhash::sha512_crypt::verify(
+                made["password"].as_str().expect("password"),
+                hash.trim_start_matches("{SHA512-CRYPT}")
+            ),
+            "the password it was created with, shown this once"
+        );
+    }
 
     let r = send(
         &app,
@@ -275,7 +287,9 @@ async fn mailboxes() {
         "attachment; filename=mailboxes.csv"
     );
     let csv = r.body.as_str().expect("csv text").to_owned();
-    assert!(csv.starts_with("username,full_name,is_admin,quota,quota_active,local_part,domain,active,password,password_encode\n"));
+    assert!(csv.starts_with(
+        "username,full_name,is_admin,quota,quota_active,local_part,domain,active,password\n"
+    ));
     assert_eq!(csv.lines().count(), 5, "{csv}");
 
     let r = post(
@@ -302,7 +316,8 @@ async fn mailboxes() {
         "a random password, not Go's 123456"
     );
     assert_eq!(quota, 5_242_880, "Go defaulted to 1000 bytes");
-    // A file exported from another server keeps hashes and passwords.
+    // A file exported from another server keeps the hash, so its user keeps
+    // the password; the reversible copy is not in it.
     let moved = csv
         .replacen("ann@example.test", "moved@example.test", 1)
         .replacen(",ann,", ",moved,", 1);
@@ -318,18 +333,14 @@ async fn mailboxes() {
         "{}",
         r.body
     );
-    assert_eq!(
-        scalar_text(
-            &h,
-            "SELECT password_encode FROM mailbox WHERE username = 'moved@example.test'"
-        )
-        .await,
-        scalar_text(
-            &h,
-            "SELECT password_encode FROM mailbox WHERE username = 'ann@example.test'"
-        )
-        .await
-    );
+    for (column, same) in [("password", true), ("password_encode", false)] {
+        let value = |name: &str| {
+            format!("SELECT {column} FROM mailbox WHERE username = '{name}@example.test'")
+        };
+        let moved = scalar_text(&h, &value("moved")).await;
+        assert_eq!(moved == scalar_text(&h, &value("ann")).await, same);
+        assert_eq!(moved.is_empty(), !same, "{column}");
+    }
 
     // Switched off, and without a quota, on the other server: stays so.
     let r = post(

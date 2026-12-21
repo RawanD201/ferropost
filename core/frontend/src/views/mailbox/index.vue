@@ -36,7 +36,9 @@
 			</template>
 			<template #modal>
 				<form-modal></form-modal>
-				<batch-add-modal ref="batchAddRef" @refresh="fetchTable"></batch-add-modal>
+				<batch-add-modal ref="batchAddRef" @refresh="fetchTable" @created="showCreated">
+				</batch-add-modal>
+				<created-modal ref="createdRef"></created-modal>
 				<import-modal ref="importRef" @refresh="fetchTable"></import-modal>
 				<export-modal ref="exportRef"></export-modal>
 			</template>
@@ -52,12 +54,12 @@ import { useModal } from '@/hooks/modal/useModal'
 import { useCopy } from '@/hooks/useCopy'
 import { useDataTable } from '@/hooks/useDataTable'
 import { deleteMailbox, getMailboxList, updateMailbox } from '@/api/modules/mailbox'
-import { MailBox, MailBoxParams } from './interface'
+import { CreatedMailbox, MailBox, MailBoxParams } from './interface'
 
-import TablePassword from '@/components/base/bt-table-password/index.vue'
 import DomainSelect from './components/DomainSelect.vue'
 import MailboxForm from './components/MailboxForm.vue'
 import BatchAddModal from './components/MailboxBatchAdd.vue'
+import CreatedModal from './components/MailboxCreated.vue'
 import ImportModal from './components/MailboxImport.vue'
 import ExportModal from './components/MailboxExport.vue'
 
@@ -71,6 +73,12 @@ const batchAddRef = useTemplateRef('batchAddRef')
 
 const handleBatchAdd = () => {
 	batchAddRef.value?.open()
+}
+
+const createdRef = useTemplateRef('createdRef')
+
+const showCreated = (created: CreatedMailbox[]) => {
+	createdRef.value?.open(created)
 }
 
 const importRef = useTemplateRef('importRef')
@@ -117,13 +125,6 @@ const columns = ref<DataTableColumns<MailBox>>([
 		},
 	},
 	{
-		key: 'password',
-		title: t('mailbox.columns.password'),
-		width: '16%',
-		minWidth: 140,
-		render: row => <TablePassword value={row.password || `--`} />,
-	},
-	{
 		key: 'login',
 		title: t('mailbox.columns.loginInfo'),
 		ellipsis: {
@@ -141,7 +142,6 @@ const columns = ref<DataTableColumns<MailBox>>([
 								t('mailbox.loginInfo.template', {
 									webmail: window.location.origin + '/roundcube',
 									username: row.username,
-									password: row.password,
 									mx: row.mx,
 								})
 							)
@@ -232,6 +232,7 @@ const [FormModal, formModalApi] = useModal({
 	state: {
 		isEdit: false,
 		refresh: fetchTable,
+		created: showCreated,
 	},
 })
 
@@ -243,9 +244,11 @@ const handleAdd = () => {
 const handleStatusChange = async (row: MailBox, val: number) => {
 	await updateMailbox({
 		full_name: row.full_name,
+		local_part: row.local_part,
 		domain: row.domain,
-		password: row.password,
+		password: '',
 		quota: row.quota,
+		quota_active: row.quota_active,
 		isAdmin: row.is_admin,
 		active: val,
 	})

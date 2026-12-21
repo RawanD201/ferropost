@@ -1046,6 +1046,11 @@
 		}
 	},
 	"mailbox": {
+		"created": {
+			"title": "新しいメールボックスのログイン情報",
+			"once": "これらのパスワードは再表示されません。今すぐ保存してください。忘れた場合は「編集」で新しいパスワードを設定してください。",
+			"download": "ダウンロード"
+		},
 		"title": "メールボックス管理",
 		"actions": {
 			"add": "メールボックス追加",
@@ -1061,7 +1066,6 @@
 		},
 		"columns": {
 			"username": "ユーザー名",
-			"password": "パスワード",
 			"loginInfo": "ログイン情報（WebMail / SMTP）",
 			"quota": "クォータ",
 			"type": "タイプ",
@@ -1079,6 +1083,7 @@
 			"emailAddress": "メールアドレス",
 			"password": "パスワード",
 			"passwordPlaceholder": "メールボックスのパスワードを入力",
+			"passwordKeep": "空欄のままにすると現在のパスワードを維持します",
 			"quota": "クォータ",
 			"userType": "ユーザータイプ",
 			"status": "ステータス",
@@ -1101,7 +1106,7 @@
 			"batchConfirm": "{count}個のメールボックスを削除してもよろしいですか？"
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\nユーザー名: {username}\nパスワード: {password}\nPOP サービス [ アドレス: {mx} ポート: 110/995 ]\nIMAP サービス [ アドレス: {mx} ポート: 143/993 ]\nSMTP サービス [ アドレス: {mx} ポート: 25/465/587 ]"
+			"template": "WebMail: {webmail}\nユーザー名: {username}\nPOP サービス [ アドレス: {mx} ポート: 110/995 ]\nIMAP サービス [ アドレス: {mx} ポート: 143/993 ]\nSMTP サービス [ アドレス: {mx} ポート: 25/465/587 ]"
 		},
 		"api": {
 			"loading": {

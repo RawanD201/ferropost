@@ -20,8 +20,15 @@
 			<n-form-item label="Display Name" path="full_name">
 				<n-input v-model:value="form.full_name"> </n-input>
 			</n-form-item>
-			<n-form-item :label="t('mailbox.form.password')" path="password">
-				<n-input v-model:value="form.password" :placeholder="t('mailbox.form.passwordPlaceholder')">
+			<n-form-item
+				:label="t('mailbox.form.password')"
+				path="password"
+				:show-require-mark="!isEdit">
+				<n-input
+					v-model:value="form.password"
+					:placeholder="
+						t(isEdit ? 'mailbox.form.passwordKeep' : 'mailbox.form.passwordPlaceholder')
+					">
 				</n-input>
 			</n-form-item>
 			<n-form-item label="Quota limit">
@@ -176,7 +183,7 @@ const [Modal, modalApi] = useModal({
 				form.domain = row.domain
 				form.isAdmin = row.is_admin
 				form.active = row.active
-				form.password = row.password
+				form.password = ''
 				form.quota_active = row.quota_active
 
 				const quota = getByteUnit(row.quota)
@@ -204,8 +211,15 @@ const [Modal, modalApi] = useModal({
 		} else {
 			await createMailbox(params)
 		}
-		const state = modalApi.getState<{ refresh: Function }>()
+		const state = modalApi.getState<{
+			refresh: Function
+			created: Function
+		}>()
 		state.refresh()
+		if (!isEdit.value) {
+			const username = `${params.local_part}@${params.domain}`
+			state.created([{ username, password: params.password }])
+		}
 	},
 })
 </script>

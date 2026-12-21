@@ -260,7 +260,7 @@ async fn run(
             Some((sender, size, m)) if sender == task.addresser && size == concurrency => m,
             _ => match mailer_for(state, &task).await? {
                 Some(m) => m,
-                None => return halt(pg, task_id, "the sender has no mailbox").await,
+                None => return halt(pg, task_id, "the sender has no mailbox, or one imported without a password the server can use").await,
             },
         };
         mailer = Some((task.addresser.clone(), concurrency, current.clone()));

@@ -1135,6 +1135,11 @@
 		}
 	},
 	"mailbox": {
+		"created": {
+			"title": "Login details of the new mailboxes",
+			"once": "Save these passwords now: they are not shown again. A forgotten password can only be replaced, under Edit.",
+			"download": "Download"
+		},
 		"title": "Mailbox Management",
 		"actions": {
 			"add": "Add Mailbox",
@@ -1150,7 +1155,6 @@
 		},
 		"columns": {
 			"username": "Username",
-			"password": "Password",
 			"loginInfo": "Login Info(WebMail / SMTP)",
 			"quota": "Quota",
 			"type": "Type",
@@ -1169,6 +1173,7 @@
 			"emailAddress": "Email Address",
 			"password": "Password",
 			"passwordPlaceholder": "Enter your mailbox password",
+			"passwordKeep": "Leave empty to keep the current password",
 			"quota": "Quota",
 			"userType": "User Type",
 			"status": "Status",
@@ -1191,7 +1196,7 @@
 			"batchConfirm": "Are you sure you want to delete {count} mailboxes?"
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\nUsername: {username}\nPassword: {password}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
+			"template": "WebMail: {webmail}\nUsername: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
 		},
 		"api": {
 			"loading": {

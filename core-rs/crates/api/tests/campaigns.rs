@@ -415,7 +415,7 @@ async fn campaigns() {
         "addresser": "ghost@example.test", "subject": "x", "recipient": "t@x.test", "template_id": 1})).await;
     assert_eq!(
         r.body["msg"],
-        "create email sender failed: : password not found for ghost@example.test"
+        "create email sender failed: : password not found for ghost@example.test, set a new password for this mailbox"
     );
 
     // --- Sending -------------------------------------------------------------

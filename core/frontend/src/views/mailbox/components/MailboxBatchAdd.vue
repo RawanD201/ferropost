@@ -39,10 +39,12 @@
 <script lang="ts" setup>
 import { FormRules } from 'naive-ui'
 import { createBatchMailbox } from '@/api/modules/mailbox'
+import type { CreatedMailbox } from '../interface'
 import DomainSelect from './DomainSelect.vue'
 
 const emit = defineEmits<{
 	refresh: []
+	created: [rows: CreatedMailbox[]]
 }>()
 
 const { t } = useI18n()
@@ -101,8 +103,9 @@ const unitOptions = [
 
 const onConfirm = async () => {
 	await formRef.value?.validate()
-	await createBatchMailbox(getParams())
+	const res = await createBatchMailbox(getParams())
 	emit('refresh')
+	emit('created', res as unknown as CreatedMailbox[])
 }
 
 const getParams = () => {

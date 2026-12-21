@@ -5,11 +5,15 @@ export interface MailBoxParams {
 	domain: string | null
 }
 
+/** A new mailbox with the password it was created with, shown once */
+export interface CreatedMailbox {
+	username: string
+	password: string
+}
+
 export interface MailBox {
 	name: string
 	username: string
-	password: string
-	password_encode: string
 	full_name: string
 	is_admin: number
 	maildir: string

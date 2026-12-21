@@ -121,10 +121,17 @@ async fn noreply_password(state: &AppState, address: &str, domain: &str) -> Resu
     .await?;
     if !created {
         // Created concurrently: use the stored password.
-        let encoded = ferropost_store::mailboxes::encoded_password(pg, address)
-            .await?
-            .context("noreply mailbox has no password")?;
-        return ferropost_sender::smtp::decode_mailbox_password(&encoded);
+        if let Some(encoded) = ferropost_store::mailboxes::encoded_password(pg, address).await? {
+            return ferropost_sender::smtp::decode_mailbox_password(&encoded);
+        }
+        // Imported with only its hash: this mailbox is the server's own, so
+        // it gets a password the server knows.
+        let changes = ferropost_store::mailboxes::MailboxChanges {
+            credentials: Some((hash, encoded)),
+            ..Default::default()
+        };
+        ferropost_store::mailboxes::update(pg, address, &changes, crate::now()).await?;
+        return Ok(password);
     }
     let maildir = crate::maildir::dir(state, domain, "noreply");
     if let Err(err) = crate::maildir::ensure(&maildir, 0, false) {
