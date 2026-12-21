@@ -6,7 +6,7 @@
 mod files;
 mod languages;
 mod operation_log;
-mod settings;
+pub(crate) mod settings;
 mod sign_in;
 
 use ferropost_askai::routes::askai;

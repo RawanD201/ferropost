@@ -18,6 +18,7 @@
 //!   Go reads at start-up.
 
 mod access;
+pub(crate) use access::API_DOC_ENABLED;
 mod alerts;
 mod ssl;
 mod whitelist;

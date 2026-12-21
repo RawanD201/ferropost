@@ -82,6 +82,8 @@ jobs:
         run: docker run -d -p 127.0.0.1:56379:6379 redis:7-alpine --requirepass test
       - name: Install Rust
         run: rustup toolchain install 1.99 --profile minimal && rustup default 1.99
+      - name: API docs up to date
+        run: python3 core-rs/api-docs.py --check
       - name: Test
         working-directory: core-rs
         run: cargo test --locked --no-fail-fast

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferropost API</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#ddd, #3a3a3a); --dim: light-dark(#5b5b5b, #a5a5a5); --soft: light-dark(#f5f5f4, #232323); }
+body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { margin: 0 0 4px; } h2 { margin: 32px 0 8px; font-size: 18px; }
+p { margin: 6px 0; } .dim { color: var(--dim); }
+input { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; margin-top: 16px; border: 1px solid var(--line); border-radius: 6px; }
+details { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
+summary { cursor: pointer; padding: 8px 12px; overflow-wrap: anywhere; }
+details > div { padding: 4px 12px 12px; overflow-x: auto; }
+code { font: 13px ui-monospace, monospace; } .m { display: inline-block; min-width: 44px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 5px 12px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.note { background: var(--soft); padding: 10px 12px; border-radius: 6px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Ferropost API</h1>
+<p class="dim" id="about"></p>
+<div class="note">Send a login's token, or the API token from Settings, as <code>Authorization: Bearer &lt;token&gt;</code>. The machine-readable version is <a href="api.json">api.json</a> (OpenAPI).</div>
+<input id="find" type="search" placeholder="Filter by path or description" aria-label="Filter by path or description">
+<main id="list"></main>
+<script>
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e }
+const typeOf = s => s.type === 'array' ? 'list of ' + typeOf(s.items || {}) : s.type || 'any'
+function rows(table, props, where, prefix = '') {
+  for (const [name, s] of Object.entries(props)) {
+    const tr = el('tr'), first = el('td')
+    first.append(el('code', prefix + name))
+    tr.append(first, el('td', typeOf(s)), el('td', where, 'dim'), el('td', s.description))
+    table.append(tr)
+    const inner = s.properties || (s.items && s.items.properties)
+    if (inner) rows(table, inner, where, prefix + name + (s.items ? '[].' : '.'))
+  }
+}
+const login = s => !s.length ? 'No login needed.' : s[0].apiKey ? 'Needs a send API key in the X-API-Key header.' : ''
+// The page may sit below a base path, with or without a trailing slash.
+const base = location.pathname.replace(/swagger\/?$/, '')
+document.querySelector('.note a').href = base + 'api.json'
+fetch(base + 'api.json').then(r => r.json()).then(spec => {
+  document.getElementById('about').textContent = spec.info.description
+  const groups = {}
+  for (const [path, methods] of Object.entries(spec.paths))
+    for (const [method, op] of Object.entries(methods)) (groups[op.tags[0]] ||= []).push([path, method, op])
+  const list = document.getElementById('list')
+  for (const [tag, ops] of Object.entries(groups)) {
+    const section = el('section')
+    section.append(el('h2', tag))
+    for (const [path, method, op] of ops) {
+      const d = el('details'), s = el('summary'), body = el('div')
+      s.append(el('span', method.toUpperCase(), 'm'), el('code', path), el('span', '  ' + op.summary, 'dim'))
+      if (op.description) body.append(el('p', op.description))
+      if (login(op.security)) body.append(el('p', login(op.security)))
+      const table = el('table')
+      for (const p of op.parameters || []) rows(table, { [p.name]: { ...p.schema, description: p.description } }, p.in)
+      for (const c of Object.values(op.requestBody?.content || {})) rows(table, c.schema.properties || {}, 'body')
+      body.append(table.childElementCount ? table : el('p', 'Takes no fields.', 'dim'))
+      d.append(s, body)
+      d.dataset.text = (path + ' ' + op.summary + ' ' + (op.description || '')).toLowerCase()
+      section.append(d)
+    }
+    list.append(section)
+  }
+}).catch(() => { document.getElementById('about').textContent = 'The API description could not be loaded.' })
+document.getElementById('find').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase()
+  for (const s of document.querySelectorAll('section')) {
+    let any = false
+    for (const d of s.querySelectorAll('details')) { d.hidden = !d.dataset.text.includes(q); any ||= !d.hidden }
+    s.hidden = !any
+  }
+})
+</script>
+</body>
+</html>

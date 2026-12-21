@@ -188,6 +188,21 @@ async fn web() {
         (StatusCode::OK, "<!doctype html><div id=app></div>"),
         "the console page, as Go answered with its docs off"
     );
+    ferropost_store::options::set_bool(&h.store.pg, "API_DOC_ENABLED", true)
+        .await
+        .expect("docs on");
+    let (status, headers, body) = raw(&without_go, "GET", "/swagger", &[], "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "text/html; charset=utf-8");
+    assert!(body.contains("<title>Ferropost API</title>"));
+    let r = call(&without_go, "/api.json", &[], false).await;
+    let paths = r.body["paths"].as_object().expect("paths");
+    assert!(paths.contains_key("/api/tags/create"));
+    ferropost_store::options::set_bool(&h.store.pg, "API_DOC_ENABLED", false)
+        .await
+        .expect("docs off");
+    let (_, _, body) = raw(&without_go, "GET", "/api.json", &[], "").await;
+    assert_eq!(body, "<!doctype html><div id=app></div>", "off at once");
 
     // --- Roundcube ---------------------------------------------------------------------------------
     let webmail = h.root.path().join("webmail-data");

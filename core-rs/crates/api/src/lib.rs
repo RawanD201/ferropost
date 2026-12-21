@@ -12,6 +12,7 @@
 
 pub mod bootstrap;
 pub mod captcha;
+pub mod docs;
 pub mod fastcgi;
 pub mod routes;
 pub mod static_files;

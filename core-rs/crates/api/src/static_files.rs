@@ -142,6 +142,9 @@ pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
     if method != Method::GET && method != Method::HEAD {
         return StatusCode::NOT_FOUND.into_response();
     }
+    if let Some(response) = crate::docs::serve(&state, &path).await {
+        return response;
+    }
     let [dist, html] = folders(&state);
     if let Some(rel) = relative(&path).filter(|r| !r.is_empty() && !r.ends_with('/')) {
         let caching = if rel.starts_with("static/") {

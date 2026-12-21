@@ -458,11 +458,7 @@ async fn settings() {
         json!({"api_doc_enabled": true}),
     )
     .await;
-    assert!(
-        r.body["msg"]
-            .as_str()
-            .is_some_and(|m| m.ends_with("service restarted"))
-    );
+    assert_eq!(r.body["msg"], "API documentation setting updated");
     let r = post(
         &app,
         "/api/settings/set_api_doc_swagger",

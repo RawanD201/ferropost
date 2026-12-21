@@ -188,14 +188,10 @@ async fn set_api_doc(
             &json!({"api_doc_enabled": enabled}),
         )
         .await;
-    // Go serves the documentation and only reads the switch at start-up.
-    crate::docker::restart_core_soon(&state.config).await;
     Ok(ApiResponse::ok(
-        state.i18n.tr(
-            &lang,
-            "API documentation and Swagger UI configuration updated successfully, service restarted",
-            &[],
-        ),
+        state
+            .i18n
+            .tr(&lang, "API documentation setting updated", &[]),
         (),
     ))
 }
