@@ -6,9 +6,9 @@ use axum::Router;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::http::header::LOCATION;
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
-use ferropost_domain::contacts::is_valid_email;
+use ferropost_domain::contacts::{is_valid_email, limit_attributes};
 use ferropost_domain::groups::ContactGroup;
 use ferropost_sender::tokens::{
     Origin, SubscribeClaims, UnsubscribeClaims, issue_subscribe, verify_subscribe,
@@ -377,14 +377,7 @@ async fn subscribe(
         return Ok(invalid_page());
     }
     let host = base_url::global(&state).await;
-    let joined = join_group(
-        &state,
-        &group,
-        &email,
-        serde_json::Value::Object(attribs),
-        &host,
-    )
-    .await?;
+    let joined = join_group(&state, &group, &email, attribs, &host).await?;
     Ok(match joined {
         Joined::Already => page(&group.already_url, &host, "already_subscribed.html"),
         Joined::Pending => page(&group.confirm_url, &host, "subscribe_confirm.html"),
@@ -402,16 +395,18 @@ pub(crate) enum Joined {
 }
 
 /// Subscribes a (validated) address to a group, honouring double opt-in
-/// and sending the group's mails. Shared by the subscribe form endpoint and
+/// and sending the group's mails. Attributes are cut to size, and only kept
+/// for an address new to the group. Shared by the subscribe form endpoint and
 /// the legacy `/subscription/form` page.
 pub(crate) async fn join_group(
     state: &AppState,
     group: &ContactGroup,
     email: &str,
-    attribs: serde_json::Value,
+    attribs: serde_json::Map<String, serde_json::Value>,
     host: &str,
 ) -> Result<Joined, ApiError> {
     let pg = &state.store.pg;
+    let attribs = serde_json::Value::Object(limit_attributes(attribs));
     let membership = ferropost_store::subscriptions::membership(pg, email, group.id).await?;
     match membership {
         Some((1, 1)) => return Ok(Joined::Already),
@@ -497,24 +492,34 @@ struct ConfirmQuery {
     token: Option<String>,
 }
 
-/// Confirmation link from the double opt-in mail.
+/// Confirmation link from the double opt-in mail. Links Go signed are
+/// refused: they can be forged, and asking to subscribe needs no proof
+/// either, so accepting them let anyone confirm any address.
 async fn confirm(
     State(state): State<AppState>,
+    Lang(lang): Lang,
     Query(q): Query<ConfirmQuery>,
 ) -> Result<Response, ApiError> {
     let keys = state.token_keys().await?;
-    let Some((claims, _origin)) = q.token.as_deref().and_then(|t| verify_subscribe(&keys, t))
-    else {
+    let Some((claims, origin)) = q.token.as_deref().and_then(|t| verify_subscribe(&keys, t)) else {
         return Ok(invalid_page());
     };
+    if origin == Origin::Legacy {
+        let msg = state.i18n.tr(
+            &lang,
+            "This confirmation link is no longer valid. Please subscribe again to get a new one.",
+            &[],
+        );
+        let html = format!("<!DOCTYPE html><meta charset=\"utf-8\"><p>{msg}</p>");
+        return Ok((StatusCode::GONE, Html(html)).into_response());
+    }
     let pg = &state.store.pg;
     let Some(group) =
         ferropost_store::subscriptions::group_by_token(pg, &claims.group_token).await?
     else {
         return Ok(invalid_page());
     };
-    // Only an address that asked to subscribe can be confirmed, which also
-    // limits what a forged legacy token can do.
+    // Only an address that asked to subscribe can be confirmed.
     let Some((active, status)) =
         ferropost_store::subscriptions::membership(pg, &claims.email, group.id).await?
     else {

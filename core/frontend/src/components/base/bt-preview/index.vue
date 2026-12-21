@@ -1,5 +1,7 @@
 <template>
+	<!-- Mail HTML is shown, never run: no scripts, no access to the console -->
 	<iframe
+		sandbox="allow-popups allow-popups-to-escape-sandbox"
 		width="100%"
 		:height="height"
 		:srcdoc="value"

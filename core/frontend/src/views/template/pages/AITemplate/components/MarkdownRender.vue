@@ -48,8 +48,9 @@ const codeRef = ref()
 const languageTit = ref('')
 const codeHtml = ref('')
 
+// The answer can repeat text from web pages, so its HTML is shown, not run
 const md = markdownit({
-	html: true,
+	html: false,
 	linkify: true,
 	typographer: true,
 	langPrefix: 'language-',
@@ -67,11 +68,18 @@ const md = markdownit({
 	},
 })
 
-codeHtml.value = md.render(removeSignCode(props.content))
+/**
+ * @description Render an answer without the marks around tool calls
+ */
+function renderAnswer(content: string) {
+	return md.render(content.replace(/<\/?tool>/g, ''))
+}
+
+codeHtml.value = renderAnswer(removeSignCode(props.content))
 watch(
 	() => props.content,
 	val => {
-		codeHtml.value = md.render(val)
+		codeHtml.value = renderAnswer(val)
 		if (languageTit.value) {
 			emits('codeRender', {
 				code: props.content,

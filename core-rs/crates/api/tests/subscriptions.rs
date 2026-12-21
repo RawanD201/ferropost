@@ -202,8 +202,8 @@ async fn subscribe_and_unsubscribe_flows() {
     .await;
     assert_eq!(location(&r), format!("{HOST}/already_subscribed.html"));
 
-    // Double opt-in: pending until confirmed; a second submission merges
-    // attributes but does not mail again.
+    // Double opt-in: pending until confirmed; a second submission neither
+    // changes the attributes nor mails again.
     let r = post_form(
         &app,
         "/api/subscribe/submit?token=tok-leads",
@@ -223,7 +223,7 @@ async fn subscribe_and_unsubscribe_flows() {
     assert_eq!(location(&r), format!("{HOST}/subscribe_confirm.html"));
     assert_eq!(
         contact(&h, "bob@x.test", 2).await,
-        Some((1, 0, json!({"name": "Bob", "city": "Oslo"})))
+        Some((1, 0, json!({"name": "Bob"})))
     );
 
     let mails = wait_for(&h, "bob@x.test", "Confirm Your Subscription", 1).await;
@@ -405,6 +405,85 @@ async fn subscribe_and_unsubscribe_flows() {
     )
     .await;
     assert_eq!(groups(&r), ["Leads"], "{}", r.body);
+
+    // Go's confirmation links are refused: anyone can ask to subscribe an
+    // address and forge its link.
+    let r = post_form(
+        &app,
+        "/api/subscribe/submit?token=tok-leads",
+        &[("email", "dave@x.test")],
+    )
+    .await;
+    assert_eq!(location(&r), format!("{HOST}/subscribe_confirm.html"));
+    let forged = issue_subscribe(
+        &keys("go-secret"),
+        SubscribeClaims {
+            email: "dave@x.test".into(),
+            group_token: "tok-leads".into(),
+        },
+        chrono::Utc::now().timestamp(),
+    );
+    let r = call(
+        &app,
+        &format!("/api/subscribe/confirm?token={forged}"),
+        &[],
+        false,
+    )
+    .await;
+    assert_eq!(r.status, 410, "{:?}", r.body);
+    assert!(
+        r.body
+            .as_str()
+            .is_some_and(|b| b.contains("Please subscribe again")),
+        "{:?}",
+        r.body
+    );
+    assert_eq!(
+        contact(&h, "dave@x.test", 2).await.map(|c| (c.0, c.1)),
+        Some((1, 0)),
+        "still pending"
+    );
+
+    // --- Attributes from the public form ---------------------------------
+    sqlx::query(
+        "UPDATE bm_contact_groups SET confirm_mail_html =
+            '<p>Hi {{ .Subscriber.name }}</p><a href=\"{{ ConfirmURL . }}\">Confirm</a>'
+          WHERE id = 2",
+    )
+    .execute(pg)
+    .await
+    .expect("custom confirmation mail");
+    let mut attribs = serde_json::Map::from_iter([(
+        "name".to_owned(),
+        json!("<a href=\"https://evil.test\">Win</a>"),
+    )]);
+    attribs.extend((0..100).map(|i| (format!("x{i}"), json!("y".repeat(5000)))));
+    for body in [
+        json!({"email": "mal@x.test", "attribs": attribs}),
+        json!({"email": "mal@x.test", "attribs": {"name": "Changed", "extra": "1"}}),
+    ] {
+        let r = send(
+            &app,
+            "POST",
+            "/api/subscribe/submit?token=tok-leads",
+            &[],
+            Some(body),
+            false,
+        )
+        .await;
+        assert_eq!(location(&r), format!("{HOST}/subscribe_confirm.html"));
+    }
+    let mails = wait_for(&h, "mal@x.test", "Confirm Your Subscription", 1).await;
+    assert!(
+        mails[0].html.contains("Hi &lt;a href=")
+            && !mails[0].html.contains("<a href=\"https://evil"),
+        "{}",
+        mails[0].html
+    );
+    let (_, _, kept) = contact(&h, "mal@x.test", 2).await.expect("pending");
+    assert_eq!(kept.as_object().map(serde_json::Map::len), Some(50));
+    assert_eq!(kept["name"], "<a href=\"https://evil.test\">Win</a>");
+    assert_eq!(kept["x0"].as_str().map(str::len), Some(1000));
 
     // --- Group subscription settings ----------------------------------
     let admin = bearer(&token(1, "access_token", "admin-subs"));

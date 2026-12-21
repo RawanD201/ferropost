@@ -3,13 +3,14 @@
 use std::net::IpAddr;
 use std::ops::Deref;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ferropost_common::{Config, Translator};
 use ferropost_domain::rbac::RouteInfo;
 use ferropost_store::Store;
 use ipnet::IpNet;
+use moka::Expiry;
 use moka::future::Cache;
 
 use crate::access_log::AccessLog;
@@ -22,6 +23,14 @@ use crate::proxy::Upstream;
 pub struct RelayStatus {
     pub status: bool,
     pub msg: String,
+}
+
+/// What a request needs of its account.
+#[derive(Debug)]
+pub struct Access {
+    pub roles: Arc<[String]>,
+    /// [`crate::auth::password_stamp`] of the current password.
+    pub password_stamp: String,
 }
 
 #[derive(Clone)]
@@ -49,12 +58,15 @@ pub struct Inner {
 /// Short-lived caches in front of hot database lookups. TTLs bound how long a
 /// change made through the Go admin UI takes to apply here.
 pub struct Caches {
-    /// Role names per account (Go cached these for 20 seconds as well).
+    /// Roles and password stamp per account (Go cached roles for 20 seconds
+    /// as well). Invalidate the account when its password changes.
     /// `None` for disabled or deleted accounts.
-    pub roles: Cache<i64, Option<Arc<[String]>>>,
+    pub roles: Cache<i64, Option<Arc<Access>>>,
     pub permissions: Cache<(i64, RouteInfo), bool>,
     pub whitelist: Cache<(), Arc<Vec<IpNet>>>,
     pub default_language: Cache<(), Option<String>>,
+    /// The server's public address; a failed lookup (`None`) is tried again
+    /// after a minute, not an hour.
     pub server_ip: Cache<(), Option<IpAddr>>,
     /// Postfix deferred-queue size (Go cached it for 120 seconds too).
     pub deferred_queue: Cache<(), i64>,
@@ -82,7 +94,10 @@ impl Caches {
             permissions: ttl_cache(Duration::from_secs(20), 100_000),
             whitelist: ttl_cache(Duration::from_secs(10), 1),
             default_language: ttl_cache(Duration::from_secs(30), 1),
-            server_ip: ttl_cache(Duration::from_secs(3600), 1),
+            server_ip: Cache::builder()
+                .max_capacity(1)
+                .expire_after(ServerIpLife)
+                .build(),
             deferred_queue: ttl_cache(Duration::from_secs(120), 1),
             base_urls: ttl_cache(Duration::from_secs(300), 10_000),
             token_keys: ttl_cache(Duration::from_secs(300), 1),
@@ -93,6 +108,36 @@ impl Caches {
             acme_challenges: ttl_cache(Duration::from_secs(600), 1_000),
             dns_records: ttl_cache(Duration::from_secs(600), 10_000),
         }
+    }
+}
+
+/// How long an answer to the public address lookup is kept.
+struct ServerIpLife;
+
+impl ServerIpLife {
+    fn of(ip: &Option<IpAddr>) -> Duration {
+        Duration::from_secs(if ip.is_some() { 3600 } else { 60 })
+    }
+}
+
+impl Expiry<(), Option<IpAddr>> for ServerIpLife {
+    fn expire_after_create(
+        &self,
+        _key: &(),
+        ip: &Option<IpAddr>,
+        _created_at: Instant,
+    ) -> Option<Duration> {
+        Some(Self::of(ip))
+    }
+
+    fn expire_after_update(
+        &self,
+        _key: &(),
+        ip: &Option<IpAddr>,
+        _updated_at: Instant,
+        _duration_until_expiry: Option<Duration>,
+    ) -> Option<Duration> {
+        Some(Self::of(ip))
     }
 }
 
@@ -171,5 +216,29 @@ impl AppState {
             })
             .await
             .map_err(|e| anyhow::anyhow!("{e:#}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_address_lookup_is_soon_retried() {
+        let now = Instant::now();
+        let ip = Some(IpAddr::from([198, 51, 100, 1]));
+        let hour = Some(Duration::from_secs(3600));
+        let minute = Some(Duration::from_secs(60));
+        assert_eq!(ServerIpLife.expire_after_create(&(), &ip, now), hour);
+        assert_eq!(ServerIpLife.expire_after_create(&(), &None, now), minute);
+        assert_eq!(
+            ServerIpLife.expire_after_update(&(), &ip, now, minute),
+            hour,
+            "a later success is kept for the hour"
+        );
+        assert_eq!(
+            ServerIpLife.expire_after_update(&(), &None, now, hour),
+            minute
+        );
     }
 }

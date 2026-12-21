@@ -194,8 +194,7 @@ fn obtain_certificate(state: &AppState, domain: &str, account_id: i64) {
             .ok()
             .flatten()
             .unwrap_or_default();
-        if let Err(err) =
-            crate::mail_tls::obtain_for_domain(&state, &domain, account_id, &email).await
+        if let Err(err) = crate::mail_tls::obtain_if_due(&state, &domain, account_id, &email).await
         {
             tracing::info!(%domain, error = %format!("{err:#}"), "certificate not obtained yet");
         }
@@ -530,6 +529,14 @@ async fn delete(
         )));
     };
     sync_signing_soon(&state);
+    if removed.relay_bindings > 0 {
+        let st = state.clone();
+        tokio::spawn(async move {
+            if let Err(err) = crate::relay::sync(&st).await {
+                tracing::warn!(error = %format!("{err:#}"), "relays not updated");
+            }
+        });
+    }
     if removed.bcc_rules > 0 {
         let st = state.clone();
         tokio::spawn(async move {

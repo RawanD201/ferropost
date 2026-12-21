@@ -19,19 +19,24 @@ pub async fn for_sender(state: &AppState, sender: &str) -> String {
         .map(|(_, d)| d.to_ascii_lowercase())
         .filter(|d| ferropost_domain::mail::is_safe_hostname(d))
         .unwrap_or_default();
-    let st = state.clone();
-    state
-        .caches
-        .base_urls
-        .get_with(domain.clone(), async move { compute(&st, &domain).await })
-        .await
+    let cache = &state.caches.base_urls;
+    if let Some(url) = cache.get(&domain).await {
+        return url;
+    }
+    let (url, settled) = compute(state, &domain).await;
+    if settled {
+        cache.insert(domain, url.clone()).await;
+    }
+    url
 }
 
-async fn compute(state: &AppState, domain: &str) -> String {
+/// The URL, and whether it can be kept: without the server's address it is
+/// only a stopgap until the lookup works again.
+async fn compute(state: &AppState, domain: &str) -> (String, bool) {
     let pg = &state.store.pg;
     if let Ok(Some(proxy)) = ferropost_store::options::get_string(pg, "reverse_proxy_domain").await
     {
-        return proxy.trim_end_matches('/').to_owned();
+        return (proxy.trim_end_matches('/').to_owned(), true);
     }
     let port = match state.config.https_port {
         443 => String::new(),
@@ -48,7 +53,7 @@ async fn compute(state: &AppState, domain: &str) -> String {
         if let Some(ip) = server_ip
             && resolves_to(&host, ip).await
         {
-            return format!("https://{host}{port}");
+            return (format!("https://{host}{port}"), true);
         }
     }
 
@@ -59,7 +64,7 @@ async fn compute(state: &AppState, domain: &str) -> String {
         .filter(|h| h != "mail.example.com")
         .or_else(|| server_ip.map(|ip| ip.to_string()))
         .unwrap_or_else(|| "localhost".to_owned());
-    format!("https://{host}{port}")
+    (format!("https://{host}{port}"), server_ip.is_some())
 }
 
 async fn resolves_to(host: &str, ip: std::net::IpAddr) -> bool {

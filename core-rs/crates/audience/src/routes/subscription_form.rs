@@ -162,7 +162,7 @@ async fn submit(State(state): State<AppState>, body: Bytes) -> Result<Response, 
     group_ids.dedup();
 
     let host = crate::base_url::global(&state).await;
-    let attribs = json!({"Username": name});
+    let attribs = serde_json::Map::from_iter([("Username".to_owned(), json!(name))]);
     for id in group_ids {
         if let Some(group) = ferropost_store::groups::get(&state.store.pg, id).await? {
             join_group(&state, &group, &email, attribs.clone(), &host).await?;

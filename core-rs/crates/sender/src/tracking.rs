@@ -6,8 +6,54 @@ use std::sync::LazyLock;
 use ferropost_domain::tracking::{EventKind, TrackingEvent, encode_signed};
 use regex::Regex;
 
+/// An opening `<a>` or `<area>` tag, `>` inside quotes included. Go matched
+/// any `href`, so a web font's `<link>` counted a click on every open.
+static LINK_TAG: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)<a(?:rea)?\s(?:[^>"']|"[^"]*"|'[^']*')*>"#).expect("pattern")
+});
 static HREF: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"href\s*=\s*"([^"]+)""#).expect("pattern"));
+    LazyLock::new(|| Regex::new(r#"(?i)([\s"'])href\s*=\s*"([^"]+)""#).expect("pattern"));
+static ENTITY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"&(?:(amp|lt|gt|quot|apos)|#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6}));")
+        .expect("pattern")
+});
+
+/// The URL an `href` value stands for: HTML escapes decoded, line breaks
+/// dropped as browsers do, and anything a `Location` header cannot carry
+/// percent-encoded. Go kept `&amp;`, which broke every parameter after the
+/// first.
+fn link_target(href: &str) -> String {
+    let decoded = ENTITY.replace_all(href, |caps: &regex::Captures| {
+        let code = |i: usize, radix| {
+            caps.get(i)
+                .and_then(|m| u32::from_str_radix(m.as_str(), radix).ok())
+        };
+        match caps.get(1).map(|m| m.as_str()) {
+            Some("amp") => "&".to_owned(),
+            Some("lt") => "<".to_owned(),
+            Some("gt") => ">".to_owned(),
+            Some("quot") => "\"".to_owned(),
+            Some(_) => "'".to_owned(),
+            None => code(2, 10)
+                .or_else(|| code(3, 16))
+                .and_then(char::from_u32)
+                .map_or_else(|| caps[0].to_owned(), String::from),
+        }
+    });
+    let mut url = String::with_capacity(decoded.len());
+    for c in decoded.trim().chars() {
+        match c {
+            '\t' | '\r' | '\n' => {}
+            '!'..='~' => url.push(c),
+            _ => {
+                for b in c.encode_utf8(&mut [0; 4]).bytes() {
+                    url.push_str(&format!("%{b:02X}"));
+                }
+            }
+        }
+    }
+    url
+}
 
 pub struct Tracker<'a> {
     base: String,
@@ -47,7 +93,7 @@ impl<'a> Tracker<'a> {
         format!("{}/{}", self.base, encode_signed(&event, self.key))
     }
 
-    /// Points every absolute `http(s)` link at the click tracker. Relative,
+    /// Points every absolute `http(s)` `<a>` link at the click tracker. Relative,
     /// `mailto:` and other links are left as they are (as in Go, which
     /// required a scheme and a host).
     pub fn track_links(&self, html: &str) -> String {
@@ -57,15 +103,22 @@ impl<'a> Tracker<'a> {
     /// Like [`Tracker::track_links`], leaving links that start with one of
     /// `untracked` as they are.
     pub fn track_links_except(&self, html: &str, untracked: &[&str]) -> String {
-        HREF.replace_all(html, |caps: &regex::Captures| {
-            let target = &caps[1];
-            if is_absolute_web_url(target) && !untracked.iter().any(|p| target.starts_with(p)) {
-                format!(r#"href="{}""#, self.url(EventKind::Click, target))
-            } else {
-                caps[0].to_owned()
-            }
-        })
-        .into_owned()
+        LINK_TAG
+            .replace_all(html, |tag: &regex::Captures| {
+                HREF.replace(&tag[0], |caps: &regex::Captures| {
+                    let target = link_target(&caps[2]);
+                    if is_absolute_web_url(&target)
+                        && !untracked.iter().any(|p| target.starts_with(p))
+                    {
+                        let url = self.url(EventKind::Click, &target);
+                        format!(r#"{}href="{url}""#, &caps[1])
+                    } else {
+                        caps[0].to_owned()
+                    }
+                })
+                .into_owned()
+            })
+            .into_owned()
     }
 
     /// Adds the open pixel before `</body>`, else before `</html>`, else at
@@ -152,6 +205,39 @@ mod tests {
                 12
             )
         );
+    }
+
+    #[test]
+    fn targets_are_decoded_and_only_links_tracked() {
+        let key = tracking_key("s");
+        let tracker = Tracker::new("https://m", 1, "a@x.com", "m", &key);
+        let target = |html: &str| {
+            let out = tracker.track_links(html);
+            let token = out
+                .split("https://m/pmta/")
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .unwrap_or_else(|| panic!("not tracked: {out}"));
+            decode(token, &key).expect("valid").0.url
+        };
+        assert_eq!(
+            target(
+                r#"<a title="a > b" href="https://s.example/?a=1&amp;b=2&#38;c=&#x33;&copy=4">x</a>"#
+            ),
+            "https://s.example/?a=1&b=2&c=3&copy=4"
+        );
+        assert_eq!(
+            target("<AREA HREF=\"https://s.example/caf\u{e9} x\">"),
+            "https://s.example/caf%C3%A9%20x"
+        );
+        for html in [
+            r#"<link rel="stylesheet" href="https://fonts.example/css?a=1&amp;b=2">"#,
+            r#"<a data-href="https://s.example/">x</a>"#,
+            r#"<a href="/relative">x</a>"#,
+            r#"<abbr href="https://s.example/">x</abbr>"#,
+        ] {
+            assert_eq!(tracker.track_links(html), html);
+        }
     }
 
     #[test]

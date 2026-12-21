@@ -1,7 +1,10 @@
 //! TCP accept loops for HTTP and HTTPS.
 
+use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::{Context as TaskContext, Poll, ready};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -13,8 +16,10 @@ use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
 use hyper_util::server::graceful::Watcher;
 use hyper_util::service::TowerToHyperService;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
+use tokio::time::Sleep;
 use tokio_rustls::LazyConfigAcceptor;
 use tower::ServiceExt;
 
@@ -22,6 +27,11 @@ use crate::tls::CertStore;
 
 const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// HTTP/2 connections are pinged, idle ones too; a peer that does not
+/// answer is gone. Browsers answer, so long streams go on.
+const HTTP2_PING_INTERVAL: Duration = Duration::from_secs(60);
+const HTTP2_PING_TIMEOUT: Duration = Duration::from_secs(20);
+const HTTP2_PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 
 /// Binds dual-stack when IPv6 is available, IPv4 otherwise.
 pub async fn bind(port: u16) -> Result<TcpListener> {
@@ -89,23 +99,108 @@ async fn handle(
         .http1()
         .timer(TokioTimer::new())
         .header_read_timeout(HEADER_READ_TIMEOUT);
-    builder.http2().timer(TokioTimer::new());
+    builder
+        .http2()
+        .timer(TokioTimer::new())
+        .keep_alive_interval(HTTP2_PING_INTERVAL)
+        .keep_alive_timeout(HTTP2_PING_TIMEOUT);
 
     let result = match certs {
         None => {
-            let conn = builder.serve_connection_with_upgrades(TokioIo::new(stream), service);
+            let conn = builder.serve_connection_with_upgrades(opening(stream), service);
             watcher.watch(conn.into_owned()).await
         }
         Some(certs) => {
             let Some(tls) = handshake(stream, &certs).await else {
                 return;
             };
-            let conn = builder.serve_connection_with_upgrades(TokioIo::new(tls), service);
+            let conn = builder.serve_connection_with_upgrades(opening(tls), service);
             watcher.watch(conn.into_owned()).await
         }
     };
     if let Err(err) = result {
         tracing::debug!(%peer, error = %err, "connection closed with error");
+    }
+}
+
+fn opening<S>(io: S) -> TokioIo<Opening<S>> {
+    TokioIo::new(Opening::new(io, HEADER_READ_TIMEOUT))
+}
+
+/// Closes a connection that does not show in time whether it speaks HTTP/1
+/// or HTTP/2. hyper-util waits for that without a limit; its own timeouts
+/// (request headers, pings) only start afterwards. Once the version is
+/// known this does nothing any more.
+struct Opening<S> {
+    io: S,
+    /// Bytes read so far, all of them the start of the HTTP/2 preface.
+    seen: usize,
+    deadline: Option<Pin<Box<Sleep>>>,
+}
+
+impl<S> Opening<S> {
+    fn new(io: S, limit: Duration) -> Self {
+        Self {
+            io,
+            seen: 0,
+            deadline: Some(Box::pin(tokio::time::sleep(limit))),
+        }
+    }
+}
+
+impl<S: AsyncRead + Unpin> AsyncRead for Opening<S> {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let this = self.get_mut();
+        let before = buf.filled().len();
+        let polled = Pin::new(&mut this.io).poll_read(cx, buf);
+        let Some(deadline) = this.deadline.as_mut() else {
+            return polled;
+        };
+        if polled.is_pending() {
+            ready!(deadline.as_mut().poll(cx));
+            return Poll::Ready(Err(io::ErrorKind::TimedOut.into()));
+        }
+        let new = &buf.filled()[before..];
+        let maybe_http2 = !new.is_empty() && HTTP2_PREFACE[this.seen..].starts_with(new);
+        this.seen += new.len();
+        if !maybe_http2 || this.seen == HTTP2_PREFACE.len() {
+            this.deadline = None;
+        }
+        polled
+    }
+}
+
+impl<S: AsyncWrite + Unpin> AsyncWrite for Opening<S> {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().io).poll_write(cx, buf)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().io).poll_flush(cx)
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().io).poll_shutdown(cx)
+    }
+
+    fn poll_write_vectored(
+        self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        bufs: &[io::IoSlice<'_>],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().io).poll_write_vectored(cx, bufs)
+    }
+
+    fn is_write_vectored(&self) -> bool {
+        self.io.is_write_vectored()
     }
 }
 
@@ -129,5 +224,51 @@ async fn handshake(
             tracing::debug!("TLS handshake timed out");
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    const LIMIT: Duration = Duration::from_millis(50);
+
+    /// Sends `parts`, reads them back, then waits well past the limit for
+    /// more: `Some` with the error that ended the wait, `None` when the
+    /// connection was left alone.
+    async fn wait_after(parts: &[&[u8]]) -> Option<io::ErrorKind> {
+        let (mut client, server) = tokio::io::duplex(256);
+        let mut server = Opening::new(server, LIMIT);
+        for part in parts {
+            client.write_all(part).await.expect("write");
+            let mut got = vec![0; part.len()];
+            server.read_exact(&mut got).await.expect("read");
+            assert_eq!(got, *part);
+        }
+        let mut buf = [0; 16];
+        match tokio::time::timeout(LIMIT * 6, server.read(&mut buf)).await {
+            Ok(read) => Some(read.expect_err("nothing was sent").kind()),
+            Err(_) => None,
+        }
+    }
+
+    #[tokio::test]
+    async fn silent_connections_are_closed() {
+        assert_eq!(wait_after(&[]).await, Some(io::ErrorKind::TimedOut));
+        assert_eq!(
+            wait_after(&[b"PRI *"]).await,
+            Some(io::ErrorKind::TimedOut),
+            "part of the HTTP/2 preface says nothing yet"
+        );
+    }
+
+    #[tokio::test]
+    async fn open_connections_are_left_alone() {
+        assert_eq!(wait_after(&[b"GET / HTTP/1.1\r\n"]).await, None);
+        assert_eq!(wait_after(&[b"P", b"OST"]).await, None);
+        assert_eq!(wait_after(&[HTTP2_PREFACE]).await, None);
+        let (first, rest) = HTTP2_PREFACE.split_at(7);
+        assert_eq!(wait_after(&[first, rest]).await, None);
     }
 }

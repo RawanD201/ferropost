@@ -77,6 +77,13 @@ pub async fn exec_status(container: &str, cmd: &[&str]) -> Result<(String, Strin
 
 /// Standard output, standard error and exit code of `cmd`.
 async fn run_full(container: &str, cmd: &[&str]) -> Result<(String, String, Option<i64>)> {
+    // Anything else is a wrong setting; Docker is not asked about it.
+    if !container
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"_.-/".contains(&b))
+    {
+        bail!("{container:?} is not a container name");
+    }
     use bollard::container::LogOutput;
     let docker = Docker::connect_with_unix_defaults().context("connect to docker")?;
     let exec = docker

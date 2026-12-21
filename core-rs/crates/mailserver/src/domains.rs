@@ -276,24 +276,12 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
             () = tokio::time::sleep(REFRESH_EVERY) => {}
             _ = shutdown.changed() => return,
         }
-        // Keys lost since (Go made missing keys on every pass).
-        if let Err(err) = ensure_all_keys(&state).await {
+        // Keys lost since (Go made missing keys on every pass), and an
+        // rspamd restart that failed.
+        if let Err(err) = crate::dkim::sync_signing(&state).await {
             tracing::warn!(error = %format!("{err:#}"), "DKIM keys not checked");
         }
     }
-}
-
-async fn ensure_all_keys(state: &AppState) -> Result<()> {
-    let mut made = false;
-    for domain in ferropost_store::domains::names(&state.store.pg).await? {
-        if is_valid_hostname(&domain) {
-            made |= crate::dkim::ensure_keys(state, &domain).await?;
-        }
-    }
-    if made {
-        crate::dkim::sync_signing(state).await?;
-    }
-    Ok(())
 }
 
 pub fn spawn(state: &AppState, shutdown: watch::Receiver<bool>) -> Vec<JoinHandle<()>> {

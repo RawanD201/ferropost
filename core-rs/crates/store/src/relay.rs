@@ -345,7 +345,8 @@ pub async fn all_domains(pg: &PgPool) -> Result<Vec<String>> {
 }
 
 /// Replaces the relay transports with `routes` (`(@domain, service)`).
-/// A relay takes a domain over from another transport kind, as in Go.
+/// A relay takes a domain over from another transport kind, as in Go; once
+/// it lets go of it, an applied dedicated IP gets its transport back.
 pub async fn replace_relay_transports(pg: &PgPool, routes: &[(String, String)]) -> Result<()> {
     let (domains, names): (Vec<&str>, Vec<&str>) =
         routes.iter().map(|(d, n)| (d.as_str(), n.as_str())).unzip();
@@ -363,6 +364,15 @@ pub async fn replace_relay_transports(pg: &PgPool, routes: &[(String, String)]) 
     )
     .bind(&domains)
     .bind(&names)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO bm_domain_smtp_transport (domain, smtp_name, atype)
+         SELECT DISTINCT ON (domain) '@' || domain, smtp_server_name, 'dedicated_ip'
+           FROM bm_multi_ip_domain WHERE active = 1 AND status = 'applied'
+          ORDER BY domain, id
+         ON CONFLICT (domain) DO NOTHING",
+    )
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;

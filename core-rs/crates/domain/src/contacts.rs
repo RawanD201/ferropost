@@ -181,6 +181,43 @@ pub fn parse_attributes(raw: &str) -> Option<BTreeMap<String, String>> {
     )
 }
 
+/// Attributes one public form submission may set.
+pub const FORM_ATTRIBUTES_MAX: usize = 50;
+/// Longest attribute name taken from a public form, in characters.
+pub const FORM_ATTRIBUTE_NAME_MAX: usize = 100;
+/// Longest attribute value taken from a public form, in characters.
+pub const FORM_ATTRIBUTE_VALUE_MAX: usize = 1000;
+
+/// Cuts attributes submitted without a login to size: names too long are
+/// dropped, values shortened, lists and objects kept as text. NUL, which
+/// Postgres cannot store in JSON, is removed.
+pub fn limit_attributes(
+    attribs: serde_json::Map<String, serde_json::Value>,
+) -> serde_json::Map<String, serde_json::Value> {
+    use serde_json::Value;
+    let cut = |text: &str| -> Value {
+        text.chars()
+            .filter(|c| *c != '\0')
+            .take(FORM_ATTRIBUTE_VALUE_MAX)
+            .collect::<String>()
+            .into()
+    };
+    attribs
+        .into_iter()
+        .map(|(name, value)| (name.replace('\0', ""), value))
+        .filter(|(name, _)| !name.is_empty() && name.chars().count() <= FORM_ATTRIBUTE_NAME_MAX)
+        .take(FORM_ATTRIBUTES_MAX)
+        .map(|(name, value)| {
+            let value = match value {
+                Value::String(text) => cut(&text),
+                Value::Array(_) | Value::Object(_) => cut(&value.to_string()),
+                scalar => scalar,
+            };
+            (name, value)
+        })
+        .collect()
+}
+
 /// Keeps one entry per address (the constraint is `UNIQUE(group_id, email)`,
 /// case-sensitive like Go). `keep_last` mirrors Go's overwrite import, where
 /// the last row for an address wins; otherwise the first wins.
@@ -265,6 +302,29 @@ mod tests {
         assert_eq!(a["l"], "[1,2]");
         assert_eq!(parse_attributes("{}"), Some(BTreeMap::new()));
         assert_eq!(parse_attributes("[1]"), None);
+    }
+
+    #[test]
+    fn form_attributes_are_limited() {
+        use serde_json::{Map, Value, json};
+        let many: Map<String, Value> = (0..200).map(|i| (format!("k{i}"), json!("v"))).collect();
+        assert_eq!(limit_attributes(many).len(), FORM_ATTRIBUTES_MAX);
+        let submitted = Map::from_iter([
+            ("name".to_owned(), json!("A\0nn")),
+            ("bio".to_owned(), json!("é".repeat(5000))),
+            ("age".to_owned(), json!(30)),
+            ("list".to_owned(), json!(["a"])),
+            ("n".repeat(101), json!("dropped")),
+        ]);
+        let kept = limit_attributes(submitted);
+        assert_eq!(kept.len(), 4);
+        assert_eq!(kept["name"], "Ann");
+        assert_eq!(kept["age"], 30);
+        assert_eq!(kept["list"], r#"["a"]"#);
+        assert_eq!(
+            kept["bio"].as_str().map(|s| s.chars().count()),
+            Some(FORM_ATTRIBUTE_VALUE_MAX)
+        );
     }
 
     #[test]

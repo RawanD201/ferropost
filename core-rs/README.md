@@ -52,12 +52,12 @@ or `all`). During the migration Go read the same list and skipped those jobs
 | `campaigns` | `ProcessEmailTasks`, `CleanupIdleExecutors`, `UpdateTaskJoinMailstat` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute. The `/api/batch_mail/task/*` and `/tracking/*` routes are native only while this job runs in Rust, since pausing and the speed act on the sender. |
 | `api_mail` | `ProcessApiMailQueueWithLock` | Sends mail queued through the send API (`api_mail_logs`) continuously, woken as soon as the API queues mail (Go polled once a minute), with the same claim-and-settle queue as campaigns. |
 | `mailboxes` | `NormalizeMailboxes`, `InitQuotaPluginAndUpdateUsedSpace`, `UpdateMailboxesUsedSpace`, `CheckMailboxesQuotaAlerts` | At start-up lower-cases addresses and, once per install, enables Dovecot's maildir quota. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). |
-| `relay` | `CheckRelayFirstSync`, `EnsurePostfixConfExists`, `UpdateRelayStatus` | At start-up runs Go's one-off `main.cf` migration (same marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result (Go's check read a table that no longer exists). |
-| `mail_services` | `FixPostfixMainConfig` | Five seconds after start-up checks `main.cf` (server name, header checks that hide authenticated senders' IPs, a real `myhostname`) and reloads Postfix only if it changed. |
+| `relay` | `CheckRelayFirstSync`, `EnsurePostfixConfExists`, `UpdateRelayStatus` | At start-up runs Go's one-off `main.cf` migration (same marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result (Go's check read a table that no longer exists). Every 5 minutes also retries a Postfix update that failed. |
+| `mail_services` | `FixPostfixMainConfig` | Five seconds after start-up checks `main.cf` (server name, header checks that hide authenticated senders' IPs, a real `myhostname`) and reloads Postfix only if it changed. Every 5 minutes retries a BCC map update that failed. |
 | `ssl` | `AutoRenewSSL`, `FixDovecotSSLConfig` | Every 12 hours renews certificates this server obtained with a third of their lifetime left (uploaded ones in their last week), obtains missing mail host certificates (a failed host is retried after a day), and at start-up moves Dovecot's per-host SSL blocks after the global settings. |
 | `multi_ip` | `ReapplyAllIptablesRules` | Three seconds after start-up replaces the host's SNAT rules (dedicated network → sending IP) in one privileged helper run, removing stale ones even when no dedicated IP is left. |
 | `blacklist` | `CheckDomainsBlacklist` | Once a day (first pass ten minutes after start-up, then 24 hours after the last one, across restarts) checks every mail host's address on the DNS blocklists, three hours apart for up to eight domains as Go did, and mails the alert recipients about a listing. Honours the automatic-scan switch. |
-| `domains` | `FreshRecords`, `RepairDKIMSigningConfig`, `FixRspamdDKIMSigningConfig` | At start-up makes missing DKIM keys, rewrites rspamd's `dkim_signing.conf` only if it changed (Go rewrote it and restarted rspamd at every start) and makes existing private keys readable by rspamd only. Every 5 minutes checks every domain's DNS records (cached for the domain list) and makes keys that went missing. `UpdateBaseURL` was not moved: it only filled Go's own memory. |
+| `domains` | `FreshRecords`, `RepairDKIMSigningConfig`, `FixRspamdDKIMSigningConfig` | At start-up makes missing DKIM keys, rewrites rspamd's `dkim_signing.conf` only if it changed (Go rewrote it and restarted rspamd at every start) and makes existing private keys readable by rspamd only. Every 5 minutes checks every domain's DNS records (cached for the domain list) and makes keys that went missing. `UpdateBaseURL` was not moved: it only filled Go's own memory. Every 5 minutes also retries an rspamd restart that failed. |
 | `askai` | `AutoGetProjectInfo` | Reads the brand site of every AskAI project not read yet, every 10 minutes (a new project is read at once; Go polled every 5 seconds and retried a failing site forever). |
 | `log_maintenance` | `CompressAndCleanupLogs`, the fail2ban access-log watcher | Ten minutes after start-up and then daily, gzips the core's logs from before today, keeps the newest thirty of each kind and packs operation-log days older than a month into `.tar.gz` (Go waited a day first). fail2ban is told about each new day's access log as `ferropost` creates it, whichever process owns this job. |
 | `abnormal_recipient` | `AbnormalRecipientAutoStat` | Every 30 minutes counts one more failure for each address that bounced since the last pass (latest reason kept, one statement); campaigns skip an address at 3. |
@@ -78,7 +78,7 @@ or `all`). During the migration Go read the same list and skipped those jobs
 | `/api/batch_mail/api/*` (all 7 routes) | Send-API keys (list, create, update, delete, stats) and queueing mail with one (`send`, `batch_send`: public, `x-api-key` header, Go's error codes 1001–1005). |
 | `/api/unsubscribe/one_click` (public, new) | RFC 8058 target of the `List-Unsubscribe` header campaign mail now carries: a POST unsubscribes from the campaign's group, a GET shows the usual page. |
 | `/api/unsubscribe`, `/api/unsubscribe/user_group`, `/api/unsubscribe_new` (public) | Accept Go's links in people's inboxes, with extra checks. Listing an address's groups needs that address's unsubscribe link. The one-click route sends the group's "you're unsubscribed" mail with a resubscribe link. |
-| `/api/subscribe/submit`, `/api/subscribe/confirm` (public) | Forms post as before (form or JSON, values in the query or body). Addresses are validated, attributes are merged, double opt-in always goes through confirmation, and one confirmation mail per address and group goes out per 10 minutes. Mail is sent as `noreply@<default domain>`, creating that mailbox on first use as Go did. |
+| `/api/subscribe/submit`, `/api/subscribe/confirm` (public) | Forms post as before (form or JSON, values in the query or body). Addresses are validated, attributes are limited and never change an existing contact, double opt-in always goes through confirmation, and one confirmation mail per address and group goes out per 10 minutes. Mail is sent as `noreply@<default domain>`, creating that mailbox on first use as Go did. |
 | `/pmta/<token>` (open pixel, click redirect) | Accepts Go's existing links. Counts an event and redirects only for mail this server sent, and only to `http`/`https`; stores the clicked URL; activity updates are immediate. |
 | `/api/overview`, `/api/overview/failed` | Three queries instead of one per tile and chart; buckets generated in the server time zone (`TZ`) with calendar months; campaign filter counts each message once. |
 | `/api/operation_log/*` (all 4 routes) | Usernames by join. Output logs are read backwards from the end, so a page costs only the lines returned and long lines no longer drop a whole file. |
@@ -117,7 +117,7 @@ without a restart. Settings specific to Rust use `FERROPOST_*` process variables
 | `FERROPOST_HTTP_PORT` / `FERROPOST_HTTPS_PORT` | `.env` values, then 80/443 | Listener ports |
 | `FERROPOST_SSL_DIR` | `/etc/ssl/mail` | Default and per-domain certificates |
 | `FERROPOST_TRUSTED_PROXIES` | none | CIDRs allowed to set `X-Forwarded-For` (e.g. a reverse proxy in front) |
-| `FERROPOST_SERVER_IP` | looked up online | Public IP always allowed by the whitelist |
+| `FERROPOST_SERVER_IP` | looked up online (kept for an hour; a failed lookup is retried after a minute) | Public IP always allowed by the whitelist |
 | `FERROPOST_JWT_SECRET` | `DBPASS`+`REDISPASS` | Must match Go's `jwt.secret` if that is set |
 | `FERROPOST_ACCESS_LOG_DIR` | `$FERROPOST_ROOT/logs` | fail2ban access log directory |
 | `FERROPOST_RUST_JOBS` | none | Background jobs owned by Rust (see below), or `all`; read by Go too |
@@ -280,18 +280,23 @@ These are security fixes that keep the frontend working unchanged:
   cookies, and existing users visit the safe path once after the switch.
   `/pmta/` (open/click tracking), ACME challenges and `/landing/video` are now
   exempt. Go answered 404 to them whenever a SafePath was set.
-- **Tokens:** refresh tokens are no longer accepted as access tokens. If Redis
-  is unreachable, the token-revocation check fails closed (Go skipped it).
-  Tokens of disabled or deleted accounts stop working within 20 seconds (Go
-  honoured them until expiry, and let disabled accounts sign in). Logout
-  ends the access and refresh token together, and a refresh token works
-  once (Go left both usable for seven days).
+- **Tokens:** refresh tokens are no longer accepted as access tokens. If
+  Redis is unreachable, the token-revocation check fails closed (Go skipped
+  it). Tokens of disabled or deleted accounts stop working within 20 seconds
+  (Go honoured them until expiry, and let disabled accounts sign in). Logout
+  ends the access and refresh token together, and a refresh token works once
+  (Go left both usable for seven days). A new password, set in the console
+  or with `bm.sh change-password`, ends every session opened with the old
+  one, the rspamd interface included (Go ended none); the API token is not
+  affected. Tokens issued before this existed cannot be refreshed and end
+  within a day.
 - **Sign-in:** failed logins and captchas are counted in Redis per real
   client IP (Go kept them in memory, keyed on an `X-Forwarded-For` anyone
-  could set, so the lock was easy to dodge); an unknown username takes as
-  long to reject as a wrong password; the captcha is an SVG with stroked,
-  individually transformed glyphs (Go: PNG) and each one works once; the
-  audit log no longer stores the issued tokens.
+  could set, so the lock was easy to dodge), and before the password is
+  checked, so logins sent in parallel cannot get around the lock of five; an
+  unknown username takes as long to reject as a wrong password; the captcha
+  is an SVG with stroked, individually transformed glyphs (Go: PNG) and each
+  one works once; the audit log no longer stores the issued tokens.
 - **Errors:** internal errors return a generic message and are logged. Go sent
   raw error text, including SQL errors, to the browser.
 - **Paging:** `page_size` is capped at 1000.
@@ -352,19 +357,26 @@ These are security fixes that keep the frontend working unchanged:
   which lists a person was on. `public/html/unsubscribe.html` sends the link
   along.
 - **Subscribe form:** addresses are validated (Go stored any text), an empty
-  form token is rejected, and submitted attributes are merged into existing
-  ones instead of replacing them. On a double opt-in list, someone who left
-  is re-added only after confirming again; Go put them straight back on the
-  list, so anyone could re-subscribe any address. Confirmation mail is
-  limited to one per address and group per 10 minutes (Go had no limit, so
-  the public form could flood any inbox), and only an address that asked to
-  subscribe can be confirmed.
+  form token is rejected, and submitted attributes are limited (50 per
+  submission, 1000 characters each) and only kept for an address new to the
+  group: the form is public, so it cannot change an existing contact.
+  Subscription mail escapes attributes in its HTML. Confirmation links
+  signed by Go are refused with a page asking to subscribe again, as they
+  can be forged; Go's unsubscribe links still work. On a double opt-in list,
+  someone who left is re-added only after confirming again; Go put them
+  straight back on the list, so anyone could re-subscribe any address.
+  Confirmation mail is limited to one per address and group per 10 minutes
+  (Go had no limit, so the public form could flood any inbox), and only an
+  address that asked to subscribe can be confirmed.
 - **Tracking links:** Go's link "encryption" carries its own key, so anyone
   can decode or forge a link, including a click link that redirects to any
   site from your mail domain (an open redirect usable for phishing). Old
   links still work, but a click only counts and redirects when its message
   ID was logged by this server, and only to `http`/`https` URLs. Signed
-  links replace the format when sending moves to Rust (step 4).
+  links replace the format when sending moves to Rust (step 4). Only `<a>`
+  and `<area>` links are tracked, with HTML escapes decoded; Go broke links
+  containing `&amp;` and counted a web font's `<link>` as a click on every
+  open.
 - **Dashboard charts** use one time zone for labels and gap filling (Go
   mixed the database's and the server's), step months by calendar month (Go
   stepped 30 days, skipping or repeating months), and are always in order
@@ -387,11 +399,17 @@ These are security fixes that keep the frontend working unchanged:
   carries `List-Unsubscribe` and one-click `List-Unsubscribe-Post`, which
   Gmail and Yahoo require of bulk senders, and unsubscribe links are no
   longer click-tracked (Go counted unsubscribes as clicks). Warmup limits
-  apply per provider group (Go regrouped the group name, so every
-  recipient counted as "other"). The circuit breaker, a deleted template or
-  a sender without a mailbox pause the campaign visibly; Go paused only in
-  memory or failed every message. One SMTP connection pool per campaign
-  replaces a session per message.
+  apply per provider group (Go regrouped the group name, so every recipient
+  counted as "other"). The circuit breaker, a deleted template or a sender
+  without a mailbox pause the campaign visibly; Go paused only in memory or
+  failed every message. One SMTP connection pool per campaign replaces a
+  session per message. Right before each batch the sender leaves out people
+  who unsubscribed, were blocked or left the group since the campaign was
+  created (Go mailed them). Mail refused with a temporary error is tried
+  again, up to six times in all, and while Postfix is down a campaign waits
+  and pauses after 15 minutes (Go marked those recipients as failed for
+  good). A warmup campaign is refused when the server's public IP is unknown
+  (Go sent it without limits).
 - **Campaign edits:** `update` changes only the fields it receives (Go reset
   `unsubscribe` to 0, ignored `warmup`, could not clear the tag filter and
   crashed without a subject) and rebuilds the recipient list when the tag
@@ -399,35 +417,42 @@ These are security fixes that keep the frontend working unchanged:
   for any campaign. Test mail renders the template for any address (Go sent
   raw tags to non-contacts). The list's keyword no longer bypasses the
   status filter, and the deferred count is real (Go always stored 0).
-- **Send API:** an API key may send only as mailboxes on its own domain
-  (Go let a key send as any mailbox on the server), expired keys are
-  refused and `reset_key` issues a new key (Go stored both settings and
-  ignored them), addresses are validated, and people who unsubscribed from
-  the API's group are not mailed. The queue cannot send twice: Go's lock
-  never excluded a second run and a 15-second deadline could stop a run
-  between sending and recording. Mail is rendered for every recipient (Go
-  sent the raw template to addresses that were not contacts) and carries
-  the one-click unsubscribe headers. The list's open and click rates are
-  real (Go filtered them by an empty window, so they were always 0).
-- **Mailboxes:** new and changed passwords are hashed with SHA512-CRYPT (with
-  Dovecot's `{SHA512-CRYPT}` prefix; Go and Roundcube write MD5-CRYPT, which
-  keeps working). An imported mailbox without a password gets a random one:
-  Go gave every such mailbox `123456`, open to anyone over IMAP and SMTP.
-  Imports default to the normal quota (Go: 1000 bytes). `mailbox/all` no
-  longer returns hashes, the list leaves out the reversible copy, and the
+- **Send API:** an API key may send only as mailboxes on its own domain (Go
+  let a key send as any mailbox on the server), expired keys are refused and
+  `reset_key` issues a new key (Go stored both settings and ignored them),
+  addresses are validated, and people who unsubscribed from the API's group
+  are not mailed. The queue cannot send twice: Go's lock never excluded a
+  second run and a 15-second deadline could stop a run between sending and
+  recording. Mail is rendered for every recipient (Go sent the raw template
+  to addresses that were not contacts) and carries the one-click unsubscribe
+  headers. The list's open and click rates are real (Go filtered them by an
+  empty window, so they were always 0). Mail queued while Postfix is down
+  waits instead of failing, for up to 24 hours. A whitelist entry that is
+  not an IP address is refused; Go dropped it silently, and an empty
+  whitelist allows everyone. `batch_send` takes at most 50,000 recipients.
+- **Mailboxes:** new and changed passwords are hashed with SHA512-CRYPT
+  (with Dovecot's `{SHA512-CRYPT}` prefix; Go and Roundcube write MD5-CRYPT,
+  which keeps working). An imported mailbox without a password gets a random
+  one: Go gave every such mailbox `123456`, open to anyone over IMAP and
+  SMTP. Imports default to the normal quota (Go: 1000 bytes). `mailbox/all`
+  no longer returns hashes, the list leaves out the reversible copy, and the
   audit log never records passwords (Go logged the reversible copy).
   `update` keeps fields it is not sent, the domain must exist, local parts
   are validated (Go's pattern was unanchored), batch passwords come from a
   secure generator (Go seeded `math/rand` with the time) and only mailboxes
   actually created are reported. Quota alerts for a domain go to its
-  administrator mailboxes (Go mailed `noreply@` from itself).
+  administrator mailboxes (Go mailed `noreply@` from itself). An import
+  keeps a mailbox switched off, its quota switch and a quota of 0 (no limit)
+  as exported; defaults apply only to what the file leaves out (Go switched
+  every imported mailbox on).
 - **Abnormal recipients:** a manual block always blocks (Go left an address
   already seen once below the blocking count). The group scan accepts
   domains with only an address record (RFC 5321 implicit MX), treats a null
   MX as unreachable, and never acts on a domain whose lookup failed: Go
   treated a DNS timeout as "no MX", so a hiccup could block or delete a
   whole domain's contacts. Bounce reasons longer than the column no longer
-  fail the whole batch.
+  fail the whole batch. Blocked and unsubscribed addresses are matched
+  without regard to letter case.
 - **Language:** changing the console language needs a login; Go let anyone
   change it for everybody.
 - **`/subscription/form`:** subscribing follows each group's rules (double
@@ -463,22 +488,29 @@ These are security fixes that keep the frontend working unchanged:
   correct on cgroup v2 hosts (Go showed 0%) and memory excludes the page
   cache, as `docker stats` does.
 - **SMTP relays:** the list no longer sends relay passwords (Go sent them
-  decrypted); an edit without a password keeps the stored one, and a
-  connection test without one uses the stored password of the relay with
-  the same server, port and user only. Edits change only the fields they
-  send: Go wiped a relay's login whenever `auth_user` was missing (the
-  console's on/off switch sends only `id` and `active`) and disabled it
-  whenever `active` was missing. Host, HELO name and login are checked
-  before they reach Postfix's files (a line break in Go's HELO name added
-  options to `master.cf`), and sender domains must be the server's own.
-  `sasl_passwd` is readable by root only (Go: by everyone); port 25 relays
-  use TLS when offered (Go turned it off, sending the password in clear);
-  two relays with one name get distinct Postfix services. Postfix is
-  reloaded and rspamd restarted only when their files change. The relay
-  maps stay in `main.cf` while dedicated-IP transports use them. The
-  connection test reports the server name, TLS and login methods; the list
-  shows each relay's real status (Go always said "Connected") and checks
-  SPF against the relay's configured SPF IP or include.
+  decrypted); an edit without a password keeps the stored one as long as the
+  server, port and user name stay the same (otherwise it must be entered
+  again, so it never goes to another server), and a connection test without
+  one uses the stored password of the relay with the same server, port and
+  user only. Edits change only the fields they send: Go wiped a relay's
+  login whenever `auth_user` was missing (the console's on/off switch sends
+  only `id` and `active`) and disabled it whenever `active` was missing.
+  Host, HELO name and login are checked before they reach Postfix's files (a
+  line break in Go's HELO name added options to `master.cf`), and sender
+  domains must be the server's own. `sasl_passwd` is readable by root only
+  (Go: by everyone); port 25 relays use TLS when offered (Go turned it off,
+  sending the password in clear); two relays with one name get distinct
+  Postfix services. Postfix is reloaded and rspamd restarted only when their
+  files change. The relay maps stay in `main.cf` while dedicated-IP
+  transports use them. The connection test reports the server name, TLS and
+  login methods; the list shows each relay's real status (Go always said
+  "Connected") and checks SPF against the relay's configured SPF IP or
+  include. Two relays on the same server and port each use their own login,
+  chosen by sender domain (Go used the first login for both). When Postfix
+  or rspamd cannot be reloaded, the change is noted in
+  `data/ferropost_reload_*.pending` and retried every five minutes, also
+  after a restart. A domain that leaves a relay gets its applied dedicated
+  IP back.
 - **Configuration editor:** a saved `main.cf`, `dovecot.conf` or
   `rspamd.conf` is checked by the service (`postfix check`, `doveconf -n`,
   `rspamadm configtest`) and the previous file is put back when it fails,
@@ -505,18 +537,22 @@ These are security fixes that keep the frontend working unchanged:
   domain); an existing value is kept.
 - **Certificates:** Postfix's SNI table is built with `postmap -F`, which a
   `hash:` SNI table needs (Go's plain `postmap` stored file names, so
-  Postfix always presented its default certificate). Postfix and Dovecot
-  are reloaded instead of restarted, and the core is not restarted at all
-  (Go restarted all three for every certificate); a new console certificate
-  also reaches Postfix and Dovecot, which use it as their default. A key is
-  only installed with its own certificate, private keys are owner-only (Go
-  wrote them 0755), `get_ssl` and the audit log never contain one, and the
-  new certificate and key are not also dropped in the shared `ssl/`
-  directory. Certificates are renewed with a third of their lifetime left
-  (Go: 3 days), a failed host is retried after a day (Go never retried it),
-  and a host without an address record fails before Let's Encrypt is
-  asked. Keys are RSA 2048, as Go's were. Not yet run against Let's Encrypt
-  itself: the order flow is `instant-acme`'s.
+  Postfix always presented its default certificate). Postfix and Dovecot are
+  reloaded instead of restarted, and the core is not restarted at all (Go
+  restarted all three for every certificate); a new console certificate also
+  reaches Postfix and Dovecot, which use it as their default. A key is only
+  installed with its own certificate, private keys are owner-only (Go wrote
+  them 0755), `get_ssl` and the audit log never contain one, and the new
+  certificate and key are not also dropped in the shared `ssl/` directory.
+  Certificates are renewed with a third of their lifetime left (Go: 3 days),
+  a failed host is retried after a day (Go never retried it), and a host
+  without an address record fails before Let's Encrypt is asked. Keys are
+  RSA 2048, as Go's were. Not yet run against Let's Encrypt itself: the
+  order flow is `instant-acme`'s. An uploaded certificate is the one shown
+  and is kept until its last week, for the console too (Go kept showing, and
+  renewed over it, the one it had obtained). Postfix's compiled SNI map,
+  which contains the private keys, is owner-only, as is the compiled relay
+  password map.
 - **Dedicated IPs:** host commands run as argument lists in one helper
   container started from the core's own image; Go pulled `alpine:latest`
   and pasted database values into a `sh -c` string, one privileged
@@ -531,45 +567,50 @@ These are security fixes that keep the frontend working unchanged:
 - **AI providers:** provider names are checked before they become folder
   names (Go's `../..` reached any folder, and removing a provider deleted
   it); the files holding API keys are owner-only (Go: 0777) and keys are
-  masked in every answer, the mask sent back keeping the stored key.
+  masked in every answer, the mask sent back keeping the
+  stored key only for the same scheme, host and port.
   Removing a model reports success (Go answered "Model not found" when it
   worked); edits made while a provider is off no longer save all its
   models as off; adding a model to an unknown provider fails.
 - **AskAI brand projects** no longer use BillionMail's own service
-  (`cdn.billionmail.com`). Go sent each brand URL there to be read and
-  every uploaded image there to be hosted; here the site is fetched from
-  this server (public addresses only, never the containers' networks,
-  with size and time limits), its details are read from the HTML and the
-  configured AI model fills in the rest (industry, company name, brand
-  colours), and images are kept in `data/media/` and served at
-  `/media/<id>.<ext>` (PNG, JPEG, GIF, WebP and ICO only: no SVG). A site
-  that cannot be read is tried three times and the project is then marked
-  read, so the console stops waiting (Go retried every five seconds,
-  forever). A setting sent empty is cleared and one left out is kept: Go
-  could not clear anything, and saving the fonts alone wiped the brand
-  colours. Reading a setting no longer writes its default file; ids and
-  domains are checked before they become file names (Go's `../` reached
+  (`cdn.billionmail.com`). Go sent each brand URL there to be read and every
+  uploaded image there to be hosted; here the site is fetched from this
+  server (public addresses only, never the containers' networks, with size
+  and time limits), its details are read from the HTML and the configured AI
+  model fills in the rest (industry, company name, brand colours), and
+  images are kept in `data/media/` and served at `/media/<id>.<ext>` (PNG,
+  JPEG, GIF, WebP and ICO only: no SVG). A site that cannot be read is tried
+  three times and the project is then marked read, so the console stops
+  waiting (Go retried every five seconds, forever). Pages are parsed off the
+  async threads, two at a time, and cut after 30,000 tags; NAT64 and 6to4
+  addresses are refused. A setting sent empty is cleared and one left out is
+  kept: Go could not clear anything, and saving the fonts alone wiped the
+  brand colours. Reading a setting no longer writes its default file; ids
+  and domains are checked before they become file names (Go's `../` reached
   any `.json` file). An uploaded logo becomes the project's logo (the
   console now shows it).
 - **AskAI chats:** the `http_request` tool fetches pages from this server
-  (public addresses only) instead of BillionMail's own service, and a
-  model may call it five times per answer (Go had no limit, so a model
-  could loop). A chat answers one question at a time (Go interleaved two
-  answers into the same files); token counts are the provider's own when
-  it reports them (Go counted streamed chunks); chat ids are checked
-  before they become folder names (Go's `../` reached, and removing a chat
-  deleted, any folder); a provider error is shown in the chat, and a
-  failed answer is not kept in the history.
+  (public addresses only) instead of BillionMail's own service, and a model
+  may call it five times per answer (Go had no limit, so a model could
+  loop). A chat answers one question at a time (Go interleaved two answers
+  into the same files); token counts are the provider's own when it reports
+  them (Go counted streamed chunks); chat ids are checked before they become
+  folder names (Go's `../` reached, and removing a chat deleted, any
+  folder); a provider error is shown in the chat, and a failed answer is not
+  kept in the history. HTML in an answer is shown as text, and the template
+  preview runs in a sandboxed frame without scripts.
 - **Console files:** built assets under `/static/` (their names carry a
   content hash) are cached for a year; everything else is revalidated
   with an ETag. Unknown `/api/` routes answer with an envelope.
 - **Roundcube:** its private folders (`config`, `temp`, `logs`, `bin`,
   `SQL`, `installer`), hidden files and README/composer files are refused,
-  as its own web server guide does; Go served them, Roundcube's logs
-  included. PHP sees the visitor's address (Go passed its own, so
-  Roundcube's per-address protections saw one client) and this server's
-  port (Go passed the visitor's); a `Proxy` request header is dropped
-  (httpoxy); responses stream instead of being buffered whole.
+  as its own web server guide does. Cookies and the host name also reach PHP
+  over HTTP/2, where browsers send each cookie as its own header and the
+  host in `:authority`; Go served them, Roundcube's logs included. PHP sees
+  the visitor's address (Go passed its own, so Roundcube's per-address
+  protections saw one client) and this server's port (Go passed the
+  visitor's); a `Proxy` request header is dropped (httpoxy); responses
+  stream instead of being buffered whole.
 - **Start-up:** `ferropost` applies the schema migrations, syncs the
   administrator's login from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (what
   `bm.sh change-password` relies on; the password is hashed again only
@@ -586,16 +627,16 @@ These are security fixes that keep the frontend working unchanged:
   Playwright and Anthropic, Cartesia, SyncLabs and Cloudflare R2 keys that
   no install provides. Templates using `.VideoOutreach.*` still render
   from contact attributes.
-- **Domains:** the list no longer sends every domain's TLS private key,
-  and `all` marks the default domain (Go never did, so the campaign form
-  could not preselect it). An update changes only what it is given: Go
-  set `active` to 1 and the brand flag to 0 unless sent (the console sends
+- **Domains:** the list no longer sends every domain's TLS private key, and
+  `all` marks the default domain (Go never did, so the campaign form could
+  not preselect it). An update changes only what it is given: Go set
+  `active` to 1 and the brand flag to 0 unless sent (the console sends
   neither, so every edit cleared the flag), removed the dedicated address
-  when the field was absent (the console's form never filled it in; the
-  form now does), and could not turn the catch-all address off. A
-  dedicated address is checked before the domain is created, so a failed
-  check no longer leaves a half-made domain. Deleting a domain also
-  removes its BCC rules, dedicated address and default-domain setting and
+  when the field was absent (the console's form never filled it in; the form
+  now does), and could not turn the catch-all address off. A dedicated
+  address is checked before the domain is created, so a failed check no
+  longer leaves a half-made domain. Deleting a domain also removes its BCC
+  rules, relay binding, dedicated address and default-domain setting and
   stops rspamd signing for it (Go left all of these); mail on disk and the
   DKIM keys stay, so the published records still match if it comes back.
   Unknown domains are refused instead of "updated" or "deleted".
@@ -628,11 +669,14 @@ These are security fixes that keep the frontend working unchanged:
   last run, so restarts neither skip nor repeat it.
 - **rspamd interface:** Go accepted any token it had kept in its server
   session, which only held one after the browser's last call to a route Go
-  served (so the interface stopped working as routes moved here) and kept
-  it after logout. Access now needs an admin's signed cookie, bound to the
-  login session: logging out, losing the admin role or a disabled account
-  ends it at once. The console's cookies and token are not passed to
-  rspamd.
+  served (so the interface stopped working as routes moved here) and kept it
+  after logout. Access now needs an admin's signed cookie, bound to the
+  login session: logging out, a new password, losing the admin role or a
+  disabled account ends it at once. The console's cookies and token are not
+  passed to rspamd.
+- **Connections:** one that sends nothing for 30 seconds, also after the TLS
+  handshake, is closed; HTTP/2 connections are pinged every minute and
+  closed when the peer no longer answers.
 - **TLS:** renewed per-domain certificates are reloaded within 5 minutes
   without a restart. A missing default certificate falls back to an in-memory
   self-signed one.

@@ -135,6 +135,19 @@ pub fn file_name(name: &str) -> String {
     }
 }
 
+/// A group's file name inside the archive, numbered when another group's
+/// name cleaned up to the same one (`A/B` and `A:B`).
+pub fn entry_name(group: &str, extension: &str, taken: &[(String, Vec<u8>)]) -> String {
+    let base = file_name(group);
+    let mut name = format!("{base}.{extension}");
+    let mut number = 1;
+    while taken.iter().any(|(t, _)| t.eq_ignore_ascii_case(&name)) {
+        number += 1;
+        name = format!("{base}_{number}.{extension}");
+    }
+    name
+}
+
 /// `contacts_export_<YmdHis>.<ext>` in server-local time, like Go.
 pub fn download_name(extension: &str) -> String {
     format!(
@@ -195,5 +208,13 @@ mod tests {
         assert_eq!(&archive[..2], b"PK");
         assert_eq!(file_name("VIP/Leads: 2026"), "VIP_Leads_ 2026");
         assert_eq!(file_name(".."), "group");
+        let mut files = Vec::new();
+        for group in ["VIP/2026", "VIP:2026", "vip?2026"] {
+            let name = entry_name(group, "csv", &files);
+            files.push((name, b"x".to_vec()));
+        }
+        let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["VIP_2026.csv", "VIP_2026_2.csv", "vip_2026_3.csv"]);
+        zip(&files).expect("no duplicate names");
     }
 }

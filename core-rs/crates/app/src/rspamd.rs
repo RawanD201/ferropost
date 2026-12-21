@@ -5,8 +5,8 @@
 //! Go accepted any token it had stored in its server session, which only
 //! held one after the browser's last call to a route Go served, and kept it
 //! after logout. Here an admin's API calls set a signed `ferropost_rspamd`
-//! cookie bound to their login session: logging out, losing the admin role
-//! or a disabled account ends access at once.
+//! cookie bound to their login session: logging out, losing the admin role,
+//! a new password or a disabled account ends access at once.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -188,8 +188,12 @@ async fn allowed(state: &AppState, headers: &HeaderMap) -> bool {
         return false;
     }
     matches!(
-        crate::auth::account_roles(state, pass.account).await,
-        Ok(Some(roles)) if roles.iter().any(|r| r == ADMIN_ROLE)
+        crate::auth::account_access(state, pass.account).await,
+        Ok(Some(access)) if access.roles.iter().any(|r| r == ADMIN_ROLE)
+            // A token's own ID (`j:`) carries no password stamp.
+            && (pass.session.starts_with("j:")
+                || crate::auth::session_current(&pass.session, &access.password_stamp)
+                    != Some(false))
     )
 }
 

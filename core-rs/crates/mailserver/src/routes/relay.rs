@@ -3,9 +3,9 @@
 //!
 //! Differences from Go:
 //! - The list never sends relay passwords (Go sent them decrypted). An edit
-//!   without a password keeps the stored one, and a connection test without
-//!   one uses the stored password of the relay with that same server, port
-//!   and user.
+//!   without a password keeps the stored one as long as the server, port
+//!   and user stay the same, and a connection test without one uses the
+//!   stored password of the relay with that same server, port and user.
 //! - Edits change only what they send: toggling a relay on or off no longer
 //!   wipes its login (Go cleared the user and password whenever `auth_user`
 //!   was missing, and disabled a relay whenever `active` was missing).
@@ -229,13 +229,29 @@ async fn published_spf(state: &AppState, domain: &str) -> Option<String> {
 }
 
 /// Writes the relays to Postfix; a failure is logged, as in Go (the
-/// database change stands and the next sync retries).
+/// database change stands and the relay job retries).
 async fn sync_logged(state: &AppState) -> Result<(), anyhow::Error> {
     let result = crate::relay::sync(state).await;
     if let Err(err) = &result {
         tracing::error!(error = %format!("{err:#}"), "relay sync to Postfix failed");
     }
     result
+}
+
+/// The answer to a saved change, saying so when Postfix does not have it.
+fn saved(state: &AppState, lang: &str, done: &str, synced: &Result<(), anyhow::Error>) -> String {
+    let done = state.i18n.tr(lang, done, &[]);
+    match synced {
+        Ok(()) => done,
+        Err(err) => {
+            let pending = state.i18n.tr(
+                lang,
+                "Postfix could not be updated yet, this is retried every five minutes: {}",
+                &[&format!("{err:#}")],
+            );
+            format!("{done}. {pending}")
+        }
+    }
 }
 
 // ---- list ------------------------------------------------------------------------
@@ -408,7 +424,7 @@ async fn create(
         Ok(id) => id,
         Err(taken) => return Err(domains_taken(&state, &lang, &taken)),
     };
-    let _ = sync_logged(&state).await;
+    let synced = sync_logged(&state).await;
     crate::relay::check_soon(&state, id);
     audit
         .record(
@@ -424,9 +440,12 @@ async fn create(
     Ok(WithSpf {
         success: true,
         code: 0,
-        msg: state
-            .i18n
-            .tr(&lang, "Relay configuration created successfully", &[]),
+        msg: saved(
+            &state,
+            &lang,
+            "Relay configuration created successfully",
+            &synced,
+        ),
         data: None,
         spf_record: spf,
     })
@@ -529,7 +548,8 @@ async fn edit(
     };
 
     // The login: an empty user switches it off; a new password replaces
-    // the stored one; no password keeps it.
+    // the stored one; no password keeps it, but only for the server and
+    // user it was saved with, so it never goes to another server.
     let password = body.auth_password.as_deref().unwrap_or_default();
     match body.auth_user.as_deref() {
         Some("") => {
@@ -559,6 +579,32 @@ async fn edit(
         }
         None => {}
     }
+    let same_host = changes.relay_host.as_deref().is_none_or(|h| {
+        current
+            .relay_host
+            .trim()
+            .trim_end_matches('.')
+            .eq_ignore_ascii_case(h)
+    });
+    let same_port = changes
+        .relay_port
+        .as_deref()
+        .is_none_or(|p| p == current.relay_port.trim());
+    let same_user = changes
+        .auth_user
+        .as_deref()
+        .is_none_or(|u| u == current.auth_user.trim());
+    if password.is_empty()
+        && body.auth_user.as_deref() != Some("")
+        && !current.auth_password.is_empty()
+        && !(same_host && same_port && same_user)
+    {
+        return Err(ApiError::Validation(state.i18n.tr(
+            &lang,
+            "Enter the password again: the saved one is only used with the server, port and user name it was saved for",
+            &[],
+        )));
+    }
     if !password.is_empty() && body.auth_user.as_deref() != Some("") {
         if !rules::valid_login("x", password) {
             return Err(ApiError::Validation(
@@ -575,7 +621,7 @@ async fn edit(
     if let Err(taken) = store::update(pg, id, &changes, domains.as_deref(), now()).await? {
         return Err(domains_taken(&state, &lang, &taken));
     }
-    let _ = sync_logged(&state).await;
+    let synced = sync_logged(&state).await;
     crate::relay::check_soon(&state, id);
     let updated = store::get(pg, id).await?.unwrap_or(current);
     audit
@@ -595,9 +641,12 @@ async fn edit(
     Ok(WithSpf {
         success: true,
         code: 0,
-        msg: state
-            .i18n
-            .tr(&lang, "Relay configuration updated successfully", &[]),
+        msg: saved(
+            &state,
+            &lang,
+            "Relay configuration updated successfully",
+            &synced,
+        ),
         data: None,
         spf_record,
     })

@@ -10,6 +10,8 @@
 //! the API had its own group); `update` keeps settings it is not given;
 //! stats are computed in a few queries over the chosen window.
 
+use std::collections::HashSet;
+
 use axum::Extension;
 use axum::Router;
 use axum::extract::State;
@@ -207,6 +209,14 @@ struct SettingsBody {
 
 const FLAG: &[i64] = &[0, 1];
 
+fn whitelist(ips: &[String]) -> Result<Vec<String>, ApiError> {
+    clean_whitelist(ips).map_err(|bad| {
+        ApiError::Validation(format!(
+            "The ip_whitelist value `{bad}` is not an IP address (ranges and host names are not supported)"
+        ))
+    })
+}
+
 /// Checks the settings, filling absent ones from `current` (or Go's
 /// defaults for a new API).
 async fn settings<'a>(
@@ -317,7 +327,7 @@ async fn create(
     audit: Audit,
     ApiBody(body): ApiBody<SettingsBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    let whitelist = clean_whitelist(body.ip_whitelist.as_deref().unwrap_or_default());
+    let whitelist = whitelist(body.ip_whitelist.as_deref().unwrap_or_default())?;
     let mut s = settings(&state, &lang, &body, None, &whitelist).await?;
     // Go ignored a given expiry on creation.
     s.expire_time = 0;
@@ -348,7 +358,7 @@ async fn update(
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "API does not exist", &[])))?;
     let whitelist = match &body.ip_whitelist {
-        Some(ips) => clean_whitelist(ips),
+        Some(ips) => whitelist(ips)?,
         None => store::whitelists(pg, &[id])
             .await?
             .remove(&id)
@@ -578,6 +588,9 @@ async fn send(
     ))
 }
 
+/// Recipients one `batch_send` call may name.
+const MAX_RECIPIENTS: usize = 50_000;
+
 #[derive(Debug, Deserialize)]
 struct BatchBody {
     #[serde(default, deserialize_with = "opt_string")]
@@ -603,9 +616,20 @@ async fn batch_send(
             state.i18n.tr(&lang, "Recipients cannot be empty", &[]),
         ));
     }
+    if given.len() > MAX_RECIPIENTS {
+        return Err(ApiError::Coded(
+            code::BAD_RECIPIENT,
+            state.i18n.tr(
+                &lang,
+                "Too many recipients, the maximum per request is {}",
+                &[&MAX_RECIPIENTS],
+            ),
+        ));
+    }
+    let mut seen = HashSet::new();
     let mut recipients: Vec<String> = Vec::new();
     for r in given.iter().map(|r| r.trim()) {
-        if is_valid_email(r) && !recipients.iter().any(|x| x == r) {
+        if is_valid_email(r) && seen.insert(r.to_ascii_lowercase()) {
             recipients.push(r.to_owned());
         }
     }

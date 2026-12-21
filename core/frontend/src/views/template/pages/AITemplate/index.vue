@@ -183,10 +183,10 @@
 							</n-button>
 						</div>
 						<n-scrollbar style="height: calc(100% - 40px)">
-							<div v-if="previewStatus == 'view' && isChat" v-html="previewCode"></div>
 							<iframe
-								v-else-if="previewStatus == 'view' && !isChat"
-								:srcdoc="previewCode"
+								v-if="previewStatus == 'view'"
+								sandbox="allow-popups allow-popups-to-escape-sandbox"
+								:srcdoc="previewHtml"
 								frameborder="0"
 								class="w-100%"
 								style="height: calc(100vh - 224px)"></iframe>
@@ -205,6 +205,7 @@
 </template>
 
 <script setup lang="ts">
+import { refThrottled } from '@vueuse/core'
 import { useGlobalStore } from '@/store'
 import {
 	initialTemplateInfo,
@@ -246,6 +247,9 @@ const {
 const route = useRoute()
 
 const previewStatus = ref('view')
+
+// The frame reloads on every change, so follow a streamed answer more slowly
+const previewHtml = refThrottled(previewCode, 500)
 
 chatId.value = route.params.chatId as string
 

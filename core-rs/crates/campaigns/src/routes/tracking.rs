@@ -61,7 +61,8 @@ fn pixel() -> Response {
 }
 
 fn redirect(url: &str) -> Response {
-    match HeaderValue::from_str(url) {
+    // Links sent before targets were decoded carry the HTML escape.
+    match HeaderValue::from_str(&url.replace("&amp;", "&")) {
         Ok(location) => (StatusCode::FOUND, [(LOCATION, location)]).into_response(),
         Err(_) => text("Invalid -2"),
     }

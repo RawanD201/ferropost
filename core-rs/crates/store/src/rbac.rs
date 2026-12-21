@@ -84,16 +84,29 @@ pub async fn touch_login(pg: &PgPool, account_id: i64, now: i32) -> Result<()> {
     Ok(())
 }
 
-/// Status and role names of an account, or `None` when it no longer
-/// exists (Go kept honouring tokens of deleted and disabled accounts).
-pub async fn account_access(pg: &PgPool, account_id: i64) -> Result<Option<(i32, Vec<String>)>> {
-    let status: Option<i32> =
-        sqlx::query_scalar("SELECT status::int FROM account WHERE account_id = $1")
+/// What a request needs of its account.
+#[derive(Debug, Clone)]
+pub struct AccountAccess {
+    pub status: i32,
+    pub password_hash: String,
+    pub roles: Vec<String>,
+}
+
+/// An account's status, password hash and roles, or `None` when it no
+/// longer exists (Go kept honouring tokens of deleted and disabled
+/// accounts).
+pub async fn account_access(pg: &PgPool, account_id: i64) -> Result<Option<AccountAccess>> {
+    let row: Option<(i32, String)> =
+        sqlx::query_as("SELECT status::int, password FROM account WHERE account_id = $1")
             .bind(account_id as i32)
             .fetch_optional(pg)
             .await?;
-    match status {
-        Some(status) => Ok(Some((status, account_role_names(pg, account_id).await?))),
+    match row {
+        Some((status, password_hash)) => Ok(Some(AccountAccess {
+            status,
+            password_hash,
+            roles: account_role_names(pg, account_id).await?,
+        })),
         None => Ok(None),
     }
 }

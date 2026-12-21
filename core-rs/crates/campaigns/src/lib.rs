@@ -9,4 +9,5 @@ pub(crate) use ferropost_app::{
 
 pub mod api_mail;
 pub mod campaigns;
+mod delivery;
 pub mod routes;

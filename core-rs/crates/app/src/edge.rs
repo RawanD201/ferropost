@@ -217,7 +217,7 @@ async fn ip_allowed(state: &AppState, ip: IpAddr) -> bool {
 }
 
 /// The server's public address: `FERROPOST_SERVER_IP`, else looked up
-/// online once an hour.
+/// online once an hour (a failed lookup is tried again after a minute).
 pub async fn server_public_ip(state: &AppState) -> Option<IpAddr> {
     match state.config.server_ip {
         Some(configured) => Some(configured),

@@ -17,6 +17,8 @@
 //!   left (Go: 3 days); a failed host is retried after a day (Go never
 //!   retried it); a host without an address record fails before Let's
 //!   Encrypt is asked, sparing its failed-validation limit.
+//! - An uploaded certificate is shown and kept until its last week (Go
+//!   showed, and renewed over it, the one it had obtained before).
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -29,7 +31,7 @@ use serde::Serialize;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use crate::postfix::write_if_changed;
+use crate::postfix::{conf, protect_map, write_if_changed};
 use crate::state::AppState;
 
 /// Job name shared with Go's `timers.OwnedByRust`.
@@ -82,36 +84,37 @@ fn host_dir(state: &AppState, host: &str) -> PathBuf {
     state.config.ssl_dir.join(host)
 }
 
-/// The certificate a mail host uses: the latest valid one obtained here,
-/// else the files in `ssl/<host>/` (Go's `GetSSLInfo`).
+/// The certificate a mail host uses: the files in `ssl/<host>/`, which
+/// Postfix and Dovecot read, else the latest valid one obtained here (Go's
+/// `GetSSLInfo` looked the other way round, which hid an uploaded one).
 pub async fn current(state: &AppState, host: &str) -> Result<Option<CertSummary>> {
-    let now = chrono::Utc::now().timestamp();
-    if let Some(issued) = store::valid_for(&state.store.pg, host, now).await?
-        && let Some(found) = summary(&issued.certificate)
+    let path = host_dir(state, host).join("fullchain.pem");
+    if host_dir(state, host).join("privkey.pem").exists()
+        && let Ok(chain) = tokio::fs::read_to_string(&path).await
+        && let Some(found) = summary(&chain)
     {
         return Ok(Some(found));
     }
-    let path = host_dir(state, host).join("fullchain.pem");
-    let key = host_dir(state, host).join("privkey.pem");
-    if !key.exists() {
-        return Ok(None);
-    }
-    Ok(tokio::fs::read_to_string(&path)
-        .await
-        .ok()
-        .and_then(|chain| summary(&chain)))
+    let now = chrono::Utc::now().timestamp();
+    Ok(store::valid_for(&state.store.pg, host, now)
+        .await?
+        .and_then(|issued| summary(&issued.certificate)))
 }
 
-/// Reloads Postfix and Dovecot so they read new certificates.
+/// Reloads Postfix and Dovecot so they read new certificates; one that
+/// fails does not keep the other from it.
 async fn reload_mail_services(state: &AppState) -> Result<()> {
-    crate::postfix::run(
-        state,
-        &["postmap", "-F", "hash:/etc/postfix/conf/vmail_ssl.map"],
-    )
-    .await?;
-    crate::postfix::run(state, &["postfix", "reload"]).await?;
+    let postfix = async {
+        crate::postfix::run(
+            state,
+            &["postmap", "-F", "hash:/etc/postfix/conf/vmail_ssl.map"],
+        )
+        .await?;
+        crate::postfix::run(state, &["postfix", "reload"]).await
+    }
+    .await;
     crate::docker::exec_ok(&state.config.dovecot_container, &["dovecot", "reload"]).await?;
-    Ok(())
+    postfix.map(|_| ())
 }
 
 /// The console's certificate (`ssl/cert.pem`), also the default one of
@@ -149,15 +152,38 @@ pub async fn reset_console(state: &AppState) -> Result<()> {
     .await
 }
 
+/// Whether an obtained certificate may take the console's place: not when
+/// one was uploaded there and is not in its last week. `previous` is what
+/// the mail host of the same name used until now.
+async fn console_replaceable(state: &AppState, previous: Option<&str>) -> bool {
+    let now = chrono::Utc::now().timestamp();
+    let Ok(chain) = tokio::fs::read_to_string(state.config.ssl_dir.join("cert.pem")).await else {
+        return true;
+    };
+    let Ok(info) = crate::certs::info(chain.as_bytes(), now) else {
+        return true;
+    };
+    info.subject == info.issuer
+        || previous.is_some_and(|p| p.trim() == chain.trim())
+        || rules::needs_renewal(info.starts_at, info.expires_at, false, now)
+}
+
+/// Installs an uploaded certificate for a mail host, and for the console
+/// when it is reached under the same name (Go: `ApplyCertToService`).
+pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Result<()> {
+    place(state, host, chain, key, true).await
+}
+
 /// Installs a mail host's certificate: its files, Postfix's SNI table,
 /// Dovecot's SNI block, and the console's certificate when the console is
-/// reached under the same name (Go: `ApplyCertToService`).
-pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Result<()> {
+/// reached under the same name.
+async fn place(state: &AppState, host: &str, chain: &str, key: &str, uploaded: bool) -> Result<()> {
     crate::certs::check_pair(chain.as_bytes(), key.as_bytes())?;
     let dir = host_dir(state, host);
     let cert_path = dir.join("fullchain.pem");
     let key_path = dir.join("privkey.pem");
-    let sni_map = crate::postfix::conf(state, "conf/vmail_ssl.map");
+    let previous = tokio::fs::read_to_string(&cert_path).await.ok();
+    let sni_map = conf(state, "conf/vmail_ssl.map");
     let dovecot = state.config.dovecot_conf_dir.join("conf.d/10-ssl.conf");
     let (host_owned, chain_owned, key_owned) = (host.to_owned(), chain.to_owned(), key.to_owned());
     tokio::task::spawn_blocking(move || -> Result<()> {
@@ -173,8 +199,10 @@ pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Re
         write_if_changed(
             &sni_map,
             &rules::sni_map_put(&map, &host_owned, &key_text, &cert_text),
-            Some(0o644),
+            Some(0o600),
         )?;
+        // `postmap -F` copies the private keys into the compiled map.
+        protect_map(&sni_map)?;
         match std::fs::read_to_string(&dovecot) {
             Ok(conf) => {
                 write_if_changed(
@@ -200,7 +228,9 @@ pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Re
         .unwrap_or_default()
         .to_owned();
     state.caches.base_urls.invalidate_all();
-    if console_host.eq_ignore_ascii_case(host) {
+    if console_host.eq_ignore_ascii_case(host)
+        && (uploaded || console_replaceable(state, previous.as_deref()).await)
+    {
         return install_console(state, chain, key).await;
     }
     reload_mail_services(state).await
@@ -293,10 +323,42 @@ pub async fn obtain_for_domain(
         && let Some(info) = summary(&stored.certificate)
         && !rules::needs_renewal(info.starts_at, info.endtime, true, now)
     {
-        return install(state, &host, &stored.certificate, &stored.private_key).await;
+        return place(
+            state,
+            &host,
+            &stored.certificate,
+            &stored.private_key,
+            false,
+        )
+        .await;
     }
     let issued = obtain_and_store(state, &host, account_id, email).await?;
-    install(state, &host, &issued.certificate, &issued.private_key).await
+    place(
+        state,
+        &host,
+        &issued.certificate,
+        &issued.private_key,
+        false,
+    )
+    .await
+}
+
+/// [`obtain_for_domain`], unless the mail host has a certificate that is
+/// not due (one uploaded earlier, or shared with another domain).
+pub async fn obtain_if_due(
+    state: &AppState,
+    domain: &str,
+    account_id: i64,
+    email: &str,
+) -> Result<()> {
+    let host = ferropost_store::domains::format_mx(&state.store.pg, domain).await?;
+    if installed(state, &host)
+        && let Some(info) = current(state, &host).await?
+        && !due(state, &host, &info, chrono::Utc::now().timestamp()).await
+    {
+        return Ok(());
+    }
+    obtain_for_domain(state, domain, account_id, email).await
 }
 
 /// The console's certificate for `BILLIONMAIL_HOSTNAME` (Go:
@@ -340,6 +402,17 @@ async fn issued_here(state: &AppState, host: &str, chain: &str) -> bool {
     )
 }
 
+fn installed(state: &AppState, host: &str) -> bool {
+    host_dir(state, host).join("fullchain.pem").exists()
+}
+
+/// Whether a certificate in use is due: uploaded ones only in their last
+/// week.
+async fn due(state: &AppState, host: &str, info: &CertSummary, now: i64) -> bool {
+    let ours = issued_here(state, host, &info.cert_pem).await;
+    rules::needs_renewal(info.starts_at, info.endtime, ours, now)
+}
+
 /// Renews what is due and obtains missing mail host certificates (Go's
 /// `AutoRenewSSL`).
 pub async fn renew_all(state: &AppState) -> Result<()> {
@@ -347,31 +420,22 @@ pub async fn renew_all(state: &AppState) -> Result<()> {
     let now = chrono::Utc::now().timestamp();
     let pg = &state.store.pg;
 
-    // The console certificate.
+    // The console certificate: judged now, as renewing a mail host of the
+    // same name replaces the record that tells it was obtained here, but
+    // renewed last, for the same reason.
     let console = tokio::fs::read_to_string(state.config.ssl_dir.join("cert.pem"))
         .await
         .ok()
         .and_then(|chain| summary(&chain));
-    if let (Some(info), Some(host)) = (&console, state.config.env.get("BILLIONMAIL_HOSTNAME")) {
-        let ours = issued_here(state, &host, &info.cert_pem).await;
-        if rules::needs_renewal(info.starts_at, info.endtime, ours, now) {
-            match obtain_for_console(state, account_id, &email).await {
-                Ok(()) => tracing::info!(%host, "console certificate renewed"),
-                Err(err) => {
-                    tracing::warn!(%host, error = %format!("{err:#}"), "console certificate renewal failed")
-                }
-            }
-        }
-    }
+    let console_due = match (&console, state.config.env.get("BILLIONMAIL_HOSTNAME")) {
+        (Some(info), Some(host)) if due(state, &host, info, now).await => Some(host),
+        _ => None,
+    };
 
     for domain in ferropost_store::domains::names(pg).await? {
         let host = ferropost_store::domains::format_mx(pg, &domain).await?;
-        let installed = host_dir(state, &host).join("fullchain.pem").exists();
-        let due = match current(state, &host).await? {
-            Some(info) => {
-                let ours = issued_here(state, &host, &info.cert_pem).await;
-                !installed || rules::needs_renewal(info.starts_at, info.endtime, ours, now)
-            }
+        let wanted = match current(state, &host).await? {
+            Some(info) => !installed(state, &host) || due(state, &host, &info, now).await,
             None => {
                 let latest = store::latest(pg, &host).await?;
                 let recently_failed = latest.as_ref().is_some_and(|l| {
@@ -381,13 +445,22 @@ pub async fn renew_all(state: &AppState) -> Result<()> {
                 !recently_failed
             }
         };
-        if !due {
+        if !wanted {
             continue;
         }
         match obtain_for_domain(state, &domain, account_id, &email).await {
             Ok(()) => tracing::info!(%host, "certificate obtained"),
             Err(err) => {
                 tracing::warn!(%host, error = %format!("{err:#}"), "certificate not obtained")
+            }
+        }
+    }
+
+    if let Some(host) = console_due {
+        match obtain_for_console(state, account_id, &email).await {
+            Ok(()) => tracing::info!(%host, "console certificate renewed"),
+            Err(err) => {
+                tracing::warn!(%host, error = %format!("{err:#}"), "console certificate renewal failed")
             }
         }
     }
@@ -425,6 +498,11 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
         }
         if let Err(err) = fix_dovecot(&state).await {
             tracing::warn!(error = %format!("{err:#}"), "Dovecot SSL config not tidied");
+        }
+        // Earlier versions left the compiled map, private keys included,
+        // readable by everyone.
+        if let Err(err) = protect_map(&conf(&state, "conf/vmail_ssl.map")) {
+            tracing::warn!(error = %format!("{err:#}"), "Postfix's SNI map not protected");
         }
         let mut wait = Duration::from_secs(55);
         loop {

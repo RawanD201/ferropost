@@ -157,10 +157,13 @@ pub struct ImportEntry {
     pub username: String,
     pub full_name: String,
     pub is_admin: i32,
-    pub quota: i64,
+    /// `None` when the file does not say, as for the two switches: only then
+    /// does the mailbox get the default (0 is "no limit" and "off").
+    pub quota: Option<i64>,
+    pub quota_active: Option<i32>,
     pub local_part: String,
     pub domain: String,
-    pub active: i32,
+    pub active: Option<i32>,
     /// A hash when `password_encode` is also given (Go's export), else the
     /// plaintext.
     pub password: String,
@@ -186,15 +189,16 @@ pub fn parse_import(file_type: &str, content: &str) -> Result<Vec<ImportEntry>, 
                 let record = record.map_err(|_| "CSV parsing failed")?;
                 let mut e = ImportEntry::default();
                 for (col, value) in header.iter().zip(record.iter()) {
-                    let int = || value.trim().parse().unwrap_or(0);
+                    let int = || value.trim().parse::<i64>().ok();
                     match col.as_str() {
                         "username" => e.username = value.to_owned(),
                         "full_name" => e.full_name = value.to_owned(),
-                        "is_admin" => e.is_admin = int() as i32,
+                        "is_admin" => e.is_admin = int().unwrap_or(0) as i32,
                         "quota" => e.quota = int(),
+                        "quota_active" => e.quota_active = int().map(|v| v as i32),
                         "local_part" => e.local_part = value.to_owned(),
                         "domain" => e.domain = value.to_owned(),
-                        "active" => e.active = int() as i32,
+                        "active" => e.active = int().map(|v| v as i32),
                         "password" => e.password = value.to_owned(),
                         "password_encode" => e.password_encode = value.to_owned(),
                         _ => {}
@@ -221,8 +225,7 @@ pub fn parse_import(file_type: &str, content: &str) -> Result<Vec<ImportEntry>, 
 }
 
 impl ImportEntry {
-    /// Fills the parts Go derived: address parts and defaults. The quota
-    /// defaults to that of a new mailbox (Go used 1000 bytes).
+    /// Fills the parts Go derived: the address parts and the name.
     pub fn normalise(mut self) -> Self {
         self.username = self.username.trim().to_ascii_lowercase();
         if let Some((local, domain)) = self.username.split_once('@') {
@@ -240,12 +243,6 @@ impl ImportEntry {
         }
         if self.full_name.is_empty() {
             self.full_name = self.local_part.clone();
-        }
-        if self.quota <= 0 {
-            self.quota = DEFAULT_QUOTA;
-        }
-        if self.active == 0 {
-            self.active = 1;
         }
         self
     }
@@ -369,10 +366,25 @@ mod tests {
             (entries[0].local_part.as_str(), entries[0].domain.as_str()),
             ("a", "x.com")
         );
-        assert_eq!((entries[0].full_name.as_str(), entries[0].quota), ("a", 10));
+        assert_eq!(
+            (entries[0].full_name.as_str(), entries[0].quota),
+            ("a", Some(10))
+        );
         assert_eq!(
             (entries[1].full_name.as_str(), entries[1].quota),
-            ("Bee", DEFAULT_QUOTA)
+            ("Bee", None)
+        );
+        let off = "username,quota,quota_active,active\nd@x.com,0,0,0\ne@x.com,,,\n";
+        let off: Vec<_> = parse_import("csv", off)
+            .expect("csv")
+            .into_iter()
+            .map(ImportEntry::normalise)
+            .map(|e| (e.quota, e.quota_active, e.active))
+            .collect();
+        assert_eq!(
+            off,
+            [(Some(0), Some(0), Some(0)), (None, None, None)],
+            "switched off is not the same as left out"
         );
         assert_eq!(
             parse_import("txt", " a@x.com \n\nb@x.com")

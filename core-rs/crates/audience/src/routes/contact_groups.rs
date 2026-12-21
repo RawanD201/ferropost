@@ -325,7 +325,7 @@ async fn export(
         for (id, group) in &groups {
             let rows = ferropost_store::contacts::export_group(pg, *id, include_inactive).await?;
             if !rows.is_empty() {
-                let entry = format!("{}.{}", files::file_name(group), format.extension());
+                let entry = files::entry_name(group, format.extension(), &entries);
                 entries.push((entry, files::render(&rows, format)?));
             }
         }

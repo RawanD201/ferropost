@@ -26,7 +26,7 @@ use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig, decode_mailbox_passwo
 use ferropost_sender::template::{RenderData, Subscriber};
 use ferropost_sender::tokens::{UnsubscribeClaims, issue_unsubscribe};
 use ferropost_store::campaigns::{
-    self as store, Audience, LogFilter, NewTask, NoRecipients, TaskChanges,
+    self as store, Audience, LogFilter, NewTask, NoRecipients, TaskChanges, UpdateRefused,
 };
 use serde::{Deserialize, Serialize};
 
@@ -82,6 +82,14 @@ fn no_recipients(state: &AppState, lang: &str, why: NoRecipients, group_id: i32)
                 .tr(lang, "No valid contacts found after filtering", &[])
         }
     })
+}
+
+fn running(state: &AppState, lang: &str) -> ApiError {
+    ApiError::Rejected(state.i18n.tr(
+        lang,
+        "The task is currently running. Please pause the task first.",
+        &[],
+    ))
 }
 
 // ---- list / find ----------------------------------------------------------
@@ -441,26 +449,24 @@ fn int_field(field: &str, value: i64) -> Result<i32, ApiError> {
         .map_err(|_| ApiError::Validation(format!("The {field} value `{value}` is out of range")))
 }
 
-/// Ties a campaign to the warmup of this server's IP, as Go did (failures
-/// are only logged).
-async fn link_warmup(state: &AppState, task_id: i32) {
+/// The warmup of this server's IP, started if needed. Without a known IP
+/// there are no limits to keep to, so the campaign is refused (Go sent it
+/// unlimited).
+async fn server_warmup(state: &AppState, lang: &str) -> Result<i32, ApiError> {
     let Some(ip) = crate::edge::server_public_ip(state).await else {
-        tracing::warn!(task_id, "warmup requested but the server IP is unknown");
-        return;
+        return Err(ApiError::Rejected(state.i18n.tr(
+            lang,
+            "Warmup needs the server's public IP, which could not be determined. Set FERROPOST_SERVER_IP or try again later.",
+            &[],
+        )));
     };
-    let pg = &state.store.pg;
-    let linked = async {
-        let rec = ferropost_store::warmup::ip_or_start(
-            pg,
-            &ip.to_string(),
-            chrono::Utc::now().timestamp(),
-        )
-        .await?;
-        store::associate_warmup(pg, task_id, rec.id).await
-    };
-    if let Err(err) = linked.await {
-        tracing::warn!(task_id, error = %format!("{err:#}"), "linking the campaign to warmup failed");
-    }
+    let rec = ferropost_store::warmup::ip_or_start(
+        &state.store.pg,
+        &ip.to_string(),
+        chrono::Utc::now().timestamp(),
+    )
+    .await?;
+    Ok(rec.id)
 }
 
 #[derive(Serialize)]
@@ -521,6 +527,10 @@ async fn create(
         )));
     }
 
+    let warmup_id = match warmup {
+        1 => Some(server_warmup(&state, &lang).await?),
+        _ => None,
+    };
     let created = store::create(
         pg,
         &NewTask {
@@ -536,6 +546,7 @@ async fn create(
             start_time: int_field("start_time", start_time)?,
             remark: body.remark.as_deref().unwrap_or_default(),
             tag_logic: &tag_logic,
+            warmup_id,
             audience: Audience {
                 group_id,
                 tag_ids: &tag_ids,
@@ -547,9 +558,6 @@ async fn create(
     )
     .await?;
     let id = created.map_err(|why| no_recipients(&state, &lang, why, group_id))?;
-    if warmup == 1 {
-        link_warmup(&state, id).await;
-    }
     audit
         .record_with(
             LogType::Task,
@@ -603,11 +611,7 @@ async fn update(
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "The task does not exist.", &[])))?;
     if task.is_running() {
-        return Err(ApiError::Rejected(state.i18n.tr(
-            &lang,
-            "The task is currently running. Please pause the task first.",
-            &[],
-        )));
+        return Err(running(&state, &lang));
     }
     if let Some(v) = body.unsubscribe {
         validate::one_of("unsubscribe", Some(v), FLAG)?;
@@ -625,7 +629,7 @@ async fn update(
     validate::optional_str_in("tag_logic", &body.tag_logic, &["AND", "OR", "NOT"])?;
 
     let non_empty = |v: &Option<String>| v.clone().filter(|s| !s.trim().is_empty());
-    let changes = TaskChanges {
+    let mut changes = TaskChanges {
         addresser: non_empty(&body.addresser),
         subject: non_empty(&body.subject),
         full_name: non_empty(&body.full_name),
@@ -648,6 +652,7 @@ async fn update(
             .transpose()?,
         tag_ids: body.tag_ids.as_deref().map(tag_ids).transpose()?,
         tag_logic: non_empty(&body.tag_logic),
+        warmup_id: None,
     };
     let nothing = changes.addresser.is_none()
         && changes.subject.is_none()
@@ -678,14 +683,16 @@ async fn update(
             &[],
         )));
     }
+    changes.warmup_id = match body.warmup {
+        Some(1) => Some(server_warmup(&state, &lang).await?),
+        other => other.map(|_| 0),
+    };
     store::update(pg, &task, &changes, is_valid_email, now())
         .await?
-        .map_err(|why| no_recipients(&state, &lang, why, task.group_id))?;
-    match body.warmup {
-        Some(1) => link_warmup(&state, id).await,
-        Some(0) => store::dissociate_warmup(pg, id).await?,
-        _ => {}
-    }
+        .map_err(|why| match why {
+            UpdateRefused::Running => running(&state, &lang),
+            UpdateRefused::NoRecipients(why) => no_recipients(&state, &lang, why, task.group_id),
+        })?;
 
     let subject = changes.subject.as_deref().unwrap_or(&task.subject);
     audit

@@ -65,6 +65,37 @@ async fn bootstrap() {
         .expect("API_TOKEN");
     assert_eq!(again, token, "issued once");
 
+    // `bm.sh change-password` edits `.env` and restarts the core: sessions
+    // of the old password end, the API token and unchanged restarts do not.
+    let login = send(
+        &ferropost_api::app(state.clone()),
+        "POST",
+        "/api/login",
+        &[],
+        Some(serde_json::json!({"username": "root", "password": "secret123"})),
+        false,
+    )
+    .await;
+    let session = bearer(login.body["data"]["token"].as_str().expect("signed in"));
+    let api = bearer(&token);
+    for (password, code) in [("secret123", 0), ("changed456", 401)] {
+        let restarted = h.state(&[("ADMIN_USERNAME", "root"), ("ADMIN_PASSWORD", password)]);
+        ferropost_api::bootstrap::admin_account(&restarted)
+            .await
+            .expect("restart");
+        let app = ferropost_api::app(restarted);
+        for (auth, expected) in [(&session, code), (&api, 0)] {
+            let r = call(
+                &app,
+                "/api/tags/list?page=1&page_size=10",
+                &[("authorization", auth)],
+                false,
+            )
+            .await;
+            assert_eq!(r.body["code"], expected, "{password}: {}", r.body);
+        }
+    }
+
     // A new install: the account is made.
     sqlx::raw_sql("DELETE FROM account_role; DELETE FROM account; DELETE FROM role")
         .execute(pg)

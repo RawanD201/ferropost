@@ -77,7 +77,7 @@ async fn send_api() {
     let base = json!({
         "api_name": "Shop", "template_id": 1, "subject": "Order {{.API.order}}", "addresser": SENDER,
         "full_name": "Shop", "unsubscribe": 1, "active": 1, "track_open": 1, "track_click": 1,
-        "ip_whitelist": [" 203.0.113.9 ", "bad", "203.0.113.9"],
+        "ip_whitelist": [" 203.0.113.9 ", "", "203.0.113.9"],
     });
     let with = |patch: Value| {
         let mut body = base.clone();
@@ -102,6 +102,23 @@ async fn send_api() {
     )
     .await;
     assert_eq!(r.body["code"], 412);
+    // Dropping the bad entry would leave the key open to everyone.
+    let r = post(
+        &app,
+        "/api/batch_mail/api/create",
+        auth,
+        with(json!({"ip_whitelist": ["10.0.0.0/24"]})),
+    )
+    .await;
+    assert_eq!(
+        (r.body["code"].clone(), r.body["msg"].clone()),
+        (
+            json!(412),
+            json!(
+                "The ip_whitelist value `10.0.0.0/24` is not an IP address (ranges and host names are not supported)"
+            )
+        )
+    );
     for patch in [
         json!({}),
         json!({"api_name": "Group API", "group_id": 1, "ip_whitelist": []}),
@@ -181,6 +198,12 @@ async fn send_api() {
             1003,
             "Failed to process recipient: the recipient has unsubscribed from the current group and cannot send",
         ),
+        (
+            &group_key,
+            json!({"recipient": "Gone@X.test"}),
+            1003,
+            "Failed to process recipient: the recipient has unsubscribed from the current group and cannot send",
+        ),
     ] {
         let r = api_post(&app, url, key, body.clone()).await;
         assert_eq!(
@@ -233,11 +256,20 @@ async fn send_api() {
             (json!(1003), json!(msg))
         );
     }
+    let many: Vec<String> = (0..50_001).map(|n| format!("u{n}@x.test")).collect();
+    let r = api_post(&app, batch, &group_key, json!({"recipients": many})).await;
+    assert_eq!(
+        (r.body["code"].clone(), r.body["msg"].clone()),
+        (
+            json!(1003),
+            json!("Too many recipients, the maximum per request is 50000")
+        )
+    );
     let r = api_post(
         &app,
         batch,
         &group_key,
-        json!({"recipients": ["r2@x.test", "gone@x.test", "bad", "r2@x.test"]}),
+        json!({"recipients": ["r2@x.test", "gone@x.test", "bad", "r2@x.test", "R2@x.test"]}),
     )
     .await;
     assert_eq!(

@@ -387,6 +387,8 @@ async fn apply(
                 None => None,
             };
             ferropost_store::rbac::set_login(pg, id, username, hash.as_deref(), now()).await?;
+            // Sessions opened with the old password end now.
+            state.caches.roles.invalidate(&id).await;
         }
         None if username.is_some() || password.is_some() => {
             tracing::warn!("no admin account to apply the new login to");

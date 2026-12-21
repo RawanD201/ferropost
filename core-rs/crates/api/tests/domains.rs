@@ -440,6 +440,20 @@ async fn domains() {
     .execute(pg)
     .await
     .expect("bcc");
+    sqlx::query(
+        "INSERT INTO bm_relay_domain_mapping (relay_id, sender_domain, create_time)
+         VALUES (7, '@ex.test', 1)",
+    )
+    .execute(pg)
+    .await
+    .expect("relay binding");
+    sqlx::query(
+        "INSERT INTO bm_domain_smtp_transport (domain, smtp_name, atype)
+         VALUES ('@ex.test', 'smtp_Custom_Old', 'relay')",
+    )
+    .execute(pg)
+    .await
+    .expect("transport");
     let r = post(
         &app,
         "/api/domains/delete",
@@ -454,6 +468,8 @@ async fn domains() {
         ("alias", "domain"),
         ("bm_bcc", "domain"),
         ("bm_multi_ip_domain", "domain"),
+        ("bm_relay_domain_mapping", "ltrim(sender_domain, '@')"),
+        ("bm_domain_smtp_transport", "ltrim(domain, '@')"),
     ] {
         let left: i64 = sqlx::query_scalar(&format!(
             "SELECT count(*) FROM {table} WHERE {column} = 'ex.test'"

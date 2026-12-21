@@ -32,8 +32,10 @@ pub async fn membership(pg: &PgPool, email: &str, group_id: i32) -> Result<Optio
     .await?)
 }
 
-/// Adds the address (or updates it) with `status` 0 pending / 1 confirmed,
-/// merging submitted attributes into existing ones (Go replaced them).
+/// Adds the address with `status` 0 pending / 1 confirmed. One already in
+/// the group only gets the new status: the form is public, so what it
+/// submits must not change an existing contact's attributes (Go replaced
+/// them).
 pub async fn upsert_subscriber(
     pg: &PgPool,
     email: &str,
@@ -47,7 +49,6 @@ pub async fn upsert_subscriber(
          VALUES ($1, $2, 1, $3, $4, $5, $5)
          ON CONFLICT (group_id, email) DO UPDATE
             SET status = EXCLUDED.status,
-                attribs = COALESCE(bm_contacts.attribs, '{}'::jsonb) || EXCLUDED.attribs,
                 last_active_at = EXCLUDED.last_active_at",
     )
     .bind(email)

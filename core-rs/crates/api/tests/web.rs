@@ -236,6 +236,7 @@ async fn web() {
         "both cookies"
     );
     assert_eq!(body, "<html>hi</html>");
+    let php = seen.clone();
     let seen = seen.lock().expect("lock").clone();
     let param = |name: &str| {
         seen.params
@@ -266,7 +267,59 @@ async fn web() {
     assert_eq!(param("HTTPS").as_deref(), Some("on"));
     assert_eq!(param("HTTP_USER_AGENT").as_deref(), Some("TestBrowser/1.0"));
     assert_eq!(param("HTTP_PROXY"), None, "httpoxy");
+    assert_eq!(
+        param("HTTP_HOST").as_deref(),
+        Some("console.example.com:8443")
+    );
     assert_eq!(seen.stdin, b"_user=alice&_pass=secret");
+
+    // Over HTTP/2 a browser sends each cookie as a header of its own; PHP
+    // needs them all.
+    let (status, _, _) = raw(
+        &app,
+        "GET",
+        "/roundcube/?_task=mail",
+        &[
+            ("cookie", "ferropost_entrance=1.ab"),
+            ("cookie", "roundcube_sessid=abc"),
+            ("cookie", "roundcube_sessauth=def"),
+            ("accept-language", "en"),
+            ("accept-language", "de"),
+        ],
+        "",
+    )
+    .await;
+    assert_eq!(status, StatusCode::FOUND);
+    let sent = |name: &str| {
+        let seen = php.lock().expect("lock");
+        let values: Vec<String> = seen
+            .params
+            .iter()
+            .filter(|(k, _)| k == name)
+            .map(|(_, v)| v.clone())
+            .collect();
+        values
+    };
+    assert_eq!(
+        sent("HTTP_COOKIE"),
+        ["ferropost_entrance=1.ab; roundcube_sessid=abc; roundcube_sessauth=def"]
+    );
+    assert_eq!(sent("HTTP_ACCEPT_LANGUAGE"), ["en, de"]);
+
+    // And names the host in the URI only (`:authority`).
+    let mut req = Request::builder()
+        .uri("https://webmail.example.com:8443/roundcube/?_task=login")
+        .body(Body::empty())
+        .expect("request");
+    req.extensions_mut().insert(ConnInfo {
+        peer: CLIENT.parse().expect("addr"),
+        tls: true,
+    });
+    let response = app.clone().oneshot(req).await.expect("infallible");
+    assert_eq!(response.status(), StatusCode::FOUND);
+    assert_eq!(sent("SERVER_NAME"), ["webmail.example.com"]);
+    assert_eq!(sent("HTTP_HOST"), ["webmail.example.com:8443"]);
+    assert_eq!(sent("REQUEST_URI"), ["/roundcube/?_task=login"]);
 
     let (status, _, body) = raw(&app, "GET", "/roundcube/skins/app.css", &[], "").await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, "body{}"));

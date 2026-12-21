@@ -304,6 +304,33 @@ async fn relays() {
             .expect("routes");
     assert_eq!(routes, 2);
 
+    // A stored password never goes to another server or user.
+    for change in [
+        json!({"id": id, "relay_host": "localhost"}),
+        json!({"id": id, "relay_port": 9, "auth_user": "AKIA", "auth_password": ""}),
+        json!({"id": id, "auth_user": "someone"}),
+    ] {
+        let r = post(&app, "/api/relay/edit", auth, change).await;
+        assert_eq!(r.body["code"], 412, "{}", r.body);
+        assert!(
+            r.body["msg"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("Enter the password again")),
+            "{}",
+            r.body
+        );
+    }
+    assert_eq!(read(&sasl), format!("[127.0.0.1]:{port} AKIA:pw:1\n"));
+    let r = post(
+        &app,
+        "/api/relay/edit",
+        auth,
+        json!({"id": id, "relay_host": "localhost", "auth_user": "AKIA", "auth_password": "pw:2"}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    assert_eq!(read(&sasl), format!("[localhost]:{port} AKIA:pw:2\n"));
+
     let r = post(
         &app,
         "/api/relay/edit",
@@ -331,11 +358,117 @@ async fn relays() {
     .await;
     assert_eq!(r.body["code"], 404);
 
-    // --- Delete ----------------------------------------------------------------------------
+    // --- Two logins on one server: each sender domain gets its own ----------------------
+    let r = post(
+        &app,
+        "/api/relay/edit",
+        auth,
+        json!({"id": id, "auth_user": "AKIA", "auth_password": "pw:3",
+               "sender_domains": ["example.test"]}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    let r = post(
+        &app,
+        "/api/relay/add",
+        auth,
+        relay(
+            json!({"smtp_name": "Second", "sender_domains": ["other.test"],
+                     "relay_host": "localhost", "auth_user": "BKIA", "auth_password": "pw:4"}),
+        ),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    assert_eq!(
+        read(&sasl),
+        "@example.test AKIA:pw:3\n@other.test BKIA:pw:4\n"
+    );
+    let by_sender = "-o smtp_sender_dependent_authentication=yes\n";
+    assert_eq!(
+        read(&postfix.join("master.cf")).matches(by_sender).count(),
+        2
+    );
+    let second: i64 =
+        sqlx::query_scalar("SELECT id FROM bm_relay_config WHERE smtp_name = 'Second'")
+            .fetch_one(pg)
+            .await
+            .expect("second");
+    let r = post(&app, "/api/relay/delete", auth, json!({"id": second})).await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    assert_eq!(read(&sasl), format!("[localhost]:{port} AKIA:pw:3\n"));
+    assert!(!read(&postfix.join("master.cf")).contains(by_sender));
+
+    // --- A failed reload is tried again, although the files no longer differ --------------
+    for map in [
+        "sasl_passwd",
+        "sasl_passwd_primary",
+        "sender_relay_maps_primary",
+    ] {
+        let db = postfix.join(format!("conf/{map}.db"));
+        std::fs::write(&db, "").expect("compiled map");
+        std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o644)).expect("mode");
+    }
+    let up = h.state(&env);
+    ferropost_api::relay::sync(&up).await.expect("sync");
+    assert_eq!(
+        std::fs::metadata(postfix.join("conf/sasl_passwd.db"))
+            .expect("db")
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600,
+        "the compiled passwords too"
+    );
+    let mut no_postfix = env.to_vec();
+    // Not a container name: commands fail without asking Docker.
+    no_postfix.push(("FERROPOST_POSTFIX_CONTAINER", "no such container"));
+    let down = h.state(&no_postfix);
+    ferropost_api::relay::sync(&down)
+        .await
+        .expect("nothing changed: no reload");
+    std::fs::remove_file(&sasl).expect("remove");
+    let pending = h.core_dir().join("data/ferropost_reload_relay.pending");
+    for _ in 0..2 {
+        assert!(ferropost_api::relay::sync(&down).await.is_err());
+        assert!(pending.exists());
+    }
+    ferropost_api::relay::sync(&up).await.expect("retried");
+    assert!(!pending.exists());
+
+    // --- Delete: a dedicated IP the relay took over is used again ---------------------------
+    sqlx::query(
+        "INSERT INTO bm_multi_ip_domain (domain, outbound_ip, network_name, subnet, postfix_ip,
+             aliases, smtp_server_name, status)
+         VALUES ('example.test', '203.0.113.7', 'billionmail-net-1', '172.66.2.0/24',
+                 '172.66.2.100', 'aliases-example-test', 'smtp_bind_ip_1', 'applied'),
+                ('other.test', '203.0.113.8', 'billionmail-net-2', '172.66.3.0/24',
+                 '172.66.3.100', 'aliases-other-test', 'smtp_bind_ip_2', 'pending')",
+    )
+    .execute(pg)
+    .await
+    .expect("dedicated");
     let r = post(&app, "/api/relay/delete", auth, json!({"id": id})).await;
     assert_eq!(r.body["msg"], "Relay configuration deleted successfully");
     let r = post(&app, "/api/relay/delete", auth, json!({"id": id})).await;
     assert_eq!(r.body["code"], 404);
+    let transports: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT domain, smtp_name, atype FROM bm_domain_smtp_transport")
+            .fetch_all(pg)
+            .await
+            .expect("transports");
+    assert_eq!(
+        transports,
+        [(
+            "@example.test".to_owned(),
+            "smtp_bind_ip_1".to_owned(),
+            "dedicated_ip".to_owned()
+        )],
+        "only the applied one"
+    );
+    sqlx::query("DELETE FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip'")
+        .execute(pg)
+        .await
+        .expect("clean");
     let left: i64 = sqlx::query_scalar(
         "SELECT (SELECT COUNT(*) FROM bm_relay_domain_mapping) + (SELECT COUNT(*) FROM bm_domain_smtp_transport)",
     )
@@ -349,5 +482,5 @@ async fn relays() {
             .await
             .expect("logs");
     assert!(logs.contains("Created relay configuration: SES Tokyo for domains: example.test"));
-    assert!(!logs.contains("pw:1"), "no password in the audit log");
+    assert!(!logs.contains("pw:"), "no password in the audit log");
 }

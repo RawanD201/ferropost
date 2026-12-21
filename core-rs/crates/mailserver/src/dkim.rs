@@ -27,10 +27,12 @@ use rsa::RsaPrivateKey;
 use rsa::pkcs1::{DecodeRsaPrivateKey, EncodeRsaPrivateKey};
 use rsa::pkcs8::{DecodePrivateKey, EncodePublicKey, LineEnding};
 
-use crate::postfix::write_if_changed;
+use crate::postfix::{owe_reload, reload_done, reload_owed, write_if_changed};
 use crate::state::AppState;
 
 static KEYS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// rspamd's name for [`owe_reload`].
+const RELOAD: &str = "rspamd";
 static SIGNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn key_dir(state: &AppState, domain: &str) -> PathBuf {
@@ -198,20 +200,24 @@ pub async fn tighten_keys(state: &AppState) -> Result<usize> {
 
 /// Makes missing keys and writes rspamd's `dkim_signing.conf` for every
 /// domain except those sent through an active relay, whose provider signs
-/// them. Restarts rspamd when the file or a key changed. Returns whether
-/// it did.
+/// them. Restarts rspamd when the file or a key changed, or when an earlier
+/// restart failed. Returns whether it did.
 pub async fn sync_signing(state: &AppState) -> Result<bool> {
     let _one = SIGNING.lock().await;
+    let mut restart = reload_owed(state, RELOAD);
     let pg = &state.store.pg;
     let all: Vec<String> = relay_store::all_domains(pg)
         .await?
         .into_iter()
         .filter(|d| is_valid_hostname(d))
         .collect();
-    let mut made = false;
     for domain in &all {
         match ensure_keys(state, domain).await {
-            Ok(m) => made |= m,
+            Ok(false) => {}
+            Ok(true) => {
+                owe_reload(state, RELOAD)?;
+                restart = true;
+            }
             Err(err) => tracing::warn!(%domain, error = %format!("{err:#}"), "DKIM key not made"),
         }
     }
@@ -220,7 +226,6 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
         .into_iter()
         .filter(|d| !relayed.contains(&d.to_ascii_lowercase()))
         .collect();
-    let mut changed = false;
     let dir = state.config.rspamd_local_d.clone();
     if dir.is_dir() {
         let path = dir.join("dkim_signing.conf");
@@ -235,17 +240,19 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
             && relay_rules::dkim_signed_domains(&current) == wanted;
         if !same {
             let content = relay_rules::dkim_signing_conf(&domains);
-            changed = tokio::task::spawn_blocking(move || write_if_changed(&path, &content, None))
+            owe_reload(state, RELOAD)?;
+            restart |= tokio::task::spawn_blocking(move || write_if_changed(&path, &content, None))
                 .await
                 .map_err(|e| anyhow!("write DKIM signing config: {e}"))??;
         }
     } else {
         tracing::debug!(path = %dir.display(), "rspamd local.d missing; DKIM signing not written");
     }
-    if changed || made {
+    if restart {
         crate::docker::restart_named(&state.config, &state.config.rspamd_container).await?;
     }
-    Ok(changed || made)
+    reload_done(state, RELOAD);
+    Ok(restart)
 }
 
 #[cfg(test)]

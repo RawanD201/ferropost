@@ -6,26 +6,32 @@
 //! recording, so mail went out twice; its caches were shared maps written
 //! from several goroutines. Here a single sender (advisory lock) works the
 //! queue continuously, woken as soon as the API queues mail, and every
-//! message is recorded as it is submitted.
+//! message is recorded as it is submitted. Mail refused for now is tried
+//! again, and the queue waits while the mail server is down (Go marked all
+//! of it as failed).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{prepare_content, unsubscribe_page_url};
 use ferropost_domain::send_api::campaign_id;
 use ferropost_domain::templates::EmailTemplate;
-use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig, decode_mailbox_password};
+use ferropost_sender::smtp::{
+    Outgoing, SmtpConfig, SubmitError, Submitter, decode_mailbox_password,
+};
 use ferropost_sender::template::{RenderData, Subscriber};
 use ferropost_sender::tokens::{TokenKeys, UnsubscribeClaims, issue_unsubscribe};
 use ferropost_sender::tracking::Tracker;
+use ferropost_store::PgPool;
 use ferropost_store::campaigns::SenderLock;
 use ferropost_store::send_api::{self as store, ApiKey, Queued};
 use rand::SeedableRng;
 use tokio::sync::watch;
-use tokio::task::{JoinHandle, JoinSet};
+use tokio::task::{JoinError, JoinHandle, JoinSet};
 
 use crate::campaigns::compose::{ContactData, apply_tracking, list_unsubscribe, personalise};
+use crate::delivery::{MAX_ATTEMPTS, record, retry_delay};
 use crate::state::AppState;
 
 /// Job name shared with Go's `timers.OwnedByRust`.
@@ -35,8 +41,12 @@ const BATCH: i64 = 200;
 /// Concurrent submissions (Go ran 20 workers).
 const CONCURRENCY: usize = 20;
 /// Connections per sender mailbox (Go opened 5).
-const CONNECTIONS: u32 = 5;
+const CONNECTIONS: usize = 5;
 const IDLE: Duration = Duration::from_secs(2);
+/// Longest wait between tries while the mail server is down.
+const DOWN_WAIT: Duration = Duration::from_secs(60);
+/// A message still refused this long after it was queued has failed.
+const MAX_AGE: i64 = 86_400;
 
 pub fn spawn(state: &AppState, shutdown: watch::Receiver<bool>) -> Vec<JoinHandle<()>> {
     if !state.config.runs_job(JOB) {
@@ -44,6 +54,36 @@ pub fn spawn(state: &AppState, shutdown: watch::Receiver<bool>) -> Vec<JoinHandl
     }
     tracing::info!("API mail sender started");
     vec![tokio::spawn(run(state.clone(), shutdown))]
+}
+
+/// How a submission ended; it has recorded this itself.
+enum Outcome {
+    Settled(i32),
+    /// Refused for now and back in the queue.
+    Deferred(i32),
+    /// The mail server is gone; the message is back in the queue.
+    Unreachable,
+}
+
+/// What the finished submissions say about going on.
+#[derive(Default)]
+struct Health {
+    /// Refusals so far, per message in the queue again.
+    attempts: HashMap<i32, u32>,
+    down: bool,
+}
+
+impl Health {
+    fn note(&mut self, joined: Result<Outcome, JoinError>) {
+        match joined {
+            Ok(Outcome::Settled(id)) => {
+                self.attempts.remove(&id);
+            }
+            Ok(Outcome::Deferred(id)) => *self.attempts.entry(id).or_default() += 1,
+            Ok(Outcome::Unreachable) => self.down = true,
+            Err(_) => {}
+        }
+    }
 }
 
 async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
@@ -67,17 +107,40 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
         ),
         Err(err) => tracing::warn!(error = %format!("{err:#}"), "releasing API mail claims failed"),
     }
+    let mut health = Health::default();
+    let mut wait = IDLE;
     loop {
         if *shutdown.borrow() {
             break;
         }
-        match store::claim(&pg, BATCH).await {
+        match store::claim(&pg, BATCH, chrono::Utc::now().timestamp()).await {
             Ok(batch) if !batch.is_empty() => {
-                if let Err(err) = send_batch(&state, batch).await {
-                    tracing::warn!(error = %format!("{err:#}"), "API mail batch failed");
-                    let _ = store::release_claims(&pg).await;
-                    tokio::time::sleep(IDLE).await;
+                let mut in_flight = JoinSet::new();
+                let result = send_batch(&state, batch, &mut health, &mut in_flight).await;
+                // Submissions record their own outcome; wait for them before
+                // handing unsent claims back, so nothing is sent twice.
+                while let Some(joined) = in_flight.join_next().await {
+                    health.note(joined);
                 }
+                if let Err(err) = &result {
+                    tracing::warn!(error = %format!("{err:#}"), "API mail batch failed");
+                }
+                if result.is_ok() && !health.down {
+                    wait = IDLE;
+                    continue;
+                }
+                if std::mem::take(&mut health.down) {
+                    tracing::warn!("the mail server does not answer; API mail waits");
+                }
+                record("released API mail", 0, || async {
+                    store::release_claims(&pg).await.map(drop)
+                })
+                .await;
+                tokio::select! {
+                    () = tokio::time::sleep(wait) => {}
+                    _ = shutdown.changed() => break,
+                }
+                wait = (wait * 2).min(DOWN_WAIT);
                 continue;
             }
             Ok(_) => {}
@@ -100,9 +163,40 @@ struct ApiContext {
     template: Option<EmailTemplate>,
     group: Option<i32>,
     contacts: HashMap<String, ContactData>,
+    /// Who left the group after the mail was queued.
+    unsubscribed: HashSet<String>,
 }
 
-async fn send_batch(state: &AppState, batch: Vec<Queued>) -> Result<()> {
+/// The connection for one sender mailbox, or why it cannot send. Only this
+/// sender's mail fails then, not the batch.
+async fn submitter(state: &AppState, addresser: &str) -> Result<Result<Submitter, String>> {
+    let Some(encoded) =
+        ferropost_store::mailboxes::encoded_password(&state.store.pg, addresser).await?
+    else {
+        return Ok(Err(format!("password not found for {addresser}")));
+    };
+    let made = decode_mailbox_password(&encoded).and_then(|password| {
+        Submitter::new(
+            SmtpConfig {
+                host: state.config.smtp_host.clone(),
+                port: state.config.smtp_port,
+                username: addresser.to_owned(),
+                password,
+            },
+            CONNECTIONS,
+        )
+    });
+    Ok(made.map_err(|err| format!("{err:#}")))
+}
+
+/// Submits a batch. On an error, or when the mail server is gone, it stops
+/// early; what it did not submit stays claimed.
+async fn send_batch(
+    state: &AppState,
+    batch: Vec<Queued>,
+    health: &mut Health,
+    in_flight: &mut JoinSet<Outcome>,
+) -> Result<()> {
     let pg = &state.store.pg;
     let mut apis: HashMap<i32, Option<ApiContext>> = HashMap::new();
     for row in &batch {
@@ -121,11 +215,16 @@ async fn send_batch(state: &AppState, batch: Vec<Queued>) -> Result<()> {
                 let contacts =
                     ferropost_store::campaigns::contacts_for(pg, &emails, group.unwrap_or(0))
                         .await?;
+                let unsubscribed = match group {
+                    Some(group) => store::unsubscribed(pg, group, &emails).await?,
+                    None => HashSet::new(),
+                };
                 Some(ApiContext {
                     api,
                     template,
                     group,
                     contacts,
+                    unsubscribed,
                 })
             }
             None => None,
@@ -133,29 +232,17 @@ async fn send_batch(state: &AppState, batch: Vec<Queued>) -> Result<()> {
         apis.insert(row.api_id, ctx);
     }
 
-    let mut mailers: HashMap<String, Option<Mailer>> = HashMap::new();
+    let mut mailers: HashMap<String, Result<Submitter, String>> = HashMap::new();
     for row in &batch {
         if mailers.contains_key(&row.addresser) {
             continue;
         }
-        let mailer = match ferropost_store::mailboxes::encoded_password(pg, &row.addresser).await? {
-            Some(encoded) => Some(Mailer::with_connections(
-                &SmtpConfig {
-                    host: state.config.smtp_host.clone(),
-                    port: state.config.smtp_port,
-                    username: row.addresser.clone(),
-                    password: decode_mailbox_password(&encoded)?,
-                },
-                CONNECTIONS,
-            )?),
-            None => None,
-        };
+        let mailer = submitter(state, &row.addresser).await?;
         mailers.insert(row.addresser.clone(), mailer);
     }
 
     let keys = state.token_keys().await?;
     let mut rng = rand::rngs::StdRng::from_entropy();
-    let mut in_flight = JoinSet::new();
     for row in batch {
         let now = chrono::Utc::now().timestamp();
         let failure = match (apis.get(&row.api_id), mailers.get(&row.addresser)) {
@@ -163,17 +250,20 @@ async fn send_batch(state: &AppState, batch: Vec<Queued>) -> Result<()> {
             (Some(Some(ApiContext { template: None, .. })), _) => {
                 Some("Failed to get email template".to_owned())
             }
-            (_, None | Some(None)) => Some(format!(
-                "Failed to create sender: password not found for {}",
-                row.addresser
-            )),
+            (_, Some(Err(why))) => Some(format!("Failed to create sender: {why}")),
+            (Some(Some(ctx)), _) if ctx.unsubscribed.contains(&row.recipient) => {
+                Some("The recipient has unsubscribed".to_owned())
+            }
             _ => None,
         };
         if let Some(error) = failure {
-            store::settle(pg, row.id, Some(&error), now).await?;
+            record("failed API mail", row.id, || {
+                store::settle(pg, row.id, Some(&error), now)
+            })
+            .await;
             continue;
         }
-        let (Some(Some(ctx)), Some(Some(mailer))) =
+        let (Some(Some(ctx)), Some(Ok(mailer))) =
             (apis.get(&row.api_id), mailers.get(&row.addresser))
         else {
             continue;
@@ -189,23 +279,55 @@ async fn send_batch(state: &AppState, batch: Vec<Queued>) -> Result<()> {
             &mut rng,
         );
         while in_flight.len() >= CONCURRENCY {
-            in_flight.join_next().await;
-        }
-        let (mailer, pg) = (mailer.clone(), pg.clone());
-        in_flight.spawn(async move {
-            let sent = mailer.send(&message).await;
-            let error = sent
-                .as_ref()
-                .err()
-                .map(|e| format!("Failed to send email: {e:#}"));
-            let at = chrono::Utc::now().timestamp();
-            if let Err(err) = store::settle(&pg, row.id, error.as_deref(), at).await {
-                tracing::warn!(id = row.id, error = %format!("{err:#}"), "recording API mail failed");
+            if let Some(joined) = in_flight.join_next().await {
+                health.note(joined);
             }
-        });
+        }
+        if health.down {
+            break;
+        }
+        let attempt = health.attempts.get(&row.id).copied().unwrap_or(0) + 1;
+        let (mailer, pg) = (mailer.clone(), pg.clone());
+        in_flight.spawn(async move { submit(&pg, &mailer, &row, &message, attempt).await });
     }
-    while in_flight.join_next().await.is_some() {}
     Ok(())
+}
+
+/// Submits one message and records how that went.
+async fn submit(
+    pg: &PgPool,
+    mailer: &Submitter,
+    row: &Queued,
+    message: &Outgoing,
+    attempt: u32,
+) -> Outcome {
+    let id = row.id;
+    let result = mailer.submit(message).await;
+    let at = chrono::Utc::now().timestamp();
+    let error = result
+        .as_ref()
+        .err()
+        .map(|e| format!("Failed to send email: {:#}", e.error()));
+    let young = at - i64::from(row.create_time) < MAX_AGE;
+    let (again, outcome) = match result {
+        Err(SubmitError::Unreachable(_)) if young => (at, Outcome::Unreachable),
+        Err(SubmitError::Temporary(_)) if young && attempt < MAX_ATTEMPTS => {
+            (at + retry_delay(attempt), Outcome::Deferred(id))
+        }
+        _ => {
+            record("sent or failed API mail", id, || {
+                store::settle(pg, id, error.as_deref(), at)
+            })
+            .await;
+            return Outcome::Settled(id);
+        }
+    };
+    let error = error.unwrap_or_default();
+    record("API mail to retry", id, || {
+        store::postpone(pg, id, &error, again)
+    })
+    .await;
+    outcome
 }
 
 /// One API message (Go: `processMailContentAndSubject`, `sendApiMail`).

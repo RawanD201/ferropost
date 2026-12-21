@@ -8,7 +8,9 @@
 //! counters and captchas live in Redis, per real client IP (Go kept them in
 //! memory, keyed on an `X-Forwarded-For` anyone could set); an unknown
 //! username takes as long to reject as a wrong password; the audit log no
-//! longer records the issued tokens.
+//! longer records the issued tokens; attempts are counted before the
+//! password is checked, so parallel requests cannot get around the lock;
+//! a new password ends the sessions signed in with the old one.
 
 use std::sync::LazyLock;
 
@@ -28,7 +30,7 @@ use sha2::Sha256;
 
 use super::now;
 use crate::audit::Audit;
-use crate::auth::{REFRESH_TTL_SECS, TokenPair, new_session_id};
+use crate::auth::{REFRESH_TTL_SECS, TokenPair, new_session_id, password_stamp, session_current};
 use crate::body::ApiBody;
 use crate::conn::{ClientIp, ConnInfo};
 use crate::de::opt_string;
@@ -82,7 +84,9 @@ async fn sign_in(
     tls: bool,
 ) -> Result<(SignedIn, Option<HeaderValue>), ApiError> {
     let roles = rbac::account_role_names(&state.store.pg, account.account_id).await?;
-    let sid = new_session_id();
+    let sid = new_session_id(&password_stamp(&state.config.jwt_secret, &account.password));
+    // The cached account may still have an older password's stamp.
+    state.caches.roles.invalidate(&account.account_id).await;
     let tokens = state
         .jwt
         .issue_pair(account.account_id, &account.username, &roles, &sid);
@@ -139,23 +143,66 @@ async fn login(
     let tr = |msg: &str| state.i18n.tr(&lang, msg, &[]);
     let redis = &state.store.redis;
     let client = ip.to_canonical().to_string();
-    let (failures, wait) = tokens::login_failures(redis, &client)
+    let attempt = tokens::reserve_login(redis, &client, MAX_FAILURES, FAILURE_WINDOW_SECS)
         .await
         .map_err(redis_down)?;
-    if failures >= MAX_FAILURES {
+    if !attempt.allowed {
         return Err(ApiError::Rejected(state.i18n.tr(
             &lang,
             "Login failed too many times, please try again after {} seconds",
-            &[&wait],
+            &[&attempt.wait],
         )));
     }
+    let account = match check_login(&state, &lang, attempt.failures, body).await {
+        Ok(Some(account)) => account,
+        Ok(None) => {
+            tokens::record_login_failure(redis, &client, FAILURE_WINDOW_SECS)
+                .await
+                .map_err(redis_down)?;
+            return Err(ApiError::Rejected(tr("Invalid username or password")));
+        }
+        // Refused before the password was checked: not an attempt.
+        Err(err) => {
+            tokens::release_login(redis, &client)
+                .await
+                .map_err(redis_down)?;
+            return Err(err);
+        }
+    };
+    tokens::clear_login_failures(redis, &client)
+        .await
+        .map_err(redis_down)?;
+    let tls = conn.is_some_and(|c| c.0.tls);
+    let (signed_in, cookie) = sign_in(&state, account, tls).await?;
+    audit
+        .record_with(
+            LogType::Login,
+            &format!("The user:{} login was successful", signed_in.account_info.username),
+            &serde_json::json!({"account_id": signed_in.account_info.id, "username": signed_in.account_info.username}),
+        )
+        .await;
+    Ok(with_cookie(
+        ApiResponse::ok(tr("Login successful"), signed_in),
+        cookie,
+    ))
+}
+
+/// The account a login names, or `None` when the username or password is
+/// wrong; an error when the password was not checked at all.
+async fn check_login(
+    state: &AppState,
+    lang: &str,
+    failures: i64,
+    body: LoginBody,
+) -> Result<Option<LoginAccount>, ApiError> {
+    let tr = |msg: &str| state.i18n.tr(lang, msg, &[]);
     if failures > 0 {
         let (Some(id), Some(code)) = (&body.validate_code_id, &body.validate_code) else {
             return Err(ApiError::Rejected(tr(
                 "Validation code ID and code cannot be empty",
             )));
         };
-        if !crate::captcha::check(&state, id, code)
+        if !crate::captcha::check(state, id, code)
             .await
             .map_err(redis_down)?
         {
@@ -177,31 +224,7 @@ async fn login(
     let matches = tokio::task::spawn_blocking(move || pwhash::bcrypt::verify(password, &hash))
         .await
         .unwrap_or(false);
-    let account = match account {
-        Some(a) if matches && a.status == 1 => a,
-        _ => {
-            tokens::record_login_failure(redis, &client, FAILURE_WINDOW_SECS)
-                .await
-                .map_err(redis_down)?;
-            return Err(ApiError::Rejected(tr("Invalid username or password")));
-        }
-    };
-    tokens::clear_login_failures(redis, &client)
-        .await
-        .map_err(redis_down)?;
-    let tls = conn.is_some_and(|c| c.0.tls);
-    let (signed_in, cookie) = sign_in(&state, account, tls).await?;
-    audit
-        .record_with(
-            LogType::Login,
-            &format!("The user:{} login was successful", signed_in.account_info.username),
-            &serde_json::json!({"account_id": signed_in.account_info.id, "username": signed_in.account_info.username}),
-        )
-        .await;
-    Ok(with_cookie(
-        ApiResponse::ok(tr("Login successful"), signed_in),
-        cookie,
-    ))
+    Ok(account.filter(|a| matches && a.status == 1))
 }
 
 #[derive(Serialize)]
@@ -301,6 +324,14 @@ async fn refresh(
         .await?
         .filter(|a| a.status == 1)
         .ok_or_else(invalid)?;
+    // Only a session of the current password goes on. One without a stamp
+    // (issued before stamps, or by Go) ends with its access token.
+    let stamp = password_stamp(&state.config.jwt_secret, &account.password);
+    let sid = claims
+        .sid
+        .clone()
+        .filter(|sid| session_current(sid, &stamp) == Some(true))
+        .ok_or_else(invalid)?;
     // One use per refresh token.
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
         tokens::revoke(
@@ -311,7 +342,6 @@ async fn refresh(
         .await
         .map_err(redis_down)?;
     }
-    let sid = claims.sid.unwrap_or_else(new_session_id);
     let roles = rbac::account_role_names(&state.store.pg, account.account_id).await?;
     let pair = state
         .jwt

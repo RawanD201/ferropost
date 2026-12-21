@@ -283,12 +283,9 @@ async fn testing(
     let name = supplier_name(&body)?;
     let url = base_url(&body)?;
     let sent = required(&body.api_key, "api key is required")?;
-    let stored = suppliers::config(&state, &name)
-        .map(|s| s.api_key)
-        .unwrap_or_default();
-    suppliers::test(&url, &rules::resolve_key(sent, &stored))
-        .await
-        .map_err(rejected)?;
+    let stored = suppliers::config(&state, &name).unwrap_or_default();
+    let key = suppliers::key_for(&stored, &url, sent).map_err(rejected)?;
+    suppliers::test(&url, &key).await.map_err(rejected)?;
     Ok(ok(&state, &lang, "Supplier connection successful", ()))
 }
 

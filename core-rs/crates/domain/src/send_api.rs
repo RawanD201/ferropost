@@ -47,17 +47,19 @@ pub fn sender_allowed(api_addresser: &str, requested: &str) -> bool {
         || (domain(requested).is_some() && domain(requested) == domain(api_addresser))
 }
 
-/// IP whitelist entries as Go stored them: trimmed, valid addresses only,
-/// without duplicates.
-pub fn clean_whitelist(ips: &[String]) -> Vec<String> {
+/// IP whitelist entries in canonical form, without blanks and duplicates;
+/// an entry that is not an IP address is the error. Go dropped such entries
+/// silently, and a whitelist left empty allows everyone.
+pub fn clean_whitelist(ips: &[String]) -> Result<Vec<String>, String> {
     let mut out: Vec<String> = Vec::new();
-    for ip in ips {
-        let ip = ip.trim();
-        if ip.parse::<std::net::IpAddr>().is_ok() && !out.iter().any(|o| o == ip) {
-            out.push(ip.to_owned());
+    for ip in ips.iter().map(|ip| ip.trim()).filter(|ip| !ip.is_empty()) {
+        let parsed: std::net::IpAddr = ip.parse().map_err(|_| ip.to_owned())?;
+        let ip = parsed.to_canonical().to_string();
+        if !out.contains(&ip) {
+            out.push(ip);
         }
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -75,14 +77,17 @@ mod tests {
         assert!(sender_allowed("news@ex.com", "Sales@EX.com"));
         assert!(!sender_allowed("news@ex.com", "admin@other.com"));
         assert!(!sender_allowed("news@ex.com", "nobody"));
+        let list = |ips: &[&str]| -> Vec<String> { ips.iter().map(|s| s.to_string()).collect() };
         assert_eq!(
-            clean_whitelist(&[
-                " 1.2.3.4 ".into(),
-                "x".into(),
-                "1.2.3.4".into(),
-                "::1".into()
-            ]),
-            ["1.2.3.4", "::1"]
+            clean_whitelist(&list(&[" 1.2.3.4 ", "", "1.2.3.4", "2001:DB8::1"])),
+            Ok(list(&["1.2.3.4", "2001:db8::1"]))
         );
+        assert_eq!(clean_whitelist(&list(&[""])), Ok(Vec::new()));
+        for bad in ["10.0.0.0/24", "office.example", "1.2.3"] {
+            assert_eq!(
+                clean_whitelist(&list(&["1.2.3.4", bad])),
+                Err(bad.to_owned())
+            );
+        }
     }
 }

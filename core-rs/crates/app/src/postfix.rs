@@ -8,6 +8,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow};
 use ferropost_domain::postfix as rules;
@@ -20,6 +21,12 @@ use crate::state::AppState;
 pub const JOB: &str = "mail_services";
 
 static MAIN_CF: Mutex<()> = Mutex::new(());
+/// One BCC sync at a time: it rewrites shared files.
+static BCC: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// The BCC maps' name for [`owe_reload`].
+const BCC_RELOAD: &str = "bcc";
+/// How often a reload that failed is tried again.
+pub const RETRY_EVERY: Duration = Duration::from_secs(300);
 
 /// Writes `content` when it differs. `main.cf` and `master.cf` are mounted
 /// into the Postfix container as single files, so they are rewritten in
@@ -44,6 +51,57 @@ pub fn create_if_missing(path: &Path, content: &str, mode: u32) -> Result<bool> 
     crate::fsio::write_atomic(path, content.as_bytes(), mode)
         .with_context(|| format!("create {}", path.display()))?;
     Ok(true)
+}
+
+fn reload_marker(state: &AppState, what: &str) -> PathBuf {
+    let name = format!("data/ferropost_reload_{what}.pending");
+    state.config.root.join(name)
+}
+
+/// Notes that a service must be told of changed files. Call it before
+/// writing them, and [`reload_done`] once the service has taken them over:
+/// after a failure the files no longer differ, so only the note (a file,
+/// which survives restarts) tells the next sync to reload.
+pub fn owe_reload(state: &AppState, what: &str) -> Result<()> {
+    let marker = reload_marker(state, what);
+    if let Some(dir) = marker.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&marker, "").with_context(|| format!("write {}", marker.display()))
+}
+
+/// Whether an earlier reload has not succeeded yet.
+pub fn reload_owed(state: &AppState, what: &str) -> bool {
+    reload_marker(state, what).exists()
+}
+
+pub fn reload_done(state: &AppState, what: &str) {
+    let marker = reload_marker(state, what);
+    if let Err(err) = std::fs::remove_file(&marker)
+        && err.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(path = %marker.display(), %err, "reload marker not removed");
+    }
+}
+
+/// Makes a map holding secrets and its compiled `.db` readable by their
+/// owner only. `postmap` gives a new `.db` the mode of its source but
+/// leaves an existing one as it is, so call this before `postmap`. Postfix
+/// opens these maps as root, before it drops its privileges.
+pub fn protect_map(path: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    for file in [
+        path.to_owned(),
+        PathBuf::from(format!("{}.db", path.display())),
+    ] {
+        match std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)) {
+            Err(err) if err.kind() != std::io::ErrorKind::NotFound => {
+                return Err(err).with_context(|| format!("chmod {}", file.display()));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// A file under Postfix's configuration directory.
@@ -87,8 +145,12 @@ pub async fn reload(state: &AppState, maps: &[&str]) -> Result<()> {
 }
 
 /// Writes the BCC maps and declares them in `main.cf` (Go's
-/// `SyncBccToPostfix`); reloads Postfix when something changed.
+/// `SyncBccToPostfix`); reloads Postfix when something changed or the last
+/// reload failed.
 pub async fn sync_bcc(state: &AppState) -> Result<()> {
+    let _one = BCC.lock().await;
+    let owed = reload_owed(state, BCC_RELOAD);
+    owe_reload(state, BCC_RELOAD)?;
     let pg = &state.store.pg;
     let sender = rules::bcc_map(&ferropost_store::mail_services::bcc_active(pg, "sender").await?);
     let recipient =
@@ -114,9 +176,10 @@ pub async fn sync_bcc(state: &AppState) -> Result<()> {
     })
     .await
     .map_err(|e| anyhow!("BCC sync: {e}"))??;
-    if changed {
+    if changed || owed {
         reload(state, &["sender_bcc", "recipient_bcc"]).await?;
     }
+    reload_done(state, BCC_RELOAD);
     Ok(())
 }
 
@@ -203,13 +266,24 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
     vec![tokio::spawn(async move {
         // Go ran it five seconds after start, once.
         tokio::select! {
-            () = tokio::time::sleep(std::time::Duration::from_secs(5)) => {}
+            () = tokio::time::sleep(Duration::from_secs(5)) => {}
             _ = shutdown.changed() => return,
         }
         match fix_main_config(&state).await {
             Ok(true) => tracing::info!("main.cf repaired"),
             Ok(false) => {}
             Err(err) => tracing::warn!(error = %format!("{err:#}"), "main.cf repair failed"),
+        }
+        loop {
+            if reload_owed(&state, BCC_RELOAD)
+                && let Err(err) = sync_bcc(&state).await
+            {
+                tracing::warn!(error = %format!("{err:#}"), "BCC maps still not taken over");
+            }
+            tokio::select! {
+                () = tokio::time::sleep(RETRY_EVERY) => {}
+                _ = shutdown.changed() => return,
+            }
         }
     })]
 }
@@ -229,5 +303,23 @@ mod tests {
         assert!(edit_main_cf_at(&path, |c| format!("{c}x = 1\n")).expect("edit"));
         assert_eq!(std::fs::read_to_string(&path).expect("read"), "b\nx = 1\n");
         assert!(!edit_main_cf_at(&path, str::to_owned).expect("same"));
+    }
+
+    #[test]
+    fn secret_maps_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("dir");
+        let map = dir.path().join("vmail_ssl.map");
+        let db = dir.path().join("vmail_ssl.map.db");
+        protect_map(&map).expect("nothing to protect yet");
+        for file in [&map, &db] {
+            std::fs::write(file, "x").expect("write");
+            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o644)).expect("mode");
+        }
+        protect_map(&map).expect("protect");
+        for file in [&map, &db] {
+            let mode = std::fs::metadata(file).expect("meta").permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "{}", file.display());
+        }
     }
 }

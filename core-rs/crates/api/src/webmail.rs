@@ -84,15 +84,12 @@ fn parameters(state: &AppState, req: &Request, rel: &str) -> Vec<(String, String
         .get::<ClientIp>()
         .map(|c| c.0.to_string())
         .unwrap_or_default();
-    let host = req
-        .headers()
-        .get(header::HOST)
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or_default();
+    // HTTP/2 names the host in the URI, not in a header.
+    let host = crate::edge::request_host(req).unwrap_or_default();
     let server_name = host
         .rsplit_once(':')
         .filter(|(_, port)| port.bytes().all(|b| b.is_ascii_digit()))
-        .map_or(host, |(name, _)| name);
+        .map_or(host.as_str(), |(name, _)| name);
     let script_root = state.config.webmail_script_root.trim_end_matches('/');
     let query = req.uri().query().unwrap_or_default();
     let request_uri = format!(
@@ -135,20 +132,30 @@ fn parameters(state: &AppState, req: &Request, rel: &str) -> Vec<(String, String
     .map(|(k, v)| (k.to_owned(), v))
     .collect();
     for (name, value) in req.headers() {
-        if [header::CONTENT_TYPE, header::CONTENT_LENGTH].contains(name) || name.as_str() == "proxy"
+        if [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::HOST].contains(name)
+            || name.as_str() == "proxy"
         {
             continue;
         }
+        let Ok(value) = value.to_str() else {
+            continue;
+        };
         let key = format!(
             "HTTP_{}",
             name.as_str().to_ascii_uppercase().replace('-', "_")
         );
-        if params.iter().any(|(k, _)| *k == key) {
-            continue;
+        // A repeated header becomes one value (RFC 3875). Browsers send each
+        // cookie as a header of its own over HTTP/2 (RFC 9113 8.2.3).
+        match params.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, joined)) => {
+                joined.push_str(if *name == header::COOKIE { "; " } else { ", " });
+                joined.push_str(value);
+            }
+            None => params.push((key, value.to_owned())),
         }
-        if let Ok(value) = value.to_str() {
-            params.push((key, value.to_owned()));
-        }
+    }
+    if !host.is_empty() {
+        params.push(("HTTP_HOST".to_owned(), host));
     }
     params
 }

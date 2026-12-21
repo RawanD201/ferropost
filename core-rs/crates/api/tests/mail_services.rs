@@ -245,6 +245,25 @@ async fn mail_services() {
     let r = send_json(&app, auth, "/api/mail_bcc/delete", json!({"id": sender_id})).await;
     assert_eq!(r["code"], 404);
     assert_eq!(read(&sender_bcc), "");
+    // A failed reload is tried again, although the maps no longer differ.
+    for map in ["sender_bcc", "recipient_bcc"] {
+        std::fs::write(conf.join(format!("postfix/conf/{map}.db")), "").expect("compiled map");
+    }
+    // Not a container name: commands fail without asking Docker.
+    let down = h.state(&[("FERROPOST_POSTFIX_CONTAINER", "no such container")]);
+    ferropost_api::postfix::sync_bcc(&down)
+        .await
+        .expect("nothing changed: no reload");
+    std::fs::write(&sender_bcc, "old rule\n").expect("change");
+    for _ in 0..2 {
+        assert!(ferropost_api::postfix::sync_bcc(&down).await.is_err());
+    }
+    ferropost_api::postfix::sync_bcc(&state)
+        .await
+        .expect("retried");
+    ferropost_api::postfix::sync_bcc(&down)
+        .await
+        .expect("nothing left to do");
 
     // --- Forwarding ----------------------------------------------------------------------
     let r = send_json(

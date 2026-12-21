@@ -630,17 +630,18 @@ async fn http_request(state: &AppState, chat_id: &str, url: &str) -> String {
     {
         return cached;
     }
-    let answer = match super::fetch::get(state, url, TOOL_PAGE_BYTES).await {
-        Ok(page) => {
-            let read = super::crawl::extract(&page.text(), &page.url);
-            json!({
-                "url": page.url.as_str(),
-                "title": read.title,
-                "description": read.description,
-                "content": read.markdown.chars().take(TOOL_TEXT).collect::<String>(),
-            })
-            .to_string()
-        }
+    let page = match super::fetch::get(state, url, TOOL_PAGE_BYTES).await {
+        Ok(page) => super::crawl::read_page(page.text(), page.url).await,
+        Err(err) => Err(err),
+    };
+    let answer = match page {
+        Ok(read) => json!({
+            "url": read.url,
+            "title": read.title,
+            "description": read.description,
+            "content": read.markdown.chars().take(TOOL_TEXT).collect::<String>(),
+        })
+        .to_string(),
         Err(err) => return json!({"url": url, "error": format!("{err:#}")}).to_string(),
     };
     if let Some(cache) = cache

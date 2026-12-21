@@ -226,13 +226,14 @@ pub struct Removed {
     pub mailboxes: u64,
     pub aliases: u64,
     pub bcc_rules: u64,
+    pub relay_bindings: u64,
     pub dedicated_ip: bool,
     pub was_default: bool,
 }
 
 /// Deletes a domain with its mailboxes and aliases (as Go did), and its
-/// BCC rules, dedicated sending address and default-domain setting, which
-/// Go left behind. `None` when there was no such domain.
+/// BCC rules, relay binding, dedicated sending address and default-domain
+/// setting, which Go left behind. `None` when there was no such domain.
 pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
     let mut tx = pg.begin().await?;
     let gone = sqlx::query("DELETE FROM domain WHERE domain = $1")
@@ -253,10 +254,14 @@ pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
     let mailboxes = count("DELETE FROM mailbox WHERE lower(domain) = lower($1)").await?;
     let aliases = count("DELETE FROM alias WHERE lower(domain) = lower($1)").await?;
     let bcc_rules = count("DELETE FROM bm_bcc WHERE lower(domain) = lower($1)").await?;
+    let relay_bindings = count(
+        "DELETE FROM bm_relay_domain_mapping WHERE lower(ltrim(sender_domain, '@')) = lower($1)",
+    )
+    .await?;
     let dedicated = count("DELETE FROM bm_multi_ip_domain WHERE lower(domain) = lower($1)").await?;
     count(
-        "DELETE FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip'
-           AND lower(domain) IN (lower($1), '@' || lower($1))",
+        "DELETE FROM bm_domain_smtp_transport
+          WHERE lower(domain) IN (lower($1), '@' || lower($1))",
     )
     .await?;
     let was_default = count(
@@ -267,6 +272,7 @@ pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
         mailboxes,
         aliases,
         bcc_rules,
+        relay_bindings,
         dedicated_ip: dedicated > 0,
         was_default: was_default > 0,
     };

@@ -14,19 +14,23 @@
 //! database, so the console shows it; a missing template or sender mailbox
 //! pauses the campaign instead of failing every message; warmup limits use
 //! the recipient's provider group (Go passed the group name where an
-//! address was expected, so every recipient counted as "other"); and one
-//! connection pool per campaign replaces a new SMTP session per message.
+//! address was expected, so every recipient counted as "other"); one
+//! connection pool per campaign replaces a new SMTP session per message;
+//! whoever unsubscribed, was blocked or left the group since the campaign
+//! was created is skipped; and messages refused for now are tried again,
+//! while a mail server that is down only holds the campaign up (Go marked
+//! both as failed for good).
 
 pub mod compose;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{CIRCUIT_BREAKER, Task, prepare_content, status};
 use ferropost_domain::maillog::provider_group;
-use ferropost_sender::smtp::{Mailer, SmtpConfig, decode_mailbox_password};
+use ferropost_sender::smtp::{SmtpConfig, SubmitError, Submitter, decode_mailbox_password};
 use ferropost_store::PgPool;
 use ferropost_store::campaigns as store;
 use ferropost_store::warmup::Admission;
@@ -35,6 +39,7 @@ use tokio::sync::watch;
 use tokio::task::{JoinError, JoinHandle, JoinSet};
 use tokio::time::Instant;
 
+use crate::delivery::{MAX_ATTEMPTS, record, retry_delay};
 use crate::state::AppState;
 use compose::Composer;
 
@@ -43,6 +48,10 @@ pub const JOB: &str = "campaigns";
 
 const POLL: Duration = Duration::from_secs(5);
 const STATS_EVERY: Duration = Duration::from_secs(60);
+/// How often a mail server that went away is tried again.
+const DOWN_RETRY: Duration = Duration::from_secs(5);
+/// How long a campaign waits for it before pausing.
+const DOWN_LIMIT: Duration = Duration::from_secs(15 * 60);
 
 fn now() -> i64 {
     chrono::Utc::now().timestamp()
@@ -151,17 +160,49 @@ impl Pace {
     }
 }
 
-/// Consecutive failures after a submission finished.
-fn tally(failures: u32, joined: Result<bool, JoinError>) -> u32 {
-    match joined {
-        Ok(true) => 0,
-        _ => failures + 1,
+/// How a submission ended; it has recorded this itself.
+enum Outcome {
+    Sent,
+    Failed,
+    /// Refused for now; the recipient is back in the queue.
+    Deferred(i32),
+    /// The mail server is gone; the recipient is back in the queue.
+    Unreachable,
+}
+
+/// What the finished submissions say about going on.
+#[derive(Default)]
+struct Health {
+    /// Consecutive messages refused.
+    failures: u32,
+    /// Refusals so far, per recipient in the queue again.
+    attempts: HashMap<i32, u32>,
+    /// Since when the mail server is unreachable.
+    down: Option<Instant>,
+}
+
+impl Health {
+    fn note(&mut self, joined: Result<Outcome, JoinError>) {
+        match joined {
+            Ok(Outcome::Sent) => {
+                self.failures = 0;
+                self.down = None;
+            }
+            Ok(Outcome::Unreachable) => {
+                self.down.get_or_insert_with(Instant::now);
+            }
+            Ok(Outcome::Deferred(id)) => {
+                *self.attempts.entry(id).or_default() += 1;
+                self.failures += 1;
+            }
+            Ok(Outcome::Failed) | Err(_) => self.failures += 1,
+        }
     }
 }
 
 /// A pooled connection for the campaign's sender, logging in as its
 /// mailbox; `None` when the mailbox does not exist.
-async fn mailer_for(state: &AppState, task: &Task) -> Result<Option<Mailer>> {
+async fn mailer_for(state: &AppState, task: &Task) -> Result<Option<Submitter>> {
     let pg = &state.store.pg;
     let Some(encoded) = ferropost_store::mailboxes::encoded_password(pg, &task.addresser).await?
     else {
@@ -173,10 +214,7 @@ async fn mailer_for(state: &AppState, task: &Task) -> Result<Option<Mailer>> {
         username: task.addresser.clone(),
         password: decode_mailbox_password(&encoded)?,
     };
-    Ok(Some(Mailer::with_connections(
-        &config,
-        task.concurrency() as u32,
-    )?))
+    Ok(Some(Submitter::new(config, task.concurrency())?))
 }
 
 async fn halt(pg: &PgPool, task_id: i32, why: &str) -> Result<()> {
@@ -187,25 +225,14 @@ async fn halt(pg: &PgPool, task_id: i32, why: &str) -> Result<()> {
 async fn run(
     state: &AppState,
     task_id: i32,
-    in_flight: &mut JoinSet<bool>,
+    in_flight: &mut JoinSet<Outcome>,
     shutdown: &watch::Receiver<bool>,
 ) -> Result<()> {
     let pg = &state.store.pg;
-    let mut mailer: Option<(String, usize, Mailer)> = None;
+    let mut mailer: Option<(String, usize, Submitter)> = None;
     let mut pace = Pace::default();
-    let mut failures = 0u32;
+    let mut health = Health::default();
     let mut rng = rand::rngs::StdRng::from_entropy();
-    // Go read the IP once per executor as well.
-    let warmup_ip = if store::uses_warmup(pg, task_id).await? {
-        Some(
-            crate::edge::server_public_ip(state)
-                .await
-                .map(|ip| ip.to_string())
-                .unwrap_or_default(),
-        )
-    } else {
-        None
-    };
 
     loop {
         if *shutdown.borrow() {
@@ -221,7 +248,9 @@ async fn run(
             return Ok(());
         }
         if task.task_process == status::NOT_STARTED {
-            store::start(pg, task_id).await?;
+            // Read it again: it may have been edited until this moment.
+            store::start(pg, task_id, now).await?;
+            continue;
         }
         let Some(template) = ferropost_store::templates::get(pg, task.template_id).await? else {
             return halt(pg, task_id, "its template no longer exists").await;
@@ -237,13 +266,48 @@ async fn run(
         mailer = Some((task.addresser.clone(), concurrency, current.clone()));
         pace.set_rate(concurrency as u32 * 20);
 
+        if let Some(since) = health.down {
+            while let Some(joined) = in_flight.join_next().await {
+                health.note(joined);
+            }
+            if since.elapsed() > DOWN_LIMIT {
+                return halt(pg, task_id, "the mail server does not answer").await;
+            }
+            let mut stop = shutdown.clone();
+            tokio::select! {
+                () = tokio::time::sleep(DOWN_RETRY) => {}
+                _ = stop.changed() => return Ok(()),
+            }
+            if let Err(SubmitError::Unreachable(err)) = current.check().await {
+                tracing::warn!(task_id, error = %format!("{err:#}"), "the mail server does not answer");
+                health.down = Some(since);
+                mailer = None;
+            } else {
+                health.down = None;
+            }
+            continue;
+        }
+        // Read before every batch, so a campaign can never outrun limits
+        // that were set after its worker started.
+        let warmup_ip = match store::warmup_ip(pg, task_id).await? {
+            Some(recorded) => Some(
+                crate::edge::server_public_ip(state)
+                    .await
+                    .map_or(recorded, |ip| ip.to_string()),
+            ),
+            None => None,
+        };
+
         let limit = (concurrency * 4).clamp(10, 200) as i64;
-        let batch = store::claim(pg, task_id, limit, now).await?;
+        let mut batch = store::claim(pg, task_id, limit, now).await?;
         if batch.is_empty() {
             while let Some(joined) = in_flight.join_next().await {
-                failures = tally(failures, joined);
+                health.note(joined);
             }
-            if failures >= CIRCUIT_BREAKER {
+            if health.down.is_some() {
+                continue;
+            }
+            if health.failures >= CIRCUIT_BREAKER {
                 return halt(pg, task_id, "too many submissions failed in a row").await;
             }
             let left = store::remaining(pg, task_id, now).await?;
@@ -253,7 +317,7 @@ async fn run(
                 }
                 return Ok(());
             }
-            // Only recipients postponed by warmup limits are left.
+            // Only postponed recipients are left.
             let wait = left
                 .next_at
                 .map_or(1, |at| (i64::from(at) - now).clamp(1, 30));
@@ -263,6 +327,20 @@ async fn run(
                 _ = stop.changed() => return Ok(()),
             }
             continue;
+        }
+
+        // The queue was filled when the campaign was created: leave out who
+        // unsubscribed, was blocked or left the group since.
+        let emails: Vec<String> = batch.iter().map(|(_, email)| email.clone()).collect();
+        let mailable = store::mailable(pg, task.group_id, &emails).await?;
+        let skipped: Vec<i32> = batch
+            .iter()
+            .filter(|(_, email)| !mailable.contains(email))
+            .map(|(id, _)| *id)
+            .collect();
+        if !skipped.is_empty() {
+            store::skip(pg, task_id, &skipped, now).await?;
+            batch.retain(|(_, email)| mailable.contains(email));
         }
 
         let content = prepare_content(&template.content, task.unsubscribe == 1);
@@ -276,12 +354,26 @@ async fn run(
             tracking_key: &state.tracking_key,
             now,
         };
-        let emails: Vec<String> = batch.iter().map(|(_, email)| email.clone()).collect();
         let contacts = store::contacts_for(pg, &emails, task.group_id).await?;
 
-        for (n, (id, email)) in batch.into_iter().enumerate() {
+        let mut batch = batch.into_iter().enumerate();
+        while let Some((n, (id, email))) = batch.next() {
             if *shutdown.borrow() {
                 return Ok(());
+            }
+            while in_flight.len() >= concurrency {
+                if let Some(joined) = in_flight.join_next().await {
+                    health.note(joined);
+                }
+            }
+            if health.down.is_some() {
+                let mut rest = vec![id];
+                rest.extend(batch.map(|(_, (id, _))| id));
+                store::release(pg, &rest).await?;
+                break;
+            }
+            if health.failures >= CIRCUIT_BREAKER {
+                return halt(pg, task_id, "too many submissions failed in a row").await;
             }
             if let Some(ip) = &warmup_ip {
                 let admitted = ferropost_store::warmup::admit(
@@ -306,38 +398,46 @@ async fn run(
                     continue;
                 }
             }
-            while in_flight.len() >= concurrency {
-                if let Some(joined) = in_flight.join_next().await {
-                    failures = tally(failures, joined);
-                }
-            }
-            if failures >= CIRCUIT_BREAKER {
-                return halt(pg, task_id, "too many submissions failed in a row").await;
-            }
             pace.wait().await;
 
             let message = composer.compose(&email, contacts.get(&email), &mut rng);
+            let attempt = health.attempts.get(&id).copied().unwrap_or(0) + 1;
             let (mailer, pg) = (current.clone(), pg.clone());
             in_flight.spawn(async move {
-                let sent = mailer.send(&message).await;
+                let result = mailer.submit(&message).await;
                 let at = chrono::Utc::now().timestamp();
-                let recorded = match &sent {
+                if let Err(err) = &result {
+                    tracing::debug!(recipient = %email, error = %format!("{:#}", err.error()), "submission failed");
+                }
+                match result {
                     Ok(()) => {
                         let message_id = message.message_id.trim_matches(['<', '>']);
-                        store::mark_sent(&pg, id, message_id, at).await
+                        record("a sent message", id, || {
+                            store::mark_sent(&pg, id, message_id, at)
+                        })
+                        .await;
+                        Outcome::Sent
                     }
-                    Err(_) => store::mark_failed(&pg, id, at).await,
-                };
-                if let Err(err) = recorded {
-                    tracing::warn!(id, error = %format!("{err:#}"), "recording a send failed");
+                    Err(SubmitError::Unreachable(_)) => {
+                        record("a recipient to retry", id, || store::postpone(&pg, id, at)).await;
+                        Outcome::Unreachable
+                    }
+                    Err(SubmitError::Temporary(_)) if attempt < MAX_ATTEMPTS => {
+                        let again = at + retry_delay(attempt);
+                        record("a recipient to retry", id, || {
+                            store::postpone(&pg, id, again)
+                        })
+                        .await;
+                        Outcome::Deferred(id)
+                    }
+                    Err(_) => {
+                        record("a failed message", id, || store::mark_failed(&pg, id, at)).await;
+                        Outcome::Failed
+                    }
                 }
-                if let Err(err) = &sent {
-                    tracing::debug!(recipient = %email, error = %format!("{err:#}"), "submission failed");
-                }
-                sent.is_ok()
             });
             while let Some(joined) = in_flight.try_join_next() {
-                failures = tally(failures, joined);
+                health.note(joined);
             }
         }
     }

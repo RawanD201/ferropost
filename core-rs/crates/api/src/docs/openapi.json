@@ -10187,7 +10187,7 @@
   "/api/subscribe/confirm": {
    "get": {
     "summary": "Confirm",
-    "description": "Confirmation link from the double opt-in mail.",
+    "description": "Confirmation link from the double opt-in mail. Links Go signed are refused: they can be forged, and asking to subscribe needs no proof either, so accepting them let anyone confirm any address.",
     "parameters": [
      {
       "name": "token",

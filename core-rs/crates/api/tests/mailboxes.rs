@@ -331,6 +331,28 @@ async fn mailboxes() {
         .await
     );
 
+    // Switched off, and without a quota, on the other server: stays so.
+    let r = post(
+        &app,
+        "/api/mailbox/import",
+        auth,
+        json!({"file_type": "csv", "file_data":
+            "username,quota,quota_active,active,password\noff@example.test,0,0,0,An0therSecret\n"}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    let off: (i64, i32, i32) = sqlx::query_as(
+        "SELECT quota, quota_active::int, active::int FROM mailbox WHERE username = 'off@example.test'",
+    )
+    .fetch_one(pg)
+    .await
+    .expect("off");
+    assert_eq!(off, (0, 0, 0));
+    sqlx::query("DELETE FROM mailbox WHERE username = 'off@example.test'")
+        .execute(pg)
+        .await
+        .expect("clean");
+
     let r = post(&app, "/api/mailbox/delete", auth, json!({"emails": []})).await;
     assert_eq!(r.body["msg"], "Email addresses cannot be empty");
     let r = post(

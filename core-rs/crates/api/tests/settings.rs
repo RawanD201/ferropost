@@ -208,6 +208,85 @@ async fn settings() {
         set_key(&app, auth, "admin_password", json!("New-pass1")).await["msg"],
         "Invalid configuration item or value not changed"
     );
+
+    // A new password ends the sessions opened with the old one, at once;
+    // the API token has none and keeps working.
+    let login = |password: &'static str| {
+        let app = app.clone();
+        async move {
+            let r = send(
+                &app,
+                "POST",
+                "/api/login",
+                &[],
+                Some(json!({"username": "admin", "password": password})),
+                false,
+            )
+            .await;
+            assert_eq!(r.body["code"], 0, "{}", r.body);
+            let cookie = r.headers["set-cookie"].to_str().expect("cookie");
+            (
+                bearer(r.body["data"]["token"].as_str().expect("token")),
+                r.body["data"]["refreshToken"].clone(),
+                cookie.split(';').next().expect("pair").to_owned(),
+            )
+        }
+    };
+    let refreshed = |token: serde_json::Value| {
+        let app = app.clone();
+        async move {
+            send(
+                &app,
+                "POST",
+                "/api/refresh-token",
+                &[],
+                Some(json!({"refreshToken": token})),
+                false,
+            )
+            .await
+            .body
+        }
+    };
+    let tags = |auth: String| {
+        let app = app.clone();
+        async move {
+            call(
+                &app,
+                "/api/tags/list?page=1&page_size=10",
+                &[("authorization", &auth)],
+                false,
+            )
+            .await
+            .body
+        }
+    };
+    let (session, refresh, rspamd) = login("New-pass1").await;
+    assert_eq!(tags(session.clone()).await["code"], 0);
+    let r = call(&app, "/rspamd/", &[("cookie", &rspamd)], false).await;
+    assert_ne!(r.status.as_u16(), 403, "the session opens rspamd");
+    let r = set_key(&app, &session, "admin_password", json!("New-pass2")).await;
+    assert_eq!(r["code"], 0, "the change itself succeeds: {r}");
+    let r = tags(session).await;
+    assert_eq!(
+        (r["code"].clone(), r["msg"].clone()),
+        (
+            json!(401),
+            json!("The password was changed, please sign in again")
+        )
+    );
+    assert_eq!(
+        refreshed(refresh).await["msg"],
+        "Invalid or expired refresh token"
+    );
+    let r = call(&app, "/rspamd/", &[("cookie", &rspamd)], false).await;
+    assert_eq!(r.status.as_u16(), 403);
+    let (session, refresh, _) = login("New-pass2").await;
+    assert_eq!(tags(session).await["code"], 0, "a new login works at once");
+    let r = refreshed(refresh).await;
+    let renewed = bearer(r["data"]["token"].as_str().expect("refreshed"));
+    assert_eq!(tags(renewed).await["code"], 0);
+    assert_eq!(tags(bearer(&old_token)).await["code"], 0, "the API token");
+
     assert_eq!(
         set_key(&app, auth, "admin_username", json!("viewer")).await["code"],
         409
@@ -246,7 +325,7 @@ async fn settings() {
     );
     let logs = audit_text(&h).await;
     assert!(logs.contains("ADMIN_PASSWORD changed to ******"), "{logs}");
-    assert!(!logs.contains("New-pass1"), "no password in the audit log");
+    assert!(!logs.contains("New-pass"), "no password in the audit log");
 
     // --- IP whitelist ---------------------------------------------------------------
     assert_eq!(

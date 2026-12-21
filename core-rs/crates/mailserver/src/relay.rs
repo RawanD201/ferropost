@@ -20,7 +20,10 @@ use futures_util::StreamExt;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use crate::postfix::{conf, create_if_missing, edit_main_cf_at, write_if_changed};
+use crate::postfix::{
+    conf, create_if_missing, edit_main_cf_at, owe_reload, protect_map, reload_done, reload_owed,
+    write_if_changed,
+};
 use crate::state::AppState;
 
 /// Job name shared with Go's `timers.OwnedByRust`.
@@ -28,6 +31,8 @@ pub const JOB: &str = "relay";
 const KEY_OPTION: &str = "relay_encryption_key";
 const CHECK_EVERY: Duration = Duration::from_secs(300);
 const CHECKS_AT_ONCE: usize = 5;
+/// The relay files' name for [`owe_reload`].
+const RELOAD: &str = "relay";
 
 /// One sync at a time: it rewrites shared files.
 static SYNC: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -75,9 +80,12 @@ fn as_relay(row: &RelayRow) -> Relay {
 // ---- files ---------------------------------------------------------------------
 
 /// Writes the relay settings to Postfix and rspamd and reloads what
-/// changed (Go's `SyncRelayConfigsToPostfix`).
+/// changed (Go's `SyncRelayConfigsToPostfix`), or what an earlier sync
+/// could not reload.
 pub async fn sync(state: &AppState) -> Result<()> {
     let _one = SYNC.lock().await;
+    let owed = reload_owed(state, RELOAD);
+    owe_reload(state, RELOAD)?;
     let pg = &state.store.pg;
     let rows = store::active(pg).await?;
     let relays: Vec<Relay> = rows.iter().map(as_relay).collect();
@@ -85,31 +93,49 @@ pub async fn sync(state: &AppState) -> Result<()> {
 
     // Which transport each bound sender domain uses (read live by Postfix).
     let ids: Vec<i64> = rows.iter().map(|r| r.id).collect();
-    let routes: Vec<(String, String)> = store::domains_of(pg, &ids)
-        .await?
-        .into_iter()
+    let bound = store::domains_of(pg, &ids).await?;
+    let routes: Vec<(String, String)> = bound
+        .iter()
         .filter_map(|(id, domain)| {
-            let at = ids.iter().position(|i| *i == id)?;
+            let at = ids.iter().position(|i| i == id)?;
             Some((format!("@{domain}"), names[at].clone()))
         })
         .collect();
     store::replace_relay_transports(pg, &routes).await?;
     let enabled = !rows.is_empty() || store::other_transports(pg).await?;
 
-    let mut logins: Vec<(String, String, String, String)> = Vec::new();
-    for row in rows.iter().filter(|r| !r.auth_user.is_empty()) {
-        match decrypt(state, &row.auth_password).await {
-            Ok(password) => logins.push((
-                row.relay_host.clone(),
-                row.relay_port.clone(),
-                row.auth_user.clone(),
-                password,
-            )),
-            Err(err) => {
-                tracing::warn!(relay = row.id, error = %format!("{err:#}"), "relay skipped")
+    let sasl = {
+        let mut logins: Vec<(&Relay, String, Option<Vec<String>>)> = Vec::new();
+        for (row, relay) in rows.iter().zip(&relays) {
+            if row.auth_user.is_empty() {
+                continue;
+            }
+            let only_for = rules::shares_server(relay, &relays).then(|| {
+                bound
+                    .iter()
+                    .filter(|(id, _)| *id == row.id)
+                    .map(|(_, domain)| domain.to_ascii_lowercase())
+                    .collect()
+            });
+            match decrypt(state, &row.auth_password).await {
+                Ok(password) => logins.push((relay, password, only_for)),
+                Err(err) => {
+                    tracing::warn!(relay = row.id, error = %format!("{err:#}"), "relay skipped")
+                }
             }
         }
-    }
+        let login_refs: Vec<Login<'_>> = logins
+            .iter()
+            .map(|(relay, password, only_for)| Login {
+                host: &relay.relay_host,
+                port: &relay.relay_port,
+                user: &relay.auth_user,
+                password,
+                only_for: only_for.as_deref(),
+            })
+            .collect();
+        rules::sasl_passwd(!relays.is_empty(), &login_refs)
+    };
     let env = &state.config.env;
     let (db_user, db_pass, db_name) = (
         env.get("DBUSER")
@@ -131,16 +157,6 @@ pub async fn sync(state: &AppState) -> Result<()> {
         let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
         let mut changed = false;
 
-        let login_refs: Vec<Login<'_>> = logins
-            .iter()
-            .map(|(host, port, user, password)| Login {
-                host,
-                port,
-                user,
-                password,
-            })
-            .collect();
-        let sasl = rules::sasl_passwd(!relays.is_empty(), &login_refs);
         changed |= write_if_changed(&conf(state, "conf/sasl_passwd"), &sasl, Some(0o600))?;
         changed |= create_if_missing(
             &conf(state, "conf/sender_relay_maps_primary"),
@@ -154,6 +170,9 @@ pub async fn sync(state: &AppState) -> Result<()> {
             ),
             0o600,
         )?;
+        for map in ["conf/sasl_passwd", "conf/sasl_passwd_primary"] {
+            protect_map(&conf(state, map))?;
+        }
         for (file, content) in rules::sql_maps(&db_user, &db_pass, &db_name) {
             changed |= create_if_missing(&dir.join("sql").join(file), &content, 0o644)?;
         }
@@ -178,9 +197,10 @@ pub async fn sync(state: &AppState) -> Result<()> {
     .await
     .map_err(|e| anyhow!("relay sync: {e}"))??;
 
-    if changed {
+    if changed || owed {
         reload_postfix(state).await?;
     }
+    reload_done(state, RELOAD);
     if let Err(err) = crate::dkim::sync_signing(state).await {
         tracing::warn!(error = %format!("{err:#}"), "DKIM signing config not updated");
     }
@@ -367,6 +387,11 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
                 tokio::select! {
                     () = tokio::time::sleep(wait) => {}
                     _ = shutdown.changed() => return,
+                }
+                if reload_owed(&checks, RELOAD)
+                    && let Err(err) = sync(&checks).await
+                {
+                    tracing::warn!(error = %format!("{err:#}"), "relays still not taken over by Postfix");
                 }
                 if let Err(err) = check_all(&checks).await {
                     tracing::warn!(error = %format!("{err:#}"), "relay checks failed");

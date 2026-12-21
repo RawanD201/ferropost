@@ -120,6 +120,29 @@ async fn suppliers() {
         json!({"supplierName": "OpenAI", "baseUrl": base, "apiKey": masked}),
     )
     .await;
+    // The mask is worth nothing with another server's address.
+    let elsewhere = fake_provider().await;
+    for path in ["testing", "set_supplier_config"] {
+        let r = post(
+            &app,
+            &format!("/api/askai/supplier/{path}"),
+            auth,
+            json!({"supplierName": "OpenAI", "baseUrl": elsewhere, "apiKey": masked}),
+        )
+        .await;
+        assert_eq!(r.body["code"], 400, "{path}: {}", r.body);
+        assert!(
+            r.body["msg"]
+                .as_str()
+                .is_some_and(|m| m.contains("enter the API key again")),
+            "{path}: {}",
+            r.body
+        );
+    }
+    let kept: Value =
+        serde_json::from_slice(&std::fs::read(conf.join("OpenAI/config.json")).expect("read"))
+            .expect("json");
+    assert_eq!(kept, stored, "nothing was saved");
     let r = post(
         &app,
         "/api/askai/supplier/testing",

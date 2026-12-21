@@ -44,8 +44,13 @@ pub async fn send(state: &AppState, mail: SystemMail) -> Result<()> {
     let (attribs, active, status) = ferropost_store::subscriptions::first_contact(pg, &mail.to)
         .await?
         .unwrap_or((serde_json::json!({}), 0, 0));
+    let subscriber = Subscriber::from_contact(&mail.to, &attribs, active, status);
+    let html_data = RenderData {
+        subscriber: Some(html_escaped(&subscriber)),
+        ..RenderData::default()
+    };
     let data = RenderData {
-        subscriber: Some(Subscriber::from_contact(&mail.to, &attribs, active, status)),
+        subscriber: Some(subscriber),
         ..RenderData::default()
     };
 
@@ -67,10 +72,30 @@ pub async fn send(state: &AppState, mail: SystemMail) -> Result<()> {
             from_name: Some("noreply".to_owned()),
             to: vec![mail.to],
             subject: render(&mail.subject, &data),
-            html: render(&html, &data),
+            html: render(&html, &html_data),
             headers: Vec::new(),
         })
         .await
+}
+
+/// The subscriber with attributes safe to put in HTML: they can come from
+/// the public subscribe form, for somebody else's address.
+fn html_escaped(subscriber: &Subscriber) -> Subscriber {
+    let escape = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;")
+    };
+    Subscriber {
+        attribs: subscriber
+            .attribs
+            .iter()
+            .map(|(name, value)| (name.clone(), escape(value)))
+            .collect(),
+        ..subscriber.clone()
+    }
 }
 
 /// Password of the noreply mailbox, creating the mailbox when missing.

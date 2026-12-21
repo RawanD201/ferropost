@@ -11,6 +11,8 @@ use crate::RedisClient;
 pub const REVOKED_PREFIX: &str = "JWT_BLACK_LIST:";
 const SESSION_PREFIX: &str = "ferropost:session-revoked:";
 const LOGIN_FAILURES_PREFIX: &str = "ferropost:login-failures:";
+/// Logins being checked plus failed ones: what the lock counts.
+const LOGIN_ATTEMPTS_PREFIX: &str = "ferropost:login-attempts:";
 const CAPTCHA_PREFIX: &str = "ferropost:captcha:";
 
 pub async fn is_revoked(redis: &RedisClient, jti: &str) -> Result<bool> {
@@ -63,6 +65,54 @@ pub async fn login_failures(redis: &RedisClient, client: &str) -> Result<(i64, i
     Ok((count.unwrap_or(0), ttl.max(0)))
 }
 
+/// The answer to [`reserve_login`].
+#[derive(Debug, Clone, Copy)]
+pub struct LoginAttempt {
+    /// Whether the password may be checked.
+    pub allowed: bool,
+    /// Failed logins so far.
+    pub failures: i64,
+    /// Seconds until the lock ends.
+    pub wait: i64,
+}
+
+/// Takes one of the `max` attempts `client` has per window, before its
+/// password is checked, so requests sent at once cannot all pass a count
+/// that is still zero. An allowed attempt ends with
+/// [`record_login_failure`] (keeps it), [`release_login`] (gives it back) or
+/// [`clear_login_failures`].
+pub async fn reserve_login(
+    redis: &RedisClient,
+    client: &str,
+    max: i64,
+    window_secs: i64,
+) -> Result<LoginAttempt> {
+    let key = format!("{LOGIN_ATTEMPTS_PREFIX}{client}");
+    let taken: i64 = redis.incr(&key).await?;
+    let mut wait: i64 = redis.ttl(&key).await?;
+    if wait < 0 {
+        let _: () = redis.expire(&key, window_secs, None).await?;
+        wait = window_secs;
+    }
+    let (failures, failures_wait) = login_failures(redis, client).await?;
+    Ok(LoginAttempt {
+        allowed: taken <= max && failures < max,
+        failures,
+        wait: wait.max(failures_wait),
+    })
+}
+
+/// Gives back an attempt that never reached the password check.
+pub async fn release_login(redis: &RedisClient, client: &str) -> Result<()> {
+    let key = format!("{LOGIN_ATTEMPTS_PREFIX}{client}");
+    let left: i64 = redis.decr(&key).await?;
+    // The counter ended (expiry, a successful login) in between.
+    if left < 0 {
+        let _: i64 = redis.del(&key).await?;
+    }
+    Ok(())
+}
+
 /// Counts a failed login; the window restarts with each failure.
 pub async fn record_login_failure(
     redis: &RedisClient,
@@ -72,12 +122,17 @@ pub async fn record_login_failure(
     let key = format!("{LOGIN_FAILURES_PREFIX}{client}");
     let count: i64 = redis.incr(&key).await?;
     let _: () = redis.expire(&key, window_secs, None).await?;
+    let attempts = format!("{LOGIN_ATTEMPTS_PREFIX}{client}");
+    let _: () = redis.expire(attempts, window_secs, None).await?;
     Ok(count)
 }
 
 pub async fn clear_login_failures(redis: &RedisClient, client: &str) -> Result<()> {
     let _: i64 = redis
-        .del(format!("{LOGIN_FAILURES_PREFIX}{client}"))
+        .del(vec![
+            format!("{LOGIN_FAILURES_PREFIX}{client}"),
+            format!("{LOGIN_ATTEMPTS_PREFIX}{client}"),
+        ])
         .await?;
     Ok(())
 }

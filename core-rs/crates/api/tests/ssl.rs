@@ -16,11 +16,19 @@ fn read(path: &Path) -> String {
 }
 
 fn cert(host: &str) -> (String, String) {
+    cert_ending(host, 3650)
+}
+
+fn cert_ending(host: &str, days: i64) -> (String, String) {
+    use chrono::Datelike;
+    let end = chrono::Utc::now() + chrono::Duration::days(days);
     let mut params = rcgen::CertificateParams::new(vec![host.to_owned()]).expect("params");
     params.distinguished_name = rcgen::DistinguishedName::new();
     params
         .distinguished_name
         .push(rcgen::DnType::CommonName, host);
+    params.not_before = rcgen::date_time_ymd(2025, 1, 1);
+    params.not_after = rcgen::date_time_ymd(end.year(), end.month() as u8, end.day() as u8);
     let key = rcgen::KeyPair::generate().expect("key");
     let cert = params.self_signed(&key).expect("cert");
     (cert.pem(), key.serialize_pem())
@@ -103,6 +111,15 @@ async fn ssl() {
         format!(
             "mail.example.test {ssl}/mail.example.test/privkey.pem {ssl}/mail.example.test/fullchain.pem\n"
         )
+    );
+    assert_eq!(
+        std::fs::metadata(postfix.join("conf/vmail_ssl.map"))
+            .expect("map")
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600,
+        "postmap -F copies the keys into the compiled map, with this mode"
     );
     let conf = read(&dovecot);
     assert!(
@@ -203,6 +220,44 @@ async fn ssl() {
         chain.trim(),
         "an uploaded certificate is kept until its last week"
     );
+
+    // --- An uploaded certificate beats the one obtained before it -------------------------
+    let (obtained, obtained_key) = cert_ending("mail.example.test", 20);
+    sqlx::query(
+        "INSERT INTO letsencrypts (subject, dns, status, certificate, private_key, endtime)
+         VALUES ('mail.example.test', '[\"mail.example.test\"]', 1, $1, $2, $3)",
+    )
+    .bind(&obtained)
+    .bind(&obtained_key)
+    .bind((chrono::Utc::now().timestamp() + 20 * 86_400) as i32)
+    .execute(pg)
+    .await
+    .expect("obtained");
+    let r = call(
+        &app,
+        "/api/domains/get_ssl?domain=example.test",
+        &[("authorization", auth)],
+        false,
+    )
+    .await;
+    assert_eq!(
+        r.body["data"]["cert_pem"].as_str().map(str::trim),
+        Some(chain.trim()),
+        "the console shows the uploaded one"
+    );
+    ferropost_api::mail_tls::renew_all(&state)
+        .await
+        .expect("renew");
+    ferropost_api::mail_tls::obtain_if_due(&state, "example.test", 1, "")
+        .await
+        .expect("nothing to do");
+    assert_eq!(read(&host_dir.join("fullchain.pem")).trim(), chain.trim());
+    let status: i32 =
+        sqlx::query_scalar("SELECT status FROM letsencrypts WHERE subject = 'mail.example.test'")
+            .fetch_one(pg)
+            .await
+            .expect("status");
+    assert_eq!(status, 1, "no renewal was tried over the upload");
 
     // --- HTTP-01 challenges ----------------------------------------------------------------
     state

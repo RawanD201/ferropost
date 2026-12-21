@@ -10,6 +10,11 @@ use serde_json::{Value, json};
 use sha2::Sha256;
 
 const PASSWORD: &str = "Corr3ct-horse";
+/// What the login lock keeps in Redis for the test client.
+const LOGIN_KEYS: [&str; 2] = [
+    "ferropost:login-failures:203.0.113.9",
+    "ferropost:login-attempts:203.0.113.9",
+];
 
 async fn captcha(app: &axum::Router, h: &Harness) -> (String, String) {
     let r = call(app, "/api/get_validate_code", &[], false).await;
@@ -141,9 +146,43 @@ async fn sign_in_flows() {
     let _: i64 = h
         .store
         .redis
-        .del("ferropost:login-failures:203.0.113.9")
+        .del(LOGIN_KEYS.to_vec())
         .await
         .expect("unlock");
+
+    // Wrong logins sent at once get no more tries than one by one.
+    let mut burst = tokio::task::JoinSet::new();
+    for _ in 0..40 {
+        let app = app.clone();
+        burst.spawn(async move {
+            login(&app, json!({"username": "admin", "password": "nope"}))
+                .await
+                .body
+        });
+    }
+    let mut guesses = 0;
+    while let Some(body) = burst.join_next().await {
+        if body.expect("login")["msg"] == "Invalid username or password" {
+            guesses += 1;
+        }
+    }
+    assert!((1..=5).contains(&guesses), "{guesses} passwords checked");
+    let _: i64 = h
+        .store
+        .redis
+        .del(LOGIN_KEYS.to_vec())
+        .await
+        .expect("unlock");
+    // Requests refused before the password check are not attempts.
+    for _ in 0..8 {
+        let r = login(&app, json!({"username": "admin"})).await;
+        assert_eq!(r.body["msg"], "Password cannot be empty");
+    }
+    // A correct login gives every attempt back.
+    for _ in 0..7 {
+        let r = login(&app, json!({"username": "admin", "password": PASSWORD})).await;
+        assert_eq!(r.body["msg"], "Login successful", "{}", r.body);
+    }
 
     // --- Refresh rotation and logout -----------------------------------------------
     let r = send(
@@ -174,7 +213,8 @@ async fn sign_in_flows() {
         r.body["msg"], "Invalid or expired refresh token",
         "a refresh token works once"
     );
-    // A refresh token Go issued (no session ID) still works.
+    // One without a password stamp (Go's, or from before stamps) cannot be
+    // tied to the current password: its session ends with its access token.
     let go_refresh = token(1, "refresh_token", "go-refresh-1");
     let r = send(
         &app,
@@ -185,7 +225,7 @@ async fn sign_in_flows() {
         false,
     )
     .await;
-    assert_eq!(r.body["code"], 0, "{}", r.body);
+    assert_eq!(r.body["msg"], "Invalid or expired refresh token");
 
     let r = send(
         &app,

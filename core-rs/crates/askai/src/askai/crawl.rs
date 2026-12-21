@@ -14,13 +14,13 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use ferropost_domain::askai::{ImageInfo, SitemapNode, StyleConfig, is_color};
 use md5::{Digest, Md5};
 use reqwest::Url;
 use scraper::{ElementRef, Html, Selector};
 use serde_json::{Value, json};
-use tokio::sync::watch;
+use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinHandle;
 
 use super::projects::{self, now};
@@ -34,6 +34,18 @@ const MAX_MARKDOWN: usize = 20_000;
 const MAX_IMAGES: usize = 30;
 const MAX_LINKS: usize = 30;
 const ATTEMPTS: u32 = 3;
+/// Tags (opening and closing) read of a page; the rest is cut off. The
+/// parser's work grows with the square of the nesting depth, so megabytes
+/// of unclosed `<div>` would keep a CPU busy for minutes.
+const MAX_TAGS: usize = 30_000;
+/// Elements an HTML parser opens again in every later block when they are
+/// left unclosed (`a` is not here: a new one closes the last).
+const FORMATTING: [&str; 13] = [
+    "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
+];
+
+/// Pages parsed at once.
+static PARSERS: Semaphore = Semaphore::const_new(2);
 
 static IN_FLIGHT: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
@@ -132,9 +144,53 @@ fn is_dark(color: &str) -> bool {
     u32::from(r) * 299 + u32::from(g) * 587 + u32::from(b) * 114 < 80_000
 }
 
+/// The page made cheap to parse: at most `MAX_TAGS` tags, and formatting
+/// elements renamed to plain ones (`<b>` to `<x-b>`), which changes nothing
+/// that is read from it.
+fn bounded(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    let mut tags = 0;
+    while let Some(at) = rest.find('<') {
+        out.push_str(&rest[..at]);
+        let tag = &rest[at + 1..];
+        let (open, tag) = match tag.strip_prefix('/') {
+            Some(tag) => ("</", tag),
+            None => ("<", tag),
+        };
+        let len = tag.bytes().take_while(u8::is_ascii_alphanumeric).count();
+        let name = &tag[..len];
+        if !name.is_empty() {
+            tags += 1;
+            if tags > MAX_TAGS {
+                return out;
+            }
+        }
+        out.push_str(open);
+        if FORMATTING.iter().any(|f| name.eq_ignore_ascii_case(f)) {
+            out.push_str("x-");
+        }
+        out.push_str(name);
+        rest = &tag[len..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Reads a page away from the async threads, a few at a time.
+pub async fn read_page(html: String, base: Url) -> Result<BrandPage> {
+    let permit = PARSERS.acquire().await.context("page reader")?;
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        extract(&html, &base)
+    })
+    .await
+    .context("the page could not be read")
+}
+
 /// Reads a page (Go's bot service did this remotely).
-pub fn extract(html: &str, base: &Url) -> BrandPage {
-    let doc = Html::parse_document(html);
+fn extract(html: &str, base: &Url) -> BrandPage {
+    let doc = Html::parse_document(&bounded(html));
     let mut page = BrandPage {
         url: base.to_string(),
         title: doc
@@ -650,7 +706,7 @@ async fn read_url(state: &AppState, domain: &str, url: &str) -> Result<()> {
     if !fetched.content_type.is_empty() && !fetched.content_type.contains("html") {
         bail!("{url} is not a web page ({})", fetched.content_type);
     }
-    let page = extract(&fetched.text(), &fetched.url);
+    let page = read_page(fetched.text(), fetched.url).await?;
     let refined = refine(state, &page).await.unwrap_or_default();
     apply(state, domain, &page, &refined).await
 }
@@ -762,6 +818,28 @@ mod tests {
 <footer><p>© 2026 Acme Rockets Ltd.</p><a href="mailto:hello@acme.test?subject=hi">Mail</a>
 <a href="tel:+1 555 0100">Call</a><a href="/support">Support</a></footer>
 </body></html>"##;
+
+    #[test]
+    fn hostile_pages_are_bounded() {
+        assert_eq!(
+            bounded("a < b <B class=x>y</b><br><style>i{}</style></"),
+            "a < b <x-B class=x>y</x-b><br><style>i{}</style></"
+        );
+        let deep = bounded(&"<div>".repeat(400_000));
+        assert_eq!(deep.matches("<div>").count(), MAX_TAGS);
+        let closing = bounded(&"é</p>".repeat(400_000));
+        assert_eq!(closing.matches("</p>").count(), MAX_TAGS);
+
+        // Every paragraph would otherwise get its own copy of each <font>.
+        let base = Url::parse("https://acme.test/").expect("url");
+        let mut html = (0..300)
+            .map(|i| format!("<font id=f{i}>"))
+            .collect::<String>();
+        html.push_str(&"<p>x</p>".repeat(300));
+        let doc = Html::parse_document(&bounded(&html));
+        assert!(doc.select(&selector("*")).count() < 1000);
+        assert!(extract(&html, &base).markdown.starts_with("x\n\nx"));
+    }
 
     #[test]
     fn reads_a_page() {

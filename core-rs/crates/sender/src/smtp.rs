@@ -8,14 +8,17 @@
 //! session upgrades to TLS when Postfix offers it, so mailbox passwords are
 //! not sent in clear text inside the Docker network.
 
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use lettre::message::header::{HeaderName, HeaderValue};
 use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::PoolConfig;
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
-use lettre::transport::smtp::client::{Tls, TlsParameters};
+use lettre::transport::smtp::client::{AsyncSmtpConnection, Tls, TlsParameters};
+use lettre::transport::smtp::commands::{Data, Mail, Rcpt};
+use lettre::transport::smtp::extension::{ClientId, MailBodyParameter, MailParameter};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
 /// A message ready to send.
@@ -200,6 +203,15 @@ pub struct SmtpConfig {
     pub password: String,
 }
 
+/// The internal host name never matches Postfix's certificate; TLS here
+/// protects the password on the Docker network only.
+fn internal_tls(host: &str) -> Result<TlsParameters> {
+    Ok(TlsParameters::builder(host.to_owned())
+        .dangerous_accept_invalid_certs(true)
+        .dangerous_accept_invalid_hostnames(true)
+        .build_rustls()?)
+}
+
 /// A pooled SMTP connection to Postfix for one sender mailbox.
 #[derive(Clone)]
 pub struct Mailer {
@@ -208,18 +220,7 @@ pub struct Mailer {
 
 impl Mailer {
     pub fn new(config: &SmtpConfig) -> Result<Self> {
-        Self::with_connections(config, 2)
-    }
-
-    /// A mailer keeping up to `connections` sessions open, for concurrent
-    /// sending (Go opened a new session for every message).
-    pub fn with_connections(config: &SmtpConfig, connections: u32) -> Result<Self> {
-        // The internal host name never matches Postfix's certificate; TLS
-        // here protects the password on the Docker network only.
-        let tls = TlsParameters::builder(config.host.clone())
-            .dangerous_accept_invalid_certs(true)
-            .dangerous_accept_invalid_hostnames(true)
-            .build_rustls()?;
+        let tls = internal_tls(&config.host)?;
         let transport = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&config.host)
             .port(config.port)
             .tls(Tls::Opportunistic(tls))
@@ -229,7 +230,7 @@ impl Mailer {
             ))
             .authentication(vec![Mechanism::Plain, Mechanism::Login])
             .timeout(Some(Duration::from_secs(60)))
-            .pool_config(PoolConfig::new().max_size(connections.max(1)))
+            .pool_config(PoolConfig::new().max_size(2))
             .build();
         Ok(Self { transport })
     }
@@ -285,6 +286,219 @@ impl Mailer {
             .await
             .context("SMTP submission failed")?;
         Ok(())
+    }
+}
+
+/// Why a message of a send queue was not submitted.
+#[derive(Debug)]
+pub enum SubmitError {
+    /// The server cannot be reached or closed the session before it had
+    /// the message: every message would fail, and sending again is safe.
+    Unreachable(anyhow::Error),
+    /// The server refused this message or login for now; sending again is
+    /// safe.
+    Temporary(anyhow::Error),
+    /// Refused for good, or the answer to the message itself was lost: it
+    /// may have been accepted, so it must not be sent again.
+    Final(anyhow::Error),
+}
+
+impl SubmitError {
+    pub fn error(&self) -> &anyhow::Error {
+        match self {
+            Self::Unreachable(e) | Self::Temporary(e) | Self::Final(e) => e,
+        }
+    }
+}
+
+/// Submits a send queue's messages as one mailbox over a few reused
+/// sessions (Go opened one per message). Unlike [`Mailer`] it knows how far
+/// a failed submission got, which decides whether it may be repeated.
+#[derive(Clone)]
+pub struct Submitter(Arc<Sessions>);
+
+struct Sessions {
+    config: SmtpConfig,
+    tls: TlsParameters,
+    /// Sessions kept open between messages.
+    keep: usize,
+    idle: Mutex<Vec<(AsyncSmtpConnection, Instant)>>,
+}
+
+/// A session idle for longer is not reused.
+const SESSION_IDLE: Duration = Duration::from_secs(60);
+/// Time to get from a session to the start of the message.
+const STEP_TIMEOUT: Duration = Duration::from_secs(60);
+/// Time to transfer a message and have it accepted, filters included.
+const DATA_TIMEOUT: Duration = Duration::from_secs(180);
+
+impl Submitter {
+    pub fn new(config: SmtpConfig, connections: usize) -> Result<Self> {
+        Ok(Self(Arc::new(Sessions {
+            tls: internal_tls(&config.host)?,
+            config,
+            keep: connections.max(1),
+            idle: Mutex::default(),
+        })))
+    }
+
+    /// Whether the server takes the login, without sending anything.
+    pub async fn check(&self) -> Result<(), SubmitError> {
+        let conn = before_message(self.0.open()).await?;
+        self.0.park(conn);
+        Ok(())
+    }
+
+    pub async fn submit(&self, mail: &Outgoing) -> Result<(), SubmitError> {
+        let message = build(mail).map_err(SubmitError::Final)?;
+        let body = message.formatted();
+        let mut conn = before_message(self.0.open()).await?;
+        let envelope = async {
+            let mut options = Vec::new();
+            if !body.is_ascii() {
+                options.push(MailParameter::Body(MailBodyParameter::EightBitMime));
+            }
+            let from = message.envelope().from().cloned();
+            conn.command(Mail::new(from, options)).await?;
+            for to in message.envelope().to() {
+                conn.command(Rcpt::new(to.clone(), Vec::new())).await?;
+            }
+            conn.command(Data).await?;
+            Ok::<(), StepError>(())
+        };
+        match before_message(envelope).await {
+            Ok(()) => {}
+            Err(SubmitError::Unreachable(err)) => return Err(SubmitError::Unreachable(err)),
+            Err(err) => {
+                // Refused in an orderly way: say goodbye.
+                let _ = tokio::time::timeout(Duration::from_secs(5), conn.quit()).await;
+                return Err(err);
+            }
+        }
+        match tokio::time::timeout(DATA_TIMEOUT, conn.message(&body)).await {
+            Ok(Ok(_)) => {
+                self.0.park(conn);
+                Ok(())
+            }
+            // A 4xx answer means the message was not accepted.
+            Ok(Err(err)) if err.is_transient() => Err(SubmitError::Temporary(submission(err))),
+            Ok(Err(err)) => Err(SubmitError::Final(submission(err))),
+            Err(_) => Err(SubmitError::Final(anyhow::anyhow!(
+                "SMTP submission failed: no answer to the message"
+            ))),
+        }
+    }
+}
+
+fn submission(err: lettre::transport::smtp::Error) -> anyhow::Error {
+    anyhow::Error::new(err).context("SMTP submission failed")
+}
+
+/// Runs the steps before the message is transferred, when nothing can have
+/// been accepted yet.
+async fn before_message<T>(
+    steps: impl Future<Output = Result<T, StepError>>,
+) -> Result<T, SubmitError> {
+    match tokio::time::timeout(STEP_TIMEOUT, steps).await {
+        Ok(Ok(done)) => Ok(done),
+        Ok(Err(StepError::Login(err))) => Err(SubmitError::Temporary(submission(err))),
+        Ok(Err(StepError::Smtp(err))) if err.is_permanent() => {
+            Err(SubmitError::Final(submission(err)))
+        }
+        Ok(Err(StepError::Smtp(err))) if err.is_transient() => {
+            Err(SubmitError::Temporary(submission(err)))
+        }
+        Ok(Err(StepError::Connect(err) | StepError::Smtp(err))) => {
+            Err(SubmitError::Unreachable(submission(err)))
+        }
+        Err(_) => Err(SubmitError::Unreachable(anyhow::anyhow!(
+            "SMTP submission failed: timed out"
+        ))),
+    }
+}
+
+/// Which step before the message failed.
+enum StepError {
+    /// No usable session; this says nothing about the message.
+    Connect(lettre::transport::smtp::Error),
+    /// The login was refused, which may be the password or a login server
+    /// that is restarting.
+    Login(lettre::transport::smtp::Error),
+    Smtp(lettre::transport::smtp::Error),
+}
+
+impl From<lettre::transport::smtp::Error> for StepError {
+    fn from(err: lettre::transport::smtp::Error) -> Self {
+        Self::Smtp(err)
+    }
+}
+
+impl Sessions {
+    /// An idle session that still answers, or a new one, logged in.
+    async fn open(&self) -> Result<AsyncSmtpConnection, StepError> {
+        while let Some((mut conn, since)) = self.take() {
+            if since.elapsed() < SESSION_IDLE && conn.test_connected().await {
+                return Ok(conn);
+            }
+            conn.abort().await;
+        }
+        let hello = ClientId::default();
+        let mut conn = AsyncSmtpConnection::connect_tokio1(
+            (self.config.host.as_str(), self.config.port),
+            Some(STEP_TIMEOUT),
+            &hello,
+            None,
+            None,
+        )
+        .await
+        .map_err(StepError::Connect)?;
+        if conn.can_starttls() {
+            conn.starttls(self.tls.clone(), &hello)
+                .await
+                .map_err(StepError::Connect)?;
+        }
+        let login = Credentials::new(self.config.username.clone(), self.config.password.clone());
+        match conn
+            .auth(&[Mechanism::Plain, Mechanism::Login], &login)
+            .await
+        {
+            Ok(_) => Ok(conn),
+            Err(err) => {
+                let refused = err.is_permanent() || err.is_client();
+                conn.abort().await;
+                Err(if refused {
+                    StepError::Login(err)
+                } else {
+                    StepError::Connect(err)
+                })
+            }
+        }
+    }
+
+    fn take(&self) -> Option<(AsyncSmtpConnection, Instant)> {
+        self.idle.lock().unwrap_or_else(|e| e.into_inner()).pop()
+    }
+
+    fn park(&self, conn: AsyncSmtpConnection) {
+        let mut idle = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+        if idle.len() < self.keep {
+            idle.push((conn, Instant::now()));
+        }
+    }
+}
+
+impl Drop for Sessions {
+    fn drop(&mut self) {
+        let idle = std::mem::take(self.idle.get_mut().unwrap_or_else(|e| e.into_inner()));
+        if let Ok(runtime) = tokio::runtime::Handle::try_current()
+            && !idle.is_empty()
+        {
+            runtime.spawn(async move {
+                for (mut conn, _) in idle {
+                    let _ = tokio::time::timeout(Duration::from_secs(5), conn.quit()).await;
+                }
+            });
+        }
     }
 }
 
@@ -394,9 +608,6 @@ pub async fn probe(
     login: Option<(&str, &str)>,
     hello: &str,
 ) -> Result<Probe> {
-    use lettre::transport::smtp::client::AsyncSmtpConnection;
-    use lettre::transport::smtp::extension::ClientId;
-
     let started = std::time::Instant::now();
     let hello = ClientId::Domain(hello.to_owned());
     let tls = TlsParameters::builder(host.to_owned())

@@ -123,6 +123,11 @@ fi
 if [ ! -f "/etc/postfix/conf/vmail_ssl.map" ]; then
   touch /etc/postfix/conf/vmail_ssl.map
 fi
+# "postmap -F" copies the private keys into the compiled map: owner only.
+chmod 600 /etc/postfix/conf/vmail_ssl.map
+if [ -f "/etc/postfix/conf/vmail_ssl.map.db" ]; then
+  chmod 600 /etc/postfix/conf/vmail_ssl.map.db
+fi
 postmap -F hash:/etc/postfix/conf/vmail_ssl.map;
 
 

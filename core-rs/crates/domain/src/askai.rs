@@ -432,7 +432,10 @@ pub fn is_public_ip(ip: std::net::IpAddr) -> bool {
                 || v6.is_multicast()
                 || (first & 0xfe00) == 0xfc00
                 || (first & 0xffc0) == 0xfe80
-                || first == 0x2001 && v6.segments()[1] == 0x0db8)
+                || first == 0x2001 && v6.segments()[1] == 0x0db8
+                // NAT64 and 6to4 carry an IPv4 address, private ones too.
+                || first == 0x0064 && v6.segments()[1] == 0xff9b
+                || first == 0x2002)
         }
     }
 }
@@ -487,6 +490,8 @@ mod project_tests {
             "fe80::1",
             "::ffff:127.0.0.1",
             "::ffff:10.0.0.1",
+            "64:ff9b::10.0.0.1",
+            "2002:7f00:1::1",
             "198.18.0.1",
         ] {
             assert!(!public(ip), "{ip}");

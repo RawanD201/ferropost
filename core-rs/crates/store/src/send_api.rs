@@ -3,11 +3,12 @@
 //!
 //! The queue works like the campaign queue: rows are claimed (status 1)
 //! with `FOR UPDATE SKIP LOCKED` and settled one by one, and claims are
-//! released when the sender starts. Go's queue lock was a plain `SETEX`
+//! released when the sender starts; `send_time` of a waiting row is the
+//! earliest time to try it again. Go's queue lock was a plain `SETEX`
 //! that never excluded anyone, and its 15-second deadline cut runs short
 //! after sending but before recording, so mail could go out twice.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ferropost_domain::send_api::{api_group_name, campaign_id, status};
@@ -352,8 +353,26 @@ pub async fn recipient_group(
     )
 }
 
-/// Adds the addresses to the group as confirmed subscribers when new and
-/// returns those that may be mailed: not unsubscribed from it. Go mailed
+/// Which of `emails` have unsubscribed from the group, in any letter case.
+pub async fn unsubscribed(
+    pg: &PgPool,
+    group_id: i32,
+    emails: &[String],
+) -> Result<HashSet<String>> {
+    let rows: Vec<String> = sqlx::query_scalar(
+        "SELECT e FROM unnest($2::text[]) AS e
+          WHERE EXISTS (SELECT 1 FROM bm_contacts c
+                         WHERE c.group_id = $1 AND lower(c.email) = lower(e) AND c.active = 0)",
+    )
+    .bind(group_id)
+    .bind(emails)
+    .fetch_all(pg)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
+/// Returns the addresses that may be mailed (not unsubscribed from the
+/// group) and adds the new ones to it as confirmed subscribers. Go mailed
 /// people who had unsubscribed when the API had its own group.
 pub async fn accept_recipients(
     pg: &PgPool,
@@ -361,28 +380,23 @@ pub async fn accept_recipients(
     emails: &[String],
     now: i32,
 ) -> Result<Vec<String>> {
+    let gone = unsubscribed(pg, group_id, emails).await?;
+    let accepted: Vec<String> = emails
+        .iter()
+        .filter(|e| !gone.contains(*e))
+        .cloned()
+        .collect();
     sqlx::query(
         "INSERT INTO bm_contacts (email, group_id, active, status, create_time)
          SELECT e, $1, 1, 1, $3 FROM unnest($2::text[]) AS e
          ON CONFLICT (group_id, email) DO NOTHING",
     )
     .bind(group_id)
-    .bind(emails)
+    .bind(&accepted)
     .bind(now)
     .execute(pg)
     .await?;
-    let unsubscribed: Vec<String> = sqlx::query_scalar(
-        "SELECT email FROM bm_contacts WHERE group_id = $1 AND email = ANY($2) AND active = 0",
-    )
-    .bind(group_id)
-    .bind(emails)
-    .fetch_all(pg)
-    .await?;
-    Ok(emails
-        .iter()
-        .filter(|e| !unsubscribed.contains(e))
-        .cloned()
-        .collect())
+    Ok(accepted)
 }
 
 /// Queues messages: `(recipient, message ID without brackets)`.
@@ -425,18 +439,22 @@ pub struct Queued {
     pub addresser: String,
     pub message_id: String,
     pub attribs: serde_json::Value,
+    pub create_time: i32,
 }
 
-pub async fn claim(pg: &PgPool, limit: i64) -> Result<Vec<Queued>> {
+/// Claims up to `limit` messages that may be sent now, oldest first.
+pub async fn claim(pg: &PgPool, limit: i64, now: i64) -> Result<Vec<Queued>> {
     let mut rows: Vec<Queued> = sqlx::query_as(
         "UPDATE api_mail_logs l SET status = 1
-           FROM (SELECT id FROM api_mail_logs WHERE status = 0 ORDER BY id LIMIT $1
+           FROM (SELECT id FROM api_mail_logs WHERE status = 0 AND send_time <= $2
+                  ORDER BY id LIMIT $1
                  FOR UPDATE SKIP LOCKED) c
           WHERE l.id = c.id
          RETURNING l.id, l.api_id, l.recipient, l.addresser, l.message_id,
-                   COALESCE(l.attribs, '{}'::jsonb) AS attribs",
+                   COALESCE(l.attribs, '{}'::jsonb) AS attribs, l.create_time",
     )
     .bind(limit)
+    .bind(now)
     .fetch_all(pg)
     .await?;
     rows.sort_by_key(|r| r.id);
@@ -450,6 +468,19 @@ pub async fn release_claims(pg: &PgPool) -> Result<u64> {
             .await?
             .rows_affected(),
     )
+}
+
+/// Puts a message back in the queue, not before `not_before`.
+pub async fn postpone(pg: &PgPool, id: i32, error: &str, not_before: i64) -> Result<()> {
+    sqlx::query(
+        "UPDATE api_mail_logs SET status = 0, error_message = $2, send_time = $3 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(error)
+    .bind(not_before as i32)
+    .execute(pg)
+    .await?;
+    Ok(())
 }
 
 /// Records the outcome of a queued message.

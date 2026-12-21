@@ -233,6 +233,35 @@ async fn contacts() {
         .collect();
     assert_eq!(c_rows.len(), 2);
     assert!(c_rows.iter().any(|r| r.0 == 13), "existing row kept");
+
+    // Into a group the address is not in: attributes and status move along.
+    sqlx::query(
+        "INSERT INTO bm_contacts (email, group_id, active, status, attribs, create_time)
+         VALUES ('m@x.com', 1, 1, 1, '{\"n\": \"M\"}', 400)",
+    )
+    .execute(&h.store.pg)
+    .await
+    .expect("contact to move");
+    let r = post(
+        &app,
+        "/api/contact/update_group",
+        &admin,
+        json!({"emails": ["m@x.com"], "status": 1, "group_ids": [2]}),
+    )
+    .await;
+    assert_eq!(r.body["data"]["updated_count"], 1, "{}", r.body);
+    let moved: Vec<(i32, i32, i32, serde_json::Value)> = sqlx::query_as(
+        "SELECT group_id, active, status, attribs FROM bm_contacts WHERE email = 'm@x.com'",
+    )
+    .fetch_all(&h.store.pg)
+    .await
+    .expect("moved");
+    assert_eq!(moved, [(2, 1, 1, json!({"n": "M"}))]);
+    sqlx::query("DELETE FROM bm_contacts WHERE email = 'm@x.com'")
+        .execute(&h.store.pg)
+        .await
+        .expect("cleanup");
+
     let r = post(
         &app,
         "/api/contact/update_group",

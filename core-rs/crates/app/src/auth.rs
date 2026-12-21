@@ -9,11 +9,13 @@ use axum::http::request::Parts;
 use axum::middleware::Next;
 use axum::response::Response;
 use ferropost_domain::rbac::ADMIN_ROLE;
+use hmac::{Hmac, Mac};
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
+use sha2::Sha256;
 
 use crate::envelope::ApiError;
-use crate::state::AppState;
+use crate::state::{Access, AppState};
 
 /// Claims written by Go's `JWTService` (`JWTCustomClaims`).
 #[derive(Debug, Clone, Deserialize)]
@@ -74,9 +76,24 @@ fn random_hex(bytes: usize) -> String {
     hex::encode(buf)
 }
 
-/// A new login session ID.
-pub fn new_session_id() -> String {
-    random_hex(16)
+/// A new login session ID, `<random>_<password stamp>`: a session belongs
+/// to the password it was opened with and ends when that changes.
+pub fn new_session_id(password_stamp: &str) -> String {
+    format!("{}_{password_stamp}", random_hex(16))
+}
+
+/// Identifies a stored password hash without revealing anything about it.
+pub fn password_stamp(secret: &str, password_hash: &str) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(format!("ferropost:session:{secret}").as_bytes())
+        .expect("any key length");
+    mac.update(password_hash.as_bytes());
+    hex::encode(&mac.finalize().into_bytes()[..8])
+}
+
+/// Whether session `sid` was opened with the password `stamp` stands for;
+/// `None` for an ID without a stamp (issued before stamps existed).
+pub fn session_current(sid: &str, stamp: &str) -> Option<bool> {
+    sid.rsplit_once('_').map(|(_, opened)| opened == stamp)
 }
 
 pub struct JwtVerifier {
@@ -273,9 +290,18 @@ pub async fn require_auth(
         return Err(ApiError::Unauthorized("API token revoked".to_owned()));
     }
 
-    let roles = account_roles(&state, claims.account_id)
+    let access = account_access(&state, claims.account_id)
         .await?
         .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
+    // API tokens have no session: a new password leaves them alone.
+    if let Some(sid) = &claims.sid
+        && session_current(sid, &access.password_stamp) == Some(false)
+    {
+        return Err(ApiError::Unauthorized(
+            "The password was changed, please sign in again".to_owned(),
+        ));
+    }
+    let roles = access.roles.clone();
 
     // An admin's calls keep the cookie the rspamd interface needs fresh.
     let rspamd_cookie = if roles.iter().any(|r| r == ADMIN_ROLE) {
@@ -309,21 +335,29 @@ pub async fn require_auth(
     Ok(response)
 }
 
-/// An account's roles, cached; `None` for an account that is disabled or
-/// gone (Go kept honouring their tokens until they expired).
-pub async fn account_roles(
+/// An account's roles and password stamp, cached; `None` for an account
+/// that is disabled or gone (Go kept honouring their tokens until they
+/// expired).
+pub async fn account_access(
     state: &AppState,
     account_id: i64,
-) -> Result<Option<Arc<[String]>>, ApiError> {
+) -> Result<Option<Arc<Access>>, ApiError> {
     state
         .caches
         .roles
         .try_get_with(account_id, async {
             ferropost_store::rbac::account_access(&state.store.pg, account_id)
                 .await
-                .map(|access| match access {
-                    Some((1, roles)) => Some(Arc::<[String]>::from(roles)),
-                    _ => None,
+                .map(|found| {
+                    found.filter(|a| a.status == 1).map(|a| {
+                        Arc::new(Access {
+                            password_stamp: password_stamp(
+                                &state.config.jwt_secret,
+                                &a.password_hash,
+                            ),
+                            roles: a.roles.into(),
+                        })
+                    })
                 })
         })
         .await
@@ -403,6 +437,20 @@ pub(crate) mod tests {
         assert!(verifier.verify(&refresh).is_none());
         assert!(verifier.verify(&not_yet).is_none());
         assert!(verifier.verify("garbage").is_none());
+    }
+
+    #[test]
+    fn sessions_belong_to_a_password() {
+        let (old, new) = (
+            password_stamp("s", "$2b$old"),
+            password_stamp("s", "$2b$new"),
+        );
+        assert_ne!(old, new);
+        assert_ne!(old, password_stamp("other", "$2b$old"), "keyed");
+        let sid = new_session_id(&old);
+        assert_eq!(session_current(&sid, &old), Some(true));
+        assert_eq!(session_current(&sid, &new), Some(false));
+        assert_eq!(session_current("0123abcd", &new), None, "no stamp");
     }
 
     #[test]

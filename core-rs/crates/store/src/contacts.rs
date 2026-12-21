@@ -416,20 +416,8 @@ pub async fn move_addresses(
     now: i32,
 ) -> Result<i64> {
     let mut tx = pg.begin().await?;
-    for sql in [
-        "DELETE FROM bm_contact_tags WHERE contact_id IN
-            (SELECT id FROM bm_contacts
-              WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3)))",
-        "DELETE FROM bm_contacts
-          WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3))",
-    ] {
-        sqlx::query(sql)
-            .bind(emails)
-            .bind(active)
-            .bind(group_ids)
-            .execute(&mut *tx)
-            .await?;
-    }
+    // Before the deletes: the attributes and status may only be on a row
+    // that is about to go.
     sqlx::query(
         "INSERT INTO bm_contacts (email, group_id, active, task_id, status, attribs, create_time)
          SELECT e.email, g.id, $2, 0, COALESCE(n.status, 0), COALESCE(n.attribs, '{}'::jsonb), $4
@@ -445,6 +433,20 @@ pub async fn move_addresses(
     .bind(now)
     .execute(&mut *tx)
     .await?;
+    for sql in [
+        "DELETE FROM bm_contact_tags WHERE contact_id IN
+            (SELECT id FROM bm_contacts
+              WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3)))",
+        "DELETE FROM bm_contacts
+          WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3))",
+    ] {
+        sqlx::query(sql)
+            .bind(emails)
+            .bind(active)
+            .bind(group_ids)
+            .execute(&mut *tx)
+            .await?;
+    }
     let placed = sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM bm_contacts WHERE email = ANY($1) AND group_id = ANY($3) AND active = $2",
     )

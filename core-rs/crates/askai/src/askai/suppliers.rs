@@ -339,11 +339,30 @@ pub async fn modify_model(
     .await
 }
 
+/// Whether two addresses are the same server (scheme, host and port).
+fn same_server(a: &str, b: &str) -> bool {
+    match (reqwest::Url::parse(a), reqwest::Url::parse(b)) {
+        (Ok(a), Ok(b)) => a.origin() == b.origin(),
+        _ => false,
+    }
+}
+
+/// The key to use with `base_url`: the stored one when the console sent
+/// its mask back, but only for the server it was stored for, so whoever
+/// sees the mask cannot have the key sent elsewhere.
+pub fn key_for(stored: &Supplier, base_url: &str, sent: &str) -> Result<String> {
+    let key = rules::resolve_key(sent, &stored.api_key);
+    if key != sent.trim() && !same_server(base_url, &stored.base_url) {
+        bail!("The base URL points to another server: enter the API key again");
+    }
+    Ok(key)
+}
+
 /// Sets a provider's address and key (the mask sent back keeps the key).
 pub async fn set_config(state: &AppState, name: &str, base_url: &str, api_key: &str) -> Result<()> {
     let _writes = WRITES.lock().await;
     let mut supplier = config(state, name).context("supplier configuration not found")?;
-    supplier.api_key = rules::resolve_key(api_key, &supplier.api_key);
+    supplier.api_key = key_for(&supplier, base_url, api_key)?;
     supplier.base_url = base_url.to_owned();
     save_config(state, name, &supplier)
 }
@@ -397,4 +416,37 @@ pub async fn remove_supplier(state: &AppState, name: &str) -> Result<()> {
         bail!("Cannot delete the system's built-in model supplier.");
     }
     std::fs::remove_dir_all(&dir).with_context(|| format!("remove {name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masked_keys_stay_with_their_server() {
+        let stored = Supplier {
+            base_url: "https://api.example.com/v1".to_owned(),
+            api_key: "sk-test-1234567890".to_owned(),
+            ..Supplier::default()
+        };
+        let mask = rules::mask_key(&stored.api_key);
+        for same in [
+            "https://api.example.com/v1/",
+            "https://API.example.com:443/v2",
+        ] {
+            assert_eq!(key_for(&stored, same, &mask).expect(same), stored.api_key);
+        }
+        for other in [
+            "http://api.example.com/v1",
+            "https://api.example.com:8443/v1",
+            "https://api.example.com@evil.test/v1",
+            "https://evil.test/v1",
+        ] {
+            assert!(key_for(&stored, other, &mask).is_err(), "{other}");
+            assert_eq!(
+                key_for(&stored, other, "sk-new-0000000000").expect(other),
+                "sk-new-0000000000"
+            );
+        }
+    }
 }

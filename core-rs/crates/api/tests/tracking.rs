@@ -120,6 +120,19 @@ async fn tracking_links() {
     assert_eq!(r.body, json!("Invalid -2"));
     assert_eq!(get("/pmta/garbage".into()).await.body, json!("Invalid -1"));
 
+    // Links sent with the HTML escape still in them lead to the real page.
+    let r = get(format!(
+        "/pmta/{}",
+        token(
+            EventKind::Click,
+            "m1@mail.x.com",
+            "https://example.com/?a=1&amp;b=2",
+            12
+        )
+    ))
+    .await;
+    assert_eq!(r.headers[header::LOCATION], "https://example.com/?a=1&b=2");
+
     // API sends (campaign above 1e9) mark every group active.
     get(format!(
         "/pmta/{}",

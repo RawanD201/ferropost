@@ -721,6 +721,10 @@ async fn import(
             failed.push(entry.username);
             continue;
         };
+        // Defaults only for what the file leaves out: a mailbox switched
+        // off, or without a quota, stays so (Go switched both on).
+        let quota = entry.quota.filter(|q| *q >= 0).unwrap_or(DEFAULT_QUOTA);
+        let quota_active = entry.quota_active.unwrap_or(1).clamp(0, 1);
         let inserted = store::insert(
             pg,
             &NewMailbox {
@@ -730,10 +734,10 @@ async fn import(
                 full_name: &entry.full_name,
                 password_hash: &hash,
                 password_encoded: &encoded,
-                quota: entry.quota,
-                quota_active: 1,
+                quota,
+                quota_active,
                 is_admin: entry.is_admin.clamp(0, 1),
-                active: entry.active.clamp(0, 1),
+                active: entry.active.unwrap_or(1).clamp(0, 1),
                 now: now(),
             },
         )
@@ -745,8 +749,8 @@ async fn import(
                 &entry.username,
                 &entry.domain,
                 &entry.local_part,
-                entry.quota,
-                true,
+                quota,
+                quota_active == 1,
             );
         } else {
             failed.push(entry.username);

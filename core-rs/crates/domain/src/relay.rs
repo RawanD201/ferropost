@@ -114,6 +114,18 @@ const SMTPS_SERVICE: &str = "smtps     unix  -       -       n       -       -  
 pub const MAIN_BEGIN: &str = "# BEGIN RELAY SERVICE CONFIGURATION - DO NOT EDIT THIS MARKER";
 pub const MAIN_END: &str = "# END RELAY SERVICE CONFIGURATION - DO NOT EDIT THIS MARKER";
 
+/// Whether another relay logs in to the same server and port. Postfix looks
+/// a password up by server, so such relays need theirs by sender domain.
+pub fn shares_server(relay: &Relay, relays: &[Relay]) -> bool {
+    !relay.auth_user.is_empty()
+        && relays.iter().any(|other| {
+            other.id != relay.id
+                && !other.auth_user.is_empty()
+                && other.relay_port == relay.relay_port
+                && other.relay_host.eq_ignore_ascii_case(&relay.relay_host)
+        })
+}
+
 /// The transports block of `master.cf`, one service per relay. Differences
 /// from Go: port 25 uses TLS when the relay offers it (Go turned TLS off, so
 /// the relay password went out in clear), and each option appears once.
@@ -159,6 +171,9 @@ pub fn master_block(relays: &[Relay]) -> String {
                 "smtp_sasl_security_options=noanonymous".to_owned(),
                 format!("smtp_sasl_mechanism_filter={filter}"),
             ]);
+            if shares_server(relay, relays) {
+                options.push("smtp_sender_dependent_authentication=yes".to_owned());
+            }
         }
         if relay.skip_tls_verify {
             options.push("smtp_tls_verify_cert_match=no".to_owned());
@@ -314,9 +329,14 @@ pub struct Login<'a> {
     pub port: &'a str,
     pub user: &'a str,
     pub password: &'a str,
+    /// The relay's sender domains when it [`shares_server`]; `None` when
+    /// the server alone identifies the login.
+    pub only_for: Option<&'a [String]>,
 }
 
-/// `conf/sasl_passwd`: `[host]:port user:password` per relay that logs in.
+/// `conf/sasl_passwd`: `[host]:port user:password` per relay that logs in,
+/// or `@domain user:password` per sender domain where relays share a server
+/// (Go wrote one key twice, and every domain used the first login).
 pub fn sasl_passwd(any_active: bool, logins: &[Login<'_>]) -> String {
     if !any_active {
         return "# No active relay configurations\n".to_owned();
@@ -326,7 +346,13 @@ pub fn sasl_passwd(any_active: bool, logins: &[Login<'_>]) -> String {
     }
     logins
         .iter()
-        .map(|l| format!("[{}]:{} {}:{}\n", l.host, l.port, l.user, l.password))
+        .map(|l| match l.only_for {
+            None => format!("[{}]:{} {}:{}\n", l.host, l.port, l.user, l.password),
+            Some(domains) => domains
+                .iter()
+                .map(|d| format!("@{d} {}:{}\n", l.user, l.password))
+                .collect(),
+        })
         .collect()
 }
 
@@ -594,7 +620,8 @@ mod tests {
                     host: "h",
                     port: "587",
                     user: "u",
-                    password: "p:w"
+                    password: "p:w",
+                    only_for: None
                 }]
             ),
             "[h]:587 u:p:w\n"
@@ -602,6 +629,46 @@ mod tests {
         assert_eq!(
             sasl_passwd(false, &[]),
             "# No active relay configurations\n"
+        );
+    }
+
+    #[test]
+    fn two_logins_on_one_server() {
+        let relays = [
+            relay(1, "One", "smtp.x.com", "587", "first"),
+            relay(2, "Two", "SMTP.x.com", "587", "second"),
+            relay(3, "Three", "smtp.x.com", "2525", "third"),
+            relay(4, "Open", "smtp.x.com", "587", ""),
+        ];
+        let shared: Vec<bool> = relays.iter().map(|r| shares_server(r, &relays)).collect();
+        assert_eq!(shared, [true, true, false, false]);
+        assert!(!shares_server(&relays[0], &relays[..1]), "alone");
+        let master = master_block(&relays);
+        assert_eq!(
+            master
+                .matches("  -o smtp_sender_dependent_authentication=yes\n")
+                .count(),
+            2,
+            "{master}"
+        );
+        let first = ["a.com".to_owned(), "b.com".to_owned()];
+        let second = ["c.com".to_owned()];
+        let login = |user, only_for| Login {
+            host: "smtp.x.com",
+            port: "587",
+            user,
+            password: "pw",
+            only_for,
+        };
+        assert_eq!(
+            sasl_passwd(
+                true,
+                &[
+                    login("first", Some(&first[..])),
+                    login("second", Some(&second[..]))
+                ]
+            ),
+            "@a.com first:pw\n@b.com first:pw\n@c.com second:pw\n"
         );
     }
 
