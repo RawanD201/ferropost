@@ -71,7 +71,9 @@ smtpd_sasl_authenticated_header = yes
 smtpd_sasl_path = inet:dovecot:10002
 smtpd_sasl_auth_enable = yes
 virtual_transport = lmtp:inet:dovecot:26
-smtpd_milters = inet:rspamd:11332
+# Without rspamd mail would go out unsigned and come in unchecked: while it is
+# away, clients and other servers are told to try again.
+smtpd_milters = { inet:rspamd:11332, default_action=tempfail }
 non_smtpd_milters = inet:rspamd:11332
 
 # A signed-in user sends only as addresses that belong to the login (the maps

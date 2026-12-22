@@ -163,7 +163,7 @@ pub async fn rspamd_controller(state: &AppState) -> Result<()> {
     .await
     .context("write worker-controller.inc")??;
     options::set_string(pg, CONTROLLER_PASSWORD, &password).await?;
-    crate::docker::restart_named(config, &config.rspamd_container).await?;
+    crate::docker::reload_rspamd(config).await?;
     tracing::info!("rspamd controller password set");
     Ok(())
 }

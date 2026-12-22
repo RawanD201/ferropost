@@ -379,6 +379,18 @@ pub async fn restart_named(config: &Config, name: &str) -> Result<()> {
     restart(config, &container.id).await
 }
 
+/// Makes rspamd read its configuration and keys again without a moment in
+/// which Postfix cannot reach it; restarts the container if that fails.
+pub async fn reload_rspamd(config: &Config) -> Result<()> {
+    let container = &config.rspamd_container;
+    let reload = ["supervisorctl", "signal", "HUP", "rspamd"];
+    if let Err(err) = exec_ok(container, &reload).await {
+        tracing::warn!(error = %format!("{err:#}"), "rspamd not reloaded, restarting it");
+        return restart_named(config, container).await;
+    }
+    Ok(())
+}
+
 /// The image for a one-off helper on the host: the core container's own
 /// (already present), else the Alpine release the core image is built on.
 async fn helper_image(config: &Config, docker: &Docker) -> Result<String> {

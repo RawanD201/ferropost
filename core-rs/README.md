@@ -125,7 +125,7 @@ without a restart. Settings of the core itself use `FERROPOST_*` process variabl
 | `FERROPOST_DOVECOT_CONTAINER` | `ferropost-dovecot` | Container where `doveadm` runs (`none` disables) |
 | `FERROPOST_ACME_DIRECTORY` | Let's Encrypt | ACME directory certificates come from (e.g. its staging directory) |
 | `FERROPOST_RSPAMD_URL` | `http://rspamd:11334` (container) / `http://127.0.0.1:21334` | rspamd's controller, behind `/rspamd/` |
-| `FERROPOST_RSPAMD_CONTAINER` | `ferropost-rspamd` | Restarted when DKIM keys or signing change (`none` disables) |
+| `FERROPOST_RSPAMD_CONTAINER` | `ferropost-rspamd` | Reloaded when DKIM keys or signing change (`none` disables) |
 | `FERROPOST_CORE_CONTAINER` | `ferropost-core` | This container; its image runs the dedicated-IP helper on the host (`none` disables) |
 | `FERROPOST_FETCH_PRIVATE` | off | Lets AskAI fetch private addresses (development and tests only) |
 | `FERROPOST_PHP_FPM_SOCKET` | `$FERROPOST_ROOT/../php-sock/php-fpm.sock` | PHP-FPM serving Roundcube |
@@ -397,6 +397,9 @@ so mail is never lost or sent twice.
   without one uses the stored password only for the same server, port and user,
   so it never goes to another server. Two relays on one server each use their
   own login, chosen by sender domain. Port 25 relays use TLS when offered.
+- **rspamd away:** Postfix answers "try again" (`smtpd_milters` in `main.cf`)
+  instead of taking mail unsigned and unchecked. A new domain or key reloads
+  rspamd without such a gap.
 - **Failed reloads:** when Postfix, Dovecot or rspamd cannot be reloaded, the
   change (a renewed certificate too) is noted in
   `data/ferropost_reload_*.pending` and retried every five minutes.

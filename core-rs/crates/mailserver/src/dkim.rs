@@ -4,7 +4,7 @@
 //! - An existing private key is never replaced: a missing public half is
 //!   derived from it, so the published record keeps matching.
 //! - Private keys belong to rspamd's user and are readable by it only.
-//! - The signing configuration is rewritten and rspamd restarted only when
+//! - The signing configuration is rewritten and rspamd reloaded only when
 //!   something changed.
 
 use std::path::{Path, PathBuf};
@@ -192,11 +192,11 @@ pub async fn tighten_keys(state: &AppState) -> Result<usize> {
 
 /// Makes missing keys and writes rspamd's `dkim_signing.conf` for every
 /// domain except those sent through an active relay, whose provider signs
-/// them. Restarts rspamd when the file or a key changed, or when an earlier
-/// restart failed. Returns whether it did.
+/// them. Reloads rspamd when the file or a key changed, or when an earlier
+/// reload failed. Returns whether it did.
 pub async fn sync_signing(state: &AppState) -> Result<bool> {
     let _one = SIGNING.lock().await;
-    let mut restart = reload_owed(state, RELOAD);
+    let mut reload = reload_owed(state, RELOAD);
     let pg = &state.store.pg;
     let all: Vec<String> = relay_store::all_domains(pg)
         .await?
@@ -208,7 +208,7 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
             Ok(false) => {}
             Ok(true) => {
                 owe_reload(state, RELOAD)?;
-                restart = true;
+                reload = true;
             }
             Err(err) => tracing::warn!(%domain, error = %format!("{err:#}"), "DKIM key not made"),
         }
@@ -222,7 +222,7 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
     if dir.is_dir() {
         let path = dir.join("dkim_signing.conf");
         // The same domains in another order is no change (older installs
-        // have their own; rewriting would restart rspamd for nothing).
+        // have their own; rewriting would reload rspamd for nothing).
         let mut wanted = domains.clone();
         wanted.sort();
         let current = std::fs::read_to_string(&path).unwrap_or_default();
@@ -232,18 +232,18 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
         if !same {
             let content = relay_rules::dkim_signing_conf(&domains);
             owe_reload(state, RELOAD)?;
-            restart |= tokio::task::spawn_blocking(move || write_if_changed(&path, &content, None))
+            reload |= tokio::task::spawn_blocking(move || write_if_changed(&path, &content, None))
                 .await
                 .map_err(|e| anyhow!("write DKIM signing config: {e}"))??;
         }
     } else {
         tracing::debug!(path = %dir.display(), "rspamd local.d missing; DKIM signing not written");
     }
-    if restart {
-        crate::docker::restart_named(&state.config, &state.config.rspamd_container).await?;
+    if reload {
+        crate::docker::reload_rspamd(&state.config).await?;
     }
     reload_done(state, RELOAD);
-    Ok(restart)
+    Ok(reload)
 }
 
 #[cfg(test)]
