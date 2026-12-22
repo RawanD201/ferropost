@@ -359,9 +359,11 @@ so mail is never lost or sent twice.
 - **Mail sessions:** a new password set in the console, switching a mailbox off
   and deleting it (or its domain) end its open IMAP and POP3 sessions.
 - **Sender addresses:** a signed-in user sends only from its own address and
-  from aliases, catch-alls and alias domains that deliver to it (the envelope
-  sender; Postfix does not compare the `From:` header). `main.cf` says how to
-  turn this off.
+  from aliases, catch-alls and alias domains that deliver to it. Postfix checks
+  the envelope sender (`main.cf` says how to turn that off), rspamd that the
+  `From:` line names the same address (`Dockerfiles/rspamd/sender.lua`). Mail
+  from outside that shows a domain hosted here, or one whose DMARC policy asks
+  for it, goes to Junk unless SPF or DKIM proves it.
 - **Domains:** a dedicated address is checked before the domain is created.
   Deleting a domain removes its BCC rules, relay binding, dedicated address
   and signing; mail on disk and the DKIM keys stay, so the published records

@@ -30,6 +30,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	&& chown _rspamd:_rspamd /run/rspamd \
 	&& chmod +x /rspamd.sh /stop-supervisor.sh /rotate_log.sh
 
+# After the package, whose folder it goes in
+COPY sender.lua /etc/rspamd/lua.local.d/ferropost_sender.lua
 COPY supervisord.conf /etc/supervisor/supervisord.conf
 
 ENTRYPOINT ["/rspamd.sh"]
