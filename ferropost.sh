@@ -11,10 +11,11 @@ create_time=$(date +%s)
 time=$(date +%Y_%m_%d_%H_%M_%S)
 
 if [ "$(whoami)" != "root" ];then
-    echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $@"
+    echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $*"
     exit 1
 fi
 
+START_DIR=$(pwd)
 # Always this script's own checkout (/usr/bin/ferropost links here): .env is
 # run as root below, so never one that happens to lie in the current folder.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
@@ -83,8 +84,9 @@ GET_CONTAINER_ID() {
 }
 
 # psql in the database container, reading statements from stdin. Values go in
-# with -v name=value and are used as :'name', which quotes them. The password
-# travels in the environment, not in arguments every user can list.
+# with -v name=value and are used as :'name', which quotes them. Secrets never
+# do, every user can list arguments: the password travels in the environment,
+# others go in as "\set" lines on stdin.
 Psql() {
     PGPASSWORD="${DBPASS}" docker exec -i -e PGPASSWORD "${PGSQL_CONTAINER_NAME}" \
         psql -v ON_ERROR_STOP=1 -U "${DBUSER}" -d "${DBNAME}" "$@"
@@ -245,6 +247,12 @@ SQL
     echo -e "==========================================================="
 }
 
+# Ends the open IMAP and POP3 sessions of a mailbox, or of a domain (*@domain).
+End_Sessions() {
+    GET_CONTAINER_ID dovecot
+    [ -z "${CONTAINER_ID}" ] || docker exec "${CONTAINER_ID}" doveadm kick "$1" > /dev/null 2>&1
+}
+
 Select_Domain_data(){
     Psql <<< "SELECT domain FROM domain;"
 }
@@ -285,7 +293,12 @@ DELETE FROM bm_multi_ip_domain WHERE lower(domain) = lower(:'domain');
 DELETE FROM bm_domain_smtp_transport WHERE lower(domain) IN (lower(:'domain'), '@' || lower(:'domain'));
 DELETE FROM bm_options WHERE name = 'default_sender_domain' AND lower(btrim(value, ' "')) = lower(:'domain');
 SQL
-    echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully!"
+    End_Sessions "*@${FERROPOST_HOSTNAME}"
+    # The core rewrites Postfix's BCC and relay files when it finds these notes,
+    # which it looks for every five minutes.
+    mkdir -p core-data
+    touch core-data/ferropost_reload_bcc.pending core-data/ferropost_reload_relay.pending
+    echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully! Its BCC, relay and DKIM settings go within five minutes."
 }
 
 # 16 random letters and digits in PASSWORD, and as the core stores a password:
@@ -307,12 +320,12 @@ Add_Email() {
         return
     fi
     Make_Password
-    Psql -v name="${mailbox}" -v domain="${FERROPOST_HOSTNAME}" -v hash="{SHA512-CRYPT}${PASSWORD_HASH}" \
-        -v encoded="${PASSWORD_ENCODED}" -v now="${create_time}" <<'SQL' || Red_Error "Mailbox creation failed!"
+    { printf '\\set hash %s\n\\set encoded %s\n' "'{SHA512-CRYPT}${PASSWORD_HASH}'" "'${PASSWORD_ENCODED}'"; cat <<'SQL'; } |
 INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
 VALUES (:'name' || '@' || :'domain', :'hash', :'encoded', :'name', 0, :'name' || '@' || :'domain' || '/',
         5368709120, :'name', :'domain', :'now', :'now', 1);
 SQL
+    Psql -v name="${mailbox}" -v domain="${FERROPOST_HOSTNAME}" -v now="${create_time}" || Red_Error "Mailbox creation failed!"
     echo "Mailbox creation was successful!"
     echo -e "\e[31mPlease save the following information:\e[0m"
     echo -e "Mailbox (e-mail): \e[33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m \nPassword: \e[33m${PASSWORD}\e[0m"
@@ -326,6 +339,7 @@ Del_Email() {
     fi
     Psql -v username="${mailbox}@${FERROPOST_HOSTNAME}" <<< "DELETE FROM mailbox WHERE username = :'username';" ||
         Red_Error "Failed to delete mailbox '${mailbox}@${FERROPOST_HOSTNAME}'!"
+    End_Sessions "${mailbox}@${FERROPOST_HOSTNAME}"
     echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' deleted successfully!"
 }
 
@@ -381,7 +395,8 @@ Default_info() {
         fi
     fi
     
-    if [ "${ipv6_address}" ];then
+    # The ports are opened on IPv6 only with an IPv6 address in BIND_ADDRESS
+    if [ "${ipv6_address}" ] && [[ "${BIND_ADDRESS}" == "["* ]];then
         if [ "${HTTPS_PORT}" = "443" ];then
             echo  "Ferropost Internet IPv6 Address: ${pool}://${ipv6_address}/${SafePath}"
         else
@@ -470,10 +485,12 @@ MODIFY_TZ() {
     NEW_TZ="$2"
     echo -e ""
     echo -e "See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
-    echo -e "Use a column named "TZ identifier" + note the column named "Notes""
+    echo -e "Use a name of the column \"TZ identifier\""
     echo -e "Please enter your time zone"
     echo -e ""
-    if [ -z "${SYSTEM_TIME_ZONE}" ]; then
+    if [ -n "${NEW_TZ}" ]; then
+        echo "Timezone: ${NEW_TZ}"
+    elif [ -z "${SYSTEM_TIME_ZONE}" ]; then
         read -p "Timezone: " -e NEW_TZ
     else
         read -p "Timezone [${SYSTEM_TIME_ZONE}]: " -e NEW_TZ
@@ -487,6 +504,10 @@ MODIFY_TZ() {
 
     if [[ ! "${NEW_TZ}" =~ ^[A-Za-z0-9_+/-]+$ ]]; then
         echo -e "\033[31m Error: Not a time zone: ${NEW_TZ} \033[0m"
+        exit 1
+    fi
+    if [ "${NEW_TZ}" != "${SYSTEM_TIME_ZONE}" ] && [ -f /usr/share/zoneinfo/Etc/UTC ] && [ ! -f "/usr/share/zoneinfo/${NEW_TZ}" ]; then
+        echo -e "\033[31m Error: Not a time zone: ${NEW_TZ}. Use a name such as America/Chicago. \033[0m"
         exit 1
     fi
     Set_Env TZ "${NEW_TZ}"
@@ -536,10 +557,10 @@ MODIFY_ADMIN_USERNAME() {
 # Modify Admin Password
 MODIFY_ADMIN_PASSWORD() { 
 
-    NEW_PASSWORD="$2"
-    if [ -z "${NEW_PASSWORD}" ]; then
-        read -p "Please enter the new Ferropost administrator password (minimum 5 characters): " NEW_PASSWORD
+    if [ -n "$2" ]; then
+        Red_Error "Enter the password when asked for it: every user of this server can see a command's arguments."
     fi
+    read -p "Please enter the new Ferropost administrator password (minimum 5 characters): " NEW_PASSWORD
     if [ -z "${NEW_PASSWORD}" ]; then
         echo -e "\033[31mError: Administrator password is required!\033[0m"
         exit 1
@@ -734,7 +755,7 @@ GET_FILE_LOG() {
     )
 
     # Check whether the service name is valid
-    if [[ ! " ${!LOG_FILES[@]} " =~ " ${NAME_FILE} " ]]; then
+    if [[ ! " ${!LOG_FILES[*]} " =~ " ${NAME_FILE} " ]]; then
         echo "How to use: $0 log_file core 100"
         Red_Error "Error: Invalid name. Please enter name: (postfix|core|core-access|core-error|dovecot|rspamd|fail2ban) "
     fi
@@ -1097,10 +1118,197 @@ SQL
 
 
 
+# What a backup holds besides the database. Not the mail Postfix has still to
+# send: putting it back would send it twice.
+BACKUP_FILES=(.env ferropost.conf DBPASS_file.pl docker-compose.yml)
+BACKUP_FOLDERS=(conf ssl ssl-self-signed core-data rspamd-data redis-data webmail-data vmail-data)
+
+# The project's commit this checkout is made from, without local commits.
+Upstream_Commit() {
+    git -c safe.directory="${PWD_d}" merge-base HEAD origin/main 2>/dev/null ||
+        git -c safe.directory="${PWD_d}" rev-parse HEAD
+}
+
+Free_KB() {
+    df -Pk "$1" | awk 'NR == 2 { print $4 }'
+}
+
+# A path given on the command line, as seen from where the command was started.
+Full_Path() {
+    case "$1" in
+        /*) echo "${1%/}" ;;
+        *) echo "${START_DIR%/}/${1%/}" ;;
+    esac
+}
+
+# Everything keeps running. The dump is the database at one moment; mail that
+# comes in or is moved while the folders are read may be missing.
+Backup() {
+    local target folder folders=() database need
+
+    umask 077
+    if [ -n "$2" ]; then
+        target=$(Full_Path "$2")
+        mkdir -p "${target}" || Red_Error "ERROR: ${target} could not be made"
+    else
+        target="${PWD_d}/backup"
+        mkdir -p "${target}" && chmod 700 "${target}" || Red_Error "ERROR: ${target} could not be made"
+    fi
+
+    database=$(Psql -tA <<< "SELECT pg_database_size(current_database()) / 1024;")
+    [[ "${database}" =~ ^[0-9]+$ ]] || Red_Error "ERROR: The database does not answer. Start Ferropost first: ferropost start"
+    for folder in "${BACKUP_FOLDERS[@]}"; do
+        [ ! -d "${folder}/" ] || folders+=("${folder}")
+    done
+    # The size before compression: the backup is never larger
+    need=$(($(du -skc "${folders[@]/%//}" 2>/dev/null | tail -n 1 | cut -f 1) + database))
+    if [ "$(Free_KB "${target}")" -lt "${need}" ]; then
+        Red_Error "ERROR: ${target} needs $((need / 1024 + 1)) MB of free space. Name a folder on another disk: ferropost backup /path/to/folder"
+    fi
+
+    # Named at the end: a folder ferropost-... is always complete
+    BACKUP_TMP="${target}/.unfinished-${time}"
+    mkdir "${BACKUP_TMP}" || Red_Error "ERROR: ${target} cannot be written to"
+    trap 'rm -rf "${BACKUP_TMP}"' EXIT
+
+    echo "Saving the database..."
+    PGPASSWORD="${DBPASS}" docker exec -e PGPASSWORD "${PGSQL_CONTAINER_NAME}" \
+        pg_dump -Fc -U "${DBUSER}" -d "${DBNAME}" > "${BACKUP_TMP}/database.dump" || Red_Error "ERROR: The database could not be saved"
+    # What Redis holds only in memory so far
+    GET_CONTAINER_ID redis
+    REDISCLI_AUTH="${REDISPASS}" docker exec -e REDISCLI_AUTH "${CONTAINER_ID}" redis-cli SAVE > /dev/null 2>&1 ||
+        echo "Redis did not save its data now, its last copy is used"
+    for folder in "${folders[@]}"; do
+        echo "Saving ${folder}..."
+        tar --numeric-owner -czf "${BACKUP_TMP}/${folder}.tar.gz" -C "${folder}" .
+        # 1: a file changed or went away while it was read, as mail does
+        [ $? -le 1 ] || Red_Error "ERROR: ${folder} could not be saved"
+    done
+    for folder in "${BACKUP_FILES[@]}"; do
+        [ ! -f "${folder}" ] || cp -p "${folder}" "${BACKUP_TMP}/" || Red_Error "ERROR: ${folder} could not be saved"
+    done
+    printf 'version=%s\nsize=%s\n' "$(Upstream_Commit)" "${need}" > "${BACKUP_TMP}/info" &&
+        mv "${BACKUP_TMP}" "${target}/ferropost-${time}" || Red_Error "ERROR: The backup could not be finished"
+    trap - EXIT
+
+    echo -e "\033[32mBackup made: ${target}/ferropost-${time}\033[0m ($(du -sh "${target}/ferropost-${time}" | cut -f 1))"
+    echo "It holds passwords, private keys and mail. Keep a copy on another machine, where nobody else can read it."
+}
+
+Restore_Failed() {
+    Red_Error "ERROR: $1" "What was here before is in ${SAVED}." "Solve the problem and run the same command again."
+}
+
+# Moves what a folder holds into the folder SAVED. Its content only, the
+# folder itself can be a link or a disk of its own.
+Set_Aside() {
+    [ -d "$1/" ] || return 0
+    mkdir -p "${SAVED}/$1" && find "$1/" -mindepth 1 -maxdepth 1 -exec mv -t "${SAVED}/$1" -- {} +
+}
+
+Restore() {
+    local backup dump folder="" file archive need version answer
+
+    [ -n "$2" ] || Red_Error "How to use: ferropost restore <folder of a backup, or .dump file>"
+    backup=$(Full_Path "$2")
+    if [ -f "${backup}" ]; then
+        dump="${backup}"
+        need=$(du -sk postgresql-data | cut -f 1)
+    elif [ -f "${backup}/database.dump" ] && [ -f "${backup}/info" ]; then
+        folder="${backup}"
+        dump="${folder}/database.dump"
+        need=$(sed -n 's/^size=//p' "${folder}/info" | tr -dc 0-9)
+    else
+        Red_Error "ERROR: ${backup} is no backup"
+    fi
+
+    echo "Checking the backup..."
+    [ "$(head -c 5 "${dump}")" = "PGDMP" ] || Red_Error "ERROR: ${dump} is no database dump"
+    if [ -n "${folder}" ]; then
+        for archive in "${folder}"/*.tar.gz; do
+            gzip -t "${archive}" || Red_Error "ERROR: ${archive} is damaged"
+        done
+        version=$(sed -n 's/^version=//p' "${folder}/info" | tr -dc 0-9a-f)
+        if [ "${version}" != "$(Upstream_Commit)" ]; then
+            echo -e "\033[33mThe backup is from another version of Ferropost, its configuration may not fit this one.\033[0m"
+            echo "Better answer n, change to that version, restore, and update afterwards (ferropost update):"
+            echo "  cd '${PWD_d}' && git reset --hard ${version} && bash images.sh get"
+            read -r -p "Restore into this version all the same? (y/n): " answer
+            [ "${answer}" = "y" ] || exit 1
+        fi
+    fi
+    # What is here now is kept, so both have to fit
+    if [ "$(Free_KB .)" -lt "${need:-0}" ]; then
+        Red_Error "ERROR: ${PWD_d} needs $((need / 1024 + 1)) MB of free space"
+    fi
+
+    SAVED="${PWD_d}/backup/before-restore-${time}"
+    if [ -n "${folder}" ]; then
+        echo "The database, mail, keys and settings of this server are replaced with those of the backup."
+    else
+        echo "The database is replaced with ${dump}."
+    fi
+    echo "What is here now is moved to ${SAVED}. All services stop meanwhile."
+    read -r -p "Continue? (yes/no): " answer
+    [ "${answer}" = "yes" ] || { echo "Cancelled!"; exit 1; }
+
+    umask 077
+    mkdir -p "${SAVED}" && chmod 700 backup || Red_Error "ERROR: ${SAVED} could not be made"
+    ${DOCKER_COMPOSE} down || Red_Error "ERROR: The containers could not be stopped"
+
+    if [ -n "${folder}" ]; then
+        for archive in "${BACKUP_FOLDERS[@]}"; do
+            [ -f "${folder}/${archive}.tar.gz" ] || continue
+            echo "Restoring ${archive}..."
+            Set_Aside "${archive}" || Restore_Failed "${archive} could not be moved away"
+            mkdir -p "${archive}" && tar --numeric-owner -xpzf "${folder}/${archive}.tar.gz" -C "${archive}" ||
+                Restore_Failed "${archive} could not be restored"
+        done
+        for file in .env ferropost.conf DBPASS_file.pl; do
+            [ -f "${folder}/${file}" ] || continue
+            [ ! -f "${file}" ] || cp -p "${file}" "${SAVED}/"
+            cp -p "${folder}/${file}" "${file}" || Restore_Failed "${file} could not be restored"
+        done
+        # The database below is made with the names and password of the backup
+        source ./.env
+    fi
+
+    echo "Restoring the database..."
+    Set_Aside postgresql-data || Restore_Failed "The database could not be moved away"
+    ${DOCKER_COMPOSE} up -d pgsql || Restore_Failed "The database did not start"
+    # While it sets itself up, it does not answer on the network yet
+    for _ in {1..90}; do
+        docker exec "${PGSQL_CONTAINER_NAME}" pg_isready -q -h 127.0.0.1 && break
+        sleep 2
+    done
+    PGPASSWORD="${DBPASS}" docker exec -i -e PGPASSWORD "${PGSQL_CONTAINER_NAME}" \
+        pg_restore --single-transaction --no-owner -U "${DBUSER}" -d "${DBNAME}" < "${dump}" ||
+        Restore_Failed "The database could not be restored"
+    # Mail sent after the backup was made counts as waiting in it, and would
+    # go out a second time.
+    Psql -q -1 <<'SQL' || Restore_Failed "Waiting campaigns could not be paused"
+UPDATE email_tasks SET pause = 1, task_process = 3 WHERE task_process IN (0, 1) AND pause = 0;
+UPDATE api_mail_logs SET status = 3, error_message = 'Not sent: waiting when the backup was made' WHERE status IN (0, 1);
+SQL
+
+    if ! ${DOCKER_COMPOSE} up -d; then
+        Red_Error "Everything is restored, but not every service started, see the messages above. On another server, check BIND_ADDRESS and the ports in ${PWD_d}/.env, then run: ferropost start"
+    fi
+    echo -e "\033[32mRestored.\033[0m See whether everything runs with: ferropost status"
+    echo "Campaigns that were waiting or sending are paused: check who got them before you resume them."
+    if [ -n "${folder}" ] && grep -qs 'ferropost-net-[0-9]' "${folder}/docker-compose.yml" && ! grep -q 'ferropost-net-[0-9]' docker-compose.yml; then
+        echo "The backup used dedicated IPs: apply them in the console again, or remove them with: ferropost fix_multi_ip"
+    fi
+    echo "Delete ${SAVED} when you do not need it any more."
+}
+
+
 SHOW_HELP() {
         echo "Help Information:"
         echo "  default                   - Show Ferropost login default info: $0 default"
         echo "  update                    - Update Ferropost: $0 update"
+        echo "  backup [folder]           - Save the database, mail, keys and settings, by default in backup/: $0 backup"
+        echo "  restore <backup>          - Put a backup, or a database dump of an update, back: $0 restore backup/ferropost-..."
         echo "  change-port               - Modify Ferropost access management port: $0 change-port"
         echo "  change-tz                 - Modify Ferropost time zone: $0 change-tz"
         echo "  change-user               - Modify Ferropost Administrator user: $0 change-user"
@@ -1138,6 +1346,12 @@ case "$1" in
     update)
         Update_Ferropost
         ;;
+    backup)
+        Backup "$@"
+        ;;
+    restore)
+        Restore "$@"
+        ;;
     add-domain)
         Init_Domain "$@"
         Add_Domain
@@ -1165,22 +1379,22 @@ case "$1" in
         Domain_record
         ;;
     MODIFY_HTTP_PORT|modify_http_port|change-apply-ssl-port)
-        MODIFY_HTTP_SSL_PORT
+        MODIFY_HTTP_SSL_PORT "$@"
         ;;
     MODIFY_HTTPS_PORT|modify_https_port|change-port)
-        MODIFY_HTTPS_PORT
+        MODIFY_HTTPS_PORT "$@"
         ;;
     MODIFY_TZ|modify_tz|change-tz)
-        MODIFY_TZ
+        MODIFY_TZ "$@"
         ;;
     MODIFY_ADMIN_USERNAME|modify_user|change-user)
-        MODIFY_ADMIN_USERNAME
+        MODIFY_ADMIN_USERNAME "$@"
         ;;
     MODIFY_ADMIN_PASSWORD|modify_password|change-password)
-        MODIFY_ADMIN_PASSWORD
+        MODIFY_ADMIN_PASSWORD "$@"
         ;;
     MODIFY_SAFE_ENTRANCE|modify_safe_path|change-safe-path)
-        MODIFY_SAFE_ENTRANCE
+        MODIFY_SAFE_ENTRANCE "$@"
         ;;
     REBUILD_PROJECT|rebuild_project|rebuild)
         REBUILD_PROJECT

@@ -1,6 +1,7 @@
 # Publishes the images servers download (images.sh): the core and the mail
 # services, for amd64 and arm64, each tagged with a hash of the sources it is
-# made from. The core is only published when the Rust and console tests pass.
+# made from. The core is only published when the Rust and console tests
+# (tests.yml) pass.
 # Every week all are rebuilt under the same tags, for Debian's and Alpine's
 # security updates.
 name: Images
@@ -67,66 +68,7 @@ jobs:
   test:
     needs: keys
     if: needs.keys.outputs.core == 'true'
-    runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: ferropost
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: ferropost
-        ports: ["55432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U ferropost"
-          --health-interval 5s --health-timeout 5s --health-retries 12
-    env:
-      CARGO_INCREMENTAL: "0"
-      # Debug info would fill the runner's disk.
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      FERROPOST_TEST_DATABASE_URL: postgres://ferropost:test@127.0.0.1:55432/ferropost
-      FERROPOST_TEST_REDIS_URL: redis://:test@127.0.0.1:56379/1
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Start Redis
-        run: docker run -d -p 127.0.0.1:56379:6379 redis:8.2-alpine --requirepass test
-      - name: Install Rust
-        run: rustup toolchain install 1.100 --profile minimal && rustup default 1.100
-      - name: API docs up to date
-        run: python3 core-rs/api-docs.py --check
-      - name: Test
-        working-directory: core-rs
-        run: cargo test --locked --no-fail-fast
-
-  console:
-    needs: keys
-    if: needs.keys.outputs.core == 'true'
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: core/frontend
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # The versions the core image builds the console with.
-      - name: Install Node.js and pnpm
-        run: |
-          arg() { sed -n "s/^ARG $1=//p" ../../Dockerfiles/core/Dockerfile; }
-          docker create --name node "$(arg NODE_IMAGE)"
-          docker cp node:/usr/local "$RUNNER_TEMP/node"
-          export PATH="$RUNNER_TEMP/node/bin:$PATH"
-          echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
-          npm install --global --ignore-scripts --prefix "$RUNNER_TEMP/node" "pnpm@$(arg PNPM_VERSION)"
-      - name: Install packages
-        run: pnpm install --frozen-lockfile
-      - name: Lint
-        run: pnpm run lint
-      - name: Types
-        run: pnpm run typecheck
-      - name: Test
-        run: pnpm test
+    uses: ./.github/workflows/tests.yml
 
   build:
     needs: keys
@@ -169,8 +111,8 @@ jobs:
 
   # The tags servers ask for appear only here, after the tests.
   publish:
-    needs: [keys, test, console, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') && (needs.console.result == 'success' || needs.console.result == 'skipped') }}
+    needs: [keys, test, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-24.04
     permissions:
       packages: write

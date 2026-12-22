@@ -1,0 +1,57 @@
+# Checks every pull request and every push to main. The long tests run here
+# for pull requests only: on main, images.yml runs them when the core changed.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Shell syntax
+        run: git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
+      - name: ShellCheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error
+      - name: docker-compose.yml
+        run: docker compose config --quiet
+
+  rust:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    defaults:
+      run:
+        working-directory: core-rs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The version tests.yml uses.
+      - name: Install Rust
+        run: rustup toolchain install 1.100 --profile minimal --component rustfmt --component clippy && rustup default 1.100
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      # Its tests read docker-compose.yml, which is not part of the core image.
+      - name: Test the rules
+        if: github.event_name == 'push'
+        run: cargo test --locked -p ferropost-domain
+
+  tests:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/tests.yml

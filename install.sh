@@ -4,6 +4,8 @@ export PATH
 
 DBNAME=ferropost
 DBUSER=ferropost
+DBPASS=
+BIND_ADDRESS=0.0.0.0
 SMTP_PORT=25
 SMTPS_PORT=465
 SUBMISSION_PORT=587
@@ -23,7 +25,6 @@ SafePath=$(Random_String 8)
 REDISPASS=$(Random_String 32)
 ADMIN_USERNAME=$(Random_String 8)
 ADMIN_PASSWORD=$(Random_String 16)
-time=$(date +%Y_%m_%d_%H_%M_%S)
 
 # Everything below is relative to the checkout
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
@@ -35,7 +36,7 @@ CPU_architecture=$(uname -m)
 SUPPORTED_ARCHS=("x86_64" "aarch64")
 
 # Check whether the current architecture is supported
-if [[ ! " ${SUPPORTED_ARCHS[@]} " =~ " ${CPU_architecture} " ]]; then
+if [[ ! " ${SUPPORTED_ARCHS[*]} " =~ " ${CPU_architecture} " ]]; then
     echo -e "\033[31mSorry, not support the ${CPU_architecture} architecture for install. \nPlease use the x86_64, aarch64 server architecture. \033[0m"
     exit 1
 fi
@@ -48,7 +49,7 @@ fi
 
 
 if [ "$(whoami)" != "root" ];then
-    echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $@"
+    echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $*"
     exit 1
 fi
 
@@ -58,10 +59,10 @@ while [ ${#} -gt 0 ]; do
             echo "Usage:  [options]"
             echo "Options:"
             echo "  -d, --domain          Set Mail Server domain. eg: example.com"
-            echo "  -t, --TZ              Set Time Zone. eg: CST"
+            echo "  -t, --TZ              Set Time Zone. eg: America/Chicago"
             echo "   Time Zone See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
             echo "   Use a column named \"TZ identifier\" + note the column named \"Notes\""
-            echo "eg: bash install.sh --domain example.com --TZ CST"
+            echo "eg: bash install.sh --domain example.com --TZ America/Chicago"
             exit 0
             ;;
         -d|--domain)
@@ -76,25 +77,31 @@ while [ ${#} -gt 0 ]; do
     shift 1
 done
 
-if [ -f "ferropost.conf" ]; then
-read -r -p "Check that the configuration file exists, will you continue to overwrite the file?? [y/N] " gogo
-case $gogo in
-    [Yy][eE][sS]|[Yy])
-    if [ ! -d "./backup/" ]; then
-        mkdir ./backup
-    fi
-        chmod 700 ./backup
-        mv ferropost.conf ./backup/ferropost.conf_${time}
-    echo "Backup: ferropost.conf --> ./backup/ferropost.conf_${time}"
-    if [ -f ".env" ]; then
-        mv .env ./backup/env_${time}
-        echo "Backup: .env --> ./backup/env_${time}"
-    fi
-    ;;
-    *)
+if [ -f "billionmail.conf" ] || grep -qs '^BILLIONMAIL_HOSTNAME=' .env; then
+    echo "This server was installed while Ferropost was called BillionMail. Convert it with: bash update.sh"
     exit 1
-    ;;
-esac
+fi
+
+# The settings of an earlier run stay: the database has its password, and
+# links in mail already sent have its ports. Only missing keys are added.
+KEPT_ENV=""
+if [ ! -s ".env" ] && [ -s "ferropost.conf" ]; then
+    (umask 077; cp ferropost.conf .env)
+fi
+if [ -s ".env" ]; then
+    KEPT_ENV=1
+    chmod 600 .env
+    echo "Ferropost was set up here before: the settings in .env are kept."
+    if [ -n "${FERROPOST_HOSTNAME}${FERROPOST_TIME_ZONE}" ]; then
+        echo "--domain and --TZ change nothing now. Use the console's settings, and: bash ferropost.sh change-tz"
+    fi
+    FERROPOST_HOSTNAME=""
+    TZ=""
+    . ./.env
+    FERROPOST_TIME_ZONE=${TZ}
+elif [ -n "${FERROPOST_TIME_ZONE}" ] && [ -f /usr/share/zoneinfo/Etc/UTC ] && [ ! -f "/usr/share/zoneinfo/${FERROPOST_TIME_ZONE}" ]; then
+    echo "Not a time zone: ${FERROPOST_TIME_ZONE}. Use a name such as America/Chicago."
+    exit 1
 fi
 
 if [ -z "${FERROPOST_HOSTNAME}" ]; then
@@ -102,7 +109,7 @@ if [ -z "${FERROPOST_HOSTNAME}" ]; then
 fi
 FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME,,}
 # Both values go into .env, which root's shell reads
-if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])$ ]]; then
+if [ -z "${KEPT_ENV}" ] && [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])$ ]]; then
     echo "Not a domain name: ${FERROPOST_HOSTNAME}"
     exit 1
 fi
@@ -111,16 +118,11 @@ fi
 DOT_COUNT=$(echo "${FERROPOST_HOSTNAME}" | tr -cd '.' | wc -c)
 
 # If only one dot, prepend "mail."
+ADD_MAIL_FERROPOST_HOSTNAME="${FERROPOST_HOSTNAME}"
 if [ "${DOT_COUNT}" -eq 1 ]; then
     ADD_MAIL_FERROPOST_HOSTNAME="mail.${FERROPOST_HOSTNAME}"
-    echo "Postfix myhostname configuration use: ${ADD_MAIL_FERROPOST_HOSTNAME}"
 fi
-
-# Ensure ADD_MAIL_FERROPOST_HOSTNAME is always set (fallback to original if empty)
-if [ -z "${ADD_MAIL_FERROPOST_HOSTNAME}" ]; then
-    ADD_MAIL_FERROPOST_HOSTNAME="${FERROPOST_HOSTNAME}"
-    echo "Postfix myhostname configuration use: ${ADD_MAIL_FERROPOST_HOSTNAME}"
-fi
+[ -n "${KEPT_ENV}" ] || echo "Postfix myhostname configuration use: ${ADD_MAIL_FERROPOST_HOSTNAME}"
 
 if [ -a /etc/timezone ]; then
     SYSTEM_TIME_ZONE=$(cat /etc/timezone)
@@ -135,11 +137,12 @@ if [[ ! "${FERROPOST_TIME_ZONE}" =~ ^[A-Za-z0-9_+/-]+$ ]]; then
 fi
 
 DBPASS_file=DBPASS_file.pl
-if [ ! -s "${DBPASS_file}" ]; then
-    DBPASS=$(Random_String 32)
-    (umask 077; echo "${DBPASS}" > ${DBPASS_file})
-else
+if [ -z "${DBPASS}" ] && [ -s "${DBPASS_file}" ]; then
     DBPASS=$(cat ${DBPASS_file})
+fi
+DBPASS=${DBPASS:-$(Random_String 32)}
+if [ ! -s "${DBPASS_file}" ]; then
+    (umask 077; echo "${DBPASS}" > ${DBPASS_file})
 fi
 
 
@@ -171,24 +174,46 @@ Red_Error(){
 
 
 
-# Says which of the mail ports another program uses.
-Check_Port(){
-    local list used ports
+# Lists the programs on the ports Ferropost needs, its own containers left
+# out. A new install picks free ports for the console later.
+Used_Ports(){
+    local list own port ports
     if Command_Exists ss ; then
         list="ss"
     elif Command_Exists netstat ; then
         list="netstat"
     else
-        echo -e "Neither ss nor netstat is installed, cannot check whether the ports are used"
+        echo "Neither ss nor netstat is installed, cannot check whether the ports are used" >&2
         return
     fi
-    ports="${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}"
-    used=$(${list} -ltnp | grep -E ":(${ports})\s" | grep -v "docker-proxy")
-    if [ -n "${used}" ]; then
-        echo "Checking the port is used:"
-        echo "${used}"
-        echo -e "\033[1;31m Ferropost need use port ${ports}.\033[0m There are already services ports in the system. "
-    fi
+    ports="${SMTP_PORT} ${SMTPS_PORT} ${SUBMISSION_PORT} ${IMAP_PORT} ${IMAPS_PORT} ${POP_PORT} ${POPS_PORT}"
+    [ -z "${KEPT_ENV}" ] || ports="${ports} ${HTTP_PORT} ${HTTPS_PORT}"
+    own=$(docker ps -q --filter label=com.docker.compose.project=ferropost 2>/dev/null |
+        xargs -r docker inspect --format '{{range .NetworkSettings.Ports}}{{range .}} {{.HostPort}} {{end}}{{end}}' 2>/dev/null)
+    for port in ${ports}; do
+        [[ "${own}" == *" ${port} "* ]] && continue
+        # A program on another address than ours is in nobody's way
+        ${list} -ltnp 2>/dev/null | awk -v port=":${port}" -v bind="${BIND_ADDRESS}" '
+            {
+                start = length($4) - length(port)
+                if (start < 1 || substr($4, start + 1) != port) next
+                address = substr($4, 1, start)
+                if (address ~ /^(\[::1\]|::1)$/ && bind !~ /^\[/) next
+                if (bind == "0.0.0.0" || bind == "[::]" || address == bind || address ~ /^(\*|0\.0\.0\.0|\[::\]|::)$/) print
+            }'
+    done
+}
+
+# Stops before anything is downloaded when a port is taken.
+Check_Ports(){
+    local used
+    used=$(Used_Ports)
+    [ -n "${used}" ] || return 0
+    echo "${used}"
+    echo -e "\033[1;31mOther programs use ports Ferropost needs, see above.\033[0m"
+    echo "Stop them for good (for example: systemctl disable --now postfix exim4), then run install.sh again."
+    [ -z "${KEPT_ENV}" ] || echo "Or set other ports in .env."
+    exit 1
 }
 
 
@@ -236,9 +261,6 @@ Install_RPM_Pack(){
 			yum install ${yumPack} -y
 		fi
 	done
-
-    setenforce 0
-    sed -i 's/SELINUX=enforcing/SELINUX=disabled/' /etc/selinux/config
 }
 
 Install_Deb_Pack(){
@@ -799,7 +821,8 @@ Set_Firewall() {
 }
 
 
-Ferropost(){
+# Free ports for the console of a new install.
+Find_Console_Ports(){
     Check_Port=$(ss -tlnp | grep -E ":(${HTTP_PORT})\b")
     if [ ! -z "${Check_Port}" ]; then
         HTTP_PORT=5678
@@ -831,7 +854,58 @@ Ferropost(){
         fi
         done
     fi
+}
 
+# Adds a key an older .env does not have.
+Add_Setting(){
+    grep -q "^$1=" .env || printf '\n%s=%s\n' "$1" "$2" >> .env
+}
+
+Add_Missing_Settings(){
+    local key
+    for key in ADMIN_USERNAME ADMIN_PASSWORD SafePath DBNAME DBUSER DBPASS REDISPASS \
+        SMTP_PORT SMTPS_PORT SUBMISSION_PORT IMAP_PORT IMAPS_PORT POP_PORT POPS_PORT REDIS_PORT SQL_PORT \
+        HTTP_PORT HTTPS_PORT; do
+        Add_Setting "${key}" "${!key}"
+    done
+    Add_Setting FERROPOST_HOSTNAME "${ADD_MAIL_FERROPOST_HOSTNAME}"
+    Add_Setting TZ "${FERROPOST_TIME_ZONE}"
+    Add_Setting IPV4_NETWORK 172.66.1
+    Add_Setting FAIL2BAN_INIT y
+    Add_Setting RETENTION_DAYS 7
+    if ! grep -q '^BIND_ADDRESS=' .env; then
+        printf '\n%s\n' "$(Bind_Address_Setting)" >> .env
+    fi
+}
+
+# The same text is in update.sh.
+Bind_Address_Setting(){
+    cat << EOF
+# The server's address the mail and console ports are opened on. 0.0.0.0: all
+# its IPv4 addresses. An IPv6 address in brackets, [::] for all, opens them on
+# IPv6 only, and Docker then shows every client with one internal address:
+# password guessing is not stopped, and SPF and the IP whitelist cannot work.
+BIND_ADDRESS=0.0.0.0
+EOF
+}
+
+# Roundcube's container writes the database password into files everyone can
+# read. Now for root and its web server's group (82); a later start keeps that.
+Protect_Webmail(){
+    local file
+    for _ in {1..30}; do
+        [ -s webmail-data/config/config.inc.php ] && [ -s webmail-data/config/config.docker.inc.php ] && break
+        sleep 2
+    done
+    for file in webmail-data/config/config.inc.php webmail-data/config/config.docker.inc.php; do
+        if [ -f "${file}" ]; then
+            chgrp 82 "${file}" && chmod 640 "${file}"
+        fi
+    done
+}
+
+# Writes the settings of a new install.
+Write_Settings(){
     # Passwords: for root only, before anything is written to them
     touch ferropost.conf .env
     chmod 600 ferropost.conf .env
@@ -871,6 +945,8 @@ SQL_PORT=${SQL_PORT}
 HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 
+$(Bind_Address_Setting)
+
 # Web deployment base path. Keep empty for root deployment.
 # Set to /ferropost when embedding behind aaPanel path proxy.
 WEB_BASE_PATH=
@@ -895,7 +971,10 @@ RETENTION_DAYS=7
 
 EOF
     \cp -f ferropost.conf .env || Red_Error "ERROR: Failed to create the .env file"
+}
 
+
+Make_Certificate(){
     SSL_path=ssl-self-signed
     if [ ! -d "ssl-self-signed" ]; then
         mkdir ssl-self-signed
@@ -911,6 +990,24 @@ EOF
     mkdir -p ssl
     cp -d -n ${SSL_path}/* ssl/
     chmod 600 ssl/key.pem
+}
+
+
+Ferropost(){
+    if [ -n "${KEPT_ENV}" ]; then
+        Add_Missing_Settings
+    else
+        Find_Console_Ports
+        Write_Settings
+    fi
+    if [ -z "${KEPT_ENV}" ] || [ ! -s "ssl/cert.pem" ] || [ ! -s "ssl/key.pem" ]; then
+        Make_Certificate
+    fi
+
+    [ ! -d "/opt" ] && mkdir /opt
+    echo "${PWD_d}" > /opt/ferropost-dir
+    ln -sf "${PWD_d}/ferropost.sh" /usr/bin/ferropost
+    chmod +x "${PWD_d}/ferropost.sh"
 
     echo -e "Execute ${DOCKER_COMPOSE} up -d"
     if  [ ! -s "docker-compose.yml" ]; then
@@ -922,32 +1019,25 @@ EOF
         Red_Error "ERROR: Downloading the PostgreSQL, Redis and Roundcube images from Docker Hub failed, see the messages above. Run install.sh again later."
     fi
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
-        Red_Error "ERROR: Getting the Ferropost images (core, postfix, dovecot, rspamd) failed, see the messages above. Building them downloads from Docker Hub, Debian, rspamd.com, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+        Red_Error "ERROR: Getting the Ferropost images (core, postfix, dovecot, rspamd) failed, see the messages above. Building them downloads from Docker Hub, Debian, rspamd.com, npm and crates.io, and needs a few GB of free disk and about 3 GB of free memory (add swap on a small server)."
     fi
-    ${DOCKER_COMPOSE} up -d
-    if [ $? -eq 0 ]; then
-        echo -e "Ferropost installation completed successfully!"
-    else
+    if ! ${DOCKER_COMPOSE} up -d; then
         echo ""
         echo -e "--------------------------------------------------"
-        Check_Port
-        echo -e "\e[1;31m Startup error,\e[0m please resolve it according to the prompts, otherwise it will affect the use!"
-        sleep 5
+        Used_Ports
         bash ferropost.sh status
-        echo -e "--------------------------------------------------"
-        echo ""
+        echo -e "\e[1;31mFerropost did not start, see the messages above.\e[0m Solve the problem and run install.sh again: it keeps the settings."
+        exit 1
     fi
-
-    [ ! -d "/opt" ] && mkdir /opt
-    echo "${PWD_d}" > /opt/ferropost-dir
-    ln -sf "${PWD_d}/ferropost.sh" /usr/bin/ferropost
-    chmod +x "${PWD_d}/ferropost.sh"
-
+    Protect_Webmail
+    echo -e "Ferropost installation completed successfully!"
 }
 
 
 Install_Main(){
     LXC_install_tips
+
+    Check_Ports
 
     Get_Pack_Manager
     if [ "$PM" == "yum" ]; then

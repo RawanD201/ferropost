@@ -27,6 +27,15 @@ conf/postfix/conf/
 conf/postfix/sql/
 conf/core/fail2ban/
 conf/dovecot/conf.d/
+# AI providers with their API keys, AskAI's projects and chats
+conf/supplier/*
+!conf/supplier/template/
+conf/askai/
+conf/chat/
+# Dedicated IPs (ferropost multi_ip, fix_multi_ip)
+docker-compose_addnetwork.yml
+docker-compose.yml.bak.*
+docker-compose.yml.before-fix.*
 conf/rspamd/local.d/dkim_signing.conf
 conf/rspamd/local.d/redis.conf
 conf/rspamd/local.d/worker-controller.inc
