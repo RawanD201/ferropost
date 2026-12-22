@@ -400,6 +400,8 @@ so mail is never lost or sent twice.
 - **rspamd away:** Postfix answers "try again" (`smtpd_milters` in `main.cf`)
   instead of taking mail unsigned and unchecked. A new domain or key reloads
   rspamd without such a gap.
+- **Blocklists:** links in mail from signed-in users, campaigns included, are
+  not looked up (`conf/rspamd/local.d/rbl.conf`); incoming mail is.
 - **Failed reloads:** when Postfix, Dovecot or rspamd cannot be reloaded, the
   change (a renewed certificate too) is noted in
   `data/ferropost_reload_*.pending` and retried every five minutes.
