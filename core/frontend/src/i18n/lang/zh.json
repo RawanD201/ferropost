@@ -604,6 +604,10 @@
 						"singleOptin": "单次确认"
 					}
 				},
+				"publicForm": {
+					"label": "公开订阅页面",
+					"description": "在公开页面 /subscription/form 上向访客提供此分组。其他分组不会显示在该页面。"
+				},
 				"confirmEmail": {
 					"subject": "二次确认邮件主题",
 					"redirectLink": "二次确认的跳转链接",

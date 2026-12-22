@@ -623,6 +623,10 @@
 						"singleOptin": "Single Opt-in"
 					}
 				},
+				"publicForm": {
+					"label": "Public subscribe page",
+					"description": "Offer this group to visitors on the public page /subscription/form. Other groups are not shown there."
+				},
 				"confirmEmail": {
 					"subject": "Confirmation Email Subject",
 					"redirectLink": "Confirmation Redirect Link",

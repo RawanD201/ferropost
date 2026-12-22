@@ -264,8 +264,29 @@ async fn abnormal_recipients_languages_and_form() {
     ] {
         sqlx::query(sql).execute(pg).await.expect(sql);
     }
+    // Groups are private until marked public.
+    let r = call(&app, "/subscription/form", &[], false).await;
+    let html = r.body.as_str().expect("html");
+    assert!(!html.contains("Leads") && !html.contains("Customers"));
+    assert!(html.contains("nothing to subscribe to") && !html.contains("<form"));
+    let admin = bearer(&token(1, "access_token", "admin-form"));
+    for id in [1, 2] {
+        let r = post(
+            &app,
+            "/api/contact/group/update",
+            &admin,
+            json!({"group_id": id, "public_form": 1}),
+        )
+        .await;
+        assert_eq!(r.body["code"], 0, "{}", r.body);
+    }
+    sqlx::query("INSERT INTO bm_contact_groups (id, name) VALUES (33, 'Internal')")
+        .execute(pg)
+        .await
+        .expect("private group");
     let r = call(&app, "/subscription/form", &[], false).await;
     let html = r.body.as_str().expect("html").to_owned();
+    assert!(!html.contains("Internal"));
     assert!(
         html.contains("&lt;b&gt;Leads&lt;/b&gt;") && !html.contains("<b>Leads</b>"),
         "group names escaped"
@@ -298,10 +319,16 @@ async fn abnormal_recipients_languages_and_form() {
             ("name", "<i>Vee</i>"),
             ("group_ids", "1"),
             ("group_ids", "2"),
+            ("group_ids", "33"),
             ("token", &token),
         ],
     )
     .await;
+    let private: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM bm_contacts WHERE group_id = 33")
+        .fetch_one(pg)
+        .await
+        .expect("count");
+    assert_eq!(private, 0, "a private group cannot be joined");
     assert!(
         r.body.as_str().expect("success page").contains("v@x.test"),
         "{:?}",

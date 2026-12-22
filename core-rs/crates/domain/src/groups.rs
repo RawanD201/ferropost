@@ -13,6 +13,8 @@ pub struct ContactGroup {
     pub update_time: i32,
     pub token: String,
     pub double_optin: i16,
+    /// 1: offered to visitors on `/subscription/form`.
+    pub public_form: i16,
     #[serde(rename = "welcome_mail_html")]
     pub welcome_mail_html: String,
     pub welcome_mail_drag: String,

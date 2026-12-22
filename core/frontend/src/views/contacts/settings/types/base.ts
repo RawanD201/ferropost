@@ -6,6 +6,7 @@ export interface GroupInfo {
 	update_time: number
 	token: string
 	double_optin: number
+	public_form: number
 	welcome_subject: string
 	send_welcome_email: number
 	welcome_mail_html: string

@@ -578,6 +578,10 @@
 						"singleOptin": "Single Opt-in"
 					}
 				},
+				"publicForm": {
+					"label": "公開購読ページ",
+					"description": "公開ページ /subscription/form でこのグループを訪問者に表示します。他のグループは表示されません。"
+				},
 				"confirmEmail": {
 					"subject": "Confirmation Email Subject",
 					"redirectLink": "Confirmation Redirect Link",

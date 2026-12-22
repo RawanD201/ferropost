@@ -1,5 +1,6 @@
-//! `/subscription/form`: a hosted page to subscribe to the listed groups,
-//! outside `/api` and without a login.
+//! `/subscription/form`: a hosted page to subscribe to the groups marked as
+//! public, outside `/api` and without a login. Other groups are neither shown
+//! nor joined.
 //!
 //! Subscribing goes through each group's own rules (double opt-in,
 //! confirmation and welcome mails, the confirmation rate limit); every
@@ -84,9 +85,9 @@ fn plain(status: StatusCode, text: &str) -> Response {
 }
 
 async fn form(State(state): State<AppState>) -> Result<Response, ApiError> {
-    let groups = ferropost_store::groups::all(&state.store.pg, None).await?;
+    let groups = ferropost_store::groups::public(&state.store.pg).await?;
     let data = json!({
-        "Groups": groups.iter().map(|g| json!({"Id": g.id, "Name": escape(&g.name)})).collect::<Vec<_>>(),
+        "Groups": groups.iter().map(|(id, name)| json!({"Id": id, "Name": escape(name)})).collect::<Vec<_>>(),
         "CSRFToken": issue_token(&state, chrono::Utc::now().timestamp()),
     });
     page(&state, "subscription_form.html", &data)
@@ -161,7 +162,10 @@ async fn submit(State(state): State<AppState>, body: Bytes) -> Result<Response, 
     let host = crate::base_url::global(&state).await;
     let attribs = serde_json::Map::from_iter([("Username".to_owned(), json!(name))]);
     for id in group_ids {
-        if let Some(group) = ferropost_store::groups::get(&state.store.pg, id).await? {
+        if let Some(group) = ferropost_store::groups::get(&state.store.pg, id)
+            .await?
+            .filter(|g| g.public_form == 1)
+        {
             join_group(&state, &group, &email, attribs.clone(), &host).await?;
         }
     }

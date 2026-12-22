@@ -41,6 +41,13 @@ Write_Map pgsql_virtual_domains_maps.cf \
 Write_Map pgsql_virtual_mailbox_maps.cf \
     "SELECT maildir FROM mailbox WHERE username='%s' AND active = 1"
 
+# Who may send as an address: its mailbox, the mailboxes an alias of that name
+# (or the domain's catch-all) delivers to, and the same through an alias domain.
+Write_Map pgsql_sender_login_maps.cf \
+    "(select username from mailbox where username = '%s' and active = 1) union (select goto from alias where address = '%s' and active = 1)"
+Write_Map pgsql_sender_login_alias_domain_maps.cf \
+    "SELECT m.username FROM mailbox m, alias_domain d WHERE d.alias_domain = '%d' AND m.username = '%u' || '@' || d.target_domain AND m.active = 1 AND d.active = 1 UNION SELECT a.goto FROM alias a, alias_domain d WHERE d.alias_domain = '%d' AND a.address = '%u' || '@' || d.target_domain AND a.active = 1 AND d.active = 1"
+
 # The maps the core writes (relays) hold the password too.
 chown root:postfix /etc/postfix/sql/*.cf
 chmod 640 /etc/postfix/sql/*.cf

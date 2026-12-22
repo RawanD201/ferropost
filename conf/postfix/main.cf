@@ -72,6 +72,11 @@ virtual_transport = lmtp:inet:dovecot:26
 smtpd_milters = inet:rspamd:11332
 non_smtpd_milters = inet:rspamd:11332
 
+# A signed-in user sends only as addresses that belong to the login (the maps
+# are written by postfix.sh). To allow any address again, put
+# "smtpd_sender_restrictions =" at the end of this file.
+smtpd_sender_login_maps = pgsql:/etc/postfix/sql/pgsql_sender_login_maps.cf, pgsql:/etc/postfix/sql/pgsql_sender_login_alias_domain_maps.cf
+smtpd_sender_restrictions = reject_authenticated_sender_login_mismatch
 smtpd_recipient_restrictions = permit_sasl_authenticated, permit_mynetworks, reject_unauth_destination
 milter_mail_macros = i {mail_addr} {client_addr} {client_name} {auth_authen}
 milter_protocol = 6

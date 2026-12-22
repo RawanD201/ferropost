@@ -9,7 +9,7 @@ use crate::{Write, like_contains};
 
 /// Most text columns are nullable in the schema.
 const GROUP_COLUMNS: &str = "g.id, g.name, COALESCE(g.description, '') AS description,
-    g.create_time, g.update_time, g.token, g.double_optin,
+    g.create_time, g.update_time, g.token, g.double_optin, g.public_form,
     COALESCE(g.welcome_mail_html, '') AS welcome_mail_html,
     COALESCE(g.welcome_mail_drag, '') AS welcome_mail_drag,
     COALESCE(g.welcome_subject, '') AS welcome_subject, g.send_welcome_email,
@@ -43,6 +43,15 @@ pub async fn names(pg: &PgPool, ids: &[i32]) -> Result<Vec<(i32, String)>> {
         "SELECT id, name FROM bm_contact_groups WHERE id = ANY($1) ORDER BY id",
     )
     .bind(ids)
+    .fetch_all(pg)
+    .await?)
+}
+
+/// `(id, name)` of the groups offered on the public form.
+pub async fn public(pg: &PgPool) -> Result<Vec<(i32, String)>> {
+    Ok(sqlx::query_as::<_, (i32, String)>(
+        "SELECT id, name FROM bm_contact_groups WHERE public_form = 1 ORDER BY name, id",
+    )
     .fetch_all(pg)
     .await?)
 }

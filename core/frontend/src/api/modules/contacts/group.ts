@@ -76,6 +76,7 @@ export const exportGroup = (data: {
 export const saveSubscribeSetting = (data: {
 	group_id: number
 	double_optin: number
+	public_form: number
 	send_welcome_email: number
 	welcome_subject: string
 	thank_you_subject: string

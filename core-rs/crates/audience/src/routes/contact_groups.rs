@@ -410,6 +410,8 @@ struct UpdateBody {
     description: Option<String>,
     #[serde(default, deserialize_with = "opt_i64")]
     double_optin: Option<i64>,
+    #[serde(default, deserialize_with = "opt_i64")]
+    public_form: Option<i64>,
     #[serde(default)]
     welcome_mail_html: Option<String>,
     #[serde(default)]
@@ -471,6 +473,7 @@ async fn update(
     }
     for (column, value) in [
         ("double_optin", body.double_optin),
+        ("public_form", body.public_form),
         ("send_welcome_email", body.send_welcome_email),
     ] {
         if value.is_some() {

@@ -9,6 +9,15 @@
 				</n-select>
 			</div>
 		</n-form-item>
+		<n-form-item :label="$t('contacts.settings.subscribeSettings.publicForm.label')">
+			<div class="flex-1">
+				<div class="setting-description mb-8px">
+					{{ $t('contacts.settings.subscribeSettings.publicForm.description') }}
+				</div>
+				<n-switch v-model:value="form.public_form" :checked-value="1" :unchecked-value="0">
+				</n-switch>
+			</div>
+		</n-form-item>
 		<n-form-item
 			v-if="form.double_optin === 1"
 			:label="$t('contacts.settings.subscribeSettings.confirmEmail.subject')">
@@ -120,6 +129,7 @@ const sender = ref('--')
 const form = reactive({
 	group_id: 0,
 	double_optin: 1,
+	public_form: 0,
 	send_welcome_email: 1,
 	welcome_subject: '',
 	thank_you_subject: '',
@@ -150,6 +160,7 @@ watchEffect(() => {
 	if (groupInfo.value) {
 		form.group_id = groupInfo.value.id
 		form.double_optin = groupInfo.value.double_optin
+		form.public_form = groupInfo.value.public_form
 		form.welcome_subject = groupInfo.value.welcome_subject
 		form.send_welcome_email = groupInfo.value.send_welcome_email
 		form.welcome_mail_html = groupInfo.value.welcome_mail_html

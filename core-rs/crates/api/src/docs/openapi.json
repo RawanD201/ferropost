@@ -6498,6 +6498,9 @@
          "double_optin": {
           "type": "integer"
          },
+         "public_form": {
+          "type": "integer"
+         },
          "welcome_mail_html": {
           "type": "string"
          },

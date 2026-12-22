@@ -70,7 +70,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/login`, `/api/aapanel/sso`, `/api/logout`, `/api/refresh-token`, `/api/get_validate_code` | Signing in and out. Tokens carry a session ID, so logout ends the whole session. |
 | `/api/abnormal_recipient/*` (all 8 routes) | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
 | `/api/languages/get` (public), `/api/languages/set` | The console language. `set` needs a login (no permission). |
-| `/subscription/form` (public page) | Hosted form to subscribe to the listed groups. |
+| `/subscription/form` (public page) | Hosted form to subscribe to the groups marked as public. |
 | `/api/mailbox/*` (all 9 routes) | Create, batch create, update, delete, list, all, export, import. Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. |
 | `/api/batch_mail/api/*` (all 7 routes) | Send-API keys (list, create, update, delete, stats) and queueing mail with one (`send`, `batch_send`: public, `x-api-key` header, error codes 1001–1005). |
 | `/api/unsubscribe/one_click` (public) | RFC 8058 target of the `List-Unsubscribe` header campaign mail now carries: a POST unsubscribes from the campaign's group, a GET shows the usual page. |
@@ -294,6 +294,9 @@ so mail is never lost or sent twice.
 - **Import:** every address is checked, duplicates are skipped, and a failed
   import leaves no empty group. **Merging** keeps each contact's confirmed
   status and newest attributes.
+- **Public groups:** `/subscription/form` shows and joins only groups whose
+  "Public subscribe page" setting is on (off by default). A group's own
+  subscribe form works either way.
 - **Subscribe form:** it is public, so it never changes an existing contact:
   attributes (50 per submission, 1000 characters each, without `<` and `>`)
   are kept only for an address new to the group. One confirmation or welcome
@@ -346,6 +349,10 @@ so mail is never lost or sent twice.
   and an export holds hashes: users keep their passwords on a new server, but
   a mailbox that sends campaigns needs a new one there. An imported mailbox
   without a password gets a random one.
+- **Sender addresses:** a signed-in user sends only from its own address and
+  from aliases, catch-alls and alias domains that deliver to it (the envelope
+  sender; Postfix does not compare the `From:` header). `main.cf` says how to
+  turn this off.
 - **Domains:** a dedicated address is checked before the domain is created.
   Deleting a domain removes its BCC rules, relay binding, dedicated address
   and signing; mail on disk and the DKIM keys stay, so the published records
