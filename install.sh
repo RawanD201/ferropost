@@ -709,6 +709,17 @@ Compose_Command(){
     fi
 }
 
+# Downloads the images of the services named, again after a network failure.
+Compose_Pull(){
+    local try
+    for try in 1 2 3 4; do
+        ${DOCKER_COMPOSE} pull "$@" && return 0
+        [ "${try}" -lt 4 ] || return 1
+        echo "The download failed, trying again in $((try * 10)) seconds..."
+        sleep $((try * 10))
+    done
+}
+
 Docker_Compose_Check(){
 
     is_docker_compose="0"
@@ -907,7 +918,7 @@ EOF
         Red_Error "docker-compose.yml not found."
     fi
     # Ferropost's own images are on no registry Compose knows: images.sh gets them.
-    if ! ${DOCKER_COMPOSE} pull pgsql redis webmail; then
+    if ! Compose_Pull pgsql redis webmail; then
         Red_Error "ERROR: Downloading the PostgreSQL, Redis and Roundcube images from Docker Hub failed, see the messages above. Run install.sh again later."
     fi
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then

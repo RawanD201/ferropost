@@ -45,16 +45,36 @@ Image_Key() {
     echo "${tree}" | sha256sum | cut -c1-32
 }
 
+# Downloads an image, again after a network failure. Fails at once when the
+# registry does not have it.
+Pull() {
+    local try out
+    out=$(mktemp) || return 1
+    for try in 1 2 3 4; do
+        if docker pull "$1" 2> >(tee "${out}" >&2); then
+            rm -f "${out}"
+            return 0
+        fi
+        sleep 1
+        grep -qiE "not found|manifest unknown|denied|unauthorized" "${out}" && break
+        [ "${try}" -lt 4 ] || break
+        echo "The download failed, trying again in $((try * 10)) seconds..."
+        sleep $((try * 10))
+    done
+    rm -f "${out}"
+    return 1
+}
+
 Get_Image() {
     local name=$1 key
     if [ "${FERROPOST_BUILD}" != "1" ] && key=$(Image_Key "${name}"); then
         echo "Downloading the ${name} image (${key})..."
-        if docker pull "${REGISTRY}/${name}:${key}"; then
+        if Pull "${REGISTRY}/${name}:${key}"; then
             docker tag "${REGISTRY}/${name}:${key}" "ferropost/${name}:local" || return 1
             docker image rm "${REGISTRY}/${name}:${key}" > /dev/null
             return 0
         fi
-        echo "No published ${name} image for this version yet."
+        echo "No published ${name} image for this version could be downloaded."
     fi
     echo "Building the ${name} image, this can take several minutes..."
     ${DOCKER_COMPOSE:-docker compose} build "${name}"

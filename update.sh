@@ -162,6 +162,17 @@ Compose_Command(){
     fi
 }
 
+# Downloads the images of the services named, again after a network failure.
+Compose_Pull(){
+    local try
+    for try in 1 2 3 4; do
+        ${DOCKER_COMPOSE} pull "$@" && return 0
+        [ "${try}" -lt 4 ] || return 1
+        echo "The download failed, trying again in $((try * 10)) seconds..."
+        sleep $((try * 10))
+    done
+}
+
 Docker_Compose_Check(){
 
     DOCKER_COMPOSE=$(Compose_Command)
@@ -361,7 +372,7 @@ Update_Ferropost(){
     # gets them.
     echo -e "Getting the latest images, please wait..."
     SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vxF "$(bash images.sh names)")
-    if [ -z "${SERVICES}" ] || ! ${DOCKER_COMPOSE} pull ${SERVICES}; then
+    if [ -z "${SERVICES}" ] || ! Compose_Pull ${SERVICES}; then
         Red_Error "ERROR: Getting the database and webmail images failed, see the messages above. The running containers were left as they are, run the update again later."
     fi
 
