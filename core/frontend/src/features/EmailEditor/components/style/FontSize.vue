@@ -1,5 +1,5 @@
 <template>
-	<container label="Font Size">
+	<container :label="$t('template.editor.fields.fontSize')">
 		<template #value>
 			<base-number v-model:value="value"></base-number>
 		</template>

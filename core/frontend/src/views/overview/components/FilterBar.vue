@@ -1,10 +1,8 @@
 <template>
 	<div class="filter-bar">
-		<div class="w-260px">
-			<n-select v-model:value="domain" :options="domainOptions"></n-select>
-		</div>
-
+		<div class="bt-title mb-0!">{{ title }}</div>
 		<div class="date-filters">
+			<n-select v-model:value="domain" class="w-200px!" :options="domainOptions"></n-select>
 			<n-radio-group v-model:value="activeFilter" @update:value="setFilter">
 				<n-radio-button value="today">{{ $t('common.time.today') }}</n-radio-button>
 				<n-radio-button value="yesterday">{{ $t('common.time.yesterday') }}</n-radio-button>
@@ -27,6 +25,13 @@ import { addDays, startOfDay, endOfDay } from 'date-fns'
 import { getDayTimeRange, isArray } from '@/utils'
 import { getDomainAll } from '@/api/modules/domain'
 import { MailDomain } from '@/views/domain/interface'
+
+defineProps({
+	title: {
+		type: String,
+		default: '',
+	},
+})
 
 const { t } = useI18n()
 
@@ -89,6 +94,7 @@ onMounted(() => {
 <style lang="scss" scoped>
 .filter-bar {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 20px;
 }

@@ -1,45 +1,30 @@
 <template>
-	<n-form-item :label="$t('settings.common.network.domain')">
-		<div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-			<div>
-				<n-input :value="currentDomain" disabled />
-				<p class="mt-1 text-xs text-gray-500">
-					{{ $t('settings.common.network.currentDomain') }}
-				</p>
-			</div>
-			<div>
-				<n-input
-					v-model:value="networkForm.domain"
-					:placeholder="$t('settings.common.network.newDomainPlaceholder')">
-				</n-input>
-				<p class="mt-1 text-xs text-gray-500">
-					{{ $t('settings.common.network.domainRule') }}
-				</p>
-			</div>
-		</div>
-	</n-form-item>
-
-	<div>
-		<n-button type="primary" :disabled="!networkForm.domain" @click="handleUpdateDomain">
-			{{ $t('settings.common.confirm') }}
-		</n-button>
-	</div>
+	<setting-row :title="t('settings.common.network.domain')" :help="t('settings.common.network.domainHelp')">
+		<setting-text
+			v-model:value="draft"
+			:label="t('settings.common.network.domain')"
+			:placeholder="t('settings.common.network.domainPlaceholder')"
+			:changed="changed"
+			@save="handleSave">
+		</setting-text>
+	</setting-row>
 </template>
 
 <script lang="ts" setup>
 import { setSystemConfigKey } from '@/api/modules/settings/common'
-import { getSettingsStore } from '../store'
+import { useDraft } from '../hooks/useDraft'
+import { useSettingsConfig } from '../hooks/useSettingsConfig'
+import SettingRow from './SettingRow.vue'
+import SettingText from './SettingText.vue'
 
-const { currentDomain, networkForm } = getSettingsStore()
+const { t } = useI18n()
 
-const handleUpdateDomain = async () => {
-	await setSystemConfigKey({ key: 'ferropost_hostname', value: networkForm.value.domain })
-	// const newPath =
-	// 	location.protocol + '//' + networkForm.value.domain + ':' + location.port + location.pathname
-	// location.href = newPath
-	currentDomain.value = networkForm.value.domain
-	networkForm.value.domain = ''
+const { config, loadConfig } = useSettingsConfig()
+
+const { draft, changed } = useDraft(() => config.value.ferropost_hostname)
+
+const handleSave = async () => {
+	await setSystemConfigKey({ key: 'ferropost_hostname', value: draft.value.trim() })
+	loadConfig()
 }
 </script>
-
-<style lang="scss" scoped></style>

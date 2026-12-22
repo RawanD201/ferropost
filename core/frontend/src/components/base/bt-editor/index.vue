@@ -7,15 +7,17 @@
 <script lang="ts" setup>
 import monacoLoader from '@monaco-editor/loader'
 import type { editor } from 'monaco-editor'
+import { useThemeStore } from '@/store'
 
 const { language, theme, options } = defineProps({
 	language: {
 		type: String,
 		default: 'html',
 	},
+	/** Monaco theme; follows the console when empty */
 	theme: {
 		type: String,
-		default: 'vs-dark',
+		default: '',
 	},
 	options: {
 		type: Object as PropType<editor.IStandaloneEditorConstructionOptions>,
@@ -37,13 +39,16 @@ let editorInstance: editor.IStandaloneCodeEditor | null = null
 
 const loading = ref(false)
 
+const themeStore = useThemeStore()
+
+const editorTheme = computed(() => theme || (themeStore.theme === 'dark' ? 'vs-dark' : 'vs'))
+
 monacoLoader.config({
 	paths: {
 		vs: `${location.origin}/static/plugin/monaco`,
 	},
 })
 
-// 初始化编辑器
 const initEditor = async () => {
 	if (!containerRef.value || editorInstance) {
 		return
@@ -55,12 +60,13 @@ const initEditor = async () => {
 		const monaco = await monacoLoader.init()
 		editorInstance = monaco.editor.create(containerRef.value, {
 			value: code.value,
-			language: language,
-			theme: theme,
+			language,
+			theme: editorTheme.value,
 			minimap: { enabled: false },
 			automaticLayout: true,
 			scrollBeyondLastLine: false,
-			fontSize: 14,
+			fontSize: 13,
+			fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'),
 			tabSize: 2,
 			wordWrap: 'on',
 			...options,
@@ -79,7 +85,6 @@ const initEditor = async () => {
 	}
 }
 
-// 销毁编辑器
 const destroyEditor = () => {
 	if (editorInstance) {
 		editorInstance.dispose()
@@ -87,7 +92,11 @@ const destroyEditor = () => {
 	}
 }
 
-// 监听属性变化
+watch(editorTheme, value => {
+	editorInstance?.updateOptions({ theme: value })
+})
+
+// Text set from outside
 watch(
 	() => code.value,
 	newVal => {
@@ -105,7 +114,6 @@ onBeforeUnmount(() => {
 	destroyEditor()
 })
 
-// 暴露编辑器实例
 defineExpose({
 	getEditor: () => editorInstance,
 })
@@ -116,7 +124,8 @@ defineExpose({
 	width: 100%;
 	height: 100%;
 	min-height: 400px;
-	border-radius: 4px;
+	border: 1px solid var(--color-border-1);
+	border-radius: var(--radius);
 	overflow: hidden;
 }
 </style>

@@ -34,6 +34,7 @@ interface TaskAddParams {
 	group_id: number
 	template_id: number
 	is_record: number
+	/** Left out: unchanged */
 	warmup: number
 	unsubscribe: number
 	threads: number

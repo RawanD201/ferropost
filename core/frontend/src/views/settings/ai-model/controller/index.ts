@@ -1,242 +1,60 @@
 import { instance } from '@/api'
-import { Model, ModelStore, Provider } from '../dto'
-import { confirm } from '@/utils'
-export const instanceOptions = {
-	fetchOptions: {
-		loading: 'Loading... Please wait.',
-		successMessage: true,
-	},
-}
+import i18n from '@/i18n'
+import type { Model, ModelForm, Provider, ProviderForm } from '../types'
 
-/**
- * @description Get provider list
- */
-export async function getProviderList(modelStore: ModelStore) {
-	const { providerList, currentProvider } = modelStore
-	try {
-		const res = (await instance.post('/askai/supplier/list')) as Provider[]
-		providerList.value = res
-		if (res.length) {
-			currentProvider.value = res[0]
-			await getModelList(currentProvider.value.supplierName, modelStore)
-		}
-	} catch (error) {
-		console.warn(error)
-	}
-}
+const { t } = i18n.global
 
-/**
- * @description Get model list
- */
-export async function getModelList(supplierName: string, modelStore: ModelStore) {
-	const { modelList, configurationLoading } = modelStore
-	try {
-		configurationLoading.value = true
-		const res = (await instance.post('/askai/supplier/models', { supplierName })) as Model[]
-		modelList.value = res
-	} catch (error) {
-		console.warn(error)
-	} finally {
-		configurationLoading.value = false
-	}
-}
-
-/***
- * @description Confirm add provider
- */
-export async function confirmAddProvider(modelStore: ModelStore) {
-	const { addProviderFormData, addProviderFormDataRef, addProviderRef } = modelStore
-	try {
-		const checkStatus = await checkProviderConfig(modelStore)
-		if (!checkStatus) return false
-		await addProviderFormDataRef.value?.validate()
-		await instance.post('/askai/supplier/add_supplier', addProviderFormData.value, instanceOptions)
-		addProviderRef.value.close()
-		await getProviderList(modelStore)
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
- * @description Confirm add model
- */
-export async function confirmAddModel(modelStore: ModelStore) {
-	const { currentProvider, addModelFormData, addModelFormRef, addModelRef } = modelStore
-	try {
-		// console.log(addModelFormData)
-		await addModelFormRef.value?.validate()
-		await instance.post(
-			'/askai/supplier/add_model',
-			{ ...addModelFormData.value, supplierName: currentProvider.value.supplierName },
-			instanceOptions
-		)
-		await getModelList(currentProvider.value.supplierName, modelStore)
-		addModelRef.value.close()
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
- * @description Get provider configuration
- */
-export async function getProviderConfiguration(modelStore: ModelStore) {
-	const { currentProvider, providerList } = modelStore
-	try {
-		const res = (await instance.post(
-			'/askai/supplier/get_supplier_config',
-			{ supplierName: currentProvider.value.supplierName },
-			instanceOptions
-		)) as Provider
-		const findProvider = providerList.value.find(
-			item => item.supplierName == currentProvider.value.supplierName
-		)
-		if (findProvider) {
-			findProvider.apiKey = res.apiKey
-			findProvider.baseUrl = res.baseUrl
-		}
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
- * @description Change provider status
- */
-export async function changeProviderStatus(status: boolean, modelStore: ModelStore) {
-	const { currentProvider } = modelStore
-	try {
-		await instance.post(
-			'/askai/supplier/set_supplier_status',
-			{ supplierName: currentProvider.value.supplierName, status },
-			instanceOptions
-		)
-		currentProvider.value.status = status
-		getModelList(currentProvider.value.supplierName, modelStore)
-	} catch (error) {
-		currentProvider.value.status = !status
-		console.warn(error)
-	}
-}
-
-/**
- * @description Check provider api configuration
- */
-export async function checkProviderApiConfiguration(modelStore: ModelStore) {
-	const { currentProvider } = modelStore
-	try {
-		await instance.post(
-			'/askai/supplier/testing',
-			{
-				supplierName: currentProvider.value.supplierName,
-				baseUrl: currentProvider.value.baseUrl,
-				apiKey: currentProvider.value.apiKey,
-			},
-			instanceOptions
-		)
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
- * @description Set provider configuration
- */
-export async function setProviderConfiguration(modelStore: ModelStore) {
-	const { currentProvider } = modelStore
-	try {
-		await instance.post(
-			'/askai/supplier/set_supplier_config',
-			{
-				supplierName: currentProvider.value.supplierName,
-				baseUrl: currentProvider.value.baseUrl,
-				apiKey: currentProvider.value.apiKey,
-			},
-			instanceOptions
-		)
-		changeProviderStatus(true, modelStore)
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
- * @description Set model status
- */
-export async function setModelStatus(model: Model, status: boolean, modelStore: ModelStore) {
-	const { currentProvider } = modelStore
-	try {
-		await instance.post(
-			'/askai/supplier/set_model_status',
-			{
-				supplierName: currentProvider.value.supplierName,
-				modelId: model.modelId,
-				status,
-			},
-			instanceOptions
-		)
-	} catch (error) {
-		model.status = !status
-		console.warn(error)
-	}
-}
-
-/**
- * @description Remove provider
- */
-export async function removeProvider(modelStore: ModelStore) {
-	const { currentProvider } = modelStore
-	confirm({
-		title: 'Notice',
-		content: `Are you sure to remove the provider "${currentProvider.value.supplierName}"?`,
-		onConfirm: async () => {
-			try {
-				await instance.post(
-					'/askai/supplier/remove_supplier',
-					{ supplierName: currentProvider.value.supplierName },
-					instanceOptions
-				)
-				await getProviderList(modelStore)
-			} catch (error) {
-				console.warn(error)
-			}
+const post = (path: string, params: object, loading: string) =>
+	instance.post(`/askai/supplier/${path}`, params, {
+		fetchOptions: {
+			loading,
+			successMessage: true,
 		},
 	})
+
+const saving = () => t('settings.api.loading.setting')
+
+export const getProviderList = async () => {
+	return (await instance.post('/askai/supplier/list')) as unknown as Provider[]
 }
 
-/**
- * @description Check provider configuration
- */
-export async function checkProviderConfig(store: ModelStore) {
-	const { addProviderFormData } = store
-	try {
-		await instance.post('/askai/supplier/testing', addProviderFormData.value)
-		return true
-	} catch (error) {
-		console.warn(error)
-		return false
-	}
+export const getModelList = async (supplierName: string) => {
+	return (await instance.post('/askai/supplier/models', { supplierName })) as unknown as Model[]
 }
 
-/**
- * @description Remove model
- */
-export async function removeModel(model: Model, modelStore: ModelStore) {
-	confirm({
-		title: 'Notice',
-		content: `Are you sure to remove the Model "${model.title}"?`,
-		onConfirm: async () => {
-			try {
-				await instance.post(
-					'/askai/supplier/remove_model',
-					{ supplierName: model.supplierName, modelId: model.modelId },
-					instanceOptions
-				)
-				await getModelList(model.supplierName,modelStore)
-			} catch (error) {
-				console.warn(error)
-			}
-		},
-	})
+export const getProviderConfig = async (supplierName: string) => {
+	return (await instance.post('/askai/supplier/get_supplier_config', { supplierName })) as unknown as Provider
+}
+
+export const setProviderConfig = (params: { supplierName: string; baseUrl: string; apiKey: string }) => {
+	return post('set_supplier_config', params, saving())
+}
+
+/** Connects to the provider with this address and key */
+export const testProvider = (params: { supplierName: string; baseUrl: string; apiKey: string }) => {
+	return post('testing', params, t('settings.aiModel.loading.testing'))
+}
+
+export const setProviderStatus = (supplierName: string, status: boolean) => {
+	return post('set_supplier_status', { supplierName, status }, saving())
+}
+
+export const addProvider = (params: ProviderForm) => {
+	return post('add_supplier', params, t('settings.api.loading.adding'))
+}
+
+export const removeProvider = (supplierName: string) => {
+	return post('remove_supplier', { supplierName }, t('settings.api.loading.deleting'))
+}
+
+export const addModel = (params: ModelForm & { supplierName: string }) => {
+	return post('add_model', params, t('settings.api.loading.adding'))
+}
+
+export const removeModel = (supplierName: string, modelId: string) => {
+	return post('remove_model', { supplierName, modelId }, t('settings.api.loading.deleting'))
+}
+
+export const setModelStatus = (supplierName: string, modelId: string, status: boolean) => {
+	return post('set_model_status', { supplierName, modelId, status }, saving())
 }

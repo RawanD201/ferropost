@@ -3,11 +3,9 @@
 </template>
 
 <script setup>
-// 按需引入echarts核心模块
+// Only the parts of echarts that are used
 import * as echarts from 'echarts/core'
-// 按需引入图表类型，以下是常用图表示例，请根据实际需要修改
 import { BarChart, LineChart } from 'echarts/charts'
-// 引入提示框、标题、直角坐标系、数据集等组件
 import {
 	TitleComponent,
 	TooltipComponent,
@@ -16,10 +14,8 @@ import {
 	TransformComponent,
 	LegendComponent,
 } from 'echarts/components'
-// 引入Canvas渲染器
 import { CanvasRenderer } from 'echarts/renderers'
 
-// 注册必须的组件
 echarts.use([
 	TitleComponent,
 	TooltipComponent,
@@ -68,10 +64,8 @@ let resizeObserver = null
 
 const initChart = () => {
 	if (chartRef.value) {
-		// Use theme and add renderer options to improve rendering performance
 		chartInstance = echarts.init(chartRef.value, props.theme, {
 			renderer: 'canvas',
-			useDirtyRect: true, // Use dirty rectangle rendering to improve performance
 		})
 
 		// Initial set options
@@ -99,8 +93,10 @@ const updateChart = () => {
 	})
 }
 
-onMounted(() => {
-	initChart()
+onMounted(async () => {
+	// Canvas text keeps the font it was drawn with, so have the font first
+	await document.fonts?.load('12px "IBM Plex Sans Variable"').catch(() => {})
+	if (!chartInstance) initChart()
 })
 
 onUnmounted(() => {

@@ -3,11 +3,10 @@
 		<bt-table-layout>
 			<template #table>
 				<n-data-table
-					:bordered="false"
 					:loading="loading"
 					:columns="columns"
 					:data="tableList"
-					:row-props="rowProps">
+					:scroll-x="940">
 				</n-data-table>
 			</template>
 			<template #pageRight>
@@ -23,7 +22,7 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, DataTableCreateRowProps, NEllipsis } from 'naive-ui'
+import { DataTableColumns } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
 import { useTableData } from '@/hooks/useTableData'
 import { getMailProviderLogs } from '@/api/modules/market/task'
@@ -36,6 +35,8 @@ interface TaskStatusDetailsParams {
 	status: number
 	domain: string
 }
+
+const { t } = useI18n()
 
 const title = ref('')
 
@@ -58,75 +59,39 @@ const { loading, tableParams, tableList, tableTotal, getTableData } = useTableDa
 const columns = ref<DataTableColumns<TaskStatusDetails>>([
 	{
 		key: 'recipient',
-		title: 'Recipient',
-		width: 160,
-		render: row => {
-			return (
-				<NEllipsis
-					class={row.tooltip ? '' : 'break-all!'}
-					line-clamp={row.tooltip ? 999 : 1}
-					tooltip={false}>
-					{row.recipient}
-				</NEllipsis>
-			)
-		},
+		title: t('market.task.failures.recipient'),
+		width: 200,
+		ellipsis: { tooltip: true },
 	},
 	{
 		key: 'dsn',
-		title: 'Dsn',
-		width: 60,
-	},
-	{
-		key: 'delay',
-		title: 'Delay',
+		title: t('market.task.failures.code'),
 		width: 70,
 	},
 	{
-		key: 'delays',
-		title: 'Delays',
-		width: 150,
+		key: 'description',
+		title: t('market.task.failures.answer'),
+		ellipsis: { tooltip: { contentStyle: { maxWidth: '480px', wordBreak: 'break-word' } } },
 	},
 	{
 		key: 'relay',
-		title: 'Relay',
-		width: 200,
-		render: row => {
-			return (
-				<NEllipsis
-					class={row.tooltip ? '' : 'break-all!'}
-					line-clamp={row.tooltip ? 9999 : 1}
-					tooltip={false}>
-					{row.relay}
-				</NEllipsis>
-			)
-		},
+		title: t('market.task.failures.relay'),
+		width: 190,
+		ellipsis: { tooltip: true },
 	},
 	{
-		key: 'description',
-		title: 'Details',
-		render: row => {
-			return (
-				<NEllipsis
-					class={row.tooltip ? '' : 'break-all!'}
-					line-clamp={row.tooltip ? 9999 : 1}
-					tooltip={false}>
-					{row.description}
-				</NEllipsis>
-			)
-		},
+		key: 'delay',
+		title: t('market.task.failures.delay'),
+		align: 'right',
+		width: 90,
+	},
+	{
+		key: 'delays',
+		title: t('market.task.failures.delays'),
+		width: 140,
+		ellipsis: { tooltip: true },
 	},
 ])
-
-const rowProps: DataTableCreateRowProps<TaskStatusDetails> = row => {
-	return {
-		onMousemove: () => {
-			row.tooltip = true
-		},
-		onMouseleave: () => {
-			row.tooltip = false
-		},
-	}
-}
 
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
@@ -134,7 +99,7 @@ const [Modal, modalApi] = useModal({
 			const state = modalApi.getState<{ status: number; taskId: number; row: TaskStatus }>()
 			const { status, taskId, row } = state
 			if (row) {
-				title.value = `Failure Details [${row.domain}]`
+				title.value = t('market.task.failures.detailTitle', { provider: row.domain })
 				tableParams.value.page = 1
 				tableParams.value.status = status
 				tableParams.value.task_id = taskId
@@ -147,5 +112,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

@@ -1,130 +1,80 @@
 <template>
-	<div class="content-wrapper">
-		<n-card class="mb-5">
-			<div class="page-tit">
-				<div class="left-tit">
-					<div class="back-tool">
-						<i class="i-ri:apps-fill text-6"></i>
-					</div>
-					<span class="tit-content"> {{ $t("domain.edit.sitemap.title") }} </span>
-				</div>
-			</div>
-		</n-card>
-
-		<n-card>
-			<div class="mb-5">
-				<n-button type="primary" @click="handleAdd">{{ $t("domain.edit.sitemap.addLink") }}</n-button>
-			</div>
-			<div v-for="(item, index) in sitemap" :key="index" class="mb-2.5">
-				<div class="inline-form-items">
-					<n-input v-model:value="item.title" class="name"></n-input>
-					<n-input v-model:value="item.uri_path" class="url"></n-input>
-					<div class="operation close" @click="handleRemove(item, index)">
-						<i class="i-material-symbols:close-rounded text-5"></i>
-					</div>
-					<div :class="[
-						'operation',
-						{ save: item.title && item.uri_path },
-						{ disabled: !item.title || !item.uri_path },
-					]" @click="handleSave(item, index)">
-						<i class="i-mingcute:save-2-line text-5"></i>
-					</div>
-				</div>
-			</div>
-		</n-card>
-	</div>
+	<edit-section :title="$t('domain.edit.sitemap.title')" :text="$t('domain.edit.sitemap.help')">
+		<p v-if="sitemap.length === 0" class="mb-12px text-desc">
+			{{ $t('domain.edit.sitemap.empty') }}
+		</p>
+		<div v-for="(item, index) in sitemap" :key="index" class="link-row">
+			<n-input
+				v-model:value="item.title"
+				:placeholder="$t('domain.edit.sitemap.linkTitle')"
+				:input-props="{ 'aria-label': $t('domain.edit.sitemap.linkTitle') }">
+			</n-input>
+			<n-input
+				v-model:value="item.uri_path"
+				placeholder="/pricing"
+				:input-props="{ 'aria-label': $t('domain.edit.sitemap.linkPath'), spellcheck: false }">
+			</n-input>
+			<n-button :disabled="!item.title || !item.uri_path" @click="handleSave(item)">
+				{{ $t('common.actions.save') }}
+			</n-button>
+			<n-button
+				quaternary
+				class="icon-button"
+				:aria-label="$t('common.actions.delete')"
+				:title="$t('common.actions.delete')"
+				@click="handleRemove(item)">
+				<i class="i-lucide-trash-2"></i>
+			</n-button>
+		</div>
+		<n-button @click="handleAdd">{{ $t('domain.edit.sitemap.addLink') }}</n-button>
+	</edit-section>
 </template>
 
 <script setup lang="ts">
-	import { getSitemapInfo, addSitemapInfo, removeSiteMapInfo } from '../controller/sitemap.controller'
-	import { getEditDomainStoreData } from '../store'
-	import { SiteInfo } from '../dto'
-	const { sitemap } = getEditDomainStoreData()
-	const route = useRoute()
-	const domain = route.params.domain as string
-	getSitemapInfo(domain)
+import {
+	getSitemapInfo,
+	saveSitemapLink,
+	removeSitemapLink,
+} from '../controller/sitemap.controller'
+import { getEditDomainStoreData } from '../store'
+import { SiteInfo } from '../dto'
 
-	/**
-	 * @description Add site url
-	 */
-	async function handleSave(siteInfo: SiteInfo, index: number) {
-		await addSitemapInfo(domain, siteInfo.title, siteInfo.uri_path)
-		sitemap.value[index].isSaved = true
-	}
+import EditSection from './EditSection.vue'
 
-	/**
-	 * @description remove site url
-	 */
-	async function handleRemove(siteInfo: SiteInfo, index: number) {
-		if (siteInfo.title && siteInfo.uri_path) {
-			await removeSiteMapInfo(domain, siteInfo.uri_path)
-		}
-		sitemap.value.splice(index, 1)
-	}
+const { sitemap } = getEditDomainStoreData()
 
-	/**
-	 * @description Add link form
-	 */
-	function handleAdd() {
-		sitemap.value.push({
-			title: '',
-			uri_path: '',
-		})
+const route = useRoute()
+
+const domain = route.params.domain as string
+
+getSitemapInfo(domain)
+
+const handleSave = async (link: SiteInfo) => {
+	await saveSitemapLink(domain, link)
+}
+
+const handleRemove = async (link: SiteInfo) => {
+	if (link.savedPath) {
+		await removeSitemapLink(domain, link.savedPath)
 	}
+	sitemap.value = sitemap.value.filter(item => item !== link)
+}
+
+const handleAdd = () => {
+	sitemap.value.push({ title: '', uri_path: '' })
+}
 </script>
 
 <style scoped lang="scss">
-	@use '@/styles/index' as base;
-	@use './mixin.scss' as mixin;
+.link-row {
+	display: grid;
+	grid-template-columns: 1fr 1.4fr auto auto;
+	gap: 8px;
+	margin-bottom: 8px;
+}
 
-	.content-wrapper {
-		@include mixin.content-wrapper;
-
-		.page-tit {
-			@include mixin.page-tit;
-		}
-
-		.form-label {
-			@include mixin.form-label;
-		}
-
-		.inline-form-items {
-			@include base.row-flex;
-			width: 100%;
-			justify-content: space-between;
-			gap: 10px;
-
-			.name {
-				flex: 3.5;
-			}
-
-			.url {
-				flex: 3.5;
-			}
-
-			.type {
-				flex: 2;
-			}
-
-			.operation {
-
-				@include mixin.operation-close();
-
-				&.save {
-					color: var(--color-primary-1);
-					border-color: var(--color-primary-1);
-				}
-
-				&.save:hover {
-					color: #fff;
-					background: var(--color-primary-hover-1);
-				}
-
-				&.disabled {
-					opacity: 0.5;
-					cursor: not-allowed;
-				}
-			}
-		}
-	}
+.icon-button {
+	--n-padding: 0 9px !important;
+	font-size: 15px;
+}
 </style>

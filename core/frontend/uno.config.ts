@@ -1,7 +1,7 @@
 import { globSync } from 'glob'
 import { defineConfig } from 'unocss'
 import path from 'path'
-import presetUno from '@unocss/preset-uno'
+import presetWind3 from '@unocss/preset-wind3'
 import presetIcons from '@unocss/preset-icons'
 import transformerDirectives from '@unocss/transformer-directives'
 import { FileSystemIconLoader } from '@iconify/utils/lib/loader/node-loaders'
@@ -28,10 +28,10 @@ const collections = Object.fromEntries(
 
 export default defineConfig({
 	content: {
-		filesystem: ['src/**/*.{vue,tsx,jsx}'],
+		filesystem: ['src/**/*.{vue,tsx,jsx}', 'src/layout/navigation.ts'],
 	},
 	presets: [
-		presetUno({ preflight: false }),
+		presetWind3({ preflight: false }),
 		presetIcons({
 			prefix: 'i-',
 			extraProperties: {
@@ -53,11 +53,16 @@ export default defineConfig({
 		colors: {
 			primary: 'var(--color-primary-1)',
 			primaryHover: 'var(--color-primary-hover-1)',
+			brand: 'var(--color-brand-1)',
+			success: 'var(--color-success-1)',
 			error: 'var(--color-error-1)',
 			warning: 'var(--color-warning-1)',
 			basic: 'var(--color-text-1)',
 			default: 'var(--color-text-2)',
 			desc: 'var(--color-text-3)',
+		},
+		fontFamily: {
+			mono: 'var(--font-mono)',
 		},
 	},
 	shortcuts: {

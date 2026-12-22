@@ -1,54 +1,59 @@
 <template>
 	<div class="p-24px">
-		<div class="bt-title">{{ $t('smtp.title') }}</div>
-		<div class="flex gap-12px mb-16px">
-			<n-dropdown
-				placement="bottom-start"
-				trigger="hover"
-				size="large"
-				:options="addDropdownOptions"
-				@select="handleSelectAdd">
-				<n-button type="primary">
-					<span class="mr-4px">{{ $t('common.actions.add') }}</span>
-					<i class="i-mdi-chevron-down text-17px"></i>
-				</n-button>
-			</n-dropdown>
-			<bt-help href="https://github.com/RawanD201/ferropost" :text="$t('smtp.description')">
-			</bt-help>
-		</div>
-		<smtp-loading v-if="loading"></smtp-loading>
-		<div
-			v-else-if="smtpServices.length > 0"
-			class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16px">
-			<SmtpCard
-				v-for="service in smtpServices"
-				:key="service.id"
-				:service="service"
-				@edit="handleEdit"
-				@delete="handleDelete"
-				@show-dns="handleShowDns">
-			</SmtpCard>
-		</div>
-		<div v-else class="flex-center h-400px text-center text-desc">
-			<bt-table-help></bt-table-help>
-		</div>
-
-		<form-modal></form-modal>
-		<smtp-dns-modal></smtp-dns-modal>
+		<div class="bt-title mb-4px!">{{ $t('smtp.title') }}</div>
+		<p class="mb-20px text-default">{{ $t('smtp.description') }}</p>
+		<bt-table-layout>
+			<template #toolsLeft>
+				<n-dropdown
+					placement="bottom-start"
+					trigger="click"
+					:options="addDropdownOptions"
+					@select="handleSelectAdd">
+					<n-button type="primary" icon-placement="right">
+						{{ $t('smtp.add') }}
+						<template #icon>
+							<i class="i-lucide-chevron-down"></i>
+						</template>
+					</n-button>
+				</n-dropdown>
+			</template>
+			<template #table>
+				<n-data-table
+					:loading="loading"
+					:columns="columns"
+					:data="smtpServices"
+					:row-key="(row: SmtpService) => row.id"
+					:scroll-x="1120">
+					<template #empty>
+						<bt-table-help
+							v-if="!loading"
+							:title="$t('smtp.empty.title')"
+							:text="$t('smtp.empty.text')">
+						</bt-table-help>
+						<div v-else class="h-120px"></div>
+					</template>
+				</n-data-table>
+			</template>
+			<template #modal>
+				<form-modal></form-modal>
+				<smtp-dns-modal></smtp-dns-modal>
+			</template>
+		</bt-table-layout>
 	</div>
 </template>
 
-<script lang="ts" setup>
-import { DropdownOption } from 'naive-ui'
+<script lang="tsx" setup>
+import { DataTableColumns, DropdownOption, NButton, NSwitch } from 'naive-ui'
 import { confirm, isArray, isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
-import { deleteSmtp, getSmtpList } from '@/api/modules/smtp'
+import { deleteSmtp, editSmtp, getSmtpList } from '@/api/modules/smtp'
+import { providerLogo } from './providers'
 import type { SmtpService } from './types/base'
 
-import SmtpCard from './components/SmtpCard.vue'
+import RowActions from '@/components/base/bt-row-actions/index.vue'
 import SmtpForm from './components/SmtpForm.vue'
 import SmtpDns from './components/SmtpDns.vue'
-import SmtpLoading from './components/SmtpLoading.vue'
+import SmtpStatus from './components/SmtpStatus.vue'
 
 const { t } = useI18n()
 
@@ -57,38 +62,110 @@ const loading = ref(false)
 const smtpServices = ref<SmtpService[]>([])
 
 const addDropdownOptions: DropdownOption[] = [
+	{ label: 'Gmail', key: 'gmail' },
+	{ label: 'Mailgun', key: 'mailgun' },
+	{ label: 'AWS SES', key: 'aws' },
+	{ label: 'SendGrid', key: 'sendgrid' },
+	{ label: t('smtp.providers.custom'), key: 'custom' },
+]
+
+const renderDomains = (row: SmtpService) => (
+	<div class="flex items-center gap-10px">
+		<span class="truncate" title={row.sender_domains.join(', ')}>
+			{row.sender_domains.join(', ') || '–'}
+		</span>
+		{row.check_spf === 1 && (
+			<NButton text type="warning" class="shrink-0" onClick={() => handleShowDns(row)}>
+				{t('smtp.card.dnsUpdateRequired')}
+			</NButton>
+		)}
+	</div>
+)
+
+const columns: DataTableColumns<SmtpService> = [
 	{
-		label: 'Gmail',
-		key: 'gmail',
+		key: 'name',
+		title: t('smtp.columns.name'),
+		minWidth: 170,
+		render: row => (
+			<div class="flex items-center gap-10px">
+				<img src={providerLogo(row.smtp_name)} alt="" class="w-20px h-20px shrink-0" />
+				<span class="truncate text-basic" title={`${row.smtp_name}: ${row.remark}`}>
+					{row.remark || row.smtp_name}
+				</span>
+			</div>
+		),
 	},
 	{
-		label: 'Mailgun',
-		key: 'mailgun',
+		key: 'server',
+		title: t('smtp.card.server'),
+		width: 260,
+		ellipsis: { tooltip: true },
+		render: row => <span class="font-mono text-12px">{`${row.relay_host}:${row.relay_port}`}</span>,
 	},
 	{
-		label: 'AWS SES',
-		key: 'aws',
+		key: 'auth_user',
+		title: t('smtp.card.username'),
+		width: 170,
+		ellipsis: { tooltip: true },
+		render: row => row.auth_user || '–',
 	},
 	{
-		label: 'SendGrid',
-		key: 'sendgrid',
+		key: 'domains',
+		title: t('smtp.card.domain'),
+		width: 200,
+		render: renderDomains,
 	},
 	{
-		label: t('smtp.providers.custom'),
-		key: 'custom',
+		key: 'status',
+		title: t('smtp.columns.connection'),
+		width: 130,
+		render: row => (
+			<SmtpStatus
+				value={row.smtp_status.status}
+				active={row.active === 1}
+				message={row.smtp_status.msg}
+			/>
+		),
+	},
+	{
+		key: 'active',
+		title: t('smtp.columns.active'),
+		width: 80,
+		render: row => (
+			<NSwitch
+				value={row.active}
+				checkedValue={1}
+				uncheckedValue={0}
+				size="small"
+				aria-label={`${t('smtp.columns.active')}: ${row.remark || row.smtp_name}`}
+				onUpdateValue={(val: number) => handleUpdateActive(row, val)}
+			/>
+		),
+	},
+	{
+		key: 'actions',
+		title: t('common.columns.actions'),
+		align: 'right',
+		fixed: 'right',
+		width: 110,
+		render: row => (
+			<RowActions
+				actions={[
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
+		),
 	},
 ]
 
-const handleSelectAdd = (key: string) => {
-	formModalApi.setState({
-		isEdit: false,
-		type: key,
-		row: null,
-	})
-	formModalApi.open()
-}
-
-const getCardList = async () => {
+const getRelays = async () => {
 	try {
 		loading.value = true
 		const res = await getSmtpList()
@@ -105,46 +182,46 @@ const [FormModal, formModalApi] = useModal({
 	state: {
 		isEdit: false,
 		type: 'custom',
-		refresh: getCardList,
+		refresh: getRelays,
 	},
 })
 
-const handleEdit = (service: SmtpService) => {
-	formModalApi.setState({
-		isEdit: true,
-		row: service,
-	})
+const handleSelectAdd = (key: string) => {
+	formModalApi.setState({ isEdit: false, type: key, row: null })
 	formModalApi.open()
+}
+
+const handleEdit = (row: SmtpService) => {
+	formModalApi.setState({ isEdit: true, row })
+	formModalApi.open()
+}
+
+const handleUpdateActive = async (row: SmtpService, val: number) => {
+	await editSmtp({ id: row.id, active: val })
+	getRelays()
 }
 
 const [SmtpDnsModal, smtpDnsModalApi] = useModal({
 	component: SmtpDns,
-	state: {
-		isEdit: false,
-		type: 'custom',
-		refresh: getCardList,
-	},
 })
 
-const handleShowDns = (service: SmtpService) => {
-	smtpDnsModalApi.setState({
-		smtp: service,
-	})
+const handleShowDns = (row: SmtpService) => {
+	smtpDnsModalApi.setState({ smtp: row })
 	smtpDnsModalApi.open()
 }
 
-const handleDelete = (service: SmtpService) => {
+const handleDelete = (row: SmtpService) => {
 	confirm({
 		title: t('smtp.delete.title'),
-		content: t('smtp.delete.confirm', { name: service.smtp_name }),
+		content: t('smtp.delete.confirm', { name: row.remark || row.smtp_name }),
+		confirmText: t('common.actions.delete'),
+		confirmType: 'error',
 		onConfirm: async () => {
-			await deleteSmtp({ id: service.id })
-			getCardList()
+			await deleteSmtp({ id: row.id })
+			getRelays()
 		},
 	})
 }
 
-getCardList()
+getRelays()
 </script>
-
-<style lang="scss" scoped></style>

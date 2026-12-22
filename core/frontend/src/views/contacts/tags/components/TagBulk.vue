@@ -1,11 +1,11 @@
 <template>
 	<modal :title="t('contacts.tags.bulk.title')" width="560">
-		<bt-form ref="formRef" class="pt-16px" :model="form">
+		<bt-form ref="formRef" class="pt-16px" :model="form" :rules="rules">
 			<n-form-item :label="t('contacts.tags.bulk.form.group')" path="group_id">
 				<group-select v-model:value="form.group_id" />
 			</n-form-item>
 			<n-form-item :label="t('contacts.tags.bulk.form.tags')" path="tag_ids">
-				<tag-select v-model:value="form.tag_ids" :groupId="form.group_id" />
+				<tag-select v-model:value="form.tag_ids" :group-id="form.group_id" />
 			</n-form-item>
 			<n-form-item :label="t('contacts.tags.bulk.form.emails')" path="data">
 				<n-input
@@ -23,7 +23,7 @@
 </template>
 
 <script lang="ts" setup>
-import { SelectOption } from 'naive-ui'
+import { FormRules, SelectOption } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
 import { bulkSetTag } from '../service'
 
@@ -32,12 +32,29 @@ import TagSelect from './TagSelect.vue'
 
 const { t } = useI18n()
 
+const formRef = useTemplateRef('formRef')
+
 const form = reactive({
 	group_id: null as number | null,
 	tag_ids: [] as number[],
 	data: '',
 	mark_include: 1,
 })
+
+const rules: FormRules = {
+	tag_ids: {
+		required: true,
+		trigger: 'change',
+		validator: () =>
+			form.tag_ids.length > 0 || new Error(t('contacts.tags.bulk.validation.tagsRequired')),
+	},
+	data: {
+		required: true,
+		trigger: ['blur', 'input'],
+		validator: () =>
+			form.data.trim() !== '' || new Error(t('contacts.tags.bulk.validation.emailsRequired')),
+	},
+}
 
 const actionOptions = computed<SelectOption[]>(() => [
 	{
@@ -62,6 +79,7 @@ const [Modal] = useModal({
 		resetForm()
 	},
 	onConfirm: async () => {
+		await formRef.value?.validate()
 		await bulkSetTag({
 			group_id: form.group_id || 0,
 			tag_ids: form.tag_ids,
@@ -71,5 +89,3 @@ const [Modal] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

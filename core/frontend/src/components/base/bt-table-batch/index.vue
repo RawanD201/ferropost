@@ -1,11 +1,7 @@
 <template>
-	<div class="flex gap-10px">
+	<div v-if="data.length > 0" class="flex items-center gap-8px">
 		<div class="flex-center w-40px">
-			<n-checkbox
-				v-model:checked="checked"
-				:disabled="checkedDisabled"
-				:indeterminate="indeterminate">
-			</n-checkbox>
+			<n-checkbox v-model:checked="checked" :indeterminate="indeterminate"></n-checkbox>
 		</div>
 		<n-button
 			v-for="item in options"
@@ -14,6 +10,9 @@
 			@click="onClick(item.value as string)">
 			{{ item.label }}
 		</n-button>
+		<span v-if="!btnDisabled" class="ml-4px text-desc">
+			{{ $t('common.table.selected', { count: checkedRowKeys.length }) }}
+		</span>
 	</div>
 </template>
 
@@ -46,19 +45,8 @@ const checked = computed({
 		return checkedRowKeys.length > 0 && checkedRowKeys.length === data.length
 	},
 	set(val) {
-		if (val) {
-			emit(
-				'updateCheckedRowKeys',
-				data.map(item => rowKey(item))
-			)
-		} else {
-			emit('updateCheckedRowKeys', [])
-		}
+		emit('updateCheckedRowKeys', val ? data.map(item => rowKey(item)) : [])
 	},
-})
-
-const checkedDisabled = computed(() => {
-	return data.length === 0
 })
 
 const indeterminate = computed(() => {
@@ -73,5 +61,3 @@ const onClick = (val: string) => {
 	emit('select', val, checkedRowKeys)
 }
 </script>
-
-<style lang="scss" scoped></style>

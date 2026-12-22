@@ -1,6 +1,6 @@
 <template>
-	<div class="style-container">
-		<div class="style-rows">
+	<div class="style-field">
+		<div class="style-row">
 			<div class="style-label">{{ label }}</div>
 			<div class="style-value">
 				<slot name="value"></slot>
@@ -20,37 +20,29 @@ defineProps({
 </script>
 
 <style lang="scss" scoped>
-.style-container {
-	padding: 16px 0;
-	border-top: 1px solid #eeeeee;
+.style-field + .style-field {
+	margin-top: 10px;
+}
 
-	&:first-of-type {
-		padding-top: 0;
-		border-top: none;
-	}
+.style-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 32px;
+}
 
-	&:last-of-type {
-		padding-bottom: 0;
-	}
+.style-label {
+	flex: none;
+	color: var(--color-text-2);
+}
 
-	.style-rows {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-
-		.style-label {
-			display: flex;
-			align-items: center;
-			min-height: 32px;
-			line-height: 24px;
-			font-weight: 500;
-		}
-
-		.style-value {
-			display: flex;
-			align-items: center;
-			min-height: 32px;
-		}
-	}
+.style-value {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	flex: 1;
+	min-width: 0;
 }
 </style>

@@ -30,7 +30,7 @@ describe('EmailEditorStore', () => {
       expect(store.pageConfig.meta.updatedAt).toBe('')
       expect(store.pageConfig.style.backgroundColor).toBe('#ffffff')
       expect(store.pageConfig.style.width).toBe('500px')
-      expect(store.pageConfig.style.fontFamily).toBe('PingFang SC, Microsoft YaHei')
+      expect(store.pageConfig.style.fontFamily).toBe("Arial, 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif")
     })
 
     it('allows updating page config', () => {

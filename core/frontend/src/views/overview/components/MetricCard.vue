@@ -1,8 +1,11 @@
 <template>
-	<n-card class="metric-card" :bordered="false">
+	<component :is="clickable ? 'button' : 'div'" class="metric" :class="{ clickable }">
 		<div class="title">{{ title }}</div>
-		<div class="value" :style="{ color: textColor }">{{ value }}{{ unit }}</div>
-	</n-card>
+		<div class="value" :class="{ warning }">
+			{{ value }}<span v-if="unit" class="unit">{{ unit }}</span>
+			<i v-if="clickable" class="i-lucide-arrow-up-right arrow"></i>
+		</div>
+	</component>
 </template>
 
 <script setup lang="ts">
@@ -19,26 +22,73 @@ defineProps({
 		type: String,
 		default: '',
 	},
-	textColor: {
-		type: String,
+	warning: {
+		type: Boolean,
+		default: false,
+	},
+	clickable: {
+		type: Boolean,
+		default: false,
 	},
 })
 </script>
 
 <style lang="scss" scoped>
-.metric-card {
-	--n-padding-top: 24px;
-	--n-padding-bottom: 24px;
-	--n-text-color: var(--color-card-text-1);
+.metric {
+	display: flex;
+	flex-direction: column;
+	padding: 18px 20px 20px;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+
+	& + & {
+		border-left: 1px solid var(--color-border-1);
+	}
+
+	&.clickable {
+		cursor: pointer;
+
+		&:hover {
+			background: var(--color-bg-3);
+		}
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
+	}
 }
 
 .title {
-	margin-bottom: 15px;
-	font-size: 18px;
-	font-weight: 400;
+	margin-bottom: 6px;
+	color: var(--color-text-2);
 }
 
 .value {
-	font-size: 20px;
+	display: flex;
+	align-items: baseline;
+	font-size: 30px;
+	line-height: 36px;
+	font-weight: 500;
+	letter-spacing: -0.02em;
+
+	&.warning {
+		color: var(--color-warning-1);
+	}
+}
+
+.unit {
+	margin-left: 3px;
+	font-size: 16px;
+	color: var(--color-text-3);
+}
+
+.arrow {
+	align-self: center;
+	margin-left: auto;
+	font-size: 16px;
+	color: var(--color-text-3);
 }
 </style>

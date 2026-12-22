@@ -6,14 +6,10 @@
 
 <script setup lang="ts">
 import { formatTime } from '@/utils'
-import { useThemeVars } from 'naive-ui'
+import { useChartTheme } from '@/hooks/useChartTheme'
 
-const { chartName, chartColor, dateType, chartData } = defineProps({
+const { chartName, dateType, chartData } = defineProps({
 	chartName: {
-		type: String,
-		required: true,
-	},
-	chartColor: {
 		type: String,
 		required: true,
 	},
@@ -27,60 +23,40 @@ const { chartName, chartColor, dateType, chartData } = defineProps({
 	},
 })
 
-const theme = useThemeVars()
+const chart = useChartTheme()
 
 const chartOptions = computed(() => {
+	const theme = chart.value
 	return {
+		textStyle: theme.textStyle,
+		grid: { ...theme.grid, top: 12 },
 		tooltip: {
-			trigger: 'axis',
-			order: 'seriesDesc',
-			axisPointer: {
-				type: 'shadow',
-			},
-		},
-		grid: {
-			top: '16%',
-			left: '2%',
-			right: '2%',
-			bottom: '2%',
-			containLabel: true,
+			...theme.tooltip,
+			axisPointer: { type: 'line' },
+			valueFormatter: (val: number) => `${val}%`,
 		},
 		xAxis: {
-			type: 'category',
+			...theme.categoryAxis,
 			axisLabel: {
-				formatter: (val: string) => {
-					if (dateType === 'hourly') {
-						return formatTime(val, 'HH:mm')
-					}
-					return formatTime(val, 'yyyy-MM-dd')
-				},
+				...theme.categoryAxis.axisLabel,
+				formatter: (val: string) => formatTime(val, dateType === 'hourly' ? 'HH:mm' : 'yyyy-MM-dd'),
 			},
 		},
 		yAxis: {
-			name: '%',
-			type: 'value',
-			splitLine: {
-				show: true,
-				lineStyle: {
-					type: 'dashed',
-					width: 1,
-					color: theme.value.borderColor,
-				},
-			},
-			max: () => {
-				return 100
-			},
+			...theme.valueAxis,
+			axisLabel: { ...theme.valueAxis.axisLabel, formatter: '{value}%' },
+			max: 100,
+			interval: 25,
 		},
 		series: [
 			{
 				name: chartName,
 				type: 'line',
 				data: chartData,
-				itemStyle: {
-					color: chartColor,
-				},
-				smooth: false,
-				showSymbol: false,
+				color: theme.series[0],
+				lineStyle: { width: 2 },
+				symbolSize: 8,
+				showSymbol: chartData.length < 2,
 				sampling: 'average',
 			},
 		],

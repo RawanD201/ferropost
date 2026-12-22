@@ -1,15 +1,25 @@
 <template>
-	<div class="w-80px">
-		<n-select v-model:value="value" :options="activeOptions" @update:value="handleUpdateValue">
-		</n-select>
-	</div>
-	<div v-show="value !== -1" class="w-120px">
-		<n-select v-model:value="time" :options="timeOptions"> </n-select>
-	</div>
+	<n-select
+		v-model:value="value"
+		class="w-160px!"
+		:options="activeOptions"
+		@update:value="handleUpdateValue">
+	</n-select>
+	<n-select
+		v-if="value !== -1"
+		v-model:value="time"
+		class="w-150px!"
+		:options="timeOptions"
+		@update:value="emitChange">
+	</n-select>
 </template>
 
 <script lang="ts" setup>
 import { SelectOption } from 'naive-ui'
+
+const emit = defineEmits<{
+	change: []
+}>()
 
 const { t } = useI18n()
 
@@ -57,13 +67,14 @@ const timeOptions = computed<SelectOption[]>(() => [
 	},
 ])
 
-const handleUpdateValue = (value: number) => {
-	if (value === -1) {
-		time.value = 0
-	} else {
-		time.value = 365
-	}
+// Once both values have reached the parent
+const emitChange = async () => {
+	await nextTick()
+	emit('change')
+}
+
+const handleUpdateValue = (val: number) => {
+	time.value = val === -1 ? 0 : 365
+	emitChange()
 }
 </script>
-
-<style lang="scss" scoped></style>

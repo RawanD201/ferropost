@@ -1,5 +1,5 @@
 <template>
-	<container label="Heading Type">
+	<container :label="$t('template.editor.fields.heading')">
 		<template #value>
 			<n-radio-group v-model:value="value">
 				<n-radio-button value="22px">H1</n-radio-button>
@@ -16,5 +16,3 @@ import Container from './BaseContainer.vue'
 
 const value = defineModel<string>('value')
 </script>
-
-<style lang="scss" scoped></style>

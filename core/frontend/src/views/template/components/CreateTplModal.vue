@@ -5,263 +5,234 @@
 		draggable
 		:close-on-esc="false"
 		:mask-closable="false"
-		segmented
-		class="w-110"
-		title="">
-		<div class="wrapper">
-			<div class="creation-methods">
-				<div
-					v-for="(item, index) in computedMethodsList"
-					:key="index"
-					:class="['choose-item', { active: choosedMethod == item }]"
-					@click="choosedMethod = item">
-					<span class="item-label">{{ item }}</span>
-				</div>
-			</div>
-			<div :class="['url-source', { hidden: choosedMethod !== 'AI' }]">
-				<span class="label">{{ $t('template.createTpl.sourceUrl') }}</span>
+		class="w-480px"
+		:title="$t('template.createTpl.title')">
+		<div v-if="!onlyAi" class="methods" role="radiogroup" :aria-label="$t('template.createTpl.title')">
+			<button
+				v-for="item in methods"
+				:key="item.value"
+				type="button"
+				role="radio"
+				class="method"
+				:class="{ active: method === item.value }"
+				:aria-checked="method === item.value"
+				@click="method = item.value">
+				<i :class="[item.icon, 'method-icon']"></i>
+				<span>
+					<span class="method-title">{{ item.title }}</span>
+					<span class="method-text">{{ item.text }}</span>
+				</span>
+			</button>
+		</div>
+		<p v-else class="only-ai">{{ $t('template.createTpl.aiText') }}</p>
+
+		<div v-if="method === 'AI'" class="ai">
+			<template v-if="notice !== 'domain-list-empty'">
+				<div class="ai-label">{{ $t('template.createTpl.sourceUrl') }}</div>
 				<n-select
 					v-model:value="sourceDomain"
-					class="flex-1"
 					label-field="domain"
 					value-field="domain"
-					:options="domainListHasBrandInfo"
-					:disabled="canNotUse"
+					:options="domains"
 					:render-label="renderLabel">
 				</n-select>
+			</template>
+			<div v-if="notice === 'domain-list-empty'" class="notice">
+				{{ $t('template.createTpl.notices.domainListEmpty') }}
+				<n-button text type="primary" @click="jumpToDomainCreate">
+					{{ $t('template.createTpl.buttons.addDomain') }}
+				</n-button>
 			</div>
-			<div v-if="noticeShowFlag == 'normal'" class="desc">
-				{{ $t('template.createTpl.useAiTools') }}
+			<div v-else-if="notice === 'ai-configuration-invalid'" class="notice">
+				{{ $t('template.createTpl.notices.aiConfigurationInvalid') }}
+				<n-button text type="primary" @click="jumpToAiSettings">
+					{{ $t('template.createTpl.buttons.configureNow') }}
+				</n-button>
 			</div>
-			<div v-else-if="noticeShowFlag == 'domain-list-empty'">
-				{{ $t('template.createTpl.notices.domainListEmpty') }},
-				<n-button text type="primary" @click="jumpToDomainCreate">{{
-					$t('template.createTpl.buttons.createNow')
-				}}</n-button>
-			</div>
-			<div v-else-if="noticeShowFlag == 'ai-configuration-invalid'">
-				{{ $t('template.createTpl.notices.aiConfigurationInvalid') }},
-				<n-popover trigger="hover" placement="right">
-					<template #trigger>
-						<n-button text type="primary" @click="jumpToAiSettings">{{
-							$t('template.createTpl.buttons.configureNow')
-						}}</n-button>
-					</template>
-					<n-image :src="aiModelNotice" width="600"></n-image>
-				</n-popover>
-			</div>
-			<div v-else-if="noticeShowFlag == 'invalid-brand-domain'">
-				{{ $t('template.createTpl.notices.invalidBrandDomain') }},
-				<n-popover trigger="hover" placement="right">
-					<template #trigger>
-						<n-button text type="primary" @click="jumpToDomainEdit">{{
-							$t('template.createTpl.buttons.createNow')
-						}}</n-button>
-					</template>
-					<n-image :src="brandInfoNotice" width="600"></n-image>
-				</n-popover>
+			<div v-else-if="notice === 'invalid-brand-domain'" class="notice">
+				{{ $t('template.createTpl.notices.invalidBrandDomain') }}
+				<n-button text type="primary" @click="jumpToDomainEdit">
+					{{ $t('template.createTpl.buttons.addBrand') }}
+				</n-button>
 			</div>
 		</div>
 
 		<template #footer>
-			<div class="flex justify-end">
-				<n-button
-					v-if="choosedMethod == 'AI'"
-					type="primary"
-					:disabled="
-						canNotUse || ['domain-list-empty', 'ai-configuration-invalid'].includes(noticeShowFlag)
-					"
-					@click="createTemplate"
-					>{{ $t('template.createTpl.create') }}</n-button
-				>
-				<n-button v-else type="primary" @click="createTemplate">{{
-					$t('template.createTpl.create')
-				}}</n-button>
+			<div class="flex justify-end gap-12px">
+				<n-button secondary @click="close">{{ $t('common.actions.cancel') }}</n-button>
+				<n-button type="primary" :disabled="!canCreate" :loading="creating" @click="createTemplate">
+					{{ $t('template.createTpl.create') }}
+				</n-button>
 			</div>
 		</template>
 	</n-modal>
 </template>
 
 <script setup lang="tsx">
-import { instance } from '@/api'
-import { createAiTemplate } from '../pages/AITemplate/controller'
-import { useGlobalStore } from '@/store'
-import { checkAiConfiguration, initAiConfiguration } from '@/api/modules/domain'
-import aiModelNotice from '@/assets/images/template/model-notice.png'
-import brandInfoNotice from '@/assets/images/template/create-brand-info.png'
 import { SelectOption } from 'naive-ui'
+import { instance } from '@/api'
+import { checkAiConfiguration, initAiConfiguration } from '@/api/modules/domain'
+import { useGlobalStore } from '@/store'
 import { isObject, Message } from '@/utils'
-import { updateHasBrandInfo } from '@/views/domain/pages/editDomain/controller/domainConfiguration.controller'
 import { MailDomain } from '@/views/domain/interface'
-// import { TemplateStore } from '../pages/AITemplate/dto'
+import { updateHasBrandInfo } from '@/views/domain/pages/editDomain/controller/domainConfiguration.controller'
+import { createAiTemplate } from '../pages/AITemplate/controller'
 
-// const store = inject<TemplateStore>('modelStore')!
+type Method = 'Drag' | 'HTML' | 'AI'
+
 const props = defineProps<{
 	onlyAi?: boolean
 }>()
+
+const emit = defineEmits<{
+	confirmType: [type: string]
+}>()
+
+const { t } = useI18n()
+
 const globalStore = useGlobalStore()
+
 const router = useRouter()
-const methodsList = ref(['Drag', 'AI', 'HTML'])
-const choosedMethod = ref('AI')
-const sourceDomain = ref('')
-const currentDomainOption = ref<SelectOption | null>(null)
+
 const show = ref(false)
-const emits = defineEmits(['confirmType', 'hasCreateTpl'])
-const domainList = ref<any>([])
-const aiConfigurationStatus = ref(false)
 
-const computedMethodsList = computed(() => {
-	if (props.onlyAi) {
-		return ['AI']
-	} else {
-		return methodsList.value
-	}
-})
+const creating = ref(false)
 
-/**
- * @description Calculate the display of prompt information based on AI configuration, domain name list and other information
- */
-const noticeShowFlag = computed(() => {
-	if (domainListHasBrandInfo.value.length == 0) {
-		return 'domain-list-empty'
-	}
+const loaded = ref(false)
 
-	if (!aiConfigurationStatus.value) {
-		return 'ai-configuration-invalid'
-	}
+const method = ref<Method>(props.onlyAi ? 'AI' : 'Drag')
 
-	const domainInfo = domainList.value.find((item: any) => item.domain == sourceDomain.value)
-	if (domainInfo && domainInfo.hasbrandinfo !== 1) {
-		return 'invalid-brand-domain'
-	}
+const methods: { value: Method; icon: string; title: string; text: string }[] = [
+	{
+		value: 'Drag',
+		icon: 'i-lucide-layout-template',
+		title: t('market.template.types.drag'),
+		text: t('template.createTpl.dragText'),
+	},
+	{
+		value: 'HTML',
+		icon: 'i-lucide-code-xml',
+		title: t('market.template.types.html'),
+		text: t('template.createTpl.htmlText'),
+	},
+	{
+		value: 'AI',
+		icon: 'i-lucide-message-square-text',
+		title: t('market.template.types.ai'),
+		text: t('template.createTpl.aiText'),
+	},
+]
 
-	return 'normal'
-})
+const sourceDomain = ref('')
 
-/**
- * @description Calculate the list of domain names for dropdown options
- */
-const domainListHasBrandInfo = computed(() => {
+const domainList = ref<MailDomain[]>([])
+
+const aiConfigured = ref(false)
+
+// Domains with brand information come first
+const domains = computed(() => {
 	return [...domainList.value].sort((a, b) => b.hasbrandinfo - a.hasbrandinfo)
 })
 
-/**
- * @description Whether the button can be used
- */
-const canNotUse = computed(() => {
-	if (choosedMethod.value == 'AI' && domainListHasBrandInfo.value.length == 0) {
-		return true
-	}
-	return false
+const currentDomain = computed(() => {
+	return domainList.value.find(item => item.domain === sourceDomain.value)
 })
 
 /**
- * @description open modal
+ * @description What is still missing for an AI template
  */
-async function open() {
-	const res = await checkAiConfiguration()
-	if (isObject<{ is_configured: boolean }>(res)) {
-		aiConfigurationStatus.value = res.is_configured
-	}
-	await getDomainList()
+const notice = computed(() => {
+	if (!loaded.value) return ''
+	if (domainList.value.length === 0) return 'domain-list-empty'
+	if (!aiConfigured.value) return 'ai-configuration-invalid'
+	if (currentDomain.value && currentDomain.value.hasbrandinfo !== 1) return 'invalid-brand-domain'
+	return ''
+})
 
-	if (globalStore.domainSource) {
-		globalStore.domainSource = sourceDomain.value
-	}
+const canCreate = computed(() => {
+	if (method.value !== 'AI') return true
+	return loaded.value && ['', 'invalid-brand-domain'].includes(notice.value)
+})
+
+async function open() {
 	show.value = true
+	try {
+		await Promise.all([getAiConfiguration(), getDomainList()])
+	} finally {
+		loaded.value = true
+	}
 }
 
-/**
- * @description close modal
- */
 function close() {
 	show.value = false
 }
 
-/**
- * @description jump
- */
 async function createTemplate() {
-	if (choosedMethod.value == 'AI') {
-		if (noticeShowFlag.value == 'invalid-brand-domain') {
-			const currentDomain = domainList.value.find((item: any) => item.domain === sourceDomain.value)
-			try {
-				await initAiConfiguration({
-					domain: sourceDomain.value,
-					urls: currentDomain.urls,
-				})
-				updateHasBrandInfo(sourceDomain.value, 1)
-			} catch (error) {
-				Message.error('Failed to initialize AI configuration, please try again later.')
-				console.warn(error)
-			}
-		}
+	if (method.value !== 'AI') {
+		emit('confirmType', method.value)
+		return
+	}
+
+	creating.value = true
+	try {
+		if (notice.value === 'invalid-brand-domain' && !(await collectBrandInfo())) return
 		const chatId = await createAiTemplate(sourceDomain.value)
 		if (chatId) {
 			globalStore.domainSource = sourceDomain.value
+			close()
 			router.push({ name: 'ai-template', params: { chatId } })
 		}
-	} else {
-		emits('confirmType', choosedMethod.value)
+	} finally {
+		creating.value = false
 	}
 }
 
 /**
- * @description Jump to domain and open domain create modal
+ * @description Read the brand information from the website of the domain
  */
-function jumpToDomainCreate() {
-	router.push({
-		name: 'Domain',
-		query: {
-			init: 'init-domain',
-		},
-	})
-}
-
-/**
- * @description Jump to ai settings
- */
-function jumpToAiSettings() {
-	router.push({
-		name: 'AiModel',
-	})
-}
-
-/**
- * @description Jump to domain edit
- */
-function jumpToDomainEdit() {
-	router.push({
-		name: 'EditDomain',
-		params: {
+async function collectBrandInfo() {
+	try {
+		await initAiConfiguration({
 			domain: sourceDomain.value,
-		},
-	})
-}
-
-/**
- * @description Render select label
- */
-function renderLabel(option: SelectOption) {
-	if (option.hasbrandinfo) {
-		return (
-			<div>
-				<i class="i-domain:brand-info w-4 h-4 mr-1.25"></i> <span>{option.domain}</span>
-			</div>
-		)
-	} else {
-		return <span>{option.domain}</span>
+			urls: currentDomain.value?.urls ?? [],
+		})
+		await updateHasBrandInfo(sourceDomain.value, 1)
+		return true
+	} catch (error) {
+		Message.error(t('template.createTpl.notices.initFailed'))
+		console.warn(error)
+		return false
 	}
 }
 
-defineExpose({
-	open,
-	close,
-})
+function jumpToDomainCreate() {
+	router.push({ name: 'Domain', query: { init: 'init-domain' } })
+}
 
-/**
- * @description Get domain list
- */
+function jumpToAiSettings() {
+	router.push({ name: 'AiModel' })
+}
+
+function jumpToDomainEdit() {
+	router.push({ name: 'EditDomain', params: { domain: sourceDomain.value } })
+}
+
+function renderLabel(option: SelectOption) {
+	return (
+		<span class="flex items-center gap-6px">
+			{option.hasbrandinfo ? <i class="i-domain:brand-info w-4 h-4"></i> : null}
+			{option.domain}
+		</span>
+	)
+}
+
+async function getAiConfiguration() {
+	const res = await checkAiConfiguration()
+	if (isObject<{ is_configured: boolean }>(res)) {
+		aiConfigured.value = res.is_configured
+	}
+}
+
 async function getDomainList() {
 	const res = await instance.get('/domains/list', {
 		params: {
@@ -272,80 +243,93 @@ async function getDomainList() {
 	if (isObject<{ list: MailDomain[] }>(res)) {
 		domainList.value = res.list || []
 	}
-	currentDomainOption.value =
-		domainList.value.find((item: SelectOption) => item.domain === sourceDomain.value) || null
-	if (domainList.value.length == 0) {
-		globalStore.domainSource = ''
-		sourceDomain.value = ''
-		return
-	}
-	if (globalStore.domainSource) {
-		sourceDomain.value = globalStore.domainSource
-	}
-	if (domainListHasBrandInfo.value.length > 0) {
-		sourceDomain.value = domainListHasBrandInfo.value[0].domain
-		globalStore.domainSource = domainListHasBrandInfo.value[0].domain
-	}
+	// Keep the domain used last, as long as it still exists
+	const last = domainList.value.find(item => item.domain === globalStore.domainSource)
+	sourceDomain.value = (last ?? domains.value[0])?.domain ?? ''
+	globalStore.domainSource = sourceDomain.value
 }
+
+defineExpose({
+	open,
+	close,
+})
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/index' as base;
+.methods {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
 
-.wrapper {
-	@include base.col-flex-center;
-	height: 153px;
-	gap: 20px;
+.method {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+	background: var(--color-bg-1);
+	color: var(--color-text-1);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
 
-	.creation-methods {
-		@include base.row-flex-center;
-		border-bottom: 1px solid var(--color-border-1);
-		width: 90%;
-		gap: 25px;
+	&:hover {
+		border-color: var(--color-border-2);
+	}
 
-		.choose-item {
-			@include base.row-flex-start;
-			gap: 5px;
-			padding: 6px 15px;
-			align-items: center;
-			cursor: pointer;
+	&.active {
+		border-color: var(--color-primary-1);
+		background: var(--color-primary-2);
+
+		.method-icon {
+			color: var(--color-primary-1);
+		}
+
+		.method-text {
 			color: var(--color-text-2);
-			transition: 0.1s all ease-in-out;
-			box-sizing: border-box;
-
-			.item-label {
-				font-size: 16px;
-				transition: 0.2s all ease-in-out;
-			}
-
-			&:hover {
-				color: var(--color-primary-1);
-				// transform: scale(1.3) translate(0, -5px);
-			}
-
-			&.active {
-				color: var(--color-primary-1);
-				transform: scale(1.3) translate(0, -5px);
-				font-weight: bold;
-				border-bottom: 2px solid var(--color-primary-1);
-			}
 		}
 	}
+}
 
-	.url-source {
-		width: 90%;
-		@include base.row-flex-start;
-		gap: 10px;
+.method-icon {
+	flex: none;
+	margin-top: 1px;
+	font-size: 18px;
+	color: var(--color-text-3);
+}
 
-		&.hidden {
-			visibility: hidden;
-		}
-	}
+.method-title,
+.method-text {
+	display: block;
+}
 
-	.desc {
-		width: 90%;
-		font-size: 14px;
-		color: var(--color-text-3);
-	}
+.method-title {
+	font-weight: 500;
+}
+
+.method-text {
+	margin-top: 2px;
+	color: var(--color-text-3);
+}
+
+.only-ai {
+	color: var(--color-text-2);
+}
+
+.ai {
+	margin-top: 16px;
+}
+
+.ai-label {
+	margin-bottom: 6px;
+	font-weight: 500;
+}
+
+.notice {
+	margin-top: 8px;
+	color: var(--color-text-2);
 }
 </style>

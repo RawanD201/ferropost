@@ -1,16 +1,16 @@
 <template>
-	<container label="Rounded Border">
+	<container :label="$t('template.editor.fields.corners')">
 		<template #value>
-			<span class="mr-12px">More Options</span>
-			<n-switch v-model:value="config.more" @update:value="onUpdateMore"></n-switch>
+			<span class="text-12px text-desc">{{ $t('template.editor.fields.eachCorner') }}</span>
+			<n-switch v-model:value="config.more" size="small" @update:value="onUpdateMore"></n-switch>
 		</template>
 		<template #options>
 			<more-options
 				:show="config.more"
-				top-label="Top Left"
-				left-label="Bottom Left"
-				right-label="Top Right"
-				bottom-label="Bottom Right">
+				:top-label="$t('template.editor.fields.topLeft')"
+				:left-label="$t('template.editor.fields.bottomLeft')"
+				:right-label="$t('template.editor.fields.topRight')"
+				:bottom-label="$t('template.editor.fields.bottomRight')">
 				<template #all>
 					<base-number v-model:value="config.all" />
 				</template>

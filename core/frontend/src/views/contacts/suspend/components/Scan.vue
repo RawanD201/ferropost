@@ -1,11 +1,15 @@
 <template>
-	<modal :title="$t('contacts.suspend.scan.title')" width="480" confirm-text="Scan">
-		<div class="pt-12px">
-			<bt-form ref="formRef" :form="form" :rules="rules">
-				<n-form-item label="Group" path="group_id">
-					<n-select v-model:value="form.group_id" :options="groupOptions" />
+	<modal :title="$t('contacts.suspend.scan.title')" width="480" :confirm-text="$t('contacts.suspend.scan.confirm')">
+		<p class="m-0 mb-12px text-desc">{{ $t('contacts.suspend.scan.text') }}</p>
+		<div>
+			<bt-form ref="formRef" :model="form" :rules="rules">
+				<n-form-item :label="$t('contacts.suspend.scan.group')" path="group_id">
+					<n-select
+						v-model:value="form.group_id"
+						:options="groupOptions"
+						:placeholder="$t('market.task.edit.recipientsPlaceholder')" />
 				</n-form-item>
-				<n-form-item label="Method">
+				<n-form-item :label="$t('contacts.suspend.scan.method')" :show-feedback="false">
 					<n-radio-group v-model:value="form.oper">
 						<div class="h-32px flex items-center">
 							<n-radio :value="1">{{ $t('contacts.suspend.scan.methods.noOperation') }}</n-radio>
@@ -90,5 +94,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

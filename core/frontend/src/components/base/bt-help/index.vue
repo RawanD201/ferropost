@@ -1,7 +1,7 @@
 <template>
 	<n-button text @click="handleGoHelp">
 		<span class="mr-4px">{{ text || $t('common.actions.help') }}</span>
-		<i class="i-custom:help text-primary"></i>
+		<i class="i-lucide-external-link text-14px"></i>
 	</n-button>
 </template>
 
@@ -21,5 +21,3 @@ const handleGoHelp = () => {
 	window.open(href)
 }
 </script>
-
-<style lang="scss" scoped></style>

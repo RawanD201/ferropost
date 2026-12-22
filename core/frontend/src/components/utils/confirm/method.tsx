@@ -36,7 +36,7 @@ export function confirm(options: ConfirmOptions) {
 			},
 		},
 		{
-			default: () => <div class="pt-6px pb-10px text-14px">{renderContent(options.content)}</div>,
+			default: () => <div class="leading-20px">{renderContent(options.content)}</div>,
 		}
 	)
 

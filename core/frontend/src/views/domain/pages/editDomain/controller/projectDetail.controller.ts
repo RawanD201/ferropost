@@ -27,7 +27,7 @@ export async function getProjectDetail(domainStr: string) {
 		industry.value = res.industry
 		description.value = res.description
 		secondary_logo.value = res.secondary_logo
-		knowledge_base.value = res.knowledge_base
+		knowledge_base.value = res.knowledge_base || []
 		hasGotProjectDetail.value = true
 	} catch (error) {
 		console.warn(error)
@@ -65,7 +65,7 @@ export async function updateProjectDetail(domainStr: string) {
 export async function createKnowledgeBase(domain: string) {
 	try {
 		const { knowledgeTitle, knowledgeContent, hasGotProjectDetail } = getEditDomainStoreData()
-		;(await instance.post(
+		await instance.post(
 			'/askai/project/create_knowledge_base_file',
 			{
 				domain,
@@ -73,7 +73,7 @@ export async function createKnowledgeBase(domain: string) {
 				content: knowledgeContent.value,
 			},
 			instanceOptions
-		)) as Record<string, any>
+		)
 		hasGotProjectDetail.value = false
 		await getProjectDetail(domain)
 		closeKnowledgeModal()
@@ -89,12 +89,16 @@ export async function updateKnowledgeBase(domain: string) {
 	const { activeKnowledge, hasGotProjectDetail, knowledgeTitle, knowledgeContent } =
 		getEditDomainStoreData()
 	try {
-		await instance.post('/askai/project/modify_knowledge_base_file', {
-			domain,
-			title: knowledgeTitle.value,
-			content: knowledgeContent.value,
-			kid: activeKnowledge.value.kid,
-		})
+		await instance.post(
+			'/askai/project/modify_knowledge_base_file',
+			{
+				domain,
+				title: knowledgeTitle.value,
+				content: knowledgeContent.value,
+				kid: activeKnowledge.value.kid,
+			},
+			instanceOptions
+		)
 		hasGotProjectDetail.value = false
 		await getProjectDetail(domain)
 		closeKnowledgeModal()
@@ -107,12 +111,20 @@ export async function updateKnowledgeBase(domain: string) {
  * @description Close knowledge modal
  */
 export function closeKnowledgeModal() {
+	const { knowledgeModalShow } = getEditDomainStoreData()
+	knowledgeModalShow.value = false
+}
+
+/**
+ * @description Open the dialog for a new file
+ */
+export function openNewKnowledge() {
 	const { knowledgeContent, knowledgeTitle, knowledgeModalShow, isEditKnowledge } =
 		getEditDomainStoreData()
 	knowledgeContent.value = ''
 	knowledgeTitle.value = ''
-	knowledgeModalShow.value = false
 	isEditKnowledge.value = false
+	knowledgeModalShow.value = true
 }
 
 /**
@@ -141,7 +153,7 @@ export async function deleteKnowledgeBase(domain: string, knowledge: KnowledgeBa
 			instanceOptions
 		)
 		hasGotProjectDetail.value = false
-		getProjectDetail(domain)
+		await getProjectDetail(domain)
 	} catch (error) {
 		console.warn(error)
 	}

@@ -1,8 +1,8 @@
 <template>
-	<container :label="label || 'Border'">
+	<container :label="$t('template.editor.fields.border')">
 		<template #value>
-			<span class="mr-12px">More Options</span>
-			<n-switch v-model:value="config.more" @update:value="onUpdateMore"></n-switch>
+			<span class="text-12px text-desc">{{ $t('template.editor.fields.eachSide') }}</span>
+			<n-switch v-model:value="config.more" size="small" @update:value="onUpdateMore"></n-switch>
 		</template>
 		<template #options>
 			<more-options :show="config.more">
@@ -32,14 +32,6 @@ import { BorderStyle, MoreStyle } from '../../types/base'
 import Container from './BaseContainer.vue'
 import MoreOptions from './MoreOptions.vue'
 import BaseBorder from './BaseBorder.vue'
-
-interface Props {
-	label?: string
-}
-
-withDefaults(defineProps<Props>(), {
-	label: '',
-})
 
 const config = defineModel<MoreStyle<BorderStyle>>('value', {
 	default: () => ({
@@ -73,13 +65,15 @@ const config = defineModel<MoreStyle<BorderStyle>>('value', {
 })
 
 const onUpdateMore = (val: boolean) => {
+	// Copies: the sides must not share one object
+	const { all, top } = config.value
 	if (val) {
-		config.value.top = config.value.all
-		config.value.right = config.value.all
-		config.value.bottom = config.value.all
-		config.value.left = config.value.all
+		config.value.top = { ...all }
+		config.value.right = { ...all }
+		config.value.bottom = { ...all }
+		config.value.left = { ...all }
 	} else {
-		config.value.all = config.value.top
+		config.value.all = { ...top }
 	}
 }
 </script>

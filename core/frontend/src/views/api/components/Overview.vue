@@ -1,34 +1,22 @@
 <template>
 	<n-spin :show="loading">
-		<div class="flex gap-16px mb-24px">
-			<n-card class="flex-1">
-				<div class="title">
-					<i class="i-fa:paper-plane"></i>
-					<span>{{ $t('api.overview.totalSend') }}</span>
-				</div>
-				<div class="value">{{ overview.total_send }}</div>
-			</n-card>
-			<n-card class="flex-1">
-				<div class="title">
-					<i class="i-fa:envelope-open"></i>
-					<span>{{ $t('api.overview.avgOpenRate') }}</span>
-				</div>
-				<div class="value">{{ overview.avg_open_rate }}%</div>
-			</n-card>
-			<n-card class="flex-1">
-				<div class="title">
-					<i class="i-fa:mouse-pointer"></i>
-					<span>{{ $t('api.overview.avgClickRate') }}</span>
-				</div>
-				<div class="value">{{ overview.avg_click_rate }}%</div>
-			</n-card>
-			<n-card class="flex-1">
-				<div class="title">
-					<i class="i-fa:ban"></i>
-					<span>{{ $t('api.overview.avgBounceRate') }}</span>
-				</div>
-				<div class="value">{{ overview.avg_bounce_rate }}%</div>
-			</n-card>
+		<div class="metrics">
+			<metric-card :title="$t('api.overview.totalSend')" :value="overview.total_send"></metric-card>
+			<metric-card
+				:title="$t('api.overview.avgOpenRate')"
+				:value="overview.avg_open_rate"
+				unit="%">
+			</metric-card>
+			<metric-card
+				:title="$t('api.overview.avgClickRate')"
+				:value="overview.avg_click_rate"
+				unit="%">
+			</metric-card>
+			<metric-card
+				:title="$t('api.overview.avgBounceRate')"
+				:value="overview.avg_bounce_rate"
+				unit="%">
+			</metric-card>
 		</div>
 	</n-spin>
 </template>
@@ -38,6 +26,8 @@ import { PropType } from 'vue'
 import { getOverviewStats } from '@/api/modules/api'
 import { OverviewStats } from '../types/base'
 import { isObject } from '@/utils'
+
+import MetricCard from '@/views/overview/components/MetricCard.vue'
 
 const { time } = defineProps({
 	time: {
@@ -83,27 +73,13 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.n-card {
-	--n-padding-top: 20px;
-	--n-padding-left: 20px;
-	--n-padding-right: 20px;
-	--n-padding-bottom: 20px;
-}
-
-.title {
-	display: flex;
-	align-items: center;
-	margin-bottom: 8px;
-	gap: 8px;
-	font-size: 14px;
-	color: var(--color-text-3);
-}
-
-.value {
-	font-size: 28px;
-	font-weight: 600;
-	margin-bottom: 4px;
-	font-family: 'Montserrat', sans-serif;
-	color: var(--color-text-1);
+.metrics {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	margin-bottom: 20px;
+	background: var(--color-bg-1);
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+	overflow: hidden;
 }
 </style>

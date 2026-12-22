@@ -34,13 +34,13 @@ const route: RouteRecordRaw = {
 				{
 					path: 'suspend',
 					name: 'ContactsSuspend',
-					meta: { title: 'Suspend List', titleKey: '' },
+					meta: { title: 'Suspend list', titleKey: 'contacts.suspend.title' },
 					component: () => import('@/views/contacts/suspend/index.vue'),
 				},
 				{
 					path: 'tags',
 					name: 'ContactsTags',
-					meta: { title: 'Tags', titleKey: '' },
+					meta: { title: 'Tags', titleKey: 'contacts.tags.title' },
 					component: () => import('@/views/contacts/tags/index.vue'),
 				},
 			],
@@ -48,7 +48,7 @@ const route: RouteRecordRaw = {
 		{
 			path: 'settings/:id',
 			name: 'ContactsSettings',
-			meta: { title: 'Settings', titleKey: '' },
+			meta: { title: 'Group settings', titleKey: 'contacts.settings.title' },
 			component: () => import('@/views/contacts/settings/index.vue'),
 		},
 	],

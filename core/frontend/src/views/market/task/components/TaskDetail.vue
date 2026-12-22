@@ -5,7 +5,7 @@
 			label-placement="left"
 			:bordered="true"
 			:column="1"
-			:label-style="{ width: '180px' }">
+			:label-style="{ width: '160px' }">
 			<n-descriptions-item :label="$t('market.task.detail.displayName')">
 				{{ row.full_name }}
 			</n-descriptions-item>
@@ -18,16 +18,17 @@
 			<n-descriptions-item :label="$t('market.task.detail.groups')">
 				{{ row.group_name }}
 			</n-descriptions-item>
-			<n-descriptions-item :label="$t('market.task.edit.tags')">
-				<n-flex>
+			<n-descriptions-item :label="$t('contacts.subscribers.tags')">
+				<n-flex v-if="row.tags?.length" :size="6">
 					<n-tag v-for="item of row.tags" :key="item.id" size="small">{{ item.name }}</n-tag>
 				</n-flex>
+				<template v-else>--</template>
 			</n-descriptions-item>
-			<n-descriptions-item :label="$t('market.task.edit.tagLogic')">
-				{{ row.tag_logic }}
+			<n-descriptions-item v-if="row.tags?.length" :label="$t('market.task.edit.tagLogic')">
+				{{ $t(`market.task.edit.tagLogicOptions.${row.tag_logic || 'AND'}`) }}
 			</n-descriptions-item>
 			<n-descriptions-item :label="$t('market.task.detail.sendTime')">
-				{{ formatTime(row.start_time) }}
+				{{ formatTime(row.start_time, 'yyyy-MM-dd HH:mm') }}
 			</n-descriptions-item>
 			<n-descriptions-item :label="$t('market.task.detail.unsubscribeLink')">
 				{{ row.unsubscribe === 1 ? $t('market.task.detail.yes') : $t('market.task.detail.no') }}
@@ -58,5 +59,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

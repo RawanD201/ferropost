@@ -18,8 +18,16 @@
 						<n-select v-model:value="form.status" :options="statusOptions"></n-select>
 					</n-form-item-gi>
 				</n-grid>
-				<n-form-item :label="$t('contacts.subscribers.edit.attributes')">
-					<n-input v-model:value="form.attribs" type="textarea" :rows="6"></n-input>
+				<n-form-item
+					:label="$t('contacts.subscribers.edit.attributes')"
+					path="attribs">
+					<n-input
+						v-model:value="form.attribs"
+						class="font-mono"
+						type="textarea"
+						:rows="6"
+						:placeholder="attributesExample">
+					</n-input>
 				</n-form-item>
 			</bt-form>
 		</div>
@@ -28,7 +36,7 @@
 
 <script lang="ts" setup>
 import { FormRules } from 'naive-ui'
-import { Message } from '@/utils'
+import { isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { editContactNdp } from '@/api/modules/contacts/subscribers'
 import type { Subscriber } from '../interface'
@@ -48,7 +56,24 @@ const form = reactive({
 	group_ids: [] as number[],
 })
 
+const attributesExample = '{ "city": "Oslo" }'
+
+const parseAttributes = (text: string) => {
+	return text.trim() ? JSON.parse(text) : {}
+}
+
 const rules: FormRules = {
+	attribs: {
+		trigger: 'blur',
+		validator: () => {
+			try {
+				if (isObject(parseAttributes(form.attribs))) return true
+			} catch {
+				// Falls through to the message
+			}
+			return new Error(t('contacts.subscribers.edit.validation.attributes'))
+		},
+	},
 	group_ids: {
 		trigger: 'change',
 		validator: () => {
@@ -95,18 +120,11 @@ const [Modal, modalApi] = useModal({
 	onConfirm: async () => {
 		await formRef.value?.validate()
 
-		let attribs = {}
-		try {
-			attribs = form.attribs ? JSON.parse(form.attribs) : {}
-		} catch (error) {
-			Message.error(`${error}`, { close: true })
-			return false
-		}
 		await editContactNdp({
 			id: form.id,
 			active: form.active,
 			status: form.status,
-			attribs: JSON.stringify(attribs),
+			attribs: JSON.stringify(parseAttributes(form.attribs)),
 		})
 		const state = modalApi.getState<{ refresh: () => void }>()
 		state.refresh()

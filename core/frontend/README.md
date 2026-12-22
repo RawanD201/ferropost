@@ -28,3 +28,32 @@ Preview the production build locally:
 ```bash
 pnpm preview
 ```
+
+## Design
+
+The console looks like a sorting office: an iron-dark sidebar, pale sheets with
+thin rules, ink-blue actions, and a postmark red-orange that belongs to the
+brand mark. Keep to these rules in every page.
+
+- **Colours** come only from the variables in `src/styles/variables.scss` (or the
+  UnoCSS names built on them: `text-primary`, `text-default`, `text-desc`,
+  `text-error` …), so both themes work. No fixed colours in views. Green, amber
+  and red mean success, warning and error, nothing else. `--color-brand-1` is for
+  the logo, the active page and the loading bar.
+- **Surfaces** are flat: a 1px `--color-border-1` line and an 8px radius. Only
+  things that float (menus, dialogs) have a shadow. No cards inside cards.
+- **Type** is IBM Plex Sans, 13px for text, 22px for the page title
+  (`.bt-title`), 14px semibold for a card title, never below 12px. Addresses,
+  keys, DNS values, code and logs use `font-mono`.
+- **Pages** start with `p-24px` and a title, or with `bt-route-tabs`. One primary
+  button per page; the others are plain or `quaternary`.
+- **Tables** use `bt-table-layout` and `bt-table-page`. Rows stay on one line:
+  long text gets an ellipsis with a tooltip, numbers are right-aligned, and row
+  actions go through `bt-row-actions`. An empty table shows `bt-table-help` with
+  what is missing and what to do.
+- **Icons** are Lucide (`i-lucide-*`). A button with only an icon has an
+  `aria-label` and a `title`.
+- **Charts** take everything from `useChartTheme` and have one value axis.
+  Delivered is always `series[0]`, failed always `series[1]`.
+- **Words** are plain and in sentence case, and a button says what it does ("Add
+  domain"). Every text is translated in `src/i18n/lang` (en, zh, ja).

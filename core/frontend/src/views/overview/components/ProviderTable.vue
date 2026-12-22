@@ -20,12 +20,14 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	{
 		key: 'mail_provider',
 		title: t('overview.provider.mailProvider'),
+		minWidth: 96,
 		ellipsis: {
 			tooltip: true,
 		},
 	},
 	{
 		key: 'delivery_rate',
+		align: 'right',
 		title: t('overview.provider.delivered'),
 		render: row => {
 			return getRate(row.delivery_rate)
@@ -33,6 +35,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	},
 	{
 		key: 'open_rate',
+		align: 'right',
 		title: t('overview.provider.open'),
 		render: row => {
 			return getRate(row.open_rate)
@@ -40,6 +43,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	},
 	{
 		key: 'click_rate',
+		align: 'right',
 		title: t('overview.provider.click'),
 		render: row => {
 			return getRate(row.click_rate)
@@ -47,6 +51,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	},
 	{
 		key: 'bounce_rate',
+		align: 'right',
 		title: t('overview.provider.bounce'),
 		render: row => {
 			return getRate(row.bounce_rate)
@@ -54,3 +59,11 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	},
 ])
 </script>
+
+<style lang="scss" scoped>
+.provider-table :deep(.n-data-table-td),
+.provider-table :deep(.n-data-table-th) {
+	padding-inline: 8px;
+	white-space: nowrap;
+}
+</style>

@@ -1,59 +1,113 @@
+// Colour tokens. Names are shared by the Naive UI theme (store/modules/theme.ts),
+// UnoCSS (uno.config.ts) and the views; views must not use fixed colours.
 :root {
-	--color-primary-1: #20a53a;
-	--color-primary-2: #e9f6eb;
-	--color-primary-3: #90dda2;
-	--color-primary-hover-1: #18802a;
-	--color-warning-1: #f0ad4e;
-	--color-error-1: #ef0808;
-	--color-bg-1: #fff;
-	--color-bg-2: #f4f7fa;
-	--color-bg-3: linear-gradient(135deg, #f0f3ff 0%, #e5f8f7 100%);
-	--color-bg-4: #e5e7eb;
-	--color-text-1: #333;
-	--color-text-2: #666;
-	--color-text-3: #999;
-	--color-text-4: #5b6b79;
-	--color-text-5: #20a53a;
-	--color-border-1: #e5e7eb;
-	--color-border-2: #d3d4d3;
-	--color-menu-1: #374151;
-	--color-menu-active-1: rgba(32, 165, 58, 0.1);
-	--color-menu-active-2: var(--color-primary-1);
-	--color-card-text-1: #1d2630;
-	--color-radio-1: #e8e8e8;
-	--color-radio-2: #ffffff;
+	// Ink blue: actions, links, selection
+	--color-primary-1: #2f49d1;
+	--color-primary-2: #ebeefc;
+	--color-primary-3: #a9b5f0;
+	--color-primary-hover-1: #2238ac;
+	// Postmark red-orange: the brand mark only
+	--color-brand-1: #e0542f;
+
+	--color-success-1: #0b7a65;
+	--color-success-2: #e2f4ef;
+	--color-warning-1: #a86200;
+	--color-warning-2: #fdf1dc;
+	--color-error-1: #c42a33;
+	--color-error-2: #fbe9ea;
+
+	// Surfaces: card, page, sunken, pressed
+	--color-bg-1: #ffffff;
+	--color-bg-2: #f3f4f7;
+	--color-bg-3: #f8f9fb;
+	--color-bg-4: #e4e7ed;
+
+	--color-text-1: #171b24;
+	--color-text-2: #505a6b;
+	--color-text-3: #6c7688;
+	--color-text-4: #505a6b;
+	--color-text-5: #171b24;
+	--color-card-text-1: #171b24;
 	--color-button-text-1: #ffffff;
-	--color-table-th-1: rgba(250, 250, 252, 1);
+
+	--color-border-1: #dfe3ea;
+	--color-border-2: #c6ccd7;
+
+	// Navigation stays dark in both themes
+	--color-nav-bg: #181c25;
+	--color-nav-text: #a9b1c0;
+	--color-nav-label: #7d8698;
+	--color-nav-hover: #232936;
+	--color-nav-active: #2c3444;
+	--color-nav-active-text: #ffffff;
+	--color-nav-border: #2a303d;
+
+	--color-radio-1: #e4e7ed;
+	--color-radio-2: #ffffff;
+	--color-table-th-1: #f8f9fb;
 	--color-table-td-1: #ffffff;
-	--color-command: #101010;
+	--color-table-hover-1: #f5f6fc;
+	--color-command: #12151c;
+
+	// Charts, in fixed order. Delivered is always 1, failed always 2.
+	--color-chart-1: #2f49d1;
+	--color-chart-2: #e0542f;
+	--color-chart-3: #0f8f78;
+
+	--shadow-pop: 0 12px 32px -8px rgb(20 26 40 / 0.24), 0 2px 6px rgb(20 26 40 / 0.08);
+	--radius: 6px;
+	--font-sans: 'IBM Plex Sans Variable', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Noto Sans SC', 'Noto Sans JP', sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	--header-height: 56px;
 }
 
 :root[theme-mode='dark'] {
-	--color-primary-1: #4caf50;
-	--color-primary-2: #1d3b23;
-	--color-primary-3: #90dda2;
-	--color-primary-hover-1: #20a53a;
-	--color-warning-1: #cd8717;
-	--color-error-1: #b23030;
-	--color-bg-1: #242424;
-	--color-bg-2: #181818;
-	--color-bg-3: #181818;
-	--color-bg-4: #2d2f33;
-	--color-text-1: #fff;
-	--color-text-2: rgba(255, 255, 255, 0.55);
-	--color-text-3: rgba(255, 255, 255, 0.35);
-	--color-text-4: #6f747f;
-	--color-text-5: #ffffff;
-	--color-border-1: #393939;
-	--color-border-2: #393939;
-	--color-menu-1: #d1d5db;
-	--color-menu-active-1: var(--color-primary-1);
-	--color-menu-active-2: var(--color-text-1);
-	--color-card-text-1: #fff;
-	--color-radio-1: #303030;
-	--color-radio-2: #5e5e5e;
-	--color-button-text-1: #ffffff;
-	--color-table-th-1: #2c2c2c;
-	--color-table-td-1: #242424;
-	--color-command: #101010;
+	color-scheme: dark;
+
+	--color-primary-1: #8294f5;
+	--color-primary-2: #252c4b;
+	--color-primary-3: #4e5fb8;
+	--color-primary-hover-1: #a0aefa;
+	--color-brand-1: #ec6a45;
+
+	--color-success-1: #3dbb9f;
+	--color-success-2: #17332f;
+	--color-warning-1: #e0a040;
+	--color-warning-2: #392c17;
+	--color-error-1: #f0747b;
+	--color-error-2: #40222a;
+
+	--color-bg-1: #1a1e25;
+	--color-bg-2: #12151a;
+	--color-bg-3: #20252d;
+	--color-bg-4: #2c323d;
+
+	--color-text-1: #eceff4;
+	--color-text-2: #b0b8c6;
+	--color-text-3: #8c95a6;
+	--color-text-4: #b0b8c6;
+	--color-text-5: #eceff4;
+	--color-card-text-1: #eceff4;
+	--color-button-text-1: #12151a;
+
+	--color-border-1: #2c323d;
+	--color-border-2: #414957;
+
+	--color-nav-bg: #0d0f13;
+	--color-nav-hover: #1a1e25;
+	--color-nav-active: #252b36;
+	--color-nav-border: #20252d;
+
+	--color-radio-1: #12151a;
+	--color-radio-2: #343b48;
+	--color-table-th-1: #20252d;
+	--color-table-td-1: #1a1e25;
+	--color-table-hover-1: #20252f;
+	--color-command: #0d0f13;
+
+	--color-chart-1: #6d83f2;
+	--color-chart-2: #e0683f;
+	--color-chart-3: #1f9d85;
+
+	--shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px #2c323d;
 }

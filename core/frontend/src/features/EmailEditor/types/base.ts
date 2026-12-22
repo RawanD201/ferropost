@@ -19,23 +19,23 @@ export type MenuType = 'menu'
 export type HtmlType = 'html'
 
 /**
- * @description 所有块类型的联合类型
+ * @description All block types
  */
 export type BlockType =
-	| ColumnType // 列
-	| 'placeholder' // 占位符
-	| CellType // 单元格
-	| ButtonType // 按钮
-	| LinkType // 链接
-	| DividerType // 分隔线
-	| HeaderType // 标题
-	| TextType // 文本
-	| ImageType // 图片
-	| MenuType // 菜单
+	| ColumnType
+	| 'placeholder'
+	| CellType
+	| ButtonType
+	| LinkType
+	| DividerType
+	| HeaderType
+	| TextType
+	| ImageType
+	| MenuType
 	| HtmlType // HTML
 
 /**
- * @description 基础块的数据结构
+ * @description A block
  */
 export type BlockBaseType = {
 	key: string
@@ -44,32 +44,29 @@ export type BlockBaseType = {
 }
 
 /**
- * @description 列的数据结构
+ * @description A row of columns
  */
 export type BlockColumnsType = BlockBaseType & {
 	children: string[]
 }
 
 /**
- * @description 单元格的数据结构
+ * @description One column of a row
  */
 export type BlockCellType = BlockBaseType & {
 	width: number
 	children: string[]
 }
 
-/**
- * @description 基础元数据配置
- */
 export type BaseMeta = {
-	createdAt: string // 创建时间
-	updatedAt: string // 最后修改时间
-	version: string // 版本号（用于撤销/重做）
-	locked?: boolean // 是否锁定编辑
+	createdAt: string
+	updatedAt: string
+	version: string // Version of the saved format
+	locked?: boolean
 }
 
 /**
- * @description 更多配置
+ * @description One value for all sides (`all`), or one per side when `more` is on
  */
 export type MoreStyle<K> = {
 	more: boolean
@@ -80,43 +77,37 @@ export type MoreStyle<K> = {
 	left: K
 }
 
-/**
- * @description 边框样式配置
- */
 export type BorderStyle = {
 	color: string
 	width: string
 	style: string
 }
 
-/**
- * @description 基础样式配置
- */
 export type BaseStyle = {
-	display?: 'inline-block' | 'block' | 'inline' // 显示方式
-	width?: string // 宽度
-	height?: string // 高度
-	backgroundColor?: string // 背景色
-	textAlign?: 'left' | 'center' | 'right' // 文字对齐
-	padding?: MoreStyle<string> // 内边距
-	border?: MoreStyle<BorderStyle> // 边框
-	borderRadius?: MoreStyle<string> // 圆角
-	fontWeight?: string // 字体粗细
-	fontSize?: string // 字体大小
-	lineHeight?: string // 行高
-	letterSpacing?: string // 字间距
-	color?: string // 字体颜色
-	verticalAlign?: 'top' | 'middle' | 'bottom' // 垂直对齐
-	borderTop?: BorderStyle // 上边框
-	layout?: 'horizontal' | 'vertical' // 布局
-	boxSizing?: 'border-box' | 'content-box' // 盒模型
+	display?: 'inline-block' | 'block' | 'inline'
+	width?: string
+	height?: string
+	backgroundColor?: string
+	textAlign?: 'left' | 'center' | 'right'
+	padding?: MoreStyle<string>
+	border?: MoreStyle<BorderStyle>
+	borderRadius?: MoreStyle<string>
+	fontWeight?: string
+	fontSize?: string
+	lineHeight?: string
+	letterSpacing?: string
+	color?: string
+	verticalAlign?: 'top' | 'middle' | 'bottom'
+	borderTop?: BorderStyle
+	layout?: 'horizontal' | 'vertical'
+	boxSizing?: 'border-box' | 'content-box'
 	textDecoration?: string
 	margin?: string
 	fontFamily?: string
 }
 
 /**
- * @description 基础属性
+ * @description Content and links of a block
  */
 export type BaseAttr = {
 	href?: string
@@ -128,127 +119,95 @@ export type BaseAttr = {
 }
 
 /**
- * @description 基础配置
+ * @description Everything saved for a block, column or row
  */
 export type BaseConfig = {
-	// 唯一key
 	key: string
-	// 名称
 	name: string
-	// 类型
 	type: BlockType
-	// 元数据
 	meta: BaseMeta
-	// 样式配置
 	style: BaseStyle
-	// 容器样式
+	// Style of the element around the block
 	containerStyle: BaseStyle
-	// 属性
 	attr: BaseAttr
 }
 
 /**
- * @description PageConfig页面的数据结构
+ * @description Settings of the whole mail
  */
 export type PageConfig = {
-	// 元数据
 	meta: BaseMeta
-	// 样式配置
 	style: BaseStyle
 }
 
-/**
- * @description ColumnMap列的数据表
- */
 export type ColumnMap = {
 	[key: string]: BlockColumnsType
 }
 
-/**
- * @description ColumnMap列的数据表
- */
 export type ColumnConfigMap = {
 	[key: string]: BaseConfig
 }
 
-/**
- * @description CellMap单元格的数据表
- */
 export type CellMap = {
 	[key: string]: BlockCellType
 }
 
-/**
- * @description CellConfigMap单元格的数据表
- */
 export type CellConfigMap = {
 	[key: string]: BaseConfig
 }
 
-/**
- * @description BlockMap组件的数据表
- */
 export type BlockMap = {
 	[key: string]: BlockBaseType
 }
 
-/**
- * @description BlockConfigMap组件的数据表
- */
 export type BlockConfigMap = {
 	[key: string]: BaseConfig
 }
 
 /**
- * @description 菜单组件信息
+ * @description A block in the menu on the left
  */
 export type MenuBlock = {
-	// 菜单类型，必选
 	type: BlockType
-	// 菜单名称，必选
 	name: string
-	// 菜单组件唯一key，必选
 	key: string
 }
 
 /**
- * @description 拖拽添加列的数据结构
+ * @description Dragged from the menu: a row of columns
  */
 export type DropAddColumnBlock = {
 	type: 'ADD_COLUMNS_BLOCK'
-	blockData: MenuBlock // 块数据
+	blockData: MenuBlock
 }
 
 /**
- * @description 拖拽添加块的数据结构
+ * @description Dragged from the menu: any other block
  */
 export type DropAddBaseBlock = {
 	type: 'ADD_BASE_BLOCK'
-	blockData: MenuBlock // 块数据
+	blockData: MenuBlock
 }
 
 /**
- * @description 拖拽排序列的数据结构
+ * @description A row being moved
  */
 export type DropSortColumnBlock = {
 	type: 'SORT_COLUMNS_BLOCK'
-	sourceIndex: number // 源索引
-	blockData: BlockColumnsType // 块数据
+	sourceIndex: number
+	blockData: BlockColumnsType
 }
 
 /**
- * @description 拖拽排序块的数据结构
+ * @description A block being moved
  */
 export type DropSortBaseBlock = {
 	type: 'SORT_BASE_BLOCK'
-	sourceIndex: number // 源索引
-	sourceCellKey: string // 源单元格
-	blockData: BlockBaseType // 块数据
+	sourceIndex: number
+	sourceCellKey: string
+	blockData: BlockBaseType
 }
 
-/**
- * @description 拖拽块的数据结构
- */
 export type DropBaseBlock =
 	| DropAddColumnBlock
 	| DropAddBaseBlock

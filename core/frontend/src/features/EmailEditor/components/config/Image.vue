@@ -1,19 +1,13 @@
 <template>
 	<Collapse :default-expanded-names="['1', '2', '3']">
-		<n-collapse-item title="Image" name="1">
-			<div class="pb-10px">
-				<ImageForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.blocks.image')" name="1">
+			<ImageForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Action" name="2">
-			<div class="pb-10px">
-				<ActionForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.fields.link')" name="2">
+			<ActionForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Container" name="3">
-			<div class="py-8px">
-				<ContainerForm v-model:value="containerStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.spacing')" name="3">
+			<ContainerForm v-model:value="containerStyle" />
 		</n-collapse-item>
 	</Collapse>
 </template>

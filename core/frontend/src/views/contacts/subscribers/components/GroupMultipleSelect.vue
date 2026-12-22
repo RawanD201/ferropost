@@ -1,6 +1,7 @@
 <template>
 	<n-select
 		v-model:value="value"
+		:placeholder="$t('market.task.edit.recipientsPlaceholder')"
 		max-tag-count="responsive"
 		:multiple="true"
 		:filterable="true"
@@ -13,7 +14,7 @@
 import { SelectOption } from 'naive-ui'
 import { isObject } from '@/utils'
 import { getGroupAll } from '@/api/modules/contacts/group'
-import type { Group } from '../../group/interface'
+import type { Group } from '../../group/types/base'
 
 const value = defineModel<number[]>('value')
 

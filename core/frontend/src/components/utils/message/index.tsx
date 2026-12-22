@@ -1,13 +1,16 @@
-import ResizeObserver from 'resize-observer-polyfill'
-import { withDirectives } from 'vue'
-import { NIcon, zindexable } from 'naive-ui'
 import { formatLength, render } from 'naive-ui/es/_utils'
-import { NBaseLoading } from 'naive-ui/es/_internal'
-import { SuccessIcon, ErrorIcon, WarningIcon, InfoIcon } from 'naive-ui/es/_internal/icons'
 import type { MessageType, RenderContent } from './interface'
 import styles from './index.module.scss'
 
 import BtCloseBtn from '../../base/bt-close-btn/index.vue'
+
+const icons: Record<MessageType, string> = {
+	success: 'i-lucide-circle-check text-success',
+	error: 'i-lucide-circle-x text-error',
+	warning: 'i-lucide-triangle-alert text-warning',
+	info: 'i-lucide-info text-primary',
+	loading: 'i-lucide-loader-circle text-primary animate-spin',
+}
 
 export default defineComponent({
 	name: 'BtMessage',
@@ -30,135 +33,35 @@ export default defineComponent({
 		},
 		maxWidth: {
 			type: [String, Number],
-			default: 360,
+			default: 420,
 		},
-		zIndex: Number,
 	},
 	emits: ['close'],
 	setup(props, { emit }) {
-		const messageRef = ref<HTMLElement | null>(null)
-
-		const typeMap = {
-			success: {
-				icon: () => <SuccessIcon></SuccessIcon>,
-				color: '#20a53a',
-			},
-			error: {
-				icon: () => <ErrorIcon></ErrorIcon>,
-				color: '#E85445',
-			},
-			warning: {
-				icon: () => <WarningIcon></WarningIcon>,
-				color: '#e6a23c',
-			},
-			info: {
-				icon: () => <InfoIcon></InfoIcon>,
-				color: '#2080F0',
-			},
-			loading: {
-				icon: () => <NBaseLoading clsPrefix="bt" strokeWidth={24} scale={0.85}></NBaseLoading>,
-				color: '#20a53a',
-			},
-		}
-
-		const iconInfo = computed(() => {
-			return typeMap[props.type]
-		})
-
 		let timer = 0
 
-		// Close message box
-		const handleClose = () => {
-			emit('close')
-		}
-
-		const startTimer = () => {
-			const { duration } = props
-			if (duration > 0) {
-				timer = window.setTimeout(handleClose, duration)
-			}
-		}
-
-		const clearTimer = () => {
-			if (timer) {
-				window.clearTimeout(timer)
-				timer = 0
-			}
-		}
-
-		// Set to the center
-		const setMsgCenter = () => {
-			const dom = messageRef.value
-			if (!dom) return
-
-			const bodyDom = window.document.body
-			const left = (bodyDom.clientWidth - dom.clientWidth) / 2
-			const top = (bodyDom.clientHeight - dom.clientHeight) / 2
-			dom.style.left = left + 'px'
-			dom.style.top = top + 'px'
-		}
-
-		let first = true
-
-		// Add window change
-		const robserver = new ResizeObserver(() => {
-			if (first) {
-				first = false
-				return
-			}
-			setMsgCenter()
-		})
-
-		// Show message after centering
-		const showMsg = () => {
-			nextTick(() => {
-				const dom = messageRef.value
-				if (!dom) return
-				dom.style.opacity = '1'
-			})
-		}
-
 		onMounted(() => {
-			setMsgCenter()
-			showMsg()
-			startTimer()
-			robserver.observe(window.document.body)
+			if (props.duration > 0) {
+				timer = window.setTimeout(() => emit('close'), props.duration)
+			}
 		})
 
 		onBeforeUnmount(() => {
-			clearTimer()
-			robserver.disconnect()
+			window.clearTimeout(timer)
 		})
-
-		return {
-			iconInfo,
-			messageRef,
-			handleClose,
-		}
 	},
 	render() {
-		return withDirectives(
+		return (
 			<div
-				ref="messageRef"
-				class={[styles['bt-message'], `bt-message-${this.type}`]}
-				style={{ maxWidth: formatLength(this.maxWidth) }}>
-				{this.close && (
-					<BtCloseBtn
-						onClick={() => {
-							this.handleClose()
-						}}
-					/>
-				)}
-				<div class="flex-basis-30px">
-					<NIcon size={30} color={this.iconInfo.color}>
-						{this.iconInfo.icon()}
-					</NIcon>
-				</div>
-				<div class="flex-1 ml-10px max-h-600px leading-20px text-14px overflow-auto">
-					<div>{render(this.content)}</div>
-				</div>
-			</div>,
-			[[zindexable, { zIndex: this.zIndex, enabled: true }]]
+				class={styles.message}
+				style={{ maxWidth: formatLength(this.maxWidth) }}
+				role={this.type === 'error' ? 'alert' : 'status'}>
+				<span class={styles.icon}>
+					<i class={icons[this.type]}></i>
+				</span>
+				<div class={styles.content}>{render(this.content)}</div>
+				{this.close && <BtCloseBtn onClick={() => this.$emit('close')} />}
+			</div>
 		)
 	},
 })

@@ -22,14 +22,13 @@ const { type } = defineProps({
 	},
 })
 
-// 编辑器实例，必须用 shallowRef
+// The editor breaks when it is deeply reactive
 const editorRef = shallowRef<IDomEditor | undefined>(undefined)
 
 const toolbarDomRef = useTemplateRef('toolbarDomRef')
 
 const editorDomRef = useTemplateRef('editorDomRef')
 
-// 内容 HTML
 const valueHtml = defineModel<string>('value')
 
 const getToolbarKeys = () => {
@@ -65,13 +64,15 @@ const getToolbarKeys = () => {
 	}
 }
 
-i18nChangeLanguage('en')
+const { locale } = useI18n()
+
+// The editor has English and Chinese texts
+i18nChangeLanguage(locale.value === 'zh' ? 'zh-CN' : 'en')
 
 const showToolbar = ref(false)
 
 let lockShow = false
 
-// 计算工具栏位置
 const updateToolbarPosition = () => {
 	if (!editorRef.value) return
 	if (!toolbarDomRef.value) return
@@ -81,29 +82,23 @@ const updateToolbarPosition = () => {
 
 	const rect = editorEl.getBoundingClientRect()
 
-	// if (!toolbarRef.value.selector) return
-
-	// 获取工具栏元素，计算其宽度
 	const toolbarEl = toolbarDomRef.value.querySelector('.w-e-toolbar')
-	let toolbarWidth = 300 // 默认宽度估计值
+	let toolbarWidth = 300 // estimate until it is drawn
 
 	if (toolbarEl) {
 		toolbarWidth = toolbarEl.getBoundingClientRect().width
 	}
 
-	// 计算居中位置
 	const leftPosition = rect.left + (rect.width - toolbarWidth) / 2
 
 	toolbarDomRef.value.style.top = `${rect.top - 56}px`
 	toolbarDomRef.value.style.left = `${leftPosition}px`
 }
 
-// 记录editor实例
 const handleCreated = (editor: IDomEditor) => {
 	editorRef.value = editor
 
 	nextTick(() => {
-		// 添加窗口大小变化监听
 		window.addEventListener('resize', updateToolbarPosition)
 
 		const toolbar = DomEditor.getToolbar(editor)
@@ -133,7 +128,6 @@ const handleBlur = () => {
 
 const initEditor = () => {
 	if (!editorDomRef.value) return
-	// 创建编辑器
 	const editor = createEditor({
 		selector: editorDomRef.value,
 		html: valueHtml.value,
@@ -144,7 +138,6 @@ const initEditor = () => {
 			placeholder: '',
 			onChange(editor: IDomEditor) {
 				const html = editor.getHtml()
-				// 更新响应式数据，实现编辑器 -> 数据的绑定
 				valueHtml.value = html
 			},
 			onCreated: handleCreated,
@@ -154,7 +147,6 @@ const initEditor = () => {
 	})
 
 	if (!toolbarDomRef.value) return
-	// 创建工具栏
 	createToolbar({
 		editor,
 		selector: toolbarDomRef.value,
@@ -169,13 +161,11 @@ onMounted(() => {
 	initEditor()
 })
 
-// 组件销毁时，也及时销毁编辑器
 onBeforeUnmount(() => {
 	const editor = editorRef.value
 	if (editor == null) return
 	editor.destroy()
 
-	// 移除事件监听
 	window.removeEventListener('resize', updateToolbarPosition)
 })
 
@@ -205,10 +195,19 @@ defineExpose({
 	flex-direction: column;
 
 	:deep(.w-e-toolbar) {
+		--w-e-toolbar-color: var(--color-text-2);
+		--w-e-toolbar-bg-color: var(--color-bg-1);
+		--w-e-toolbar-active-color: var(--color-primary-1);
+		--w-e-toolbar-active-bg-color: var(--color-primary-2);
+		--w-e-toolbar-disabled-color: var(--color-text-3);
+		--w-e-toolbar-border-color: var(--color-border-1);
+		--w-e-modal-button-bg-color: var(--color-bg-1);
+		--w-e-modal-button-border-color: var(--color-border-2);
 		max-width: 500px;
 		padding: 0 4px;
-		border: 1px solid #ccc;
-		margin: 0 auto;
+		border: 1px solid var(--color-border-1);
+		border-radius: 6px;
+		box-shadow: var(--shadow-pop);
 
 		.w-e-bar {
 			overflow: hidden;

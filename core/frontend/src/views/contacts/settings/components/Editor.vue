@@ -1,18 +1,15 @@
 <template>
-	<div class="flex-1">
-		<div class="flex justify-end gap-12px mb-8px">
-			<div>
-				<bt-file-upload
-					:is-upload="false"
-					mode="button"
-					button-type="primary"
-					button-size="small"
-					:accept="['html']"
-					@change="handleFileUpload">
-					{{ $t('market.template.uploadHtml') }}
-				</bt-file-upload>
-			</div>
-			<n-button type="primary" ghost @click="handlePreview">
+	<div class="flex-1 min-w-0">
+		<div class="flex justify-end gap-8px mb-8px">
+			<bt-file-upload
+				class="w-auto!"
+				:is-upload="false"
+				mode="button"
+				:accept="['html']"
+				@change="handleFileUpload">
+				{{ $t('market.template.uploadHtml') }}
+			</bt-file-upload>
+			<n-button @click="handlePreview">
 				{{ $t('common.actions.preview') }}
 			</n-button>
 		</div>
@@ -50,5 +47,3 @@ const handlePreview = () => {
 	previewModalApi.open()
 }
 </script>
-
-<style lang="scss" scoped></style>

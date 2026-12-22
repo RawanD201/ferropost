@@ -1,19 +1,13 @@
 <template>
 	<Collapse :default-expanded-names="['1', '2', '3']">
-		<n-collapse-item title="Action" name="1">
-			<div class="pb-10px">
-				<ActionForm></ActionForm>
-			</div>
+		<n-collapse-item :title="$t('template.editor.fields.link')" name="1">
+			<ActionForm></ActionForm>
 		</n-collapse-item>
-		<n-collapse-item title="Link Options" name="2">
-			<div class="py-8px">
-				<LinkOptionsForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.blocks.link')" name="2">
+			<LinkOptionsForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Container" name="3">
-			<div class="py-8px">
-				<ContainerForm v-model:value="containerStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.spacing')" name="3">
+			<ContainerForm v-model:value="containerStyle" />
 		</n-collapse-item>
 	</Collapse>
 </template>
@@ -25,6 +19,8 @@ import { useNormalForm } from '../style/useNormalForm'
 
 import Collapse from '../shared/Collapse.vue'
 import BtnLink from '../style/Link.vue'
+
+const { t } = useI18n()
 
 const { selectedBlockKey, blockConfigMap } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -76,7 +72,7 @@ const [ActionForm] = useNormalForm([
 const [LinkOptionsForm] = useNormalForm([
 	{
 		attrKey: 'color',
-		label: 'Text Color',
+		label: t('template.editor.fields.textColor'),
 	},
 	{
 		attrKey: 'fontWeight',

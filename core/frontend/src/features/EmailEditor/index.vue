@@ -1,9 +1,9 @@
 <template>
 	<EditorProvider>
 		<div class="email-editor">
-			<EditorMenu></EditorMenu>
-			<EditorContainer></EditorContainer>
-			<EditorSidebar></EditorSidebar>
+			<editor-menu></editor-menu>
+			<editor-canvas></editor-canvas>
+			<config-tabs></config-tabs>
 		</div>
 	</EditorProvider>
 </template>
@@ -14,15 +14,15 @@ import { useSetData } from './hooks/useSetData'
 import { dragData, dragHtml } from './config/addData'
 
 import EditorProvider from './containers/EditorProvider.vue'
-import EditorContainer from './containers/Editor.vue'
-import EditorMenu from './containers/EditorMenu.vue'
-import EditorSidebar from './containers/EditorSidebar.vue'
+import EditorCanvas from './components/layout/Canvas.vue'
+import EditorMenu from './components/menu/index.vue'
+import ConfigTabs from './components/sidebar/ConfigTabs.vue'
 
 const configRef = defineModel<string>('config')
 
 const htmlRef = defineModel<string>('html')
 
-const { setData, getData, resetData, setSaveFn } = useSetData()
+const { setData, getData, resetData, setSaveFn, flush } = useSetData()
 
 const { html, generateHtml } = useHtml()
 
@@ -49,6 +49,7 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
+	flush,
 	setEmailData: (data: string) => {
 		setData(data)
 	},
@@ -66,6 +67,8 @@ defineExpose({
 .email-editor {
 	display: flex;
 	height: 100%;
-	border: 1px solid #e4e7eb;
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+	overflow: hidden;
 }
 </style>

@@ -1,7 +1,11 @@
 <template>
-	<bt-modal v-model:show="show" :title="$t('overview.sendQueue.queueLogs.title')" :width="800" :footer="false">
+	<bt-modal
+		v-model:show="show"
+		:title="$t('overview.sendQueue.queueLogs.title', { id: queueId })"
+		:width="860"
+		:footer="false">
 		<n-spin :show="loading">
-			<bt-logs height="520px" :code="content"></bt-logs>
+			<bt-logs height="min(520px, calc(100vh - 240px))" :code="content"></bt-logs>
 		</n-spin>
 	</bt-modal>
 </template>
@@ -14,9 +18,12 @@ const show = ref(false)
 
 const loading = ref(false)
 
+const queueId = ref('')
+
 const content = ref('')
 
 const open = async (id: string) => {
+	queueId.value = id
 	show.value = true
 	loading.value = true
 	content.value = ''
@@ -25,6 +32,8 @@ const open = async (id: string) => {
 		if (isString(res)) {
 			content.value = res
 		}
+	} catch {
+		// The request layer has shown the message
 	} finally {
 		loading.value = false
 	}
@@ -34,5 +43,3 @@ defineExpose({
 	open,
 })
 </script>
-
-<style lang="scss" scoped></style>

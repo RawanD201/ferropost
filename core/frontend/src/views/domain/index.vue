@@ -1,16 +1,25 @@
 <template>
 	<div class="p-24px">
-		<div class="bt-title">{{ t('layout.menu.domain') }}</div>
+		<div class="bt-title mb-4px!">{{ t('layout.menu.domain') }}</div>
+		<p class="mb-20px text-default">{{ t('domain.help') }}</p>
 		<bt-table-layout>
 			<template #toolsLeft>
 				<n-button type="primary" @click="handleAddDomain">{{ t('domain.addDomain') }}</n-button>
-				<bt-help href="https://github.com/RawanD201/ferropost" :text="t('domain.help')">
-				</bt-help>
 			</template>
 			<template #table>
-				<n-data-table :loading="loading" :columns="columns" :data="tableList">
+				<n-data-table
+					:loading="loading"
+					:columns="columns"
+					:data="tableList"
+					:row-key="(row: MailDomain) => row.domain"
+					:scroll-x="985">
 					<template #empty>
-						<bt-table-help></bt-table-help>
+						<bt-table-help
+							v-if="!loading"
+							:title="t('domain.empty.title')"
+							:text="t('domain.empty.text')">
+						</bt-table-help>
+						<div v-else class="h-120px"></div>
 					</template>
 				</n-data-table>
 			</template>
@@ -28,28 +37,28 @@
 				<dns-modal />
 				<domain-ip-set-modal />
 				<blacklist-modal />
-				<check-logs-modal />
 			</template>
 		</bt-table-layout>
 	</div>
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NFlex, NButton, NTag } from 'naive-ui'
+import { DataTableColumns, NButton, NTag } from 'naive-ui'
 import { confirm, getByteUnit } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { useTableData } from '@/hooks/useTableData'
 import { deleteDomain, getDomainList, setDefaultDomain } from '@/api/modules/domain'
+import { certDaysLeft } from './certificate'
+import { countMissingRecords } from './dns'
 import type { MailDomain, MailDomainParams } from './interface'
 
+import RowActions from '@/components/base/bt-row-actions/index.vue'
 import DomainForm from './components/DomainForm.vue'
-import DomainSsl from './components/DomainSsl/index.vue'
+import DomainSsl from './components/DomainSsl.vue'
 import DomainDns from './components/DomainDns.vue'
 import DomainIpSet from './components/DomainIpSet.vue'
 import IpStatus from './components/IpStatus.vue'
-import NotSpam from './components/NotSpam.vue'
 import BlacklistDetection from './components/BlacklistDetection.vue'
-import CheckLogs from './components/CheckLogs.vue'
 
 const { t } = useI18n()
 
@@ -69,206 +78,175 @@ const { tableParams, tableList, loading, tableTotal, getTableData } = useTableDa
 const route = useRoute()
 const router = useRouter()
 
-// Table columns
-const columns = ref<DataTableColumns<MailDomain>>([
+const renderDns = (row: MailDomain) => {
+	const missing = countMissingRecords(row.dns_records)
+	return (
+		<NButton text type={missing ? 'warning' : 'success'} onClick={() => handleDNSRecord(row)}>
+			{missing ? t('domain.dns.missing', { count: missing }) : t('domain.dns.verified')}
+		</NButton>
+	)
+}
+
+const renderCertificate = (row: MailDomain) => {
+	const endtime = row.cert_info?.endtime
+	const days = endtime ? certDaysLeft(endtime) : 0
+	const expired = !!endtime && days < 0
+	let text = t('domain.ssl.notSet')
+	if (endtime) text = expired ? t('domain.ssl.expired') : t('domain.ssl.daysLeft', { days })
+	return (
+		<NButton
+			text
+			type={expired ? 'error' : endtime ? 'default' : 'warning'}
+			onClick={() => handleShowSsl(row)}>
+			{text}
+		</NButton>
+	)
+}
+
+const renderBlocklists = (row: MailDomain) => {
+	const result = row.black_check_result
+	const listed = result?.blacklisted || 0
+	let text = t('domain.notSpam.notChecked')
+	if (result?.time) {
+		text = listed ? t('domain.notSpam.listed', { count: listed }) : t('domain.notSpam.clean')
+	}
+	return (
+		<NButton text type={listed ? 'error' : 'default'} onClick={() => handleShowBlocklists(row)}>
+			{text}
+		</NButton>
+	)
+}
+
+const renderDedicatedIp = (row: MailDomain) => {
+	const dedicated = row.multi_ip_domains
+	if (!dedicated) return <span class="text-desc">–</span>
+	return (
+		<NButton text onClick={() => handleMultiIpDomains(row)}>
+			<span class="mr-6px font-mono text-12px">{dedicated.outbound_ip}</span>
+			<IpStatus status={dedicated.status}></IpStatus>
+		</NButton>
+	)
+}
+
+const columns: DataTableColumns<MailDomain> = [
 	{
 		key: 'domain',
 		title: t('domain.columns.domain'),
-		minWidth: 130,
-		ellipsis: {
-			tooltip: true,
-		},
-		render: row => {
-			return (
-				<div class="inline-flex items-center">
-					{row.hasbrandinfo == 1 && <i class="i-domain:brand-info w-4 h-4 mr-4px"></i>}
-					<NButton text type="primary" onClick={() => handleEdit(row)}>
-						{row.domain}
-					</NButton>
-					{row.default === 1 && (
-						<NTag size="small" class="ml-8px" bordered={false}>
-							{t('domain.status.default')}
-						</NTag>
-					)}
-				</div>
-			)
-		},
-	},
-	{
-		key: 'not_in_spam_list',
-		title: 'Not in Spam List',
+		minWidth: 185,
+		fixed: 'left',
 		render: row => (
-			<NotSpam
-				record={row.a_record}
-				check-result={row.black_check_result}
-				onShowCheck={() => {
-					blacklistModalApi.setState({ row })
-					blacklistModalApi.open()
-				}}
-				onShowCheckLogs={() => {
-					checkLogsModalApi.setState({ row })
-					checkLogsModalApi.open()
-				}}
-			/>
+			<div class="flex items-center">
+				<NButton
+					text
+					type="primary"
+					class="min-w-0"
+					title={row.domain}
+					onClick={() => handleEdit(row)}>
+					<span class="truncate">{row.domain}</span>
+				</NButton>
+				{row.default === 1 && (
+					<NTag size="small" class="ml-8px shrink-0" bordered={false}>
+						{t('domain.status.default')}
+					</NTag>
+				)}
+				{row.hasbrandinfo === 1 && (
+					<i
+						class="i-lucide-palette ml-8px shrink-0 text-14px text-desc"
+						title={t('domain.status.brand')}></i>
+				)}
+			</div>
 		),
 	},
 	{
-		key: 'quota',
-		title: t('domain.columns.quota'),
-		render: row => getByteUnit(row.quota),
+		key: 'dns',
+		title: t('domain.columns.dns'),
+		width: 95,
+		render: renderDns,
+	},
+	{
+		key: 'ssl',
+		title: t('domain.columns.certificate'),
+		width: 105,
+		render: renderCertificate,
+	},
+	{
+		key: 'not_in_spam_list',
+		title: t('domain.columns.blocklists'),
+		width: 105,
+		render: renderBlocklists,
+	},
+	{
+		key: 'multi_ip_domains',
+		title: t('domain.columns.dedicatedIp'),
+		width: 130,
+		render: renderDedicatedIp,
 	},
 	{
 		key: 'mailboxes',
 		title: t('domain.columns.mailboxes'),
-	},
-	{
-		key: 'current_quota',
-		title: 'Current usage',
-		render: row => getByteUnit(row.current_usage),
-	},
-	{
-		key: 'mailbox_quota',
-		title: t('domain.columns.defaultMailboxSize'),
-		render: row => getByteUnit(row.mailbox_quota),
-	},
-	// {
-	// 	key: 'catch_all',
-	// 	title: 'Catch All',
-	// 	render: row => (
-	// 		<NSwitch
-	// 			value={row.catch_all}
-	// 			size="small"
-	// 			onUpdateValue={(val: boolean) => {
-	// 				if (val) {
-	// 					handleOpenCatch(row)
-	// 				} else {
-	// 					handleCloseCatch(row)
-	// 				}
-	// 			}}
-	// 		/>
-	// 	),
-	// },
-	{
-		key: 'multi_ip_domains',
-		title: t('domain.columns.dedicatedIp'),
-		render: row => {
-			if (row.multi_ip_domains) {
-				return (
-					<div
-						class="flex items-center cursor-pointer"
-						onClick={() => {
-							handleMultiIpDomains(row)
-						}}>
-						<span class="leading-14px mr-6px">{row.multi_ip_domains.outbound_ip}</span>
-						<IpStatus status={row.multi_ip_domains.status}></IpStatus>
-					</div>
-				)
-			}
-			return '--'
-		},
-	},
-	{
-		key: 'ssl',
-		title: 'SSL',
-		render: row => {
-			if (row.cert_info && row.cert_info.endtime) {
-				const ssl = row.cert_info
-				const day = Math.floor((ssl.endtime * 1000 - Date.now()) / 1000 / 60 / 60 / 24)
-				return (
-					<NButton
-						type={day < 0 ? 'error' : 'primary'}
-						text
-						onClick={() => {
-							handleShowSsl(row)
-						}}>
-						{day < 0 ? t('domain.ssl.expired') : t('domain.ssl.daysLeft', { days: day })}
-					</NButton>
-				)
-			}
-			return (
-				<NButton
-					type="warning"
-					text
-					onClick={() => {
-						handleShowSsl(row)
-					}}>
-					{t('domain.ssl.notSet')}
-				</NButton>
-			)
-		},
-	},
-	{
-		title: t('domain.columns.actions'),
-		key: 'actions',
+		width: 115,
 		align: 'right',
-		width: 260,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleDNSRecord(row)
-					}}>
-					{t('domain.actions.dnsRecord')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					disabled={row.default === 1}
-					onClick={() => {
-						handleSetDefault(row)
-					}}>
-					{t('domain.actions.setDefault')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<span
+				title={t('domain.mailboxLimit', {
+					count: row.mailboxes,
+					size: getByteUnit(row.mailbox_quota),
+				})}>
+				{row.mailboxes} × {getByteUnit(row.mailbox_quota)}
+			</span>
 		),
 	},
-])
+	{
+		key: 'quota',
+		title: t('domain.columns.storage'),
+		width: 160,
+		align: 'right',
+		render: row => `${getByteUnit(row.current_usage)} / ${getByteUnit(row.quota)}`,
+	},
+	{
+		key: 'actions',
+		title: t('domain.columns.actions'),
+		align: 'right',
+		fixed: 'right',
+		width: 90,
+		render: row => (
+			<RowActions
+				visible={1}
+				actions={[
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
+					{
+						key: 'dns',
+						label: t('domain.actions.dnsRecord'),
+						onClick: () => handleDNSRecord(row),
+					},
+					{
+						key: 'default',
+						label: t('domain.actions.setDefault'),
+						disabled: row.default === 1,
+						onClick: () => handleSetDefault(row),
+					},
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
+		),
+	},
+]
 
 const [FormModal, formModalApi] = useModal({
 	component: DomainForm,
 	state: {
-		isEdit: false,
 		refresh: getTableData,
 	},
 })
 
-// Handle add domain
 const handleAddDomain = () => {
-	formModalApi.setState({
-		row: null,
-		isEdit: false,
-	})
 	formModalApi.open()
 }
-
-// Handle open catch all
-// const handleOpenCatch = (row: MailDomain) => {
-// 	catchModalApi.setState({ row })
-// 	catchModalApi.open()
-// }
-
-// Handle close catch all
-// const handleCloseCatch = (row: MailDomain) => {
-// 	console.log(row)
-// }
 
 const [SslModal, sslModalApi] = useModal({
 	component: DomainSsl,
@@ -277,7 +255,6 @@ const [SslModal, sslModalApi] = useModal({
 	},
 })
 
-// Handle show ssl
 const handleShowSsl = (row: MailDomain) => {
 	sslModalApi.setState({ row })
 	sslModalApi.open()
@@ -290,7 +267,6 @@ const [DnsModal, dnsModalApi] = useModal({
 	},
 })
 
-// Handle DNS records
 const handleDNSRecord = (row: MailDomain) => {
 	dnsModalApi.setState({ row })
 	dnsModalApi.open()
@@ -307,7 +283,6 @@ const handleSetDefault = (row: MailDomain) => {
 	})
 }
 
-// Handle edit
 const handleEdit = (row: MailDomain) => {
 	router.push({
 		name: 'EditDomain',
@@ -321,13 +296,11 @@ const [DomainIpSetModal, domainIpSetModalApi] = useModal({
 	component: DomainIpSet,
 })
 
-// Handle multi ip domains
 const handleMultiIpDomains = (row: MailDomain) => {
 	domainIpSetModalApi.setState({ row })
 	domainIpSetModalApi.open()
 }
 
-// Handle delete
 const handleDelete = (row: MailDomain) => {
 	confirm({
 		title: t('domain.delete.title'),
@@ -343,33 +316,23 @@ const handleDelete = (row: MailDomain) => {
 
 const [BlacklistModal, blacklistModalApi] = useModal({
 	component: BlacklistDetection,
+	state: {
+		reload: async (domain: string) => {
+			await getTableData()
+			return tableList.value.find(item => item.domain === domain)
+		},
+	},
 })
 
-const [CheckLogsModal, checkLogsModalApi] = useModal({
-	component: CheckLogs,
-})
+const handleShowBlocklists = (row: MailDomain) => {
+	blacklistModalApi.setState({ row })
+	blacklistModalApi.open()
+}
 
-// Whether should open create modal automic
-const initDomainFlag = ref('')
-
+// Other pages link here with ?init=init-domain to add the first domain
 onMounted(() => {
-	initDomainFlag.value = route.query.init as string
-	if (initDomainFlag.value === 'init-domain') {
+	if (route.query.init === 'init-domain') {
 		handleAddDomain()
 	}
 })
 </script>
-
-<style lang="scss" scoped>
-.domain-container {
-	padding: 16px;
-	background-color: #fff;
-	border-radius: 3px;
-
-	.action-bar {
-		display: flex;
-		justify-content: space-between;
-		margin-bottom: 16px;
-	}
-}
-</style>

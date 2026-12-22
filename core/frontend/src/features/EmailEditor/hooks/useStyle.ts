@@ -4,7 +4,7 @@ import { isObject } from '@/utils'
 import { BaseStyle, BorderStyle, MoreStyle } from '../types/base'
 
 /**
- * @description border、padding、borderRadius等符合类型的联合类型
+ * @description Styles that can differ per side or corner
  */
 export type MoreStyleKey = 'border' | 'padding' | 'borderRadius'
 

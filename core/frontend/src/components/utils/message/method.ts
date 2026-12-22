@@ -36,9 +36,7 @@ class MessageManger {
 		this.position = position
 
 		const vm = createVNode(MessageList, {
-			position,
 			messages: this.messages.value,
-			type: config.type,
 			onClose: this.remove,
 			onAfterClose: this.destroy,
 		})
@@ -121,7 +119,7 @@ export const Message = MESSAGE_TYPES.reduce((pre, value) => {
 			config.mask = config.mask !== undefined ? config.mask : true
 			config.duration = config.duration ? config.duration : 0
 		} else if (config.close) {
-			config.mask = config.mask !== undefined ? config.mask : true
+			// Stays until it is closed, without blocking the page
 			config.duration = config.duration ? config.duration : 0
 		}
 

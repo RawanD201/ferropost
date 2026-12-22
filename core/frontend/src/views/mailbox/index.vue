@@ -9,21 +9,26 @@
 				<n-button @click="handleExport">{{ t('mailbox.actions.exportAll') }}</n-button>
 			</template>
 			<template #toolsRight>
-				<div class="w-220px">
+				<div class="w-200px">
 					<domain-select v-model:value="tableParams.domain" @update:value="() => resetTable()">
 					</domain-select>
 				</div>
 				<bt-search
 					v-model:value="tableParams.keyword"
-					:width="280"
+					:width="240"
 					:placeholder="t('mailbox.search.usernamePlaceholder')"
 					@search="() => resetTable()">
 				</bt-search>
 			</template>
 			<template #table>
-				<n-data-table v-bind="tableProps" :columns="columns">
+				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="820">
 					<template #empty>
-						<bt-table-help> </bt-table-help>
+						<bt-table-help
+							v-if="!tableProps.loading"
+							:title="t(filtered ? 'mailbox.empty.noMatch' : 'mailbox.empty.title')"
+							:text="filtered ? '' : t('mailbox.empty.text')">
+						</bt-table-help>
+						<div v-else class="h-120px"></div>
 					</template>
 				</n-data-table>
 			</template>
@@ -47,7 +52,7 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex, NSwitch } from 'naive-ui'
+import { DataTableColumns, NSwitch } from 'naive-ui'
 import { useBrowserLocation } from '@vueuse/core'
 import { confirm, getByteUnit } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
@@ -56,6 +61,7 @@ import { useDataTable } from '@/hooks/useDataTable'
 import { deleteMailbox, getMailboxList, updateMailbox } from '@/api/modules/mailbox'
 import { CreatedMailbox, MailBox, MailBoxParams } from './interface'
 
+import RowActions from '@/components/base/bt-row-actions/index.vue'
 import DomainSelect from './components/DomainSelect.vue'
 import MailboxForm from './components/MailboxForm.vue'
 import BatchAddModal from './components/MailboxBatchAdd.vue'
@@ -102,15 +108,25 @@ const { tableParams, tableProps, pageProps, batchProps, fetchTable, resetTable }
 	params: {
 		page: 1,
 		page_size: 10,
-		domain: location.value.state.domain || '',
+		domain: location.value.state?.domain || '',
 		keyword: '',
 	},
 	rowKey: row => row.username,
 	fetchFn: getMailboxList,
 })
 
-// Table columns
-const columns = ref<DataTableColumns<MailBox>>([
+const filtered = computed(() => !!(tableParams.value.domain || tableParams.value.keyword))
+
+const copyLogin = (row: MailBox) =>
+	copyText(
+		t('mailbox.loginInfo.template', {
+			webmail: `${window.location.origin}/roundcube`,
+			username: row.username,
+			mx: row.mx,
+		})
+	)
+
+const columns: DataTableColumns<MailBox> = [
 	{
 		type: 'selection',
 		width: 40,
@@ -118,114 +134,64 @@ const columns = ref<DataTableColumns<MailBox>>([
 	{
 		key: 'username',
 		title: t('mailbox.columns.username'),
-		width: '14%',
-		minWidth: 120,
+		minWidth: 220,
 		ellipsis: {
 			tooltip: true,
 		},
+		render: row => <span class="text-basic">{row.username}</span>,
 	},
-	{
-		key: 'login',
-		title: t('mailbox.columns.loginInfo'),
-		ellipsis: {
-			tooltip: true,
-		},
-		minWidth: 140,
-		render: row => {
-			return (
-				<div class="flex justify-center w-160px">
-					<NButton
-						text
-						type="primary"
-						onClick={() => {
-							copyText(
-								t('mailbox.loginInfo.template', {
-									webmail: window.location.origin + '/roundcube',
-									username: row.username,
-									mx: row.mx,
-								})
-							)
-						}}>
-						{t('common.actions.copy')}
-					</NButton>
-				</div>
-			)
-		},
-	},
-	{
-		key: 'quota',
-		title: t('mailbox.columns.quota'),
-		width: '18%',
-		minWidth: 160,
-		render: row => {
-			if (row.quota_active === 1) {
-				return `${getByteUnit(row.used_quota)} / ${getByteUnit(row.quota)}`
-			}
-			return <i class="i-common:quota w-20px h-20px"></i>
-		},
-	},
-	// {
-	// 	key: 'quota',
-	// 	title: t('mailbox.columns.quota'),
-	// 	width: '18%',
-	// 	minWidth: 160,
-	// 	render: row => `${getByteUnit(row.quota)}`,
-	// },
 	{
 		key: 'is_admin',
 		title: t('mailbox.columns.type'),
-		width: '12%',
-		minWidth: 100,
+		width: 120,
+		render: row => t(row.is_admin === 1 ? 'mailbox.userType.admin' : 'mailbox.userType.general'),
+	},
+	{
+		key: 'quota',
+		title: t('mailbox.columns.storage'),
+		width: 180,
+		align: 'right',
 		render: row => {
-			return row.is_admin === 1 ? t('mailbox.userType.admin') : t('mailbox.userType.general')
+			const limit = row.quota_active === 1 ? getByteUnit(row.quota) : t('mailbox.noLimit')
+			return `${getByteUnit(row.used_quota)} / ${limit}`
 		},
 	},
 	{
 		key: 'status',
 		title: t('mailbox.columns.status'),
-		width: '10%',
-		minWidth: 80,
-		render: row => {
-			return (
-				<NSwitch
-					value={row.active}
-					checked-value={1}
-					unchecked-value={0}
-					size="small"
-					onUpdateValue={val => {
-						handleStatusChange(row, val)
-					}}
-				/>
-			)
-		},
+		width: 90,
+		render: row => (
+			<NSwitch
+				value={row.active}
+				checkedValue={1}
+				uncheckedValue={0}
+				size="small"
+				aria-label={`${t('mailbox.columns.status')}: ${row.username}`}
+				onUpdateValue={(val: number) => handleStatusChange(row, val)}
+			/>
+		),
 	},
 	{
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 120,
+		width: 200,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<RowActions
+				actions={[
+					{ key: 'copy', label: t('mailbox.actions.copyLogin'), onClick: () => copyLogin(row) },
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
 		),
 	},
-])
+]
 
 const [FormModal, formModalApi] = useModal({
 	component: MailboxForm,

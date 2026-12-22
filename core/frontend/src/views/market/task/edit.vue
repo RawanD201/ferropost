@@ -1,178 +1,188 @@
 <template>
-	<div class="task-edit-container">
-		<div class="flex flex-col flex-1 p-24px overflow-auto">
-			<n-breadcrumb class="mb-20px">
-				<n-breadcrumb-item>
-					<router-link to="/market/task">{{ $t('market.task.title') }}</router-link>
-				</n-breadcrumb-item>
-				<n-breadcrumb-item>
-					{{ isEdit ? $t('market.task.edit.editTitle') : $t('market.task.edit.addTitle') }}
-				</n-breadcrumb-item>
-			</n-breadcrumb>
-			<div class="task-edit-box" :style="{ minHeight: height + 'px' }">
-				<bt-form ref="formRef" class="task-edit-form" :model="form" :rules="rules">
-					<div ref="formContentRef">
-						<n-card class="mb-24px">
-							<n-form-item :label="$t('market.task.edit.from')">
-								<from-select v-model:value="form.addresser" v-model:name="form.full_name">
-								</from-select>
-							</n-form-item>
-							<n-form-item :label="$t('market.task.edit.displayName')" path="full_name">
-								<n-input v-model:value="form.full_name" :placeholder="$t('market.task.edit.displayNamePlaceholder')">
-								</n-input>
-							</n-form-item>
-							<n-form-item :label="$t('market.task.edit.subject')" path="subject">
-								<n-input v-model:value="form.subject" :placeholder="$t('market.task.edit.subjectPlaceholder')">
-								</n-input>
-							</n-form-item>
-							<n-form-item :label="$t('market.task.edit.recipients')" type="group_ids">
-								<div class="flex-1">
-									<div class="flex items-center">
-										<group-select v-model:value="form.group_id" v-model:label="groupName" :disabled="isEdit">
-										</group-select>
-									</div>
-									<i18n-t class="mt-8px" tag="div" scope="global" keypath="market.task.edit.recipientsCount">
-										<template #count>
-											<b>{{ recipientsCount }}</b>
-										</template>
-									</i18n-t>
-								</div>
-							</n-form-item>
-							<n-grid :cols="24" :x-gap="24">
-								<n-form-item-gi :span="6" :label="$t('market.task.edit.tagLogic')" path="tag_logic">
-									<n-select v-model:value="form.tag_logic" :options="logicOptions" :disabled="isEdit"
-										@update:value="() => getRecipientCount()">
-									</n-select>
-								</n-form-item-gi>
-								<n-form-item-gi :span="18" :label="$t('market.task.edit.tags')" path="tag_ids">
-									<tag-select v-model:value="form.tag_ids" :group-id="form.group_id" :disabled="isEdit"
-										@update:value="() => getRecipientCount()">
-									</tag-select>
-								</n-form-item-gi>
-							</n-grid>
-							<n-form-item :label="$t('market.task.edit.template')" path="template_id">
-								<div class="flex-1">
-									<template-select v-model:value="form.template_id" v-model:content="templateContent"
-										@list-ready="findTemplateId">
-									</template-select>
-								</div>
-								<n-button text type="primary" class="ml-12px" @click="handleGoTemplate">
-									{{ t('common.actions.create') }}
-								</n-button>
-							</n-form-item>
-							<n-form-item v-if="false" :label="$t('market.task.edit.saveOutbox')">
-								<n-switch v-model:value="form.is_record" :checked-value="1" :unchecked-value="0">
-								</n-switch>
-							</n-form-item>
-							<n-grid :cols="24" :x-gap="16">
-								<n-form-item-gi :span="12" :label="t('market.task.edit.ipWarmup')">
-									<n-switch v-model:value="form.warmup" :checked-value="1" :unchecked-value="0">
-									</n-switch>
-									<span class="ml-12px text-desc">{{ t('market.task.edit.ipWarmupTip') }}</span>
-								</n-form-item-gi>
-								<n-form-item-gi :span="12" :label="$t('market.task.edit.unsubscribeLink')">
-									<n-switch v-model:value="form.unsubscribe" :checked-value="1" :unchecked-value="0">
-									</n-switch>
-								</n-form-item-gi>
-								<n-form-item-gi :span="12" :label="t('market.task.edit.trackClick')" path="track_click">
-									<n-switch v-model:value="form.track_click" :checked-value="1" :unchecked-value="0">
-									</n-switch>
-								</n-form-item-gi>
-								<n-form-item-gi :span="12" :label="t('market.task.edit.trackOpen')" path="track_open">
-									<n-switch v-model:value="form.track_open" :checked-value="1" :unchecked-value="0">
-									</n-switch>
-								</n-form-item-gi>
-							</n-grid>
+	<div class="task-edit">
+		<div class="task-edit-body">
+			<page-head
+				:title="isEdit ? $t('market.task.edit.editTitle') : $t('market.task.edit.addTitle')"
+				@back="handleGoBack">
+			</page-head>
+			<div class="columns">
+				<bt-form ref="formRef" class="sheet" :model="form" :rules="rules">
+					<section class="group">
+						<h2 class="group-title">{{ $t('market.task.edit.sections.message') }}</h2>
+						<n-form-item :label="$t('market.task.edit.from')">
+							<from-select v-model:value="form.addresser" v-model:name="form.full_name">
+							</from-select>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.displayName')" path="full_name">
+							<n-input
+								v-model:value="form.full_name"
+								:placeholder="$t('market.task.edit.displayNamePlaceholder')">
+							</n-input>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.subject')" path="subject">
+							<n-input
+								v-model:value="form.subject"
+								:placeholder="$t('market.task.edit.subjectPlaceholder')">
+							</n-input>
+						</n-form-item>
+						<n-form-item
+							:label="$t('market.task.edit.template')"
+							path="template_id"
+							:show-feedback="false">
+							<template-select
+								v-model:value="form.template_id"
+								v-model:content="templateContent"
+								class="flex-1"
+								@list-ready="findTemplateId">
+							</template-select>
+							<n-button text type="primary" class="ml-12px" @click="handleGoTemplate">
+								{{ t('common.actions.create') }}
+							</n-button>
+						</n-form-item>
+					</section>
 
-							<n-form-item :label="$t('market.task.edit.threads')" :show-feedback="false">
-								<n-radio-group v-model:value="threadsType" @update:value="handleUpdateThread">
-									<n-radio :value="0">
-										{{ $t('market.task.edit.threadsAuto') }}
-									</n-radio>
-									<n-radio :value="1">
-										{{ $t('market.task.edit.threadsCustom') }}
-									</n-radio>
-								</n-radio-group>
-								<div v-show="threadsType === 1" class="w-60px">
-									<n-input-number v-model:value="form.threads" :min="1" :max="100" :show-button="false">
-									</n-input-number>
-								</div>
-							</n-form-item>
-						</n-card>
-						<n-card>
-							<n-form-item :label="t('market.task.edit.sendTime')" path="start_time">
-								<n-radio-group v-model:value="sendTimeType" class="flex items-center" @update:value="handleUpdateSend">
-									<n-radio :value="0">{{ t('market.task.edit.sendTimeNow') }}</n-radio>
-									<n-radio class="items-center" :value="1"> </n-radio>
-									<n-date-picker v-model:value="form.start_time" class="ml-8px" type="datetime"
-										:disabled="sendTimeType === 0">
-									</n-date-picker>
-								</n-radio-group>
-							</n-form-item>
-							<n-form-item :label="$t('market.task.edit.remark')">
-								<n-input v-model:value="form.remark" :placeholder="$t('market.task.edit.remarkPlaceholder')">
-								</n-input>
-							</n-form-item>
-							<n-form-item :label="$t('market.task.edit.testEmail')" :show-feedback="false">
-								<div class="flex-1 mr-10px">
-									<n-input v-model:value="testEmail" :placeholder="$t('market.task.edit.testEmailPlaceholder')">
-									</n-input>
-								</div>
-								<n-button @click="handleSendTest">
-									{{ $t('market.task.edit.sendTest') }}
-								</n-button>
-							</n-form-item>
-						</n-card>
-					</div>
+					<section class="group">
+						<h2 class="group-title">{{ $t('market.task.edit.sections.recipients') }}</h2>
+						<n-form-item :label="$t('market.task.edit.group')" path="group_id">
+							<group-select
+								v-model:value="form.group_id"
+								v-model:label="groupName"
+								:disabled="isEdit"
+								:show-create="!isEdit"
+								@update:value="handleUpdateGroup">
+							</group-select>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.tags')" path="tag_ids">
+							<n-select
+								v-model:value="form.tag_logic"
+								class="tag-logic"
+								:options="logicOptions"
+								:disabled="isEdit || !form.group_id">
+							</n-select>
+							<tag-select
+								v-model:value="form.tag_ids"
+								:group-id="form.group_id"
+								:disabled="isEdit || !form.group_id">
+							</tag-select>
+						</n-form-item>
+						<i18n-t tag="div" scope="global" keypath="market.task.edit.recipientsCount">
+							<template #count>
+								<b class="text-basic">{{ recipientsCount }}</b>
+							</template>
+						</i18n-t>
+					</section>
+
+					<section class="group">
+						<h2 class="group-title">{{ $t('market.task.edit.sections.delivery') }}</h2>
+						<n-form-item :label="t('market.task.edit.sendTime')" path="start_time">
+							<n-radio-group v-model:value="sendTimeType" class="lh-32px" @update:value="handleUpdateSend">
+								<n-radio :value="0">{{ t('market.task.edit.sendTimeNow') }}</n-radio>
+								<n-radio :value="1">{{ t('market.task.edit.sendTimeLater') }}</n-radio>
+							</n-radio-group>
+							<n-date-picker
+								v-if="sendTimeType === 1"
+								v-model:value="form.start_time"
+								class="ml-16px flex-1"
+								type="datetime"
+								:is-date-disabled="isPastDay">
+							</n-date-picker>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.threads')">
+							<n-radio-group v-model:value="threadsType" class="lh-32px" @update:value="handleUpdateThread">
+								<n-radio :value="0">{{ $t('market.task.edit.threadsAuto') }}</n-radio>
+								<n-radio :value="1">{{ $t('market.task.edit.threadsCustom') }}</n-radio>
+							</n-radio-group>
+							<n-input-number
+								v-if="threadsType === 1"
+								v-model:value="form.threads"
+								class="ml-16px w-100px"
+								:min="1"
+								:max="100">
+							</n-input-number>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.remark')" :show-feedback="false">
+							<n-input
+								v-model:value="form.remark"
+								:placeholder="$t('market.task.edit.remarkPlaceholder')">
+							</n-input>
+						</n-form-item>
+					</section>
+
+					<section class="group">
+						<h2 class="group-title mb-4px!">{{ $t('market.task.edit.sections.options') }}</h2>
+						<option-switch
+							v-model:value="form.unsubscribe"
+							:label="$t('market.task.edit.unsubscribeLink')"
+							:text="$t('market.task.edit.unsubscribeTip')">
+						</option-switch>
+						<option-switch
+							v-model:value="form.track_open"
+							:label="$t('market.task.edit.trackOpen')"
+							:text="$t('market.task.edit.trackOpenTip')">
+						</option-switch>
+						<option-switch
+							v-model:value="form.track_click"
+							:label="$t('market.task.edit.trackClick')"
+							:text="$t('market.task.edit.trackClickTip')">
+						</option-switch>
+						<option-switch
+							v-model:value="form.warmup"
+							:label="$t('market.task.edit.ipWarmup')"
+							:text="$t('market.task.edit.ipWarmupTip')">
+						</option-switch>
+					</section>
 				</bt-form>
-				<div class="task-preview">
-					<n-card class="h-full" :content-style="{ display: 'flex', flexDirection: 'column', height: '100%' }">
-						<div class="preview-header">
-							<div class="preview-header-item">
-								<div class="preview-label">{{ t('market.task.edit.from') }}:</div>
-								<div class="preview-value">{{ form.addresser }}</div>
-							</div>
-							<div class="preview-header-item">
-								<div class="preview-label">{{ t('market.task.edit.to') }}:</div>
-								<div class="preview-value">
-									{{ groupName || '--' }}
-								</div>
-							</div>
-							<div class="preview-header-item">
-								<div class="preview-label">{{ t('market.task.edit.subject') }}:</div>
-								<div class="preview-value">{{ form.subject || '--' }}</div>
-							</div>
-						</div>
-						<div class="preview-content">
-							<bt-preview v-if="templateContent" :value="templateContent" />
-							<div v-else class="empty-preview">{{ t('market.task.edit.preview.empty') }}</div>
-						</div>
-					</n-card>
-				</div>
+
+				<aside class="sheet preview">
+					<dl class="envelope">
+						<dt>{{ t('market.task.edit.from') }}</dt>
+						<dd>
+							<span v-if="form.full_name" class="mr-6px">{{ form.full_name }}</span>
+							<span class="font-mono text-desc">{{ form.addresser || '--' }}</span>
+						</dd>
+						<dt>{{ t('market.task.edit.to') }}</dt>
+						<dd>{{ groupName || '--' }}</dd>
+						<dt>{{ t('market.task.edit.subject') }}</dt>
+						<dd class="font-500">{{ form.subject || '--' }}</dd>
+					</dl>
+					<div class="preview-content">
+						<bt-preview v-if="templateContent" :value="templateContent" />
+						<div v-else class="preview-empty">{{ t('market.task.edit.preview.empty') }}</div>
+					</div>
+					<div class="preview-test">
+						<n-input
+							v-model:value="testEmail"
+							:placeholder="$t('market.task.edit.testEmailPlaceholder')"
+							:input-props="{ 'aria-label': $t('market.task.edit.testEmail') }"
+							@keyup.enter="handleSendTest">
+						</n-input>
+						<n-button @click="handleSendTest">
+							{{ $t('market.task.edit.sendTest') }}
+						</n-button>
+					</div>
+				</aside>
 			</div>
 		</div>
-		<!-- Action buttons -->
+
 		<div class="action-buttons">
-			<n-button type="primary" @click="handleSubmit">
-				{{ $t('common.actions.confirm') }}
-			</n-button>
-			<n-button class="ml-16px" secondary @click="handleGoBack">
-				{{ $t('common.actions.back') }}
-			</n-button>
+			<n-button type="primary" @click="handleSubmit">{{ submitText }}</n-button>
+			<n-button quaternary @click="handleGoBack">{{ $t('common.actions.cancel') }}</n-button>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
+import { startOfDay } from 'date-fns'
 import { FormRules } from 'naive-ui'
 import { useGlobalStore } from '@/store'
-import { useElementBounding } from '@vueuse/core'
 import { confirm, isObject, Message } from '@/utils'
 import { getContactTagCount } from '@/api/modules/contacts/group'
 import { addTask, getTaskDetails, sendTestEmail, updateTask } from '@/api/modules/market/task'
 import { Task } from './interface'
 import { Template } from '../template/interface'
 
+import PageHead from '../components/PageHead.vue'
+import OptionSwitch from '../components/OptionSwitch.vue'
 import FromSelect from './components/FromSelect.vue'
 import GroupSelect from './components/GroupSelect.vue'
 import TagSelect from './components/TagSelect.vue'
@@ -187,15 +197,10 @@ const globalStore = useGlobalStore()
 
 const formRef = useTemplateRef('formRef')
 
-const formContentRef = useTemplateRef('formContentRef')
-
-const { height } = useElementBounding(formContentRef)
-
 const isEdit = ref(false)
 
 const taskId = ref(0)
 
-// 表单数据
 const form = reactive({
 	addresser: null as null | string,
 	full_name: '',
@@ -214,20 +219,10 @@ const form = reactive({
 	track_open: 1,
 })
 
-const logicOptions = [
-	{
-		label: 'OR',
-		value: 'OR',
-	},
-	{
-		label: 'AND',
-		value: 'AND',
-	},
-	{
-		label: 'NOT',
-		value: 'NOT',
-	},
-]
+const logicOptions = ['OR', 'AND', 'NOT'].map(value => ({
+	label: t(`market.task.edit.tagLogicOptions.${value}`),
+	value,
+}))
 
 const rules: FormRules = {
 	full_name: {
@@ -248,7 +243,7 @@ const rules: FormRules = {
 			return true
 		},
 	},
-	group_ids: {
+	group_id: {
 		trigger: 'change',
 		validator: () => {
 			if (!form.group_id) {
@@ -276,30 +271,22 @@ const rules: FormRules = {
 	},
 }
 
-// 分组名称
 const groupName = ref<string>('')
 
-// 联系人数量
 const recipientsCount = ref(0)
 
-// 线程类型
 const threadsType = ref(0)
 
-// 发送时间类型
 const sendTimeType = ref(0)
 
-// 测试邮件
 const testEmail = ref('')
 
-// 模板内容
 const templateContent = ref('')
 
-// 跳转模板页面
 const handleGoTemplate = () => {
 	router.push('/template')
 }
 
-// 更新线程类型
 const handleUpdateThread = (val: number) => {
 	if (val === 0) {
 		form.threads = 0
@@ -308,14 +295,14 @@ const handleUpdateThread = (val: number) => {
 	}
 }
 
-// 更新发送时间类型
+const isPastDay = (time: number) => time < startOfDay(new Date()).getTime()
+
 const handleUpdateSend = () => {
 	if (sendTimeType.value === 0) {
 		form.start_time = null
 	}
 }
 
-// 发送测试邮件
 const handleSendTest = async () => {
 	if (!testEmail.value) {
 		Message.error(t('market.task.edit.validation.testEmailRequired'))
@@ -338,19 +325,25 @@ const handleSendTest = async () => {
 	})
 }
 
+const leave = () => {
+	router.push('/market/task')
+}
+
 const handleGoBack = () => {
-	if (form.subject || form.group_id) {
+	if (!isEdit.value && !form.subject && !form.group_id) {
+		leave()
+	} else {
 		confirm({
 			title: t('market.task.edit.discard.title'),
 			content: t('market.task.edit.discard.content'),
-			onConfirm: () => {
-				router.go(-1)
-			},
+			confirmText: t('market.task.edit.discard.confirm'),
+			confirmType: 'error',
+			onConfirm: leave,
 		})
-	} else {
-		router.go(-1)
 	}
 }
+
+let countRequest = 0
 
 const getRecipientCount = async () => {
 	if (!form.group_id) {
@@ -358,15 +351,31 @@ const getRecipientCount = async () => {
 		return
 	}
 
+	const request = ++countRequest
 	const res = await getContactTagCount({
-		group_id: form.group_id || 0,
+		group_id: form.group_id,
 		tag_ids: form.tag_ids,
 		tag_logic: form.tag_logic,
 	})
-	if (isObject<{ total: number }>(res)) {
+	// Only the answer to the latest question counts
+	if (request === countRequest && isObject<{ total: number }>(res)) {
 		recipientsCount.value = res.total
 	}
 }
+
+watch(() => [form.group_id, form.tag_ids, form.tag_logic], getRecipientCount)
+
+// Tags belong to one group
+const handleUpdateGroup = () => {
+	form.tag_ids = []
+}
+
+const submitText = computed(() => {
+	if (isEdit.value) return t('common.actions.save')
+	return sendTimeType.value === 0
+		? t('market.task.edit.submitNow')
+		: t('market.task.edit.submitLater')
+})
 
 const getParams = () => {
 	let startTime = form.start_time
@@ -385,7 +394,7 @@ const getParams = () => {
 		unsubscribe: form.unsubscribe,
 		warmup: form.warmup,
 		threads: form.threads,
-		start_time: startTime / 1000,
+		start_time: Math.floor(startTime / 1000),
 		remark: form.remark,
 		tag_ids: form.tag_ids,
 		tag_logic: form.tag_logic,
@@ -393,7 +402,12 @@ const getParams = () => {
 }
 
 const handleSubmit = async () => {
-	await formRef.value?.validate()
+	try {
+		await formRef.value?.validate()
+	} catch {
+		// The form shows what is missing
+		return
+	}
 	if (!isEdit.value) {
 		await addTask(getParams())
 	} else {
@@ -402,7 +416,7 @@ const handleSubmit = async () => {
 			...getParams(),
 		})
 	}
-	router.push('/market/task')
+	leave()
 }
 
 /**
@@ -436,19 +450,22 @@ const initForm = async () => {
 		form.full_name = res.full_name
 		form.subject = res.subject
 		form.group_id = res.group_id
-		// form.group_id = res.etypes.split(',').map(item => Number(item))
 		form.template_id = res.template_id
 		form.is_record = res.is_record
 		form.unsubscribe = res.unsubscribe
 		form.threads = res.threads
 		threadsType.value = res.threads === 0 ? 0 : 1
 		form.remark = res.remark
-		form.tag_logic = res.tag_logic
+		form.tag_logic = res.tag_logic || 'AND'
+		form.warmup = res.warmup
+		form.tag_ids = res.tag_ids || []
 		form.track_open = res.track_open
 		form.track_click = res.track_click
-		nextTick(() => {
-			form.tag_ids = res.tag_ids
-		})
+		// Keep the planned time; a copy starts without one
+		if (isEdit.value && res.start_time * 1000 > Date.now()) {
+			sendTimeType.value = 1
+			form.start_time = res.start_time * 1000
+		}
 	}
 }
 
@@ -456,71 +473,113 @@ initForm()
 </script>
 
 <style lang="scss" scoped>
-.task-edit-container {
-	position: relative;
+.task-edit {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
 	overflow: hidden;
+}
 
-	.task-edit-box {
-		flex: 1;
-		display: flex;
-		gap: 24px;
-		min-height: 0;
-	}
+.task-edit-body {
+	flex: 1;
+	min-height: 0;
+	padding: 24px;
+	overflow: auto;
+}
 
-	.task-edit-form {
-		flex: 1;
-	}
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+	align-items: start;
+	gap: 16px;
+}
 
-	.task-preview {
-		flex: 1;
-		overflow: hidden;
+.sheet {
+	background: var(--color-bg-1);
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+}
 
-		.preview-header {
-			width: 420px;
-			margin: 0 auto;
-			margin-bottom: 16px;
+.group {
+	padding: 20px;
 
-			.preview-header-item {
-				display: flex;
-				margin-bottom: 4px;
-
-				.preview-label {
-					min-width: 150px;
-					text-align: right;
-					font-weight: 500;
-					margin-right: 8px;
-				}
-
-				.preview-value {
-					flex: 1;
-					color: #666;
-				}
-			}
-		}
-
-		.preview-content {
-			flex: 1;
-			min-height: 400px;
-			overflow: hidden;
-
-			.empty-preview {
-				display: flex;
-				justify-content: center;
-				align-items: center;
-				height: 100%;
-				color: #999;
-			}
-		}
+	& + & {
+		border-top: 1px solid var(--color-border-1);
 	}
 }
 
+.group-title {
+	margin: 0 0 14px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text-1);
+}
+
+.tag-logic {
+	flex: none;
+	width: 150px;
+	margin-right: 8px;
+}
+
+// Stays in view next to the long form
+.preview {
+	position: sticky;
+	top: 0;
+	display: flex;
+	flex-direction: column;
+	height: calc(100vh - var(--header-height) - 156px);
+	min-height: 420px;
+}
+
+.envelope {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 4px 16px;
+	margin: 0;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--color-border-1);
+
+	dt {
+		color: var(--color-text-3);
+	}
+
+	dd {
+		margin: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-text-1);
+	}
+}
+
+.preview-content {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.preview-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: 24px;
+	text-align: center;
+	color: var(--color-text-3);
+}
+
+.preview-test {
+	display: flex;
+	gap: 8px;
+	padding: 12px 20px;
+	border-top: 1px solid var(--color-border-1);
+}
+
 .action-buttons {
-	width: 100%;
-	padding: 23px 24px;
-	background-color: var(--color-bg-1);
+	display: flex;
+	gap: 8px;
+	padding: 12px 24px;
+	background: var(--color-bg-1);
 	border-top: 1px solid var(--color-border-1);
 }
 </style>

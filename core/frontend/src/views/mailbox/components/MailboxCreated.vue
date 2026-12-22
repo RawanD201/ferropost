@@ -40,7 +40,7 @@ const rows = ref<CreatedMailbox[]>([])
 
 const columns: DataTableColumns<CreatedMailbox> = [
 	{ key: 'username', title: t('mailbox.columns.username') },
-	{ key: 'password', title: t('mailbox.form.password') },
+	{ key: 'password', title: t('mailbox.form.password'), className: 'font-mono' },
 ]
 
 const asText = () => rows.value.map(row => `${row.username}\t${row.password}`).join('\n')

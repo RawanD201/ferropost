@@ -1,6 +1,6 @@
 /**
- * @description 获取随机字符串
- * @param length 长度
+ * @description Random string
+ * @param length
  * @returns
  */
 export function getRandom(length = 12): string {

@@ -1,12 +1,16 @@
 <template>
 	<n-dropdown size="large" :options="dropdownOptions" @select="handleSelect">
-		<n-button class="icon-btn" :bordered="false">
-			<i class="icon i-mdi-server-network text-18px"></i>
+		<n-button
+			quaternary
+			class="icon-btn"
+			:aria-label="t('layout.instances.manage')"
+			:title="t('layout.instances.manage')">
+			<i class="i-lucide-server"></i>
 		</n-button>
 	</n-dropdown>
 
 	<n-modal v-model:show="showManageModal" preset="card" :title="t('layout.instances.manage')" style="width: 520px">
-		<div v-if="instanceStore.instances.length === 0" class="text-center py-16px color-gray">
+		<div v-if="instanceStore.instances.length === 0" class="text-center py-16px text-desc">
 			{{ t('layout.instances.noInstances') }}
 		</div>
 		<div v-else class="instance-list">
@@ -21,29 +25,29 @@
 					<div class="instance-url">{{ inst.url }}</div>
 				</div>
 				<div v-else class="instance-edit-form">
-					<n-input v-model:value="editName" size="small" :placeholder="t('layout.instances.namePlaceholder')" />
-					<n-input v-model:value="editUrl" size="small" :placeholder="t('layout.instances.urlPlaceholder')" class="mt-4px" />
+					<n-input v-model:value="editName" :placeholder="t('layout.instances.namePlaceholder')" />
+					<n-input v-model:value="editUrl" :placeholder="t('layout.instances.urlPlaceholder')" class="mt-8px" />
 				</div>
 				<div class="instance-actions">
 					<template v-if="editingId !== inst.id">
-						<n-button size="small" quaternary @click="startEdit(inst)">
-							<i class="i-mdi-pencil"></i>
+						<n-button size="small" quaternary :aria-label="t('common.actions.edit')" :title="t('common.actions.edit')" @click="startEdit(inst)">
+							<i class="i-lucide-pencil"></i>
 						</n-button>
 						<n-popconfirm @positive-click="instanceStore.removeInstance(inst.id)">
 							<template #trigger>
-								<n-button size="small" quaternary type="error">
-									<i class="i-mdi-delete"></i>
+								<n-button size="small" quaternary :aria-label="t('common.actions.delete')" :title="t('common.actions.delete')">
+									<i class="i-lucide-trash-2"></i>
 								</n-button>
 							</template>
 							{{ t('layout.instances.deleteConfirm', { name: inst.name }) }}
 						</n-popconfirm>
 					</template>
 					<template v-else>
-						<n-button size="small" quaternary type="primary" @click="saveEdit(inst.id)">
-							<i class="i-mdi-check"></i>
+						<n-button size="small" quaternary type="primary" :aria-label="t('common.actions.save')" :title="t('common.actions.save')" @click="saveEdit(inst.id)">
+							<i class="i-lucide-check"></i>
 						</n-button>
-						<n-button size="small" quaternary @click="editingId = ''">
-							<i class="i-mdi-close"></i>
+						<n-button size="small" quaternary :aria-label="t('common.actions.cancel')" :title="t('common.actions.cancel')" @click="editingId = ''">
+							<i class="i-lucide-x"></i>
 						</n-button>
 					</template>
 				</div>
@@ -55,15 +59,14 @@
 		<div class="add-form">
 			<div class="add-form-title">{{ t('layout.instances.add') }}</div>
 			<div class="add-form-fields">
-				<n-input v-model:value="newName" size="small" :placeholder="t('layout.instances.namePlaceholder')" />
+				<n-input v-model:value="newName" :placeholder="t('layout.instances.namePlaceholder')" />
 				<n-input
 					v-model:value="newUrl"
-					size="small"
 					:placeholder="t('layout.instances.urlPlaceholder')"
 					:status="urlError ? 'error' : undefined"
-					class="mt-4px" />
+					class="mt-8px" />
 				<div v-if="urlError" class="url-error">{{ urlError }}</div>
-				<n-button size="small" type="primary" :disabled="!newName || !newUrl" class="mt-8px" @click="handleAdd">
+				<n-button type="primary" :disabled="!newName || !newUrl" class="mt-12px" @click="handleAdd">
 					{{ t('layout.instances.add') }}
 				</n-button>
 			</div>
@@ -92,7 +95,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
 		label: inst.name,
 		key: inst.id,
 		icon: instanceStore.currentInstance?.id === inst.id
-			? () => h('i', { class: 'i-mdi-check text-14px' })
+			? () => h('i', { class: 'i-lucide-check text-14px' })
 			: undefined,
 	}))
 
@@ -103,7 +106,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
 	items.push({
 		label: t('layout.instances.manage'),
 		key: '__manage__',
-		icon: () => h('i', { class: 'i-mdi-cog text-14px' }),
+		icon: () => h('i', { class: 'i-lucide-settings-2 text-14px' }),
 	})
 
 	return items
@@ -156,16 +159,17 @@ const saveEdit = (id: string) => {
 .instance-list {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
 }
 
 .instance-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 8px;
-	border-radius: 4px;
-	background: var(--color-bg-2, #f5f5f5);
+	padding: 10px 0;
+
+	& + & {
+		border-top: 1px solid var(--color-border-1);
+	}
 }
 
 .instance-info {
@@ -182,8 +186,9 @@ const saveEdit = (id: string) => {
 }
 
 .instance-url {
-	font-size: 11px;
-	color: var(--color-text-3, #999);
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--color-text-3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -208,8 +213,8 @@ const saveEdit = (id: string) => {
 }
 
 .url-error {
-	font-size: 11px;
-	color: var(--n-error-color, #d03050);
+	font-size: 12px;
+	color: var(--color-error-1);
 	margin-top: 2px;
 }
 </style>

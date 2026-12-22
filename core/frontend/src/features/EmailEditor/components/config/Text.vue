@@ -1,14 +1,10 @@
 <template>
 	<Collapse :default-expanded-names="['1', '2']">
-		<n-collapse-item title="Text" name="1">
-			<div class="py-8px">
-				<TextForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.blocks.text')" name="1">
+			<TextForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Container" name="2">
-			<div class="py-8px">
-				<ContainerForm v-model:value="containerStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.spacing')" name="2">
+			<ContainerForm v-model:value="containerStyle" />
 		</n-collapse-item>
 	</Collapse>
 </template>
@@ -19,6 +15,8 @@ import { useNormalForm } from '../style/useNormalForm'
 import { useSetData } from '../../hooks/useSetData'
 
 import Collapse from '../shared/Collapse.vue'
+
+const { t } = useI18n()
 
 const { selectedBlockKey, blockConfigMap } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -69,7 +67,7 @@ const [TextForm] = useNormalForm([
 	},
 	{
 		attrKey: 'color',
-		label: 'Text Color',
+		label: t('template.editor.fields.textColor'),
 	},
 	{
 		attrKey: 'lineHeight',

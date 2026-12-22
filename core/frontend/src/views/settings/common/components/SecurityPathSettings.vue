@@ -1,43 +1,36 @@
 <template>
-	<n-form-item :label="t('settings.common.security.securityPath')">
-		<div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-			<div>
-				<n-input :value="currentPath" disabled />
-				<p class="mt-1 text-xs text-desc">
-					{{ t('settings.common.security.currentPath') }}
-				</p>
-			</div>
-			<div>
-				<n-input
-					v-model:value="securityForm.securityPath"
-					:placeholder="t('settings.common.security.newPathPlaceholder')">
-				</n-input>
-				<p class="mt-1 text-xs text-desc">
-					{{ t('settings.common.security.pathRule') }}
-				</p>
-			</div>
-		</div>
-	</n-form-item>
-	<div class="mt-4px">
-		<n-button
-			type="primary"
-			:disabled="!securityForm.securityPath"
-			@click="handleSubmitSecurityPath">
-			{{ t('settings.common.confirm') }}
-		</n-button>
-	</div>
+	<setting-row :title="t('settings.common.security.path')" :help="t('settings.common.security.pathHelp')">
+		<setting-text
+			v-model:value="draft"
+			:label="t('settings.common.security.path')"
+			:placeholder="t('settings.common.security.pathPlaceholder')"
+			:hint="t('settings.common.security.pathRule')"
+			:error="error"
+			:changed="changed"
+			@save="handleSave">
+		</setting-text>
+	</setting-row>
 </template>
 
 <script lang="ts" setup>
 import { setSystemConfigKey } from '@/api/modules/settings/common'
-import { getSettingsStore } from '@/views/settings/common/store'
+import { useDraft } from '../hooks/useDraft'
+import { useSettingsConfig } from '../hooks/useSettingsConfig'
+import SettingRow from './SettingRow.vue'
+import SettingText from './SettingText.vue'
 
 const { t } = useI18n()
-const { currentPath, securityForm } = getSettingsStore()
 
-const handleSubmitSecurityPath = async () => {
-	await setSystemConfigKey({ key: 'safe_path', value: securityForm.value.securityPath })
-	currentPath.value = securityForm.value.securityPath
-	securityForm.value.securityPath = ''
+const { config, loadConfig } = useSettingsConfig()
+
+const { draft, changed } = useDraft(() => config.value.safe_path)
+
+const error = computed(() =>
+	changed.value && !/^\/?[\w-]{1,64}\/?$/.test(draft.value.trim()) ? t('settings.common.security.pathRule') : ''
+)
+
+const handleSave = async () => {
+	await setSystemConfigKey({ key: 'safe_path', value: draft.value.trim() })
+	loadConfig()
 }
 </script>

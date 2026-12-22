@@ -1,7 +1,7 @@
 import { instance } from '@/api'
 import { instanceOptions } from './companyProfile.controller'
 import { getEditDomainStoreData } from '../store'
-import { getByteUnit, Message, isUrl, isObject } from '@/utils'
+import { Message, isUrl, isObject } from '@/utils'
 import { initAiConfiguration } from '@/api/modules/domain'
 import { useGlobalStore } from '@/store'
 import i18n from '@/i18n'
@@ -16,7 +16,6 @@ export async function getDomainDetail(domain: string) {
 		domainIp,
 		hostname,
 		quota,
-		unit,
 		mailboxes,
 		catch_email,
 		hasGotDomainConfiguration,
@@ -25,22 +24,22 @@ export async function getDomainDetail(domain: string) {
 	if (hasGotDomainConfiguration.value) return
 	try {
 		const res = await instance.get('/domains/list', {
-			params: { keyword: domain, page: 1, page_size: 1 },
+			// The keyword also finds longer names (example.com in my-example.com)
+			params: { keyword: domain, page: 1, page_size: 100 },
 		})
 		if (isObject<{ list: MailDomain[] }>(res)) {
-			const { list } = res
-			const quotaAndUnit = getByteUnit(list[0].quota, true, 2).split(' ')
-			domainTit.value = list[0].domain
-			domainIp.value = list[0].multi_ip_domains?.outbound_ip || ''
-			hostname.value = list[0].a_record
-			quota.value = quotaAndUnit[0]
-			unit.value = quotaAndUnit[1]
-			mailboxes.value = list[0].mailboxes
-			catch_email.value = list[0].email
-			urls.value =
-				list[0].urls && list[0].urls.length > 0 && list[0].urls[0] != ''
-					? list[0].urls
-					: [`https://${domain}`]
+			const row = res.list?.find(item => item.domain === domain)
+			if (!row) {
+				Message.error(i18n.global.t('domain.edit.common.notFound', { domain }))
+				return
+			}
+			domainTit.value = row.domain
+			domainIp.value = row.multi_ip_domains?.outbound_ip || ''
+			hostname.value = row.a_record
+			quota.value = row.quota
+			mailboxes.value = row.mailboxes
+			catch_email.value = row.email
+			urls.value = row.urls?.[0] ? row.urls : [`https://${domain}`]
 
 			await configurationStatus(domain)
 			hasGotDomainConfiguration.value = true
@@ -97,20 +96,12 @@ export async function testConnection() {
  * @description Update domain
  */
 export async function updateDomain() {
-	const {
-		domainTit,
-		domainIp,
-		hostname,
-		quota,
-		unit,
-		urls,
-		mailboxes,
-		catch_email,
-		// brandInfo,
-		// waitAndCheckDomainStatusRef,
-		// configurationStatus,
-	} = getEditDomainStoreData()
-	const quotaParam = calcBaseUnits(Number(quota.value), unit.value)
+	const { domainTit, domainIp, hostname, quota, urls, mailboxes, catch_email } =
+		getEditDomainStoreData()
+	if (!quota.value || !mailboxes.value) {
+		Message.error(i18n.global.t('domain.edit.domainConfiguration.validation.limits'))
+		return
+	}
 
 	try {
 		await instance.post(
@@ -118,10 +109,7 @@ export async function updateDomain() {
 			{
 				domain: domainTit.value,
 				mailboxes: mailboxes.value,
-				mailboxQuota: quotaParam,
-				quota: quotaParam,
-				rateLimit: 1,
-				active: 1,
+				quota: quota.value,
 				email: catch_email.value,
 				urls: urls.value,
 				outbound_ip: domainIp.value,
@@ -136,26 +124,25 @@ export async function updateDomain() {
 
 /**
  * @description Create brand info
+ * @param waitForBrand shows the progress and calls back once the website has been read
  */
-export async function createBrandInfo() {
-	const { waitAndCheckDomainStatusRef, domainTit, urls, hasGotDomainConfiguration } =
-		getEditDomainStoreData()
+export async function createBrandInfo(
+	waitForBrand: (domain: string, callback: () => void) => void
+) {
+	const { domainTit, urls } = getEditDomainStoreData()
 	const globalStore = useGlobalStore()
-	hasGotDomainConfiguration.value = false
-	if (urls.value.length == 0 || urls.value[0] == '') {
+	const domain = domainTit.value
+	if (!urls.value[0]) {
 		Message.error(i18n.global.t('domain.edit.domainConfiguration.fillDomain'))
 	} else if (!isUrl(urls.value[0])) {
 		Message.error(i18n.global.t('domain.edit.domainConfiguration.fillValidDomain'))
 	} else {
 		try {
-			await initAiConfiguration({
-				domain: domainTit.value,
-				urls: urls.value,
-			})
-			globalStore.domainSource = domainTit.value
-			waitAndCheckDomainStatusRef.value.open(domainTit.value, () => {
-				updateHasBrandInfo(domainTit.value, 1)
-				getDomainDetail(domainTit.value)
+			await initAiConfiguration({ domain, urls: urls.value })
+			globalStore.domainSource = domain
+			waitForBrand(domain, async () => {
+				await updateHasBrandInfo(domain, 1)
+				await configurationStatus(domain)
 			})
 		} catch (error) {
 			console.warn(error)
@@ -178,58 +165,10 @@ export async function updateHasBrandInfo(domain: string, hasbrandinfo: number) {
 }
 
 /**
- * @description Calculate based on units
- */
-function calcBaseUnits(quota: number, unit: string) {
-	switch (unit) {
-		case 'KB':
-			return quota * 1024
-		case 'MB':
-			return quota * 1024 * 1024
-		case 'GB':
-			return quota * 1024 * 1024 * 1024
-		case 'TB':
-			return quota * 1024 * 1024 * 1024 * 1024
-		default:
-			return quota
-	}
-}
-
-/**
- * @description Sync domain to url
- */
-export function syncToUrl(domainVal: string) {
-	const { urls } = getEditDomainStoreData()
-	const httpStr = urls.value[0].match(/http:\/\/?/g)
-	const httpsStr = urls.value[0].match(/https:\/\/?/g)
-	if (httpStr) {
-		urls.value[0] = httpStr[0] + domainVal
-	}
-
-	if (httpsStr) {
-		urls.value[0] = httpsStr[0] + domainVal
-	}
-
-	if (!httpStr && !httpsStr) {
-		urls.value[0] = 'https://' + domainVal
-	}
-}
-
-/**
- * @description Remove url
- */
-export function removeUrl(index: number) {
-	const { urls } = getEditDomainStoreData()
-
-	urls.value.splice(index, 1)
-}
-
-/**
  * @description Reset all api status
  */
 export function resetAllApiStatus() {
 	const {
-		hasGotAisettings,
 		hasGotCompanyProfile,
 		hasGotDomainConfiguration,
 		hasGotFootersettings,
@@ -237,7 +176,6 @@ export function resetAllApiStatus() {
 		hasGotSitemap,
 		hasGotStyling,
 	} = getEditDomainStoreData()
-	hasGotAisettings.value = false
 	hasGotCompanyProfile.value = false
 	hasGotDomainConfiguration.value = false
 	hasGotFootersettings.value = false
@@ -259,7 +197,6 @@ export async function switchBrandInfo(value: boolean) {
 		)
 		await instance.post('/domains/update', {
 			domain: domainTit.value,
-			active: 1,
 			hasbrandinfo: Number(value),
 		})
 	} catch (error) {

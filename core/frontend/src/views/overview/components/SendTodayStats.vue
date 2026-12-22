@@ -3,22 +3,22 @@
 		<div class="stats-header">
 			<div class="stat-item">
 				<div class="stat-label">{{ $t('overview.send.successRate') }}</div>
-				<div class="stat-value text-primary">{{ successRate }}%</div>
+				<div class="stat-value">{{ successRate }}%</div>
 			</div>
 			<div class="stat-item">
 				<div class="stat-label">{{ $t('overview.send.success') }}</div>
-				<div class="stat-value text-primary">{{ successCount }}</div>
+				<div class="stat-value">{{ successCount }}</div>
 			</div>
 			<div class="stat-item">
 				<div class="stat-label">{{ $t('overview.send.fail') }}</div>
 				<div class="stat-value">
-					<n-button text type="error" class="text-18px! font-bold" @click="handleShowFail">
+					<n-button text type="error" class="text-20px! font-500" @click="handleShowFail">
 						{{ failCount }}
 					</n-button>
 				</div>
 			</div>
 		</div>
-		<div class="flex-1 min-h-180px">
+		<div class="flex-1 min-h-240px">
 			<bar-chart :date-type="data.column_type" :chart-data="barChartData" />
 		</div>
 	</div>
@@ -75,7 +75,6 @@ const getChartTime = (type: string, x: number) => {
 	return formatTime(date, format)
 }
 
-// 柱状图数据
 const barChartData = computed(() => {
 	const failList: [string, number, string][] = []
 	const successList: [string, number, string][] = []
@@ -107,22 +106,18 @@ const barChartData = computed(() => {
 
 .stats-header {
 	display: flex;
-	justify-content: space-around;
+	gap: 40px;
 	margin-bottom: 20px;
 
-	.stat-item {
-		text-align: center;
-	}
-
 	.stat-label {
-		font-size: 14px;
+		margin-bottom: 2px;
 		color: var(--color-text-2);
-		margin-bottom: 5px;
 	}
 
 	.stat-value {
-		font-size: 18px;
-		font-weight: bold;
+		font-size: 20px;
+		line-height: 28px;
+		font-weight: 500;
 	}
 }
 </style>

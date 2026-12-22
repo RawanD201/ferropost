@@ -43,7 +43,7 @@ const getDomainSelect = async () => {
 			// Add all options
 			if (isAll) {
 				domainOptions.value.unshift({
-					label: t('common.all.text'),
+					label: t('common.all.domain'),
 					value: '',
 				})
 				if (!domain.value) {
@@ -62,9 +62,3 @@ const getDomainSelect = async () => {
 
 getDomainSelect()
 </script>
-
-<style scoped>
-.domain-select {
-	width: 100%;
-}
-</style>

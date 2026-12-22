@@ -1,34 +1,13 @@
-@keyframes bounce-in {
-	0% {
-		opacity: 0;
-		transform: scale(0.5);
-	}
-	100% {
-		opacity: 1;
-		transform: scale(1);
-	}
+.bt-message-enter-active,
+.bt-message-leave-active,
+.bt-message-move {
+	transition:
+		opacity 0.18s ease,
+		transform 0.18s ease;
 }
 
-@keyframes bounce-out {
-	0% {
-		transform: scale(1);
-	}
-	30% {
-		transform: scale(1.05);
-	}
-	100% {
-		opacity: 0;
-		transform: scale(0.7);
-	}
-}
-
-.bounce-enter-active {
-	animation: bounce-in 0.3s;
-	animation-fill-mode: both;
-}
-
-.bounce-leave-active {
-	animation-name: bounce-out;
-	animation-duration: 0.2s;
-	animation-fill-mode: both;
+.bt-message-enter-from,
+.bt-message-leave-to {
+	opacity: 0;
+	transform: translateY(-8px);
 }

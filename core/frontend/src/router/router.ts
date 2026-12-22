@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
-import { is, isDev } from '@/utils'
+import { is } from '@/utils'
 
 // Routes reflect list
 const routesReflectList = [
@@ -41,16 +41,6 @@ const position = (route: RouteRecordRaw) => {
 }
 menuList.sort((a, b) => position(a) - position(b))
 
-const otherArray: RouteRecordRaw[] = []
-
-if (isDev) {
-	otherArray.push({
-		path: '/test',
-		name: 'Test',
-		component: () => import('@/views/test/index.vue'),
-	})
-}
-
 export const routes: RouteRecordRaw[] = [
 	{
 		path: '/login',
@@ -62,7 +52,6 @@ export const routes: RouteRecordRaw[] = [
 		redirect: '/overview',
 	},
 	...menuList,
-	...otherArray,
 ]
 
 const router = createRouter({

@@ -1,7 +1,7 @@
 <template>
 	<bt-table-layout>
 		<template #toolsLeft>
-			<n-button type="primary" @click="handleAdd">Add group</n-button>
+			<n-button type="primary" @click="handleAdd">{{ t('contacts.group.add.title') }}</n-button>
 		</template>
 		<template #toolsRight>
 			<bt-search
@@ -14,7 +14,10 @@
 		<template #table>
 			<n-data-table v-bind="tableProps" :columns="columns">
 				<template #empty>
-					<bt-table-help> </bt-table-help>
+					<bt-table-help
+						:title="t(`contacts.group.empty.${tableParams.keyword ? 'noMatch' : 'title'}`)"
+						:text="tableParams.keyword ? '' : t('contacts.group.empty.text')">
+					</bt-table-help>
 				</template>
 			</n-data-table>
 		</template>
@@ -33,13 +36,14 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex, NSelect, NTag } from 'naive-ui'
+import { DataTableColumns, NButton, NSelect } from 'naive-ui'
 import { confirm, formatTime } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { useDataTable } from '@/hooks/useDataTable'
 import { getGroupList, deleteGroup, exportGroup } from '@/api/modules/contacts/group'
 import type { Group, GroupParams } from './types/base.ts'
 
+import BtRowActions from '@/components/base/bt-row-actions/index.vue'
 import GroupAdd from './components/GroupAdd.vue'
 import GroupRename from './components/GroupRename.vue'
 
@@ -66,7 +70,7 @@ const columns = ref<DataTableColumns<Group>>([
 	{
 		key: 'name',
 		title: t('contacts.group.columns.name'),
-		minWidth: 120,
+		ellipsis: { tooltip: true },
 		render: row => (
 			<NButton
 				text
@@ -84,23 +88,14 @@ const columns = ref<DataTableColumns<Group>>([
 	{
 		key: 'total_count',
 		title: t('contacts.group.columns.subscribers'),
-		minWidth: 100,
-		render: row => (
-			<NTag size="small" type="primary" bordered={false}>
-				{row.total_count - row.unsubscribe_count}
-			</NTag>
-		),
+		align: 'right',
+		width: 130,
+		render: row => row.total_count - row.unsubscribe_count,
 	},
-	// {
-	// 	key: 'unsubscribe_count',
-	// 	title: t('contacts.group.columns.unsubscribe'),
-	// 	minWidth: 100,
-	// 	render: row => row.unsubscribe_count || 0,
-	// },
 	{
 		key: 'double_optin',
 		title: t('contacts.group.columns.type'),
-		minWidth: 100,
+		width: 220,
 		render: row =>
 			row.double_optin === 1
 				? t('contacts.group.type.doubleOptin')
@@ -109,41 +104,36 @@ const columns = ref<DataTableColumns<Group>>([
 	{
 		key: 'create_time',
 		title: t('contacts.group.columns.createdAt'),
-		minWidth: 140,
-		render: row => formatTime(row.create_time),
+		width: 170,
+		render: row => formatTime(row.create_time, 'yyyy-MM-dd HH:mm'),
 	},
 	{
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 180,
+		width: 210,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleSettings(row)
-					}}>
-					{t('common.actions.settings')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<BtRowActions
+				visible={3}
+				actions={[
+					{
+						key: 'settings',
+						label: t('common.actions.settings'),
+						onClick: () => handleSettings(row),
+					},
+					{
+						key: 'rename',
+						label: t('contacts.group.actions.rename'),
+						onClick: () => handleEdit(row),
+					},
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
 		),
 	},
 ])
@@ -192,6 +182,7 @@ const handleBatchExport = (keys: number[]) => {
 				</div>
 			</>
 		),
+		confirmText: t('common.actions.export'),
 		onConfirm: async () => {
 			await exportGroup({
 				format: format.value,
@@ -243,5 +234,3 @@ const handleDelete = (row: Group) => {
 	})
 }
 </script>
-
-<style lang="scss" scoped></style>

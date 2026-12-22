@@ -2,147 +2,143 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Unsubscribe Confirmation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unsubscribe</title>
     <style>
-        p {
-            margin: 0;
+        :root {
+            color-scheme: light dark;
+            --page: #f3f4f7;
+            --sheet: #ffffff;
+            --line: #dfe3ea;
+            --text: #171b24;
+            --muted: #505a6b;
+            --action: #2f49d1;
+            --action-hover: #2238ac;
+            --on-action: #ffffff;
+            --field-line: #8c95a6;
+            --error: #c42a33;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #12151a;
+                --sheet: #1a1e25;
+                --line: #2c323d;
+                --text: #eceff4;
+                --muted: #b0b8c6;
+                --action: #8294f5;
+                --action-hover: #a0aefa;
+                --on-action: #12151a;
+                --field-line: #6c7688;
+                --error: #f0747b;
+            }
+        }
+        * {
+            box-sizing: border-box;
         }
         body {
-            background: #f5f5f5;
             margin: 0;
-            padding: 20px;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 12vh 16px 32px;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         }
-        .container {
-            max-width: 500px;
-            margin: 40px auto;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-        .header {
-            text-align: center;
-            padding: 40px 30px 30px;
-            background: linear-gradient(135deg, #fefce8, #fef3c7);
-        }
-        .confirm-icon {
-            width: 80px;
-            height: 80px;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        main {
+            max-width: 460px;
             margin: 0 auto;
-            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+            padding: 32px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--sheet);
         }
-        .content {
-            padding: 32px 40px;
-            text-align: center;
-        }
-        .content h2 {
-            margin-top: 0;
-            margin-bottom: 24px;
-            color: #1f2937;
+        h1 {
+            margin: 0 0 8px;
             font-size: 24px;
+            line-height: 1.25;
             font-weight: 600;
         }
-        .content p {
+        p {
+            margin: 0;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+        p + p {
             margin-top: 12px;
-            color: #6b7280;
-            font-size: 14px;
-            line-height: 1.5;
         }
-        .content .warning {
-            color: #dc2626;
-            font-weight: 500;
-            margin: 20px 0;
-        }
-        .button-group {
-            display: flex;
-            gap: 16px;
-            justify-content: center;
-            margin-top: 32px;
+        @media (max-width: 480px) {
+            body {
+                padding-top: 24px;
+            }
+            main {
+                padding: 24px 20px;
+            }
         }
         .button {
-            display: inline-block;
-            padding: 12px 24px;
-            text-decoration: none;
+            display: block;
+            width: 100%;
+            min-height: 44px;
+            margin-top: 24px;
+            padding: 10px 16px;
+            border: 1px solid var(--action);
             border-radius: 6px;
-            font-size: 16px;
+            background: var(--action);
+            color: var(--on-action);
+            font: inherit;
             font-weight: 500;
-            transition: all 0.2s ease;
-            cursor: pointer;
-            border: none;
-        }
-        .button-confirm {
-            background: #dc2626;
-            color: white;
-        }
-        .button-confirm:hover {
-            background: #b91c1c;
-        }
-        .button-cancel {
-            background: #f3f4f6;
-            color: #4b5563;
-        }
-        .button-cancel:hover {
-            background: #e5e7eb;
-        }
-        .footer {
             text-align: center;
-            padding: 20px 30px 30px;
-            color: #9ca3af;
-            font-size: 12px;
-            background: #f9fafb;
-            border-top: 1px solid #f3f4f6;
+            text-decoration: none;
+            cursor: pointer;
         }
-        .footer a {
-            color: #9ca3af;
-            text-decoration: underline;
+        .button:hover {
+            border-color: var(--action-hover);
+            background: var(--action-hover);
         }
-        .footer a:hover {
-            color: #6b7280;
+        .button:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+        .button.plain {
+            margin-top: 10px;
+            border-color: var(--line);
+            background: none;
+            color: var(--text);
+        }
+        .button.plain:hover {
+            border-color: var(--field-line);
+        }
+        :focus-visible {
+            outline: 2px solid var(--action);
+            outline-offset: 2px;
+        }
+        .error {
+            margin-top: 16px;
+            color: var(--error);
+        }
+        [hidden] {
+            display: none !important;
         }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <div class="confirm-icon">
-            <svg t="1757409014232" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="12359" width="36" height="36">
-                <path
-                        d="M500.382 0.006c-177.646 19.719-276.341 96.721-296.085 230.93-3.949 43.437 17.757 67.13 65.143 71.066 23.667 3.961 43.411-13.808 59.207-53.296 23.692-82.9 80.862-124.35 171.735-124.35 110.479 7.885 169.698 63.156 177.671 165.8 0 94.759-64.313 110.202-99.248 138.774-44.267 36.218-73.217 72.952-108.655 135.216-29.779 52.314-34.91 164.227-34.91 164.227 0 47.373 21.655 71.066 65.143 71.066 39.413 0 61.194-23.693 65.155-71.066 0 0 5.219-125.594 55.925-181.129 57.472-62.942 194.749-107.071 198.698-268.922C804.365 108.561 697.772 15.789 500.382 0.006zM500.382 859.162c-45.524 0-82.409 36.91-82.409 82.41 0 45.523 36.885 82.422 82.409 82.422s82.422-36.898 82.422-82.422c0-45.5-36.898-82.41-82.422-82.41z"
-                        fill="#ffffff"
-                        p-id="12360"
-                ></path>
-            </svg>
-        </div>
+<main>
+    <div id="question">
+        <h1>Unsubscribe?</h1>
+        <p>You will no longer receive emails from this mailing list.</p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="button" class="button" id="unsubscribe-btn" onclick="confirmUnsubscribe()">Unsubscribe</button>
+        <button type="button" class="button plain" onclick="keepSubscription()">Keep my subscription</button>
     </div>
-    <div class="content">
-        <h2>Unsubscribe Confirmation</h2>
-
-        <p>Are you sure you want to unsubscribe from this mailing list?</p>
-
-        <div class="button-group">
-            <button class="button button-confirm" id="unsubscribe-btn" onclick="confirmUnsubscribe()">Yes, Unsubscribe</button>
-            <button class="button button-cancel" onclick="window.close()">Cancel</button>
-        </div>
+    <div id="kept" hidden>
+        <h1>Nothing has changed</h1>
+        <p>You are still subscribed. You can close this page.</p>
     </div>
-    <div class="footer">
-        <div>
-            <span>Powered by </span>
-            <a href="https://github.com/RawanD201/ferropost" target="_blank">Ferropost</a>
-        </div>
-    </div>
-</div>
+</main>
 <script>
     const jwt = new URLSearchParams(window.location.search).get('jwt');
 
     function showError(message) {
-        window.alert(message);
+        const box = document.getElementById('error');
+        box.textContent = message;
+        box.hidden = false;
     }
 
     // The group's own page, if its settings name one. Only the server's answer
@@ -161,13 +157,21 @@
 
     window.onload = function () {
         if (!jwt) {
-            showError('Invalid or missing authentication token');
+            showError('This link is incomplete. Please use the link from the email.');
+            document.getElementById('unsubscribe-btn').disabled = true;
         }
     };
 
+    // Browsers close only pages that a script opened
+    function keepSubscription() {
+        window.close();
+        document.getElementById('question').hidden = true;
+        document.getElementById('kept').hidden = false;
+    }
+
     function confirmUnsubscribe() {
         if (!jwt) {
-            showError('Invalid authentication token');
+            showError('This link is incomplete. Please use the link from the email.');
             return;
         }
 
@@ -186,11 +190,11 @@
                 if (res.success) {
                     window.location.href = nextPage(res.data && res.data.redirect_url);
                 } else {
-                    showError(res.msg || 'Failed to unsubscribe. Please try again.');
+                    showError(res.msg || 'You could not be unsubscribed. Please try again.');
                 }
             })
             .catch(err => {
-                showError('Error processing unsubscribe request: ' + err.message);
+                showError('You could not be unsubscribed (' + err.message + '). Please try again.');
             })
             .finally(() => {
                 button.disabled = false;

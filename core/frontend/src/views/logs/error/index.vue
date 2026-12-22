@@ -1,13 +1,12 @@
 <template>
-	<div class="error-logs-container">
-		<div class="logs-header">
-			<n-button type="primary" @click="getLogs">{{ $t('common.actions.refresh') }}</n-button>
+	<div class="server-log">
+		<div class="flex items-center justify-between gap-16px">
+			<p class="text-desc">{{ $t('logs.error.description') }}</p>
+			<n-button :loading="loading" @click="getLogs">{{ $t('common.actions.refresh') }}</n-button>
 		</div>
-		<div class="logs-content min-h-300px">
-			<n-spin :show="loading">
-				<bt-logs :code="content" height="100%" :scroll-to-bottom="true"></bt-logs>
-			</n-spin>
-		</div>
+		<n-spin class="viewer" content-class="h-full" :show="loading">
+			<bt-logs :code="content" scroll-to-bottom></bt-logs>
+		</n-spin>
 	</div>
 </template>
 
@@ -16,13 +15,16 @@ import { isString } from '@/utils'
 import { getErrorLogs } from './controller'
 
 const content = ref('')
+
 const loading = ref(false)
 
 const getLogs = async () => {
+	loading.value = true
 	try {
-		loading.value = true
 		const res = await getErrorLogs()
 		content.value = isString(res) ? res : ''
+	} catch {
+		// The request layer has shown the message
 	} finally {
 		loading.value = false
 	}
@@ -32,33 +34,17 @@ getLogs()
 </script>
 
 <style lang="scss" scoped>
-.error-logs-container {
+.server-log {
 	display: flex;
 	flex-direction: column;
-	height: calc(100vh - 200px); // 减去布局的 paddingTop 和页面 padding
-	box-sizing: border-box;
+	gap: 12px;
+	// The window without the header, page title, tabs and page padding
+	height: calc(100vh - var(--header-height) - 142px);
+	min-height: 320px;
 }
 
-.logs-header {
-	flex-shrink: 0;
-	margin-bottom: 16px;
-}
-
-.logs-content {
+.viewer {
 	flex: 1;
-	min-height: 0; // 防止 flex 子元素溢出
-	display: flex;
-	flex-direction: column;
-
-	:deep(.n-spin-container) {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-	}
-
-	:deep(.code-container) {
-		flex: 1;
-		min-height: 0;
-	}
+	min-height: 0;
 }
 </style>

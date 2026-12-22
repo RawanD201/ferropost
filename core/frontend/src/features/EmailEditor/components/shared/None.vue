@@ -4,20 +4,16 @@
 	</div>
 </template>
 
-<script lang="ts" setup></script>
-
 <style lang="scss" scoped>
+// Drawn on the mail, which is white in both themes
 .block-none {
 	display: flex;
-	flex-direction: column;
-	justify-content: center;
 	align-items: center;
-	height: 100px;
-	padding: 10px;
-	background-color: #f9f9f9;
-	border: 1px solid #d4d4d4;
-	border-radius: 4px;
-	color: #a8a8a8;
-	font-size: 14px;
+	justify-content: center;
+	height: 96px;
+	border: 1px dashed #c6ccd7;
+	background-color: #f8f9fb;
+	color: #505a6b;
+	font-size: 13px;
 }
 </style>

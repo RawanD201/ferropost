@@ -1,17 +1,13 @@
 <template>
 	<Collapse :default-expanded-names="['1', '2', '3']">
-		<n-collapse-item title="Menu Items" name="1">
+		<n-collapse-item :title="$t('template.editor.sections.menuItems')" name="1">
 			<MenuList></MenuList>
 		</n-collapse-item>
-		<n-collapse-item title="Style" name="2">
-			<div class="py-8px">
-				<StyleForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.style')" name="2">
+			<StyleForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Container" name="3">
-			<div class="py-8px">
-				<ContainerForm v-model:value="containerStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.spacing')" name="3">
+			<ContainerForm v-model:value="containerStyle" />
 		</n-collapse-item>
 	</Collapse>
 </template>
@@ -23,6 +19,8 @@ import { useNormalForm } from '../style/useNormalForm'
 
 import Collapse from '../shared/Collapse.vue'
 import MenuList from './menu/List.vue'
+
+const { t } = useI18n()
 
 const { selectedBlockKey, blockConfigMap } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -67,7 +65,7 @@ const [StyleForm] = useNormalForm([
 	},
 	{
 		attrKey: 'color',
-		label: 'Text Color',
+		label: t('template.editor.fields.textColor'),
 	},
 	{
 		attrKey: 'layout',

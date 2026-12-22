@@ -8,20 +8,30 @@
 				</n-button>
 			</template>
 			<template #toolsRight>
-				<bt-search v-model:value="tableParams.keyword" :width="240"
-					:placeholder="t('market.template.search.namePlaceholder')" @search="() => getTableData(true)">
+				<bt-search
+					v-model:value="tableParams.keyword"
+					:width="240"
+					:placeholder="t('market.template.search.namePlaceholder')"
+					@search="handleSearch">
 				</bt-search>
 			</template>
 			<template #table>
-				<n-data-table :loading="loading" :columns="columns" :data="tableList">
+				<n-data-table :loading="loading" :columns="columns" :data="tableList" :row-key="getRowKey">
 					<template #empty>
-						<bt-table-help> </bt-table-help>
+						<bt-table-help v-if="searched" :title="t('market.template.empty.noMatch')" />
+						<bt-table-help
+							v-else
+							:title="t('market.template.empty.title')"
+							:text="t('market.template.empty.text')" />
 					</template>
 				</n-data-table>
 			</template>
 			<template #pageRight>
-				<bt-table-page v-model:page="tableParams.page" v-model:page-size="tableParams.page_size"
-					:item-count="tableTotal" @refresh="getTableData">
+				<bt-table-page
+					v-model:page="tableParams.page"
+					v-model:page-size="tableParams.page_size"
+					:item-count="tableTotal"
+					@refresh="getTableData">
 				</bt-table-page>
 			</template>
 			<template #modal>
@@ -30,18 +40,23 @@
 			</template>
 		</bt-table-layout>
 	</div>
-	<!-- Create template modal -->
-	<CreateTplModal ref="createTemplateModalRef" @confirm-type="handleConfirmTemplateType" />
+	<create-tpl-modal ref="createTemplateModalRef" @confirm-type="handleConfirmTemplateType" />
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex, NTag } from 'naive-ui'
+import { DataTableColumns, NButton, NInput, NTag } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
 import { useTableData } from '@/hooks/useTableData'
 import { confirm, formatTime } from '@/utils'
-import { deleteTemplate, duplicateTemplate, getTemplateList ,updateTemplate} from '@/api/modules/market/template'
+import {
+	deleteTemplate,
+	duplicateTemplate,
+	getTemplateList,
+	updateTemplate,
+} from '@/api/modules/market/template'
 import type { Template, TemplateParams } from './interface'
 
+import BtRowActions from '@/components/base/bt-row-actions/index.vue'
 import TemplateForm from './components/TemplateForm.vue'
 import TemplatePreview from './components/TemplatePreview.vue'
 import CreateTplModal from './components/CreateTplModal.vue'
@@ -49,13 +64,15 @@ import CreateTplModal from './components/CreateTplModal.vue'
 const router = useRouter()
 
 const { t } = useI18n()
-const createTemplateModalRef = ref()
+
+const createTemplateModalRef = useTemplateRef('createTemplateModalRef')
+
 const { tableParams, tableList, loading, tableTotal, getTableData } = useTableData<
 	Template,
 	TemplateParams
 >({
 	loading: true,
-	immediate: false,
+	immediate: true,
 	params: {
 		page: 1,
 		page_size: 10,
@@ -63,129 +80,160 @@ const { tableParams, tableList, loading, tableTotal, getTableData } = useTableDa
 	},
 	fetchFn: getTemplateList,
 })
-/**
- * @description Preprocess template data
- */
-const getNewTableData = async () => {
-	await getTableData()
-	tableList.value.forEach(item => {
-		item.isEdit = false
-		item.edit_name = ""
-	})
+
+const getRowKey = (row: Template) => row.id
+
+// Whether the shown list is the result of a search
+const searched = ref(false)
+
+const handleSearch = async () => {
+	await getTableData(true)
+	searched.value = tableParams.value.keyword !== ''
 }
 
-getNewTableData()
+// The template being renamed in the table
+const renaming = reactive({ id: 0, name: '', saving: false })
 
-// Table columns
+const startRename = (row: Template) => {
+	renaming.id = row.id
+	renaming.name = row.temp_name
+}
+
+const cancelRename = () => {
+	renaming.id = 0
+}
+
+const saveRename = async (row: Template) => {
+	const name = renaming.name.trim()
+	if (!name || renaming.saving) return
+	if (name === row.temp_name) return cancelRename()
+	renaming.saving = true
+	try {
+		await updateTemplate({
+			id: row.id,
+			temp_name: name,
+			add_type: row.add_type,
+			html_content: row.html_content,
+			drag_data: row.drag_data,
+		})
+		row.temp_name = name
+		cancelRename()
+	} finally {
+		renaming.saving = false
+	}
+}
+
+const onRenameKeydown = (event: KeyboardEvent, row: Template) => {
+	if (event.isComposing) return
+	if (event.key === 'Enter') void saveRename(row)
+	if (event.key === 'Escape') cancelRename()
+}
+
+const typeLabels: Record<number, string> = {
+	0: t('market.template.types.html'),
+	1: t('market.template.types.drag'),
+	2: t('market.template.types.ai'),
+}
+
 const columns = ref<DataTableColumns<Template>>([
 	{
 		key: 'temp_name',
 		title: t('market.template.columns.name'),
-		minWidth: 120,
-		ellipsis: {
-			tooltip: true,
-		},
+		minWidth: 240,
 		render: row => {
-			if (!row.isEdit) {
-				return <div class="flex justify-start gap-1.25 items-center">
+			if (renaming.id === row.id) {
+				return (
+					<div class="name-edit">
+						<NInput
+							v-model:value={renaming.name}
+							size="small"
+							autofocus
+							onKeydown={(event: KeyboardEvent) => onRenameKeydown(event, row)}
+						/>
+						<NButton
+							text
+							type="primary"
+							loading={renaming.saving}
+							disabled={!renaming.name.trim()}
+							onClick={() => saveRename(row)}>
+							{t('common.actions.save')}
+						</NButton>
+						<NButton text onClick={cancelRename}>
+							{t('common.actions.cancel')}
+						</NButton>
+					</div>
+				)
+			}
+			return (
+				<div class="name">
 					<NButton
-						type="primary"
 						text
-						onClick={() => {
-							handleEdit(row)
-						}}>
+						type="primary"
+						class="name-link"
+						title={row.temp_name}
+						onClick={() => handleEdit(row)}>
 						{row.temp_name}
 					</NButton>
-					<i class="i-ci:edit-pencil-line-01 text-14px cursor-pointer" onClick={()=>{
-						row.isEdit = true
-						row.edit_name = row.temp_name
-						}}></i>
+					<NButton
+						text
+						class="name-rename"
+						aria-label={t('market.template.actions.rename')}
+						title={t('market.template.actions.rename')}
+						onClick={() => startRename(row)}>
+						<i class="i-lucide-pencil"></i>
+					</NButton>
 				</div>
-			} else {
-				return <div class="flex justify-start gap-1.25 items-center">
-					<n-input class="edit-domain-input" v-model:value={row.edit_name}></n-input>
-					<n-button text type="info" class="text-12px" onClick={()=>confirmUpdateTemplateName(row)}>{t('market.template.edit.confirm')}</n-button>
-					<n-button text type="default" onClick={()=>{
-						row.isEdit = false
-						row.edit_name = ""
-						}}>{t('market.template.edit.cancel')}</n-button>
-				</div>
-			}
+			)
 		},
 	},
 	{
 		key: 'add_type',
 		title: t('market.template.columns.type'),
-		minWidth: 140,
-		render: row => {
-			if (row.add_type === 1) {
-				return (
-					<NTag size="small" bordered={false} type="primary">
-						{t('market.template.types.drag')}
-					</NTag>
-				)
-			} else if (row.add_type === 0) {
-				return (
-					<NTag size="small" bordered={false} type="info">
-						{t('market.template.types.html')}
-					</NTag>
-				)
-			} else if (row.add_type == 2) {
-				return (
-					<NTag size="small" bordered={false} type="success">
-						{t('market.template.types.ai')}
-					</NTag>
-				)
-			}
-		},
+		width: 180,
+		render: row => (
+			<NTag size="small" bordered={false}>
+				{typeLabels[row.add_type]}
+			</NTag>
+		),
 	},
 	{
 		key: 'create_time',
 		title: t('market.template.columns.createdAt'),
-		minWidth: 140,
-		render: row => formatTime(row.create_time),
+		width: 200,
+		render: row => <span class="whitespace-nowrap">{formatTime(row.create_time)}</span>,
 	},
 	{
-		title: t('common.columns.actions'),
 		key: 'actions',
+		title: t('common.columns.actions'),
 		align: 'right',
-		width: 240,
+		width: 180,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handlePreview(row.html_content)
-					}}>
-					{t('common.actions.preview')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					disabled={row.add_type == 2}
-					onClick={() => {
-						handleDuplicate(row)
-					}}>
-					{t('market.template.actions.duplicate')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<BtRowActions
+				actions={[
+					{
+						key: 'edit',
+						label: t('common.actions.edit'),
+						onClick: () => handleEdit(row),
+					},
+					{
+						key: 'preview',
+						label: t('common.actions.preview'),
+						onClick: () => handlePreview(row.html_content),
+					},
+					{
+						key: 'duplicate',
+						label: t('market.template.actions.duplicate'),
+						disabled: row.add_type === 2,
+						onClick: () => handleDuplicate(row),
+					},
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
 		),
 	},
 ])
@@ -201,31 +249,19 @@ const [FormModal, formModalApi] = useModal({
 	},
 })
 
-// Handle add template
 const handleAdd = () => {
-	createTemplateModalRef.value.open()
+	createTemplateModalRef.value?.open()
 }
 
-// Confirm choose template type
 const handleConfirmTemplateType = (type: string) => {
-	if (type == "Drag") {
-		formModalApi.setState({ isEdit: false, type: 1, row: null })
-	} else if (type == "HTML") {
-		formModalApi.setState({ isEdit: false, type: 0, row: null })
-	}
+	createTemplateModalRef.value?.close()
+	formModalApi.setState({ isEdit: false, type: type === 'Drag' ? 1 : 0, row: null })
 	formModalApi.open()
 }
 
-// Confirm update template's name
-const confirmUpdateTemplateName = async (row:Template)=>{
-	row.temp_name = row.edit_name as string
-	await updateTemplate(row)
-	row.isEdit = false
-}
-// Handle edit
 const handleEdit = (row: Template) => {
-	if (row.add_type == 2 && row.chat_id) {
-		router.push({ name: "ai-template", params: { chatId: row.chat_id } })
+	if (row.add_type === 2 && row.chat_id) {
+		router.push({ name: 'ai-template', params: { chatId: row.chat_id } })
 	} else {
 		formModalApi.setState({ isEdit: true, row })
 		formModalApi.open()
@@ -236,19 +272,16 @@ const [PreviewModal, previewModalApi] = useModal({
 	component: TemplatePreview,
 })
 
-// Handle preview
 const handlePreview = (html: string) => {
 	previewModalApi.setState({ html })
 	previewModalApi.open()
 }
 
-// Handle duplicate
 const handleDuplicate = async (row: Template) => {
 	await duplicateTemplate({ id: row.id })
 	getTableData()
 }
 
-// Handle delete
 const handleDelete = (row: Template) => {
 	confirm({
 		title: t('market.template.delete.title'),
@@ -264,23 +297,34 @@ const handleDelete = (row: Template) => {
 </script>
 
 <style lang="scss" scoped>
-.template-container {
-	padding: 16px;
-	background-color: #fff;
-	border-radius: 3px;
+:deep(.name),
+:deep(.name-edit) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
 
-	.action-bar {
-		display: flex;
-		justify-content: space-between;
-		margin-bottom: 16px;
+:deep(.name-edit) {
+	gap: 12px;
+
+	.n-input {
+		max-width: 320px;
 	}
 }
 
-:deep(.edit-domain-input) {
-	height: 26px;
+:deep(.name-link) {
+	min-width: 0;
 
-	.n-input__input-el {
-		height: 26px;
+	.n-button__content {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
+}
+
+:deep(.name-rename) {
+	flex: none;
+	color: var(--color-text-3);
 }
 </style>

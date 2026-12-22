@@ -1,20 +1,19 @@
 <template>
-	<container label="Width">
+	<container :label="$t('template.editor.fields.width')">
 		<template #value>
-			<span class="mr-12px">Auto On</span>
-			<n-switch v-model:value="auto" @update:value="onUpdateAuto"></n-switch>
+			<span class="text-12px text-desc">{{ $t('template.editor.fields.auto') }}</span>
+			<n-switch v-model:value="auto" size="small" @update:value="onUpdateAuto"></n-switch>
 		</template>
 		<template #options>
-			<div class="flex items-center h-32px">
-				<n-slider v-model:value="width" :step="1" :disabled="auto" @update:value="onUpdateWidth" />
-				<span v-if="!auto" class="ml-8px whitespace-nowrap">{{ width }}%</span>
+			<div v-if="!auto" class="flex items-center gap-12px h-32px">
+				<n-slider v-model:value="width" :step="1" @update:value="onUpdateWidth" />
+				<span class="w-40px text-right whitespace-nowrap tabular-nums">{{ width }}%</span>
 			</div>
 		</template>
 	</container>
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue'
 import Container from './BaseContainer.vue'
 
 const value = defineModel<string>('value', {
@@ -28,15 +27,8 @@ const width = ref(100)
 watch(
 	() => value.value,
 	val => {
-		if (val === 'auto') {
-			auto.value = true
-		} else {
-			auto.value = false
-			width.value = Number.parseFloat(val)
-		}
-		if (!auto.value) {
-			width.value = Number.parseFloat(val)
-		}
+		auto.value = val === 'auto'
+		if (!auto.value) width.value = Number.parseFloat(val)
 	},
 	{
 		immediate: true,
@@ -45,11 +37,7 @@ watch(
 
 const onUpdateAuto = (val: boolean) => {
 	width.value = 100
-	if (val) {
-		value.value = '100%'
-	} else {
-		value.value = `${width.value}%`
-	}
+	value.value = val ? 'auto' : '100%'
 }
 
 const onUpdateWidth = (val: number) => {

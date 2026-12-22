@@ -1,34 +1,14 @@
 <template>
-	<div class="flex items-center mb-20px cursor-pointer" @click="onToggle">
-		<!-- <bt-icon
-				name="base-arrow-right"
-				size="15"
-				:style="{
-					transform: `rotate(${show ? '90' : '0'}deg)`,
-					transition: 'transform 0.3s',
-				}">
-			</bt-icon> -->
-		<n-icon
-			size="16"
-			:style="{
-				transform: `rotate(${show ? '90' : '0'}deg)`,
-				transition: 'transform 0.3s',
-			}">
-			<ChevronRightIcon />
-		</n-icon>
-		<div class="ml-8px text-13px text-primary">
-			<slot name="title"></slot>
-			{{ showTitle ? '' : title }}
-		</div>
-	</div>
+	<button type="button" class="toggle" :aria-expanded="show" @click="show = !show">
+		<i class="i-lucide-chevron-right arrow" :class="{ open: show }"></i>
+		<slot name="title">{{ title }}</slot>
+	</button>
 	<n-collapse-transition :show="show">
 		<slot></slot>
 	</n-collapse-transition>
 </template>
 
 <script lang="ts" setup>
-import { ChevronRightIcon } from 'naive-ui/es/_internal/icons'
-
 defineProps({
 	title: {
 		type: String,
@@ -39,10 +19,33 @@ defineProps({
 const show = defineModel<boolean>('show', {
 	default: false,
 })
+</script>
 
-const onToggle = () => {
-	show.value = !show.value
+<style lang="scss" scoped>
+.toggle {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 20px;
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--color-primary-1);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--color-primary-hover-1);
+	}
 }
 
-const showTitle = !!useSlots().title
-</script>
+.arrow {
+	font-size: 16px;
+	transition: transform 0.2s;
+
+	&.open {
+		transform: rotate(90deg);
+	}
+}
+</style>

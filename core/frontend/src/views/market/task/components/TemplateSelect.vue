@@ -3,14 +3,13 @@
 		v-model:value="templateId"
 		:loading="loading"
 		:filterable="true"
-		:options="options"
-		@update:value="handleUpdateTemplate">
+		:options="options">
 	</n-select>
 </template>
 
 <script lang="ts" setup>
 import { SelectOption } from 'naive-ui'
-import { isArray, isObject } from '@/utils'
+import { isArray } from '@/utils'
 import { getTemplateAll } from '@/api/modules/market/template'
 import { Template } from '@/views/market/template/interface'
 
@@ -20,14 +19,22 @@ const content = defineModel<string>('content')
 
 const loading = ref(false)
 
-const options = ref<SelectOption[]>([])
+const templates = ref<Template[]>([])
 
-const handleUpdateTemplate = (val: number, option: SelectOption) => {
-	const { data } = option
-	if (isObject<Template>(data)) {
-		content.value = data.html_content
+const options = computed<SelectOption[]>(() =>
+	templates.value.map(item => ({
+		label: item.temp_name,
+		value: item.id,
+	}))
+)
+
+// The template can also be set from outside, before or after the list has arrived
+watch([templateId, templates], () => {
+	const template = templates.value.find(item => item.id === templateId.value)
+	if (template) {
+		content.value = template.html_content
 	}
-}
+})
 
 const emits = defineEmits(['listReady'])
 
@@ -36,21 +43,9 @@ const getList = async () => {
 		loading.value = true
 		const res = await getTemplateAll()
 		if (isArray<Template>(res)) {
-			options.value = res.map(item => ({
-				label: item.temp_name,
-				value: item.id,
-				data: item,
-			}))
-			if (res.length === 0) {
-				// A new install has no template yet
-			} else if (templateId.value === null) {
+			templates.value = res
+			if (!templateId.value && res.length > 0) {
 				templateId.value = res[0].id
-				content.value = res[0].html_content
-			} else {
-				const template = res.find(item => item.id === templateId.value)
-				if (template) {
-					content.value = template.html_content
-				}
 			}
 			emits('listReady', res)
 		}
@@ -61,5 +56,3 @@ const getList = async () => {
 
 getList()
 </script>
-
-<style lang="scss" scoped></style>

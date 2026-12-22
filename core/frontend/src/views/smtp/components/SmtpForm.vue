@@ -1,53 +1,86 @@
 <template>
-	<modal :title="title" width="500">
-		<bt-form ref="formRef" :model="form" :rules="rules" class="pt-16px">
-			<n-grid :cols="1" :x-gap="24">
-				<n-form-item-gi :span="1" :label="$t('smtp.form.remark')" path="remark">
-					<n-input v-model:value="form.remark"></n-input>
-				</n-form-item-gi>
-			</n-grid>
-			<n-form-item :label="$t('smtp.form.domain')" :path="isEdit ? '' : 'sender_domains'">
-				<n-select
-					v-model:value="form.sender_domains"
-					multiple
-					max-tag-count="responsive"
-					:options="domainOptions">
-				</n-select>
+	<modal
+		:title="title"
+		:width="560"
+		:confirm-text="isEdit ? $t('common.actions.save') : $t('smtp.add')">
+		<bt-form ref="formRef" :model="form" :rules="rules" class="smtp-form">
+			<n-form-item :label="$t('smtp.form.remark')" path="remark">
+				<n-input v-model:value="form.remark" placeholder=""></n-input>
 			</n-form-item>
-			<n-grid :cols="8" :x-gap="24">
-				<n-form-item-gi :span="6" :label="$t('smtp.form.server')" path="relay_host">
-					<n-input v-model:value="form.relay_host"></n-input>
-				</n-form-item-gi>
-				<n-form-item-gi :span="2" :label="$t('smtp.form.port')" path="relay_port">
+			<n-form-item :label="$t('smtp.form.domain')" path="sender_domains">
+				<div class="flex-1 min-w-0">
+					<n-select
+						v-model:value="form.sender_domains"
+						multiple
+						max-tag-count="responsive"
+						:placeholder="$t('mailbox.domain.selectPlaceholder')"
+						:options="domainOptions">
+					</n-select>
+					<p class="mt-6px text-12px text-desc">{{ $t('smtp.form.domainHelp') }}</p>
+				</div>
+			</n-form-item>
+			<div class="grid grid-cols-[1fr_120px] gap-16px">
+				<n-form-item :label="$t('smtp.form.server')" path="relay_host">
+					<n-input
+						v-model:value="form.relay_host"
+						placeholder="smtp.example.com"
+						:input-props="{ autocapitalize: 'off', spellcheck: false }">
+					</n-input>
+				</n-form-item>
+				<n-form-item :label="$t('smtp.form.port')" path="relay_port">
 					<n-input-number
 						v-model:value="form.relay_port"
 						class="flex-1"
 						:show-button="false"
-						:min="1">
+						:min="1"
+						:max="65535">
 					</n-input-number>
-				</n-form-item-gi>
-			</n-grid>
-			<n-form-item :label="$t('smtp.form.username')" path="auth_user">
-				<n-input v-model:value="form.auth_user"></n-input>
-			</n-form-item>
-			<n-form-item :label="$t('smtp.form.password')" path="auth_password">
-				<n-input v-model:value="form.auth_password" class="password-input" type="password">
-				</n-input>
-			</n-form-item>
+				</n-form-item>
+			</div>
+			<div class="grid grid-cols-2 gap-16px">
+				<n-form-item :label="$t('smtp.form.username')" path="auth_user">
+					<n-input
+						v-model:value="form.auth_user"
+						placeholder=""
+						:input-props="{ autocomplete: 'off' }">
+					</n-input>
+				</n-form-item>
+				<n-form-item :label="$t('smtp.form.password')" path="auth_password">
+					<n-input
+						v-model:value="form.auth_password"
+						class="password-input"
+						type="password"
+						show-password-on="click"
+						:placeholder="isEdit ? $t('mailbox.form.passwordKeep') : ''"
+						:input-props="{ autocomplete: 'new-password' }">
+					</n-input>
+				</n-form-item>
+			</div>
 			<bt-more :title="$t('smtp.form.advancedFeatures')">
-				<n-form-item :label="$t('smtp.form.authMethod')" path="auth_method">
-					<n-select v-model:value="form.auth_method" :options="authMethodOptions"> </n-select>
-				</n-form-item>
-				<n-form-item :label="$t('smtp.form.skipTlsVerify')" path="skip_tls_verify">
-					<n-select v-model:value="form.skip_tls_verify" :options="tlsOptions"> </n-select>
-				</n-form-item>
-				<n-form-item label="HELO Name" path="helo_name">
-					<n-input v-model:value="form.helo_name"> </n-input>
+				<div class="grid grid-cols-2 gap-16px">
+					<n-form-item :label="$t('smtp.form.authMethod')" path="auth_method">
+						<n-select
+							v-model:value="form.auth_method"
+							:placeholder="$t('smtp.form.authAutomatic')"
+							:options="authMethodOptions">
+						</n-select>
+					</n-form-item>
+					<n-form-item :label="$t('smtp.form.heloName')" path="helo_name">
+						<n-input v-model:value="form.helo_name" placeholder="mail.example.com"></n-input>
+					</n-form-item>
+				</div>
+				<n-form-item :show-label="false" path="skip_tls_verify">
+					<n-checkbox
+						v-model:checked="form.skip_tls_verify"
+						:checked-value="1"
+						:unchecked-value="0">
+						{{ $t('smtp.form.skipTlsVerify') }}
+					</n-checkbox>
 				</n-form-item>
 			</bt-more>
 		</bt-form>
 		<template #footer-left>
-			<n-button type="primary" ghost @click="onTest">{{ $t('smtp.form.testConnection') }}</n-button>
+			<n-button @click="onTest">{{ $t('smtp.form.testConnection') }}</n-button>
 		</template>
 	</modal>
 </template>
@@ -81,8 +114,8 @@ const form = reactive({
 	auth_password: '',
 	remark: '',
 	active: 1,
-	auth_method: 'LOGIN' as string | null,
-	skip_tls_verify: 0 as number | null,
+	auth_method: null as string | null,
+	skip_tls_verify: 0,
 	helo_name: '',
 })
 
@@ -118,17 +151,12 @@ const authMethodOptions: SelectOption[] = [
 	{ label: 'NONE', value: 'NONE' },
 ]
 
-const tlsOptions: SelectOption[] = [
-	{ label: t('smtp.form.tlsOptions.skip'), value: 1 },
-	{ label: t('smtp.form.tlsOptions.noSkip'), value: 0 },
-]
-
 const getDomainList = async () => {
 	const res = await getUnbindDomains()
 	if (isArray<{ domain: string; is_bound: boolean }>(res)) {
 		domainOptions.value = res.map(item => {
 			return {
-				label: `${item.domain}${!form.sender_domains.includes(item.domain) && item.is_bound ? t('smtp.form.bind') : ''}`,
+				label: `${item.domain}${!form.sender_domains.includes(item.domain) && item.is_bound ? ` ${t('smtp.form.bind')}` : ''}`,
 				value: item.domain,
 				disabled: !form.sender_domains.includes(item.domain) && item.is_bound,
 			}
@@ -202,7 +230,7 @@ const resetForm = () => {
 	form.auth_password = ''
 	form.remark = ''
 	form.active = 1
-	form.skip_tls_verify = null
+	form.skip_tls_verify = 0
 	form.auth_method = null
 	form.helo_name = ''
 }
@@ -229,7 +257,7 @@ const getParams = () => {
 		auth_password: form.auth_password,
 		remark: form.remark,
 		active: form.active,
-		skip_tls_verify: form.skip_tls_verify || '',
+		skip_tls_verify: form.skip_tls_verify,
 		auth_method: form.auth_method || '',
 		helo_name: form.helo_name,
 	}
@@ -250,7 +278,7 @@ const [Modal, modalApi] = useModal({
 				id.value = row.id
 				form.rtype = row.rtype
 				form.smtp_name = row.smtp_name
-				form.sender_domains = row.sender_domains
+				form.sender_domains = [...row.sender_domains]
 				form.relay_host = row.relay_host
 				form.relay_port = getNumber(row.relay_port)
 				form.auth_user = row.auth_user
@@ -258,6 +286,9 @@ const [Modal, modalApi] = useModal({
 				form.remark = row.remark
 				form.active = row.active
 				form.skip_tls_verify = row.skip_tls_verify
+				// NONE belongs to a relay without login; a login added later needs a method
+				form.auth_method = row.auth_method === 'NONE' ? null : row.auth_method || null
+				form.helo_name = row.helo_name
 			}
 		} else {
 			resetForm()
@@ -277,4 +308,8 @@ const [Modal, modalApi] = useModal({
 })
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.smtp-form {
+	padding-top: 12px;
+}
+</style>

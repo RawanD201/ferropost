@@ -1,21 +1,21 @@
 <template>
-	<modal :title="title" width="500">
+	<modal :title="title" :width="500" :confirm-text="t('common.actions.save')">
 		<bt-form ref="formRef" class="pt-8px" :model="form" :rules="rules">
-			<n-form-item :label="t('settings.bcc.needCopy')" path="user">
+			<n-form-item :label="t('settings.bcc.needCopy')" path="address">
 				<n-input
 					v-model:value="form.address"
 					:disabled="isEdit"
 					:placeholder="t('settings.bcc.placeholders.needCopy')">
 				</n-input>
 			</n-form-item>
-			<n-form-item :label="t('settings.bcc.copyTo')" path="forward_user">
+			<n-form-item :label="t('settings.bcc.copyTo')" path="goto">
 				<n-input v-model:value="form.goto" :placeholder="t('settings.bcc.placeholders.copyTo')">
 				</n-input>
 			</n-form-item>
 			<n-form-item :label="t('settings.bcc.type')" path="type">
 				<n-select v-model:value="form.type" :options="typeOptions"></n-select>
 			</n-form-item>
-			<n-form-item :label="t('settings.bcc.status')" :show-feedback="false">
+			<n-form-item :label="t('settings.bcc.active')" :show-feedback="false">
 				<n-switch v-model:value="form.active" :checked-value="1" :unchecked-value="0"></n-switch>
 			</n-form-item>
 		</bt-form>
@@ -26,7 +26,7 @@
 import { FormRules } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
 import { addBcc, editBcc } from '@/api/modules/settings/bcc'
-import type { Bcc } from '../type/base'
+import type { Bcc } from '../types/base'
 
 const { t } = useI18n()
 
@@ -50,7 +50,20 @@ const typeOptions = computed(() => [
 	{ label: t('settings.bcc.types.recipient'), value: 'recipient' },
 ])
 
-const rules: FormRules = {}
+const rules: FormRules = {
+	address: {
+		trigger: 'blur',
+		// One mailbox, or a whole domain
+		validator: () =>
+			/^([^@\s]*@)?[^@\s]+\.[^@\s]+$/.test(form.address.trim()) ||
+			new Error(t('settings.bcc.validation.address')),
+	},
+	goto: {
+		trigger: 'blur',
+		validator: () =>
+			/^[^@\s]+@[^@\s]+$/.test(form.goto.trim()) || new Error(t('settings.bcc.validation.goto')),
+	},
+}
 
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
@@ -85,5 +98,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

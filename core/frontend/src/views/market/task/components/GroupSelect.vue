@@ -1,8 +1,13 @@
 <template>
 	<div class="flex-1">
-		<n-select v-model:value="group" :options="groupOptions" :filterable="true" :clearable="clearable"
-			:disabled="disabled" :max-tag-count="'responsive'" :loading="loading"
-			:placeholder="$t('market.task.edit.recipientsPlaceholder')" @update:value="handleUpdateGroup">
+		<n-select
+			v-model:value="group"
+			:options="groupOptions"
+			:filterable="true"
+			:clearable="clearable"
+			:disabled="disabled"
+			:loading="loading"
+			:placeholder="$t('market.task.edit.recipientsPlaceholder')">
 		</n-select>
 	</div>
 	<div v-if="showCreate" class="ml-12px">
@@ -39,7 +44,7 @@ defineProps({
 })
 
 const group = defineModel<number | null>('value', {
-	default: () => 0,
+	default: null,
 })
 
 const label = defineModel<string>('label', {
@@ -63,9 +68,11 @@ const handleShowCreate = () => {
 	createModalApi.open()
 }
 
-const handleUpdateGroup = async (val: number, option: SelectOption) => {
-	label.value = `${option.label}`
-}
+// The group can also be set from outside, before or after the list has arrived
+watch([group, groupOptions], () => {
+	const option = groupOptions.value.find(item => item.value === group.value)
+	label.value = option ? `${option.label}` : ''
+})
 
 const getGroupOptions = async () => {
 	try {
@@ -86,5 +93,3 @@ const getGroupOptions = async () => {
 
 getGroupOptions()
 </script>
-
-<style lang="scss" scoped></style>

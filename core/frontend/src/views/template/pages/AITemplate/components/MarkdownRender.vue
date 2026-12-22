@@ -1,32 +1,20 @@
 <template>
-	<div>
-		<!-- When content is code -->
-		<div v-if="languageTit" class="code-area">
-			<div class="code-tool">
-				<span>{{ languageTit }}</span>
-				<div class="tools">
-					<div class="tool-item" @click="copyContent">
-						<i class="i-material-symbols:chrome-restore-rounded text-5"></i>
-						<span>{{
-							copied ? $t('template.ai.buttons.copied') : $t('template.ai.buttons.copy')
-						}}</span>
-					</div>
-					<div class="tool-item" @click="viewCodeRender">
-						<i class="i-mingcute:eye-2-fill text-5"></i>
-						<span>{{ $t('template.ai.buttons.view') }}</span>
-					</div>
-					<div class="tool-item" @click="saveCodeChange(store)">
-						<i class="i-ic:baseline-save text-5"></i>
-						<span>{{ $t('template.ai.buttons.apply') }}</span>
-					</div>
-				</div>
-			</div>
-			<div v-html="codeHtml"></div>
+	<div v-if="languageTit" class="code-area">
+		<div class="code-head">
+			<span class="mr-auto">{{ languageTit }}</span>
+			<n-button text size="tiny" @click="copyContent">
+				{{ copied ? $t('template.ai.buttons.copied') : $t('template.ai.buttons.copy') }}
+			</n-button>
+			<n-button text size="tiny" @click="viewCodeRender">
+				{{ $t('template.ai.buttons.view') }}
+			</n-button>
+			<n-button v-if="isWholeMail" text size="tiny" type="primary" @click="applyCode">
+				{{ $t('template.ai.buttons.apply') }}
+			</n-button>
 		</div>
-
-		<!-- When content is markdown -->
-		<div v-else ref="codeRef" v-html="codeHtml"></div>
+		<div v-html="codeHtml"></div>
 	</div>
+	<div v-else v-html="codeHtml"></div>
 </template>
 
 <script setup lang="ts">
@@ -44,7 +32,6 @@ const props = defineProps<{
 	chatRecordKey: string
 }>()
 const emits = defineEmits(['codeRender'])
-const codeRef = ref()
 const languageTit = ref('')
 const codeHtml = ref('')
 
@@ -60,11 +47,11 @@ const md = markdownit({
 			try {
 				return hljs.highlight(str, { language: lang }).value
 			} catch {
-				// console.warn(__)
+				// Shown without colors
 			}
 		}
 
-		return md.utils.escapeHtml(str) // 使用额外的默认转义
+		return md.utils.escapeHtml(str)
 	},
 })
 
@@ -95,73 +82,51 @@ watch(
  */
 function viewCodeRender() {
 	currentChatRecordKey.value = props.chatRecordKey
-	nextTick(() => (previewCode.value = removeHtmlCodeBlockMarkers(props.content)))
+	previewCode.value = removeHtmlCodeBlockMarkers(props.content)
+}
+
+// An answer can also hold only the changed part of the mail
+const isWholeMail = computed(() => /<(html|body)[\s>]/i.test(props.content))
+
+/**
+ * @description Go back to the mail of this answer
+ */
+function applyCode() {
+	viewCodeRender()
+	saveCodeChange(store)
 }
 
 /**
  * @description Click to copy code
  */
 function copyContent() {
-	copy(props.content)
+	copy(removeHtmlCodeBlockMarkers(props.content).trim())
 }
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/index' as base;
-@use '../../../mixin.scss';
-
-@mixin item-tool {
-	@include base.row-flex-start;
-	cursor: pointer;
-	gap: 5px;
-	padding: 5px 10px;
-	align-items: center;
-	font-size: 12px;
-	border-radius: 3px;
-	transition: 0.1s all ease-in-out;
-
-	&:hover {
-		background: var(--color-primary-1);
-		color: #fff;
-	}
-
-	&:active {
-		background: var(--color-primary-3);
-	}
+.code-area {
+	border: 1px solid var(--color-border-1);
+	border-radius: 6px;
+	overflow: hidden;
 }
 
-.code-area {
-	.code-tool {
-		@include base.row-flex;
-		justify-content: space-between;
-		align-items: center;
-		height: 34px;
-		background: var(--color-card-text-1);
-		color: var(--color-bg-1);
-		padding: 0 0 0 10px;
+.code-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 6px 12px;
+	border-bottom: 1px solid var(--color-border-1);
+	background: var(--color-bg-3);
+	color: var(--color-text-3);
+	font-size: 12px;
+}
 
-		.tools {
-			@include base.row-flex-start;
-			gap: 10px;
-
-			.tool-item {
-				height: 34px;
-				@include item-tool();
-				border-radius: 0;
-			}
-		}
-	}
-
-	:deep(pre) {
-		background: #333;
-		margin: 0;
-		padding: 10px;
-		font-size: 14px;
-		max-height: 500px;
-		overflow: auto;
-		code {
-			white-space: pre-wrap;
-		}
-	}
+.code-area :deep(pre) {
+	max-height: 260px;
+	padding: 10px 12px;
+	background: var(--color-bg-1);
+	font-size: 12px;
+	overflow: auto;
 }
 </style>

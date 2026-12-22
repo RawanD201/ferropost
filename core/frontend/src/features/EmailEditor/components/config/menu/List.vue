@@ -13,7 +13,9 @@
 				@del="onDelLink(index)">
 			</menu-link-item>
 		</ul>
-		<n-button block class="mt-12px" @click="onAddLink">Add</n-button>
+		<n-button block size="small" class="mt-8px" @click="onAddLink">
+			{{ $t('template.editor.fields.addItem') }}
+		</n-button>
 	</div>
 </template>
 
@@ -74,7 +76,8 @@ const moveLink = (id: string, atIndex: number) => {
 	display: flex;
 	flex-direction: column;
 	width: 100%;
-	padding-left: 0;
+	gap: 8px;
+	padding: 0;
 	margin: 0;
 }
 </style>

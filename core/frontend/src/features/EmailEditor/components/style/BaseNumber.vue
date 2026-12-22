@@ -1,15 +1,17 @@
 <template>
-	<n-input-group class="w-130px">
-		<n-input-number
-			v-model:value="number"
-			:min="0"
-			:step="step"
-			placeholder=""
-			@update:value="onUpdateNumber">
-		</n-input-number>
-		<n-input-group-label class="w-40px text-center">{{ unit }}</n-input-group-label>
-	</n-input-group>
+	<n-input-number
+		v-model:value="number"
+		class="w-112px"
+		:min="0"
+		:step="step"
+		placeholder=""
+		@update:value="onUpdateNumber">
+		<template #suffix>
+			<span class="text-desc">{{ unit }}</span>
+		</template>
+	</n-input-number>
 </template>
+
 
 <script lang="ts" setup>
 const { unit } = defineProps({

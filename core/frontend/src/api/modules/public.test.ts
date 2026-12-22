@@ -10,7 +10,7 @@ vi.mock('@/api', () => ({
   },
 }))
 
-import { uploadFile, downloadFile, getLanguages, setLanguage } from './public'
+import { uploadFile, getLanguages, setLanguage } from './public'
 
 describe('public API', () => {
   beforeEach(() => {
@@ -35,14 +35,6 @@ describe('public API', () => {
     // Invoke it and check the callback fires
     call[2].onUploadProgress({ loaded: 50, total: 100 })
     expect(progressFn).toHaveBeenCalledWith({ loaded: 50, total: 100 })
-  })
-
-  it('downloadFile calls GET /file/download with blob responseType', () => {
-    downloadFile({ file_path: '/path/to/file' })
-    expect(mockGet).toHaveBeenCalledWith('/file/download', {
-      params: { file_path: '/path/to/file' },
-      responseType: 'blob',
-    })
   })
 
   it('getLanguages calls GET /languages/get', () => {

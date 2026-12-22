@@ -22,10 +22,10 @@
 					<slot name="footer-left"></slot>
 				</div>
 				<div class="flex gap-12px">
-					<n-button secondary @click="onCancel">
+					<n-button @click="onCancel">
 						{{ $t('common.actions.cancel') }}
 					</n-button>
-					<n-button :type="confirmType" @click="onConfirm">
+					<n-button :type="confirmType" :loading="confirming" @click="onConfirm">
 						{{ confirmText || $t('common.actions.confirm') }}
 					</n-button>
 				</div>
@@ -85,9 +85,9 @@ const show = defineModel<boolean>('show')
 // Window height
 const { height } = useWindowSize()
 
-// Maximum scroll height
+// The content scrolls; title and buttons (about 160px) stay in view
 const maxScrollHeight = computed(() => {
-	if (height.value) return `${height.value - 32}px`
+	if (height.value) return `${height.value - 160 - 32}px`
 	return 'auto'
 })
 
@@ -101,11 +101,20 @@ const onCancel = () => {
 	closeModal()
 }
 
-const onConfirm = () => {
-	void Promise.resolve(props.onConfirm()).then(value => {
-		if (value === false) return
-		closeModal()
-	})
+const confirming = ref(false)
+
+const onConfirm = async () => {
+	if (confirming.value) return
+	confirming.value = true
+	try {
+		const value = await props.onConfirm()
+		if (value !== false) closeModal()
+	} catch (error) {
+		// Form checks and refused requests have shown their message; the dialog stays open
+		if (error instanceof Error) console.error(error)
+	} finally {
+		confirming.value = false
+	}
 }
 
 const onAfterLeave = () => {

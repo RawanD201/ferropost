@@ -1,156 +1,112 @@
 <template>
-	<modal :title="title" :width="600">
-		<div class="max-h-640px pt-16px overflow-auto">
-			<bt-form ref="formRef" :model="form" :rules="rules">
-				<n-form-item path="domain">
-					<template #label>
-						<div class="flex items-center justify-start gap-1.25">
-							<span>{{ t('domain.form.domain') }}</span>
-							<n-popover trigger="hover">
-								<template #trigger>
-									<i class="i-custom:help text-primary cursor-pointer"></i>
-								</template>
-								<bt-tips>
-									<li class="text-error">{{ t('domain.form.tips.aRecordFailed') }}</li>
-									<li>{{ t('domain.form.tips.dnsSetup') }}</li>
-									<li>{{ t('domain.form.tips.cloudflare') }}</li>
-								</bt-tips>
-							</n-popover>
-						</div>
-					</template>
+	<modal :title="t('domain.form.addTitle')" :width="600" :confirm-text="t('domain.addDomain')">
+		<bt-form ref="formRef" class="domain-form" :model="form" :rules="rules">
+			<n-form-item path="domain" :label="t('domain.form.domain')">
+				<n-input
+					v-model:value="form.domain"
+					placeholder="example.com"
+					:input-props="{ autocapitalize: 'off', spellcheck: false }"
+					@update:value="syncToUrls">
+				</n-input>
+			</n-form-item>
+			<n-form-item path="hostname" :label="t('domain.form.hostname')">
+				<div class="flex-1">
 					<n-input
-						v-model:value="form.domain"
-						:disabled="isEdit"
-						:placeholder="t('domain.form.domainPlaceholder')"
-						@update:value="syncToUrls">
+						v-model:value="form.hostname"
+						:placeholder="`mail.${form.domain.trim() || 'example.com'}`"
+						:input-props="{ autocapitalize: 'off', spellcheck: false }">
 					</n-input>
-				</n-form-item>
+					<p class="help">{{ t('domain.form.tips.dnsSetup') }}</p>
+				</div>
+			</n-form-item>
+			<div class="grid grid-cols-2 gap-16px">
 				<n-form-item :label="t('domain.form.quota')">
-					<n-input-number v-model:value="form.quota" class="flex-1" :min="0" :show-button="false">
-					</n-input-number>
-					<div class="w-100px ml-20px">
-						<n-select v-model:value="form.quota_unit" :options="unitOptions"></n-select>
-					</div>
+					<quota-input v-model:value="form.quota"></quota-input>
 				</n-form-item>
 				<n-form-item :label="t('domain.form.mailboxCount')">
 					<n-input-number
 						v-model:value="form.mailboxes"
 						class="flex-1"
-						:min="0"
+						:min="1"
 						:show-button="false">
 					</n-input-number>
 				</n-form-item>
-				<n-form-item :label="$t('domain.form.dedicatedIp')">
-					<div class="flex-1 mr-16px">
-						<n-input v-model:value="form.outbound_ip" :placeholder="$t('domain.form.notSet')">
-						</n-input>
-					</div>
-					<n-button type="primary" ghost @click="onTestConnection">
-						{{ $t('domain.form.testConnection') }}
-					</n-button>
-				</n-form-item>
-				<n-form-item label="Hostname" path="hostname">
-					<n-input v-model:value="form.hostname" :placeholder="$t('domain.form.notSet')"> </n-input>
-				</n-form-item>
+			</div>
+
+			<bt-more :title="t('domain.form.more')">
 				<n-form-item :label="t('domain.form.globalCatch')">
 					<n-input
 						v-model:value="form.email"
 						:placeholder="t('domain.form.globalCatchPlaceholder')">
 					</n-input>
 				</n-form-item>
-				<bt-more>
-					<template #title>
-						<div class="flex items-center">
-							<i class="i-domain:brand-info w-20px h-20px mr-6px"></i>
-							<span>{{ $t('domain.form.createBrandInfo') }}</span>
-						</div>
-					</template>
-					<n-form-item :show-label="false">
-						<n-switch v-model:value="initAi" :disabled="!aiConfigurationStatus"></n-switch>
-					</n-form-item>
-					<n-alert
-						v-if="!aiConfigurationStatus"
-						class="mb-16px"
-						size="small"
-						type="warning"
-						:show-icon="false">
-						<div class="w-100% flex justify-between items-center">
-							<span class="mr-5">{{ $t('domain.form.modelNotice') }}</span>
-							<n-button type="primary" size="small" @click="goIntegrate">
-								{{ $t('domain.form.integrateImmediately') }}
+				<n-form-item :label="t('domain.form.dedicatedIp')">
+					<div class="flex-1">
+						<div class="flex gap-12px">
+							<n-input v-model:value="form.outbound_ip" :placeholder="t('domain.form.notSet')">
+							</n-input>
+							<n-button @click="onTestConnection">
+								{{ t('domain.form.testConnection') }}
 							</n-button>
 						</div>
-					</n-alert>
-					<div class="mb-8px text-default flex justify-start">
-						<span><i class="i-domain:brand-info w-5 h-5 mr-4px"></i></span>
-						<span>{{ $t('domain.form.modelDescription') }}</span>
+						<p class="help">{{ t('domain.form.dedicatedIpHelp') }}</p>
 					</div>
-					<bt-tips style="margin-bottom: 15px">
-						<li>{{ $t('domain.form.extractBrand') }}</li>
-						<li>{{ $t('domain.form.analyzeStructure') }}</li>
-						<li>{{ $t('domain.form.importContent') }}</li>
-						<li>{{ $t('domain.form.customLogo') }}</li>
-					</bt-tips>
-					<n-form-item :label="$t('domain.form.specifyDomain')">
-						<div class="w-100% flex flex-col gap-2.5">
-							<!-- <n-input v-for="(item, index) in urls" :key="index" v-model:value="urls[index]" placeholder="">
-						</n-input> -->
-							<div
-								v-for="(_, index) in urls"
-								:key="index"
-								class="flex justify-start items-center gap-2.5">
-								<n-input
-									v-model:value="urls[index]"
-									:placeholder="t('domain.form.urlsPlacement')"
-									:disabled="!aiConfigurationStatus"></n-input>
-								<div v-if="index != 0" class="close" @click="removeUrl(index)">
-									<i class="i-material-symbols:close-rounded text-5"></i>
-								</div>
-								<!-- <div v-else class="w-34px h-34px"></div> -->
-							</div>
-							<!-- <div class="text-[#777]">{{ $t("domain.form.maxUrl") }}</div> -->
+				</n-form-item>
+			</bt-more>
 
-							<!-- <n-button type="primary" :disabled="!aiConfigurationStatus || urls.length == 3" ghost @click="addUrl">
-							<template #icon>
-								<i class="i-material-symbols:add-circle-outline"></i>
-							</template>
-							{{ $t("domain.form.addMoreUrls") }}
-						</n-button> -->
-						</div>
+			<bt-more :title="t('domain.form.createBrandInfo')">
+				<p class="mb-12px text-default leading-20px">{{ t('domain.form.modelDescription') }}</p>
+				<n-alert v-if="!aiConfigurationStatus" class="mb-16px" type="warning" :show-icon="false">
+					<div class="flex items-center justify-between gap-16px">
+						<span>{{ t('domain.form.modelNotice') }}</span>
+						<n-button size="small" @click="goIntegrate">
+							{{ t('domain.form.integrateImmediately') }}
+						</n-button>
+					</div>
+				</n-alert>
+				<template v-else>
+					<n-form-item :show-feedback="false" :show-label="false" class="mb-12px">
+						<n-checkbox v-model:checked="initAi">
+							{{ t('domain.form.createBrandFrom') }}
+						</n-checkbox>
 					</n-form-item>
-				</bt-more>
-			</bt-form>
-		</div>
+					<n-form-item :show-label="false">
+						<n-input
+							v-model:value="urls[0]"
+							:aria-label="t('domain.form.specifyDomain')"
+							:placeholder="t('domain.form.urlsPlacement')"
+							:disabled="!initAi">
+						</n-input>
+					</n-form-item>
+				</template>
+			</bt-more>
+		</bt-form>
 	</modal>
 
-	<!-- Wait for init brand info -->
 	<WaitAndCheckDomainStatus ref="waitAndCheckDomainStatusRef" />
 </template>
 
 <script lang="ts" setup>
-import WaitAndCheckDomainStatus from './WaitAndCheckDomainStatus.vue'
 import { FormRules } from 'naive-ui'
 import { useGlobalStore } from '@/store'
-import { getByteUnit, getNumber, Message } from '@/utils'
+import { Message } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import {
 	createDomain,
 	initAiConfiguration,
-	updateDomain,
 	checkAiConfiguration,
 	testConnection,
 } from '@/api/modules/domain'
-import type { MailDomain } from '../interface'
-import router from '@/router'
+import { toBytes } from '../quota'
+
+import QuotaInput from './QuotaInput.vue'
+import WaitAndCheckDomainStatus from './WaitAndCheckDomainStatus.vue'
 
 const { t } = useI18n()
 
-const isEdit = ref(false)
-const waitAndCheckDomainStatusRef = ref()
+const router = useRouter()
 
-const title = computed(() => {
-	return isEdit.value ? t('domain.form.editTitle') : t('domain.form.addTitle')
-})
+const waitAndCheckDomainStatusRef = ref<InstanceType<typeof WaitAndCheckDomainStatus>>()
 
 const globalStore = useGlobalStore()
 
@@ -162,21 +118,16 @@ const initAi = ref(false)
 
 const urls = ref(['https://'])
 
-const form = reactive({
+const defaults = () => ({
 	domain: '',
 	hostname: '',
-	a_record: '',
-	quota: 5,
-	quota_unit: 'GB',
+	quota: toBytes(5, 'GB'),
 	mailboxes: 50,
 	outbound_ip: '',
 	email: '',
 })
 
-const unitOptions = [
-	{ label: 'GB', value: 'GB' },
-	{ label: 'MB', value: 'MB' },
-]
+const form = reactive(defaults())
 
 const rules: FormRules = {
 	domain: {
@@ -191,57 +142,18 @@ const rules: FormRules = {
 	},
 }
 
-/**
- * @description Calculate the byte number based on the domain quota and unit
- * @param quota
- * @param quota_unit
- */
-const getQuotaByte = (quota: number, quota_unit: string) => {
-	switch (quota_unit) {
-		case 'GB':
-			return quota * 1024 * 1024 * 1024
-		case 'MB':
-			return quota * 1024 * 1024
-		default:
-			return quota
-	}
+/** The website follows the domain, keeping http:// when it was typed */
+const syncToUrls = (domain: string) => {
+	const protocol = urls.value[0].startsWith('http://') ? 'http://' : 'https://'
+	urls.value[0] = protocol + domain
 }
 
-/**
- * @description Sync domain to urls
- */
-const syncToUrls = (domainVal: string) => {
-	const httpStr = urls.value[0].match(/http:\/\/?/g)
-	const httpsStr = urls.value[0].match(/https:\/\/?/g)
-	if (httpStr) {
-		urls.value[0] = httpStr[0] + domainVal
-	}
-
-	if (httpsStr) {
-		urls.value[0] = httpsStr[0] + domainVal
-	}
-
-	if (!httpStr && !httpsStr) {
-		urls.value[0] = 'https://' + domainVal
-	}
-}
-
-/**
- * @description Remove url
- */
-const removeUrl = (index: number) => {
-	urls.value.splice(index, 1)
-}
-
-/**
- * @description Test connection
- */
 const onTestConnection = async () => {
-	if (form.domain == '') {
+	if (form.domain === '') {
 		Message.error(t('domain.form.validation.domainInputRequired'))
 		return
 	}
-	if (form.outbound_ip == '') {
+	if (form.outbound_ip === '') {
 		Message.error(t('domain.form.validation.dedicatedIpRequired'))
 		return
 	}
@@ -253,92 +165,53 @@ const onTestConnection = async () => {
 
 const [Modal, modalApi] = useModal({
 	onChangeState: async isOpen => {
-		if (isOpen) {
-			const state = modalApi.getState<{ isEdit: boolean; row: MailDomain | null }>()
-			isEdit.value = state.isEdit
-			const res = (await checkAiConfiguration()) as Record<string, any>
-			aiConfigurationStatus.value = res.is_configured
-			if (state.row) {
-				const { row } = state
-				form.domain = row.domain
-				form.a_record = row.a_record
-				form.hostname = row.a_record
-				const quota = getByteUnit(row.quota)
-				form.quota = getNumber(quota.split(' ')[0])
-				form.quota_unit = quota.split(' ')[1]
-				form.mailboxes = row.mailboxes
-				form.email = row.email
-				// Saving sends these back: an empty dedicated IP removes it.
-				form.outbound_ip = row.multi_ip_domains?.outbound_ip ?? ''
-				urls.value = row.urls?.length ? [...row.urls] : ['https://']
-			}
-		} else {
-			form.domain = ''
-			form.a_record = ''
-			form.hostname = ''
-			form.quota = 5
-			form.quota_unit = 'GB'
-			form.mailboxes = 50
-			form.email = ''
-			form.outbound_ip = ''
-			urls.value = ['https://']
-		}
+		if (!isOpen) return
+		Object.assign(form, defaults())
+		urls.value = ['https://']
+		initAi.value = false
+		const res = (await checkAiConfiguration()) as { is_configured?: boolean } | undefined
+		aiConfigurationStatus.value = !!res?.is_configured
 	},
 	onConfirm: async () => {
 		await formRef.value?.validate()
-		if (isEdit.value) {
-			await updateDomain({
-				domain: form.domain,
-				quota: getQuotaByte(form.quota, form.quota_unit),
-				mailboxes: form.mailboxes,
-				email: form.email,
-				urls: urls.value,
-				outbound_ip: form.outbound_ip,
-				hostname: form.hostname,
-			})
-		} else {
-			await createDomain({
-				domain: form.domain,
-				quota: getQuotaByte(form.quota, form.quota_unit),
-				mailboxes: form.mailboxes,
-				email: form.email,
-				urls: urls.value,
-				hasbrandinfo: Number(initAi.value),
-				outbound_ip: form.outbound_ip,
-				hostname: form.hostname,
-			})
+		await createDomain({
+			domain: form.domain,
+			quota: form.quota,
+			mailboxes: form.mailboxes,
+			email: form.email,
+			urls: urls.value,
+			hasbrandinfo: Number(initAi.value),
+			outbound_ip: form.outbound_ip,
+			hostname: form.hostname,
+		})
+		modalApi.getState<{ refresh: () => void }>().refresh()
 
-			// Init Ai configuration (via. src\api\modules\domain.ts)
-			if (initAi.value) {
-				await initAiConfiguration({
-					domain: form.domain,
-					urls: urls.value,
-				})
-				waitAndCheckDomainStatusRef.value.open(form.domain)
-				globalStore.domainSource = form.domain
-			} else {
-				globalStore.domainSource = ''
-			}
+		globalStore.domainSource = ''
+		if (!initAi.value) return
+		// The domain exists now, so the dialog closes even if this fails
+		try {
+			await initAiConfiguration({ domain: form.domain, urls: urls.value })
+			waitAndCheckDomainStatusRef.value?.open(form.domain)
+		} catch (error) {
+			console.warn(error)
 		}
-		const state = modalApi.getState<{ refresh: Function }>()
-		state.refresh()
 	},
 })
 
-/**
- * @description Go to integrate AI model
- */
-function goIntegrate() {
-	router.push({
-		name: 'AiModel',
-	})
+const goIntegrate = () => {
+	router.push({ name: 'AiModel' })
 }
 </script>
 
 <style lang="scss" scoped>
-@use '@/views/domain/pages/editDomain/components/mixin.scss';
+.domain-form {
+	padding-top: 12px;
+}
 
-.close {
-	@include mixin.operation-close;
+.help {
+	margin: 6px 0 0;
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--color-text-3);
 }
 </style>

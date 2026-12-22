@@ -1,18 +1,17 @@
 <template>
-	<n-spin class="mb-16px" :show="loading">
-		<div class="text-center fw-bold text-16px text-default">
-			{{ t('contacts.subscribers.trends.title') }}
-		</div>
-		<div class="w-96% h-160px mx-auto">
-			<bt-charts :options="chartOptions" />
-		</div>
-	</n-spin>
+	<n-card class="mb-20px" :title="title">
+		<n-spin :show="loading">
+			<div class="h-170px">
+				<bt-charts :options="chartOptions" />
+			</div>
+		</n-spin>
+	</n-card>
 </template>
 
 <script lang="ts" setup>
 import { isArray, isObject } from '@/utils'
 import { getSubscriberTrend } from '@/api/modules/contacts/subscribers'
-import type { ECOptionLine } from '@/types/chart'
+import { useChartTheme } from '@/hooks/useChartTheme'
 import type { SubscriberParams, SubscriberTrend } from '../interface'
 
 const { params } = defineProps({
@@ -37,65 +36,35 @@ const subscribe = ref<SubscriberTrend[]>([])
 
 const { t } = useI18n()
 
-const chartOptions = computed<ECOptionLine>(() => {
+const chart = useChartTheme()
+
+// With an activity filter the server counts by last activity, otherwise by
+// the day the contact was added
+const title = computed(() =>
+	params.last_active_status === -1
+		? t('contacts.subscribers.trends.added')
+		: t('contacts.subscribers.trends.active')
+)
+
+const chartOptions = computed(() => {
+	const theme = chart.value
 	return {
-		tooltip: {
-			trigger: 'axis',
-			order: 'seriesDesc',
-			axisPointer: {
-				type: 'shadow',
-			},
-		},
-		grid: {
-			top: '16%',
-			left: '2%',
-			right: '2%',
-			bottom: '4%',
-			containLabel: true,
-		},
+		textStyle: theme.textStyle,
+		grid: { ...theme.grid, top: 12 },
+		tooltip: { ...theme.tooltip, axisPointer: { type: 'shadow' } },
 		xAxis: {
+			...theme.categoryAxis,
 			data: subscribe.value.map(item => item.date),
-			axisTick: {
-				show: false,
-			},
-			axisLabel: {
-				color: '#6b7280',
-				fontSize: 12,
-			},
 		},
-		yAxis: {
-			type: 'value',
-			minInterval: 1,
-			axisLabel: {
-				color: '#6b7280',
-				fontSize: 12,
-			},
-		},
+		yAxis: { ...theme.valueAxis, minInterval: 1 },
 		series: [
 			{
 				name: t('contacts.subscribers.trends.subscriber'),
-				type: 'line',
+				type: 'bar',
 				data: subscribe.value.map(item => item.count),
-				itemStyle: {
-					color: '#20a53a',
-				},
-				smooth: true,
-				showSymbol: false,
-				sampling: 'average',
-				areaStyle: {
-					color: {
-						type: 'linear',
-						x: 0,
-						y: 0,
-						x2: 0,
-						y2: 1,
-						global: false,
-						colorStops: [
-							{ offset: 0, color: 'rgba(32, 164, 58, 0.4)' },
-							{ offset: 0.7, color: 'rgba(32, 164, 58, 0)' },
-						],
-					},
-				},
+				color: theme.series[0],
+				barMaxWidth: 28,
+				itemStyle: { borderRadius: [3, 3, 0, 0] },
 			},
 		],
 	}

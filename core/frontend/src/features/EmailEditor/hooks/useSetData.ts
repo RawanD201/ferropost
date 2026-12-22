@@ -4,6 +4,9 @@ import { BaseConfig } from '../types/base'
 import { sanitizeContent } from '../utils/sanitize'
 import { useVersion } from './useVersion'
 
+// Shared by all blocks and panels, so that a run of changes is saved once
+let timer: number | null = null
+
 export const useSetData = () => {
 	const store = useEmailEditorStore()
 	const {
@@ -53,6 +56,8 @@ export const useSetData = () => {
 	}
 
 	const resetData = () => {
+		if (timer) clearTimeout(timer)
+		timer = null
 		blockMap.value = {}
 		blockConfigMap.value = {}
 		cellMap.value = {}
@@ -69,17 +74,21 @@ export const useSetData = () => {
 	}
 
 	const autoSaveFn = () => {
-		let timer: null | number = null
-		const fn = () => {
-			if (timer) {
-				clearTimeout(timer)
-			}
-			timer = window.setTimeout(() => {
-				// 执行自动保存
-				saveFn.value()
-			}, 300)
-		}
-		fn()
+		if (timer) clearTimeout(timer)
+		timer = window.setTimeout(() => {
+			timer = null
+			saveFn.value()
+		}, 300)
+	}
+
+	/**
+	 * @description Save a change that is still waiting, without the delay
+	 */
+	const flush = () => {
+		if (!timer) return
+		clearTimeout(timer)
+		timer = null
+		saveFn.value()
 	}
 
 	return {
@@ -89,5 +98,6 @@ export const useSetData = () => {
 		resetData,
 		setSaveFn,
 		autoSaveFn,
+		flush,
 	}
 }

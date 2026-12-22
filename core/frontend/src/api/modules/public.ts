@@ -1,5 +1,6 @@
 import { AxiosProgressEvent } from 'axios'
 import { instance } from '@/api'
+import i18n from '@/i18n'
 
 export const uploadFile = (
 	params: FormData,
@@ -15,13 +16,6 @@ export const uploadFile = (
 	})
 }
 
-export const downloadFile = (params: { file_path: string }) => {
-	return instance.get('/file/download', {
-		params,
-		responseType: 'blob',
-	})
-}
-
 export const getLanguages = () => {
 	return instance.get('/languages/get')
 }
@@ -29,7 +23,7 @@ export const getLanguages = () => {
 export const setLanguage = (params: { language: string }) => {
 	return instance.post('/languages/set', params, {
 		fetchOptions: {
-			loading: '正在设置语言，请稍候...',
+			loading: i18n.global.t('settings.api.loading.setting'),
 			successMessage: true,
 		},
 	})

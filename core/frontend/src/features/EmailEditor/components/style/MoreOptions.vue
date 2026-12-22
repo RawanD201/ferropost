@@ -1,28 +1,13 @@
 <template>
-	<template v-if="!show">
-		<base-label>All Sides</base-label>
+	<div v-if="!show" class="flex justify-end">
 		<slot name="all"></slot>
-	</template>
-	<template v-else>
-		<n-grid x-gap="8" y-gap="8" :cols="2">
-			<n-gi>
-				<base-label>{{ topLabel }}</base-label>
-				<slot name="top"></slot>
-			</n-gi>
-			<n-gi>
-				<base-label>{{ rightLabel }}</base-label>
-				<slot name="right"></slot>
-			</n-gi>
-			<n-gi>
-				<base-label>{{ leftLabel }}</base-label>
-				<slot name="left"></slot>
-			</n-gi>
-			<n-gi>
-				<base-label>{{ bottomLabel }}</base-label>
-				<slot name="bottom"></slot>
-			</n-gi>
-		</n-grid>
-	</template>
+	</div>
+	<div v-else class="sides">
+		<div v-for="side in sides" :key="side.name">
+			<base-label>{{ side.label }}</base-label>
+			<slot :name="side.name"></slot>
+		</div>
+	</div>
 </template>
 
 <script lang="ts" setup>
@@ -36,11 +21,29 @@ interface Props {
 	bottomLabel?: string
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
 	show: false,
-	topLabel: 'Top',
-	rightLabel: 'Right',
-	leftLabel: 'Left',
-	bottomLabel: 'Bottom',
+	topLabel: '',
+	rightLabel: '',
+	leftLabel: '',
+	bottomLabel: '',
 })
+
+const { t } = useI18n()
+
+const sides = computed(() => [
+	{ name: 'top', label: props.topLabel || t('template.editor.fields.top') },
+	{ name: 'right', label: props.rightLabel || t('template.editor.fields.right') },
+	{ name: 'left', label: props.leftLabel || t('template.editor.fields.left') },
+	{ name: 'bottom', label: props.bottomLabel || t('template.editor.fields.bottom') },
+])
 </script>
+
+<style lang="scss" scoped>
+.sides {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 10px 12px;
+	padding-top: 4px;
+}
+</style>

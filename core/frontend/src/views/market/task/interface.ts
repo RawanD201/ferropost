@@ -1,3 +1,11 @@
+/** Values of `task_process` */
+export enum TaskProcess {
+	Waiting = 0,
+	Sending = 1,
+	Done = 2,
+	Paused = 3,
+}
+
 export interface Task {
 	id: number
 	task_name: string
@@ -18,6 +26,8 @@ export interface Task {
 	create_time: number
 	update_time: number
 	remark: string
+	/** 1 when the campaign keeps to the warmup limits */
+	warmup: number
 	active: number
 	groups: Group[]
 	progress: number
@@ -63,5 +73,4 @@ export interface TaskStatusDetails {
 	relay: string
 	description: string
 	log_time: number
-	tooltip: boolean
 }

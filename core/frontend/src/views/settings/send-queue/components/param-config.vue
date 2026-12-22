@@ -1,46 +1,63 @@
 <template>
 	<bt-modal
 		v-model:show="show"
-		:width="520"
-		:title="$t('overview.sendQueue.paramConfig.title')"
-		@confirm="onConfirm">
-		<bt-form class="pt-8px">
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.bounceQueueLifetime')">
-				<n-input v-model:value="form.bounce_queue_lifetime" />
-			</n-form-item>
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.maximalQueueLifetime')">
-				<n-input v-model:value="form.maximal_queue_lifetime" />
-			</n-form-item>
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.minimalBackoffTime')">
-				<n-input v-model:value="form.minimal_backoff_time" />
-			</n-form-item>
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.maximalBackoffTime')">
-				<n-input v-model:value="form.maximal_backoff_time" />
-			</n-form-item>
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.queueRunDelay')">
-				<n-input v-model:value="form.queue_run_delay" />
-			</n-form-item>
-			<n-form-item :label="$t('overview.sendQueue.paramConfig.fields.triggerTimeout')">
-				<n-input v-model:value="form.trigger_timeout" />
-			</n-form-item>
+		:width="560"
+		:title="t('overview.sendQueue.paramConfig.title')"
+		:confirm-text="t('common.actions.save')"
+		:on-confirm="onConfirm">
+		<p class="mb-16px text-desc">{{ t('overview.sendQueue.paramConfig.help') }}</p>
+		<bt-form ref="formRef" :model="form" :rules="rules">
+			<div class="grid grid-cols-2 gap-x-16px">
+				<n-form-item v-for="field in fields" :key="field.key" :label="t(field.label)" :path="field.key">
+					<n-input v-model:value="form[field.key]" class="font-mono" />
+				</n-form-item>
+			</div>
 		</bt-form>
 	</bt-modal>
 </template>
 
 <script lang="ts" setup>
+import type { FormRules } from 'naive-ui'
 import { isObject } from '@/utils'
 import { getSendQueueConfig, setSendQueueConfig } from '@/api/modules/overview'
 
+const { t } = useI18n()
+
 const show = ref(false)
 
+const formRef = useTemplateRef('formRef')
+
 const form = reactive({
-	bounce_queue_lifetime: '',
 	maximal_queue_lifetime: '',
+	bounce_queue_lifetime: '',
 	minimal_backoff_time: '',
 	maximal_backoff_time: '',
 	queue_run_delay: '',
 	trigger_timeout: '',
 })
+
+type Field = keyof typeof form
+
+const fields: { key: Field; label: string }[] = [
+	{ key: 'maximal_queue_lifetime', label: 'overview.sendQueue.paramConfig.fields.maximalQueueLifetime' },
+	{ key: 'bounce_queue_lifetime', label: 'overview.sendQueue.paramConfig.fields.bounceQueueLifetime' },
+	{ key: 'minimal_backoff_time', label: 'overview.sendQueue.paramConfig.fields.minimalBackoffTime' },
+	{ key: 'maximal_backoff_time', label: 'overview.sendQueue.paramConfig.fields.maximalBackoffTime' },
+	{ key: 'queue_run_delay', label: 'overview.sendQueue.paramConfig.fields.queueRunDelay' },
+	{ key: 'trigger_timeout', label: 'overview.sendQueue.paramConfig.fields.triggerTimeout' },
+]
+
+// Empty fields keep their value on the server
+const rules: FormRules = Object.fromEntries(
+	fields.map(({ key }) => [
+		key,
+		{
+			trigger: ['input', 'blur'],
+			validator: () =>
+				/^(\d{1,9}[smhdw]?)?$/.test(form[key]) || new Error(t('overview.sendQueue.paramConfig.invalid')),
+		},
+	])
+)
 
 const getConfig = async () => {
 	const res = await getSendQueueConfig()
@@ -50,6 +67,7 @@ const getConfig = async () => {
 }
 
 const onConfirm = async () => {
+	await formRef.value?.validate()
 	await setSendQueueConfig(toRaw(form))
 }
 
@@ -62,5 +80,3 @@ defineExpose({
 	open,
 })
 </script>
-
-<style lang="scss" scoped></style>

@@ -17,6 +17,7 @@
 <script lang="ts" setup>
 import { useStyle } from '../../hooks/useStyle'
 import { useConfig } from '../../hooks/useConfig'
+import { useSetData } from '../../hooks/useSetData'
 import { BlockColumnsType } from '../../types/base'
 
 import BlockSection from './Section.vue'
@@ -31,9 +32,9 @@ const { data } = defineProps({
 })
 
 const { columnsConfigMap, cellMap, selectedBlockKey, pageConfig } = useConfig()
+const { autoSaveFn } = useSetData()
 const { configToStyle } = useStyle()
 
-// 使用shallowRef代替ref，避免不必要的深层响应式跟踪
 const columnsLayoutRef = shallowRef<HTMLElement | null>(null)
 const columnWidths = ref<number[]>([])
 const isResizing = ref(false)
@@ -41,7 +42,6 @@ const currentResizeIndex = ref(-1)
 const startX = ref(0)
 const startWidths = ref<number[]>([])
 
-// 单元格样式
 const columnsStyle = computed(() => {
 	const { style } = columnsConfigMap.value[data.key]
 	return {
@@ -50,13 +50,10 @@ const columnsStyle = computed(() => {
 	}
 })
 
-// 判断当前区块是否被选中
 const isBlockSelected = computed(() => selectedBlockKey.value === data.key)
 
-// 添加一个变量来跟踪更新数据的计时器
 const updateDataTimeout = ref<number | null>(null)
 
-// 更新列宽度到数据模型的函数
 const updateColumnsDataModel = (leftIndex: number, rightIndex: number) => {
 	if (updateDataTimeout.value) {
 		clearTimeout(updateDataTimeout.value)
@@ -66,10 +63,9 @@ const updateColumnsDataModel = (leftIndex: number, rightIndex: number) => {
 		cellMap.value[data.children[leftIndex]].width = columnWidths.value[leftIndex]
 		cellMap.value[data.children[rightIndex]].width = columnWidths.value[rightIndex]
 		updateDataTimeout.value = null
-	}, 16) // 约一帧的时间
+	}, 16) // about one frame
 }
 
-// 监听列数变化
 watch(
 	() => data.children.length,
 	() => initColumnWidths()
@@ -78,41 +74,36 @@ watch(
 const initColumnWidths = () => {
 	if (!data?.children?.length) return
 
-	// 初始化列宽度，确保总和为100%
+	// The widths always add up to 100%
 	const totalColumns = data.children.length
 	const defaultWidth = Math.floor(100 / totalColumns)
 	const remainder = 100 - defaultWidth * totalColumns
 
 	columnWidths.value = data.children.map((cellKey, index) => {
 		const child = cellMap.value[cellKey]
-		// 使用有效宽度或计算默认宽度
 		if (typeof child.width === 'number' && !isNaN(child.width)) {
 			return child.width
 		} else {
-			// 将余数分配给最后一列
+			// Rounding goes to the last column
 			const width = index === totalColumns - 1 ? defaultWidth + remainder : defaultWidth
-			// 更新数据模型
 			child.width = width
 			return width
 		}
 	})
 
-	// 验证总宽度
 	validateTotalWidth()
 }
 
-// 验证并修正总宽度
 const validateTotalWidth = () => {
 	if (!columnWidths.value || columnWidths.value.length === 0) return
 
 	const total = columnWidths.value.reduce((sum, width) => sum + (isNaN(width) ? 0 : width), 0)
 	if (total !== 100) {
-		// 如果总宽度不是100%，则调整最后一列的宽度
+		// Rounding goes to the last column
 		const diff = 100 - total
 		const lastIndex = columnWidths.value.length - 1
 		columnWidths.value[lastIndex] = Math.max(10, (columnWidths.value[lastIndex] || 0) + diff)
 
-		// 同时更新数据模型
 		if (data.children[lastIndex]) {
 			cellMap.value[data.children[lastIndex]].width = columnWidths.value[lastIndex]
 		}
@@ -122,18 +113,16 @@ const validateTotalWidth = () => {
 const startResizing = (event: MouseEvent, idx: number) => {
 	if (idx < 0 || idx >= data.children.length - 1) return
 
-	event.preventDefault() // 阻止默认行为
+	event.preventDefault()
 
 	isResizing.value = true
 	currentResizeIndex.value = idx
 	startX.value = event.clientX
 
-	// 确保列宽数组已初始化
 	if (columnWidths.value.length === 0) {
 		initColumnWidths()
 	}
 
-	// 获取当前拖动的两列元素
 	const cells = columnsLayoutRef.value?.querySelectorAll('.cell-container')
 	if (!cells || cells.length <= idx + 1) {
 		isResizing.value = false
@@ -146,10 +135,8 @@ const startResizing = (event: MouseEvent, idx: number) => {
 	if (leftWidth > 0 && rightWidth > 0) {
 		startWidths.value = [leftWidth, rightWidth]
 
-		// 添加事件监听
 		addResizeEventListeners()
 
-		// 禁用选择和设置鼠标样式
 		document.body.style.userSelect = 'none'
 		document.body.style.cursor = 'col-resize'
 	} else {
@@ -157,19 +144,16 @@ const startResizing = (event: MouseEvent, idx: number) => {
 	}
 }
 
-// 添加调整大小的事件监听器
 const addResizeEventListeners = () => {
-	// 使用捕获阶段以确保更高的优先级
+	// Capture phase, to run before other handlers
 	document.addEventListener('mousemove', handleMouseMove, { passive: false, capture: true })
 	document.addEventListener('mouseup', stopResizing, { passive: false, capture: true })
 
-	// 添加触摸事件支持
 	document.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true })
 	document.addEventListener('touchend', stopResizing, { passive: false, capture: true })
 	document.addEventListener('touchcancel', stopResizing, { passive: false, capture: true })
 }
 
-// 移除调整大小的事件监听器
 const removeResizeEventListeners = () => {
 	document.removeEventListener('mousemove', handleMouseMove, { capture: true })
 	document.removeEventListener('mouseup', stopResizing, { capture: true })
@@ -178,13 +162,11 @@ const removeResizeEventListeners = () => {
 	document.removeEventListener('touchcancel', stopResizing, { capture: true })
 }
 
-// 处理触摸移动事件
 const handleTouchMove = (event: TouchEvent) => {
 	if (!isResizing.value || !event.touches[0]) return
 
 	event.preventDefault()
 
-	// 将触摸事件转换为鼠标事件格式
 	const touchEvent = {
 		clientX: event.touches[0].clientX,
 		preventDefault: () => event.preventDefault(),
@@ -193,25 +175,22 @@ const handleTouchMove = (event: TouchEvent) => {
 	handleMouseMove(touchEvent)
 }
 
-// 使用 requestAnimationFrame 优化拖拽操作
 let rafId: number | null = null
 let lastMoveEvent: MouseEvent | null = null
 
 const handleMouseMove = (event: MouseEvent) => {
-	event.preventDefault() // 阻止默认行为
+	event.preventDefault()
 
 	if (!isResizing.value) return
 
-	// 存储最新的事件对象
 	lastMoveEvent = event
 
-	// 如果已经有等待执行的动画帧，则不再请求新的
+	// One update per frame
 	if (rafId === null) {
 		rafId = requestAnimationFrame(updateColumnWidths)
 	}
 }
 
-// 使用防抖优化的拖动更新
 const updateColumnWidths = () => {
 	rafId = null
 
@@ -220,7 +199,6 @@ const updateColumnWidths = () => {
 	const event = lastMoveEvent
 	const idx = currentResizeIndex.value
 
-	// 确保索引和起始宽度有效
 	if (
 		idx < 0 ||
 		idx >= columnWidths.value.length - 1 ||
@@ -231,28 +209,22 @@ const updateColumnWidths = () => {
 		return
 	}
 
-	// 计算新宽度 - 使用更高效的计算方式
 	const totalWidth = startWidths.value[0] + startWidths.value[1]
 	const deltaX = event.clientX - startX.value
 	const newLeftWidth = Math.max(50, Math.min(totalWidth - 50, startWidths.value[0] + deltaX))
 
-	// 获取两列的总百分比宽度
 	const twoColumnsTotalPercent = columnWidths.value[idx] + columnWidths.value[idx + 1]
 
-	// 最小百分比
 	const minPercentage = 10
 	const maxLeftPercent = twoColumnsTotalPercent - minPercentage
 
-	// 计算新的百分比，确保在可接受范围内
 	let newLeftPercent = Math.round((newLeftWidth / totalWidth) * twoColumnsTotalPercent)
 	newLeftPercent = Math.max(minPercentage, Math.min(maxLeftPercent, newLeftPercent))
 	let newRightPercent = twoColumnsTotalPercent - newLeftPercent
 
-	// 更新宽度
 	columnWidths.value[idx] = newLeftPercent
 	columnWidths.value[idx + 1] = newRightPercent
 
-	// 更新数据模型
 	updateColumnsDataModel(idx, idx + 1)
 }
 
@@ -261,13 +233,12 @@ const stopResizing = (event: MouseEvent | TouchEvent) => {
 
 	isResizing.value = false
 
-	// 取消任何挂起的动画帧
 	if (rafId !== null) {
 		cancelAnimationFrame(rafId)
 		rafId = null
 	}
 
-	// 确保最终状态被更新到数据模型
+	// Write the last position before the listeners go
 	if (updateDataTimeout.value) {
 		clearTimeout(updateDataTimeout.value)
 		updateDataTimeout.value = null
@@ -279,14 +250,14 @@ const stopResizing = (event: MouseEvent | TouchEvent) => {
 		}
 	}
 
-	// 移除事件监听器
 	removeResizeEventListeners()
 
-	// 恢复正常状态
 	document.body.style.userSelect = ''
 	document.body.style.cursor = ''
 
 	lastMoveEvent = null
+
+	autoSaveFn()
 }
 
 onMounted(() => {
@@ -294,7 +265,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-	// 确保在组件销毁时清理所有事件监听器
 	if (rafId !== null) {
 		cancelAnimationFrame(rafId)
 	}
@@ -323,7 +293,7 @@ onUnmounted(() => {
 			width: 2px;
 			height: 100%;
 			transform: translateX(-50%);
-			background-color: #0871c2;
+			background-color: #2f49d1;
 			opacity: 0.5;
 			transition: all 0.2s ease;
 			cursor: col-resize;

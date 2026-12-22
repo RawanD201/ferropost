@@ -3,5 +3,3 @@
 		<bt-route-tabs></bt-route-tabs>
 	</div>
 </template>
-
-<script lang="ts" setup></script>

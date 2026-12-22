@@ -1,7 +1,7 @@
 <template>
 	<modal :title="$t('contacts.suspend.scanLogs.title')" width="820" :footer="false">
 		<div class="pt-12px mb-8px">
-			<n-button type="primary" @click="getLogs(true)">
+			<n-button @click="getLogs(true)">
 				{{ $t('common.actions.refresh') }}
 			</n-button>
 		</div>
@@ -36,17 +36,17 @@ const getLogs = async (showLoading = false) => {
 			loading.value = true
 		}
 		const res = await getScanLogs()
-		if (isString(res)) {
+		if (isString(res) && res) {
 			content.value = res
 
-			// 成功获取后重置重试计数
+			// Start counting failures again
 			retryCount.value = 0
 
-			// 检查是否包含"Check finished"或"扫描完成"文本
+			// The scan writes this line last
 			if (content.value.includes('Check finished') || content.value.includes('扫描完成')) {
 				stopAutoRefresh()
 			} else if (isAutoRefreshing.value) {
-				// 如果需要继续自动刷新，设置下一次执行的定时器
+				// The scan is still running
 				scheduleNextUpdate()
 			}
 		} else {
@@ -60,33 +60,31 @@ const getLogs = async (showLoading = false) => {
 }
 
 const handleError = () => {
-	// 错误计数，达到最大重试次数后停止自动刷新
+	// No scan has run, or the log cannot be read: give up after a few tries
 	retryCount.value++
 
 	if (retryCount.value >= MAX_RETRIES) {
 		stopAutoRefresh()
 	} else if (isAutoRefreshing.value) {
-		// 如果未达到最大重试次数，继续尝试
 		scheduleNextUpdate()
 	}
 }
 
-// 安排下一次更新
+// Read the log again in a second
 const scheduleNextUpdate = () => {
 	if (isAutoRefreshing.value) {
-		// 清除可能存在的定时器
+		// Drop the previous timer
 		if (timer !== null) {
 			clearTimeout(timer)
 		}
 
-		// 设置下一次执行的定时器
 		timer = window.setTimeout(() => {
 			getLogs(false)
 		}, 1000)
 	}
 }
 
-// 停止自动刷新
+// Stop reading
 const stopAutoRefresh = () => {
 	if (timer !== null) {
 		clearTimeout(timer)
@@ -98,6 +96,8 @@ const stopAutoRefresh = () => {
 const [Modal] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {
+			retryCount.value = 0
+			isAutoRefreshing.value = true
 			getLogs(true)
 		} else {
 			content.value = t('contacts.suspend.scanLogs.none')
@@ -106,5 +106,3 @@ const [Modal] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

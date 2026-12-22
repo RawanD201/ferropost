@@ -2,196 +2,237 @@
 	<n-layout-sider
 		collapse-mode="width"
 		:collapsed="isCollapse"
-		:width="200"
+		:width="224"
 		:collapsed-width="64"
-		:content-style="{
-			display: 'flex',
-			flexDirection: 'column',
-			height: '100%',
-			overflow: 'hidden',
-		}">
-		<!-- 应用标志和名称 -->
-		<div class="app-logo" :class="{ collapse: isCollapse }">
-			<a href="/">
-				<img class="icon" src="@/assets/images/logo.png"></img>
-				<span v-show="!isCollapse" class="app-name">Ferropost</span>
-			</a>
-		</div>
+		:content-style="{ display: 'flex', flexDirection: 'column', height: '100%' }">
+		<router-link class="brand" :class="{ collapse: isCollapse }" to="/">
+			<bt-logo :size="30" />
+			<span v-show="!isCollapse" class="brand-name">Ferropost</span>
+		</router-link>
 
-		<!-- 导航菜单 -->
-		<div class="nav-section">
-			<n-menu
-				:value="activeMenuKey"
-				:collapsed="isCollapse"
-				:collapsed-width="64"
-				:options="menuOptions"
-				:root-indent="24"
-				@update:value="handleUpdateMenu">
-			</n-menu>
-		</div>
-		<!-- 退出登录 -->
-		<div class="footer-section">
-			<n-menu
-				value=""
-				:collapsed="isCollapse"
-				:collapsed-width="64"
-				:options="logoutOptions"
-				:root-indent="24"
-				@update:value="handleUpdateMenu">
-			</n-menu>
+		<nav class="nav" :class="{ collapse: isCollapse }">
+			<div v-for="group in groups" :key="group.titleKey" class="nav-group">
+				<div v-if="group.titleKey" class="nav-label">
+					<span v-show="!isCollapse">{{ t(group.titleKey) }}</span>
+				</div>
+				<router-link
+					v-for="item in group.items"
+					:key="item.key"
+					class="nav-item"
+					:class="{ active: item.key === activeKey }"
+					:aria-current="item.key === activeKey ? 'page' : undefined"
+					:title="isCollapse ? item.title : undefined"
+					:to="{ name: item.name }">
+					<i class="nav-icon" :class="navIcons[item.key] || 'i-lucide-square'"></i>
+					<span v-show="!isCollapse" class="nav-text">{{ item.title }}</span>
+				</router-link>
+			</div>
+		</nav>
+
+		<div class="foot" :class="{ collapse: isCollapse }">
+			<a
+				v-show="!isCollapse"
+				class="version"
+				href="https://github.com/RawanD201/ferropost/releases"
+				target="_blank"
+				rel="noopener">
+				{{ version }}
+			</a>
+			<button
+				type="button"
+				class="collapse-btn"
+				:aria-label="t('layout.header.toggleSidebar')"
+				:title="t('layout.header.toggleSidebar')"
+				@click="globalStore.setCollapse()">
+				<i :class="isCollapse ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"></i>
+			</button>
 		</div>
 	</n-layout-sider>
 </template>
 
-<script lang="tsx" setup>
-import { VNodeChild } from 'vue'
-import { MenuOption } from 'naive-ui'
+<script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { RouterLink } from 'vue-router'
-import { useMenuStore, useGlobalStore, useUserStore } from '@/store'
+import { useMenuStore, useGlobalStore } from '@/store'
 import { menuList } from '@/router/router'
+import { getVersionInfo } from '@/api/modules/settings'
+import { isObject } from '@/utils'
+import { groupMenus, navIcons } from '../navigation'
 
 const { t } = useI18n()
 
 const route = useRoute()
 
 const menuStore = useMenuStore()
-const userStore = useUserStore()
 const globalStore = useGlobalStore()
-
 const { isCollapse } = storeToRefs(globalStore)
 
-// 当前菜单名称
-const activeMenuKey = computed(() => {
-	return String(route.meta?.key || '')
+const version = ref('')
+
+const activeKey = computed(() => String(route.meta?.key || ''))
+
+const groups = computed(() => {
+	const items = menuStore.menuList
+		.filter(menu => menu.meta && !menu.meta.hidden)
+		.map(menu => ({
+			key: String(menu.meta?.key || ''),
+			name: String(menu.children?.[0]?.name || ''),
+			title: menu.meta?.titleKey ? t(String(menu.meta.titleKey)) : String(menu.meta?.title || ''),
+		}))
+	return groupMenus(items)
 })
 
-// 路由菜单
-const routerMenus = computed(() => {
-	return menuStore.menuList.filter(route => route.meta && !route.meta.hidden)
-})
-
-// 导航菜单选项
-const menuOptions = computed(() => {
-	return routerMenus.value.map(route => {
-		const name = String(route.children?.[0]?.name || '')
-		const key = String(route.meta?.key || '')
-		const titleKey = String(route.meta?.titleKey || '')
-		const title = titleKey ? t(titleKey) : String(route.meta?.title || '')
-		return {
-			key,
-			label: () => renderLabel(name, title),
-			icon: () => renderIcon(key),
-		}
-	})
-})
-
-const logoutOptions = ref<MenuOption[]>([
-	{
-		key: 'logout',
-		label: () => <span class="ml-10px">{t('layout.menu.logout')}</span>,
-		icon: () => renderIcon('logout'),
-	},
-])
-
-const renderLabel = (name: string, title: string) => {
-	return (
-		<RouterLink class="flex items-center" to={{ name }}>
-			<span>{title}</span>
-		</RouterLink>
-	)
-}
-
-const iconMap: Record<string, VNodeChild> = {
-	overview: <i class="i-mdi-web"></i>,
-	market: <i class="i-mdi-email-fast-outline"></i>,
-	api: <i class="i-mdi-chart-line"></i>,
-	contacts: <i class="i-mdi-user-multiple-outline"></i>,
-	domain: <i class="i-mdi-web"></i>,
-	mailbox: <i class="i-custom:mailbox"></i>,
-	smtp: <i class="i-custom:smtp"></i>,
-	settings: <i class="i-mdi-settings-outline"></i>,
-	template: <i class="i-mdi-settings-outline"></i>,
-	logs: <i class="i-icon-park-outline:log"></i>,
-	logout: <i class="i-mdi-logout"></i>,
-}
-
-const renderIcon = (key: string) => {
-	return iconMap[key]
-}
-
-const handleUpdateMenu = (key: string) => {
-	if (key === 'logout') {
-		userStore.logout()
+const getVersion = async () => {
+	const res = await getVersionInfo()
+	if (isObject<{ version: string }>(res)) {
+		version.value = `v${res.version}`
 	}
 }
 
 onMounted(() => {
 	menuStore.setMenuList(menuList)
+	getVersion()
 })
 </script>
 
 <style lang="scss" scoped>
-.n-layout-sider {
-	box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-	z-index: 1010;
-}
-
-.app-logo {
+.brand {
 	display: flex;
-	padding: 16px 24px;
-	border-bottom: 1px solid var(--color-border-1);
-	transition: all 0.3s ease;
+	align-items: center;
+	gap: 10px;
+	height: var(--header-height);
+	padding: 0 18px;
+	flex-shrink: 0;
 
 	&.collapse {
 		justify-content: center;
-		padding: 16px 0;
-	}
-
-	a {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	.icon {
-		width: 36px;
-	}
-	
-	.app-name {
-		font-size: 19px;
-		font-weight: bold;
-		color: var(--color-text-5);
+		padding: 0;
 	}
 }
 
-.nav-section {
+.brand-name {
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	color: var(--color-nav-active-text);
+}
+
+.nav {
 	flex: 1;
-	overflow: auto;
+	overflow: hidden auto;
+	padding: 8px 12px 16px;
+	scrollbar-color: var(--color-nav-active) transparent;
 }
 
-.footer-section {
-	border-top: 1px solid var(--color-border-1);
-	transition: all 0.3s ease;
+.nav-group + .nav-group {
+	margin-top: 20px;
 }
 
-.n-menu {
-	--n-item-height: 48px;
-	--n-font-size: 14px;
-	padding: 16px 0;
+.nav-label {
+	padding: 0 10px 6px;
+	font-size: 12px;
+	color: var(--color-nav-label);
+	white-space: nowrap;
 
-	:deep(.n-menu-item) {
-		margin-top: 0;
-		margin-bottom: 8px;
+	.collapse & {
+		height: 1px;
+		margin: 0 8px 12px;
+		padding: 0;
+		background: var(--color-nav-border);
+	}
+}
 
-		&:last-of-type {
-			margin-bottom: 0;
+.nav-item {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	height: 36px;
+	padding: 0 10px;
+	border-radius: var(--radius);
+	color: var(--color-nav-text);
+	font-size: 14px;
+	white-space: nowrap;
+	transition:
+		background-color 0.12s,
+		color 0.12s;
+
+	& + & {
+		margin-top: 2px;
+	}
+
+	&:hover {
+		background: var(--color-nav-hover);
+		color: var(--color-nav-active-text);
+	}
+
+	&:focus-visible {
+		outline-color: var(--color-nav-text);
+		outline-offset: -2px;
+	}
+
+	&.active {
+		background: var(--color-nav-active);
+		color: var(--color-nav-active-text);
+		font-weight: 500;
+
+		.nav-icon {
+			color: var(--color-brand-1);
 		}
+	}
 
-		.n-menu-item-content {
-			padding-right: 24px;
-			line-height: 24px;
-		}
+	.collapse & {
+		justify-content: center;
+		padding: 0;
+	}
+}
+
+.nav-icon {
+	flex-shrink: 0;
+	font-size: 17px;
+}
+
+.nav-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 48px;
+	padding: 0 12px 0 22px;
+	flex-shrink: 0;
+	border-top: 1px solid var(--color-nav-border);
+
+	&.collapse {
+		justify-content: center;
+		padding: 0;
+	}
+}
+
+.version {
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--color-nav-label);
+
+	&:hover {
+		color: var(--color-nav-active-text);
+	}
+}
+
+.collapse-btn {
+	display: inline-flex;
+	padding: 8px;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--color-nav-text);
+	font-size: 17px;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--color-nav-hover);
+		color: var(--color-nav-active-text);
 	}
 }
 </style>

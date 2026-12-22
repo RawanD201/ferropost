@@ -1,6 +1,12 @@
 <template>
-	<bt-modal v-model:show="show" :title="$t('mailbox.form.importTitle')" :width="480" @confirm="onConfirm">
-		<div class="py-16px">
+	<bt-modal
+		v-model:show="show"
+		:title="$t('mailbox.form.importTitle')"
+		:width="480"
+		:confirm-text="$t('common.actions.import')"
+		@confirm="onConfirm">
+		<div class="py-8px">
+			<p class="mb-12px text-default leading-20px">{{ $t('mailbox.form.importHelp') }}</p>
 			<bt-file-upload :is-upload="false" :accept="['csv']" @change="handleChangeFile">
 			</bt-file-upload>
 		</div>
@@ -41,8 +47,12 @@ const onConfirm = async () => {
 		Message.error(t('mailbox.validation.fileRequired'))
 		return false
 	}
-	await importMailbox(toRaw(form))
-	emit('refresh')
+	try {
+		await importMailbox(toRaw(form))
+	} finally {
+		// An import with errors still adds the valid rows
+		emit('refresh')
+	}
 }
 
 const resetForm = () => {
@@ -59,5 +69,3 @@ defineExpose({
 	open,
 })
 </script>
-
-<style lang="scss" scoped></style>

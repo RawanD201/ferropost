@@ -1,9 +1,7 @@
 <template>
-	<div class="drag-icon">
-		<i class="i-mdi-upload"></i>
-	</div>
+	<i class="drag-icon i-lucide-upload"></i>
 	<div class="drag-text">{{ $t('components.upload.prompt.dragText') }}</div>
-	<div class="drag-suffix">{{ $t('components.upload.prompt.supportedFiles', { suffix }) }}</div>
+	<div v-if="suffix" class="drag-suffix">{{ $t('components.upload.prompt.supportedFiles', { suffix }) }}</div>
 </template>
 
 <script lang="ts" setup>

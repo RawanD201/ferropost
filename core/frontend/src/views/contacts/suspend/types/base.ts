@@ -2,6 +2,7 @@ export type Suspend = {
 	id: number
 	create_time: number
 	recipient: string
+	description: string
 	count: number
 	status: string
 	task_name: string

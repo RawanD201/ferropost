@@ -1,7 +1,7 @@
 <template>
 	<bt-table-layout>
 		<template #toolsLeft>
-			<div class="w-240px">
+			<div class="w-200px">
 				<n-select
 					v-model:value="tableParams.type"
 					:filterable="true"
@@ -11,12 +11,17 @@
 			</div>
 			<bt-search
 				v-model:value="tableParams.keyword"
+				:width="260"
 				:placeholder="$t('logs.search.placeholder')"
 				@search="() => resetTable()">
 			</bt-search>
 		</template>
 		<template #table>
-			<n-data-table v-bind="tableProps" :columns="columns"></n-data-table>
+			<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="860">
+				<template #empty>
+					<bt-table-help :title="$t('logs.empty.title')" :text="$t('logs.empty.text')"></bt-table-help>
+				</template>
+			</n-data-table>
 		</template>
 		<template #pageRight>
 			<bt-table-page v-bind="pageProps" @refresh="fetchTable"> </bt-table-page>
@@ -33,12 +38,17 @@ import type { Logs } from './types'
 
 const { t } = useI18n()
 
-const columns = ref<DataTableColumns<Logs>>([
+const columns: DataTableColumns<Logs> = [
+	{
+		key: 'addtime',
+		title: t('logs.table.columns.operatingTime'),
+		width: 170,
+		render: row => formatTime(row.addtime),
+	},
 	{
 		key: 'username',
 		title: t('logs.table.columns.username'),
-		width: '10%',
-		minWidth: '120px',
+		width: 140,
 		ellipsis: {
 			tooltip: true,
 		},
@@ -46,21 +56,9 @@ const columns = ref<DataTableColumns<Logs>>([
 	{
 		key: 'type',
 		title: t('logs.table.columns.type'),
-		width: '12%',
-		minWidth: '140px',
-	},
-	{
-		key: 'ip',
-		title: 'IP',
-		width: '10%',
-		minWidth: '120px',
-	},
-	{
-		key: 'addtime',
-		title: t('logs.table.columns.operatingTime'),
-		width: 160,
-		render: row => {
-			return formatTime(row.addtime)
+		width: 200,
+		ellipsis: {
+			tooltip: true,
 		},
 	},
 	{
@@ -70,11 +68,21 @@ const columns = ref<DataTableColumns<Logs>>([
 			tooltip: true,
 		},
 	},
-])
+	{
+		key: 'ip',
+		title: 'IP',
+		width: 150,
+		className: 'font-mono',
+		ellipsis: {
+			tooltip: true,
+		},
+	},
+]
 
 const { tableParams, tableProps, pageProps, fetchTable, resetTable } = useDataTable<Logs>({
 	params: {
 		type: '',
+		keyword: '',
 		page: 1,
 		page_size: 10,
 	},
@@ -100,5 +108,3 @@ const getTypeOptions = async () => {
 
 getTypeOptions()
 </script>
-
-<style lang="scss" scoped></style>

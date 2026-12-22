@@ -1,7 +1,7 @@
 <template>
-	<container label="Alternate Text">
+	<container :label="$t('template.editor.fields.altText')">
 		<template #options>
-			<n-input v-model:value="value"></n-input>
+			<n-input v-model:value="value" :placeholder="$t('template.editor.fields.altHint')"></n-input>
 		</template>
 	</container>
 </template>
@@ -11,5 +11,3 @@ import Container from './BaseContainer.vue'
 
 const value = defineModel<string>('value')
 </script>
-
-<style lang="scss" scoped></style>

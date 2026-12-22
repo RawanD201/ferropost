@@ -1,16 +1,11 @@
-<!--
-	@description 
-		- 基础边框设置，为Border服务（可以单独设置四条边框）  
-		- 要求数据格式为字符串
--->
+<!-- One border line: width, style and colour. The colour picker is small on purpose. -->
 <template>
-	<div class="flex flex-col gap-8px">
-		<number-base v-model:value="config.width" placeholder=""> </number-base>
-		<div class="w-92px">
-			<n-select v-model:value="config.style" :options="options" placeholder=""> </n-select>
-		</div>
-		<div class="w-32px">
-			<n-color-picker v-model:value="config.color" :modes="['hex']">
+	<div class="border-line">
+		<number-base v-model:value="config.width" />
+		<div class="flex gap-6px">
+			<n-select v-model:value="config.style" class="w-74px" :options="options" placeholder="">
+			</n-select>
+			<n-color-picker v-model:value="config.color" class="w-32px" :modes="['hex']">
 				<template #label><span></span></template>
 			</n-color-picker>
 		</div>
@@ -21,6 +16,8 @@
 import { BorderStyle } from '../../types/base'
 import NumberBase from './BaseNumber.vue'
 
+const { t } = useI18n()
+
 const config = defineModel<BorderStyle>('value', {
 	default: () => ({
 		width: '0',
@@ -30,8 +27,16 @@ const config = defineModel<BorderStyle>('value', {
 })
 
 const options = [
-	{ label: 'Solid', value: 'solid' },
-	{ label: 'Dotted', value: 'dotted' },
-	{ label: 'Dashed', value: 'dashed' },
+	{ label: t('template.editor.fields.solid'), value: 'solid' },
+	{ label: t('template.editor.fields.dotted'), value: 'dotted' },
+	{ label: t('template.editor.fields.dashed'), value: 'dashed' },
 ]
 </script>
+
+<style lang="scss" scoped>
+.border-line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+</style>

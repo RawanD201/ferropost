@@ -1,5 +1,6 @@
 import i18n from '@/i18n'
 import { instance } from '@/api'
+import { Message } from '@/utils'
 import { ChatInfo, TemplateStore, UsageInfo } from '../dto'
 
 const { t } = i18n.global
@@ -55,7 +56,7 @@ export async function createAiTemplate(sourceDomain: string) {
 		return res.chatId
 	} catch (error) {
 		console.warn(error)
-		window.$message?.error('AI template creation failed. Check AI model configuration.')
+		Message.error(t('template.createTpl.notices.createFailed'))
 		return null
 	}
 }
@@ -96,8 +97,11 @@ export async function getChatInfo(store: TemplateStore) {
 		for (let i = 0; i < chatInfo.value.messages.length; i++) {
 			const key = `${chatInfo.value.messages[i].content}_+_${chatRecord.value.size}`
 			if (chatInfo.value.messages[i].role == 'user') {
-				chatRecord.value.set(key, sliceContentToArray(chatInfo.value.messages[i + 1].content))
-				usageRecord.value.set(key, chatInfo.value.messages[i + 1].usage)
+				// A stopped or failed question has no answer
+				const answer = chatInfo.value.messages[i + 1]
+				const answered = answer && answer.role !== 'user'
+				chatRecord.value.set(key, answered ? sliceContentToArray(answer.content) : [])
+				if (answered && answer.usage) usageRecord.value.set(key, answer.usage)
 			}
 		}
 	} catch (error) {
@@ -153,9 +157,11 @@ export async function sendChat(store: TemplateStore, e?: KeyboardEvent) {
 		spinTaxLength,
 	} = store
 	if (isChat.value) return
-	if (!questionContent.value) return
+	if (!questionContent.value.trim()) return
 	if (e && (e.isComposing || e.keyCode === 229)) return
 	if (e && checkShiftEnter(e, questionContent)) return
+	// Otherwise the line break lands in the emptied field
+	e?.preventDefault()
 	const chatRecordKey = `${questionContent.value}_+_${chatRecord.value.size}`
 	chatRecord.value.set(chatRecordKey, [])
 	currentChatRecordKey.value = chatRecordKey
@@ -358,7 +364,9 @@ export async function saveCodeChange(store: TemplateStore) {
 			instanceOptions
 		)
 		getHtmlTemplateContent(store)
+		return true
 	} catch (error) {
 		console.warn(error)
+		return false
 	}
 }

@@ -7,22 +7,13 @@
 		:style="sectionStyle"
 		@click.stop="handleSelect">
 		<div class="block-section">
-			<!-- 选中工具栏 -->
-			<BlockToolbar v-show="isSelected && !isDragging" :cell-key="cellKey" :data="data" />
-			<!-- 悬浮提示 -->
-			<!-- <div v-show="isHovered && !isSelected" class="block-type-hint">
-			{{ getDisplayName() }}
-		</div> -->
-			<!-- 列组件拖拽排序按钮 -->
+			<block-toolbar v-show="isSelected && !isDragging" :cell-key="cellKey" :data="data" />
 			<div
-				v-if="data.type === 'columns'"
-				:ref="columnsDrag"
-				class="drag-handle columns-drag-handle">
-				<i class="drag-icon">≡</i>
-			</div>
-			<!-- 基础组件拖拽排序按钮 -->
-			<div v-if="data.type !== 'columns'" :ref="drag" class="drag-handle">
-				<i class="drag-icon">≡</i>
+				:ref="data.type === 'columns' ? columnsDrag : drag"
+				class="drag-handle"
+				:class="{ 'columns-drag-handle': data.type === 'columns' }"
+				:title="$t('template.editor.canvas.move')">
+				<i class="i-lucide-grip-vertical"></i>
 			</div>
 		</div>
 		<div class="block-content">
@@ -67,33 +58,20 @@ const emit = defineEmits<{
 const { selectedBlockKey, columnsConfigMap, blockConfigMap, selectBlock } = useConfig()
 const { configToStyle } = useStyle()
 
-// 判断当前组件是否被选中
 const isSelected = computed(() => {
 	return selectedBlockKey.value === data.key
 })
 
-// 处理组件选中事件
 const handleSelect = () => {
 	selectBlock(data.key, data.type)
 	emit('select')
 }
 
 const sectionStyle = computed(() => {
-	let style = {}
-	if (data.type === 'columns') {
-		style = columnsConfigMap.value[data.key].containerStyle
-	} else {
-		style = blockConfigMap.value[data.key].containerStyle
-	}
-	return configToStyle(style)
+	const configMap = data.type === 'columns' ? columnsConfigMap : blockConfigMap
+	return configToStyle(configMap.value[data.key].containerStyle)
 })
 
-// 获取显示名称
-// const getDisplayName = () => {
-// 	return props.data.name
-// }
-
-// 使用vue3-dnd的useDrag hook
 const [baseCollect, drag, preview] = useDrag(() => ({
 	type: 'SORT_BASE_BLOCK',
 	item: () => ({
@@ -143,36 +121,28 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+// Drawn on the mail, which is white in both themes
 .block-base {
 	position: relative;
 
 	.block-section {
 		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		width: 100%;
+		inset: 0;
 		user-select: none;
 
 		&::after {
 			content: '';
-			display: block;
 			position: absolute;
-			top: 0;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			opacity: 0;
-			background-color: transparent;
+			inset: 0;
 			z-index: 100;
+			opacity: 0;
 			pointer-events: none;
 		}
 
 		&:hover {
 			&::after {
 				opacity: 1;
-				border: 2px solid #4eaef8;
+				border: 1px solid #a9b5f0;
 			}
 
 			.drag-handle {
@@ -185,7 +155,7 @@ watch(
 		> .block-section {
 			&::after {
 				opacity: 1;
-				border: 2px solid #0871c2;
+				border: 2px solid #2f49d1;
 			}
 
 			.drag-handle {
@@ -202,51 +172,32 @@ watch(
 		margin: 0 auto;
 	}
 
-	.block-type-hint {
-		position: absolute;
-		bottom: -24px;
-		left: 0;
-		background: rgba(0, 0, 0, 0.6);
-		color: white;
-		padding: 2px 8px;
-		border-radius: 3px;
-		font-size: 12px;
-		opacity: 0.8;
-		pointer-events: none;
-		z-index: 102;
-	}
-
-	// 拖拽手柄样式
 	.drag-handle {
 		position: absolute;
-		right: -12px;
 		top: 50%;
-		transform: translateY(-50%);
+		right: -11px;
+		z-index: 101;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 24px;
+		width: 22px;
 		height: 24px;
-		border-radius: 3px;
+		border: 1px solid #c6ccd7;
+		border-radius: 4px;
 		background-color: #fff;
-		border: 1px solid #e8e8e8;
-		cursor: grab;
-		z-index: 101;
-		color: #909399;
+		color: #505a6b;
+		font-size: 14px;
 		opacity: 0;
-		transition: opacity 0.2s;
+		transform: translateY(-50%);
+		cursor: grab;
+		transition: opacity 0.15s;
 
 		&.columns-drag-handle {
-			right: 0;
+			right: 4px;
 		}
 
 		&:hover {
-			color: #1890ff;
-		}
-
-		.drag-icon {
-			font-style: normal;
-			font-size: 16px;
+			color: #2f49d1;
 		}
 	}
 }

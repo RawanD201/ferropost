@@ -1,63 +1,65 @@
 <template>
-	<modal :title="title" :width="1200">
-		<bt-form class="pt-8px" :model="form">
-			<n-grid :cols="24" :x-gap="24">
-				<n-form-item-gi :span="18" label="Name" path="temp_name">
+	<modal
+		:title="$t(isEdit ? 'market.template.edit.title' : 'market.template.add.title')"
+		:confirm-text="$t('common.actions.save')"
+		width="min(1360px, calc(100vw - 48px))">
+		<bt-form ref="formRef" class="template-form" :model="form" :rules="rules">
+			<div class="fields">
+				<n-form-item class="flex-1" :label="$t('market.template.columns.name')" path="temp_name">
 					<n-input
 						v-model:value="form.temp_name"
 						:placeholder="$t('market.template.add.namePlaceholder')">
 					</n-input>
-				</n-form-item-gi>
-				<n-form-item-gi :span="6" label="Type" path="add_type">
+				</n-form-item>
+				<n-form-item class="w-180px" :label="$t('market.template.columns.type')" path="add_type">
 					<n-select v-model:value="form.add_type" :disabled="isEdit" :options="typeOptions">
 					</n-select>
-				</n-form-item-gi>
-			</n-grid>
-			<n-form-item :label="typeLabel" :show-feedback="false">
-				<div class="flex flex-col flex-1 h-580px">
-					<div class="flex justify-end gap-12px mb-8px">
-						<div>
-							<bt-file-upload
-								mode="button"
-								button-type="primary"
-								:is-upload="false"
-								:accept="['html']"
-								@change="handleFileUpload">
-								{{ $t('market.template.uploadHtml') }}
-							</bt-file-upload>
-						</div>
-						<n-button type="primary" ghost @click="handlePreview">
-							{{ $t('common.actions.preview') }}
-						</n-button>
-					</div>
-					<div class="flex-1">
-						<template v-if="form.add_type === 1">
-							<email-editor v-model:config="form.drag_data" v-model:html="form.html_content">
-							</email-editor>
-						</template>
-						<template v-if="form.add_type === 0">
-							<bt-editor v-model:value="form.html_content" language="html"> </bt-editor>
-						</template>
-					</div>
+				</n-form-item>
+				<div class="tools">
+					<bt-file-upload
+						v-if="form.add_type === 0"
+						mode="button"
+						:is-upload="false"
+						:accept="['html']"
+						@change="handleFileUpload">
+						{{ $t('market.template.uploadHtml') }}
+					</bt-file-upload>
+					<n-button @click="handlePreview">
+						{{ $t('common.actions.preview') }}
+					</n-button>
 				</div>
-			</n-form-item>
+			</div>
+			<div class="workspace">
+				<email-editor
+					v-if="form.add_type === 1"
+					ref="emailEditorRef"
+					v-model:config="form.drag_data"
+					v-model:html="form.html_content">
+				</email-editor>
+				<bt-editor v-else v-model:value="form.html_content" language="html"></bt-editor>
+			</div>
 		</bt-form>
 	</modal>
 </template>
 
 <script lang="ts" setup>
-import { UploadFileInfo } from 'naive-ui'
+import { FormRules, NSpin, UploadFileInfo } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
 import { addTemplate, updateTemplate } from '@/api/modules/market/template'
 import type { Template } from '../interface'
 
-const EmailEditor = defineAsyncComponent(() => import('@/features/EmailEditor/index.vue'))
+const EmailEditor = defineAsyncComponent({
+	loader: () => import('@/features/EmailEditor/index.vue'),
+	loadingComponent: () => h(NSpin, { class: 'w-full! h-full' }),
+})
+
+const { t } = useI18n()
+
+const formRef = useTemplateRef<{ validate: () => Promise<unknown> }>('formRef')
+
+const emailEditorRef = useTemplateRef<{ flush: () => void }>('emailEditorRef')
 
 const isEdit = ref(false)
-
-const title = computed(() => {
-	return isEdit.value ? 'Edit template' : 'New template'
-})
 
 const id = ref(0)
 
@@ -68,13 +70,23 @@ const form = reactive({
 	drag_data: '',
 })
 
-const typeOptions = [
-	{ label: 'HTML', value: 0 },
-	{ label: 'Drag', value: 1 },
-]
+const rules: FormRules = {
+	temp_name: {
+		required: true,
+		whitespace: true,
+		trigger: 'blur',
+		message: t('market.template.add.nameRequired'),
+	},
+}
 
-const typeLabel = computed(() => {
-	return typeOptions.find(item => item.value === form.add_type)?.label || ''
+const typeOptions = computed(() => {
+	const options = [
+		{ label: t('market.template.types.drag'), value: 1 },
+		{ label: t('market.template.types.html'), value: 0 },
+	]
+	// An AI template without its chat opens as HTML and keeps its type
+	if (form.add_type === 2) options.push({ label: t('market.template.types.ai'), value: 2 })
+	return options
 })
 
 const handleFileUpload = (file: UploadFileInfo) => {
@@ -87,12 +99,12 @@ const handleFileUpload = (file: UploadFileInfo) => {
 	}
 }
 
-const handlePreview = () => {
+const handlePreview = async () => {
+	emailEditorRef.value?.flush()
+	await nextTick()
 	// eslint-disable-next-line no-unused-vars
-	const state = modalApi.getState<{ preview: (content: string) => void }>()
-	if (state.preview) {
-		state.preview(form.html_content)
-	}
+	const state = modalApi.getState<{ preview?: (content: string) => void }>()
+	state.preview?.(form.html_content)
 }
 
 const [Modal, modalApi] = useModal({
@@ -101,7 +113,7 @@ const [Modal, modalApi] = useModal({
 			const state = modalApi.getState<{ isEdit: boolean; type: number; row: Template }>()
 			const { row } = state
 			isEdit.value = state.isEdit
-			if (state.type)  {
+			if (state.type) {
 				form.add_type = state.type
 			}
 			if (row) {
@@ -120,6 +132,10 @@ const [Modal, modalApi] = useModal({
 		}
 	},
 	onConfirm: async () => {
+		await formRef.value?.validate()
+		// The last change can still be waiting to be written into the form
+		emailEditorRef.value?.flush()
+		await nextTick()
 		if (isEdit.value) {
 			await updateTemplate({ id: id.value, ...toRaw(form) })
 		} else {
@@ -131,4 +147,26 @@ const [Modal, modalApi] = useModal({
 })
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.template-form {
+	padding-top: 4px;
+}
+
+.fields {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+// Level with the inputs, below the height of a label
+.tools {
+	display: flex;
+	gap: 8px;
+	padding-top: 26px;
+}
+
+.workspace {
+	height: calc(100vh - 290px);
+	min-height: 420px;
+}
+</style>

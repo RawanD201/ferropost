@@ -1,21 +1,3 @@
-export interface NetworkSettings {
-	domain: string
-	sslEnabled: boolean
-	sslCert: string
-	sslKey: string
-}
-
-export interface SystemSettings {
-	port: number
-	timezone: string
-	currentTime: string
-}
-
-export interface PasswordStrength {
-	level: 'weak' | 'medium' | 'strong'
-	score: number
-}
-
 export interface SystemInfo {
 	admin_username: string
 	ferropost_hostname: string
@@ -53,7 +35,7 @@ export interface SystemInfo {
 		notBefore: string
 		issuer: string
 		subject: string
-		dns_names: any
+		dns_names: string[]
 		serial_number: string
 		is_ca: boolean
 		issuer_common_name: string

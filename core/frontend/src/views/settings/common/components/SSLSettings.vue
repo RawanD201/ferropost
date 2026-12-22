@@ -1,125 +1,142 @@
 <template>
-	<div>
-		<label class="block text-sm font-medium mb-3">
-			{{ t('settings.common.network.ssl') }}
-		</label>
-
-		<div class="flex items-center mb-4">
-			<n-switch v-model:value="networkForm.sslEnabled" disabled />
-			<label class="ml-2 font-medium">
-				{{ t('settings.common.network.sslEnabled') }}
-			</label>
+	<setting-row :title="t('settings.common.network.ssl')" :help="t('settings.common.network.sslHelp')">
+		<div class="status" :class="{ valid: config.ssl.status }">
+			<i :class="config.ssl.status ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"></i>
+			{{ status }}
 		</div>
-
-		<div class="mt-6">
-			<label class="block text-sm font-medium mb-2">
-				{{ t('settings.common.network.certStatus') }}
-			</label>
-			<div class="flex items-center">
-				<div
-					class="w-3 h-3 rounded-full mr-2 animate-pulse"
-					:class="sslInfo.status ? 'bg-primary' : 'bg-error'"></div>
-				<span class="text-sm">
-					{{
-						sslInfo.status
-							? t('settings.common.network.certValidStatus')
-							: t('settings.common.network.certExpiredStatus')
-					}}，
-				</span>
-				<span class="text-sm">
-					{{ t('settings.common.network.certExpireTime', { time: sslInfo.expireTime }) }}
-				</span>
-				<span class="text-sm">
-					{{ t('settings.common.network.certValid', { days: sslInfo.expireDays }) }}
-				</span>
-			</div>
-		</div>
-
-		<div class="flex gap-16px mt-16px">
-			<div class="flex-1">
-				<label class="block text-sm font-medium mb-2">
-					{{ t('settings.common.network.sslKey') }}
-				</label>
-				<n-input
-					v-model:value="networkForm.sslKey"
-					type="textarea"
-					:rows="6"
-					:placeholder="t('settings.common.network.keyPlaceholder')"
-					class="font-mono text-sm">
-				</n-input>
-			</div>
-			<div class="flex-1">
-				<label class="block text-sm font-medium mb-2">
-					{{ t('settings.common.network.sslCert') }}
-				</label>
-				<n-input
-					v-model:value="networkForm.sslCert"
-					type="textarea"
-					:rows="6"
-					:placeholder="t('settings.common.network.certPlaceholder')"
-					class="font-mono text-sm">
-				</n-input>
-			</div>
-		</div>
-
-		<div class="mt-16px">
-			<n-button type="primary" :disabled="updateBtnDisabled" @click="handleUpdateSSL">
-				{{ t('common.actions.save') }}
-			</n-button>
-			<n-button type="primary" class="ml-12px" ghost @click="handleApplySSL">
-				Apply Certificate
+		<div class="flex gap-8px mt-12px">
+			<n-button @click="handleRequest">{{ t('settings.common.network.requestCert') }}</n-button>
+			<n-button quaternary :aria-expanded="showOwn" @click="showOwn = !showOwn">
+				{{ t('settings.common.network.ownCert') }}
+				<i class="ml-4px" :class="showOwn ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"></i>
 			</n-button>
 		</div>
-	</div>
+
+		<n-collapse-transition :show="showOwn">
+			<div class="pt-16px">
+				<label class="block mb-6px" for="ssl-cert">{{ t('settings.common.network.sslCert') }}</label>
+				<n-input
+					v-model:value="cert"
+					class="font-mono"
+					type="textarea"
+					:rows="6"
+					:input-props="{ id: 'ssl-cert', spellcheck: false }"
+					placeholder="-----BEGIN CERTIFICATE-----">
+				</n-input>
+				<label class="block mt-16px mb-6px" for="ssl-key">{{ t('settings.common.network.sslKey') }}</label>
+				<n-input
+					v-model:value="key"
+					class="font-mono"
+					type="textarea"
+					:rows="6"
+					:input-props="{ id: 'ssl-key', spellcheck: false }"
+					placeholder="-----BEGIN PRIVATE KEY-----">
+				</n-input>
+				<p class="hint">{{ t('settings.common.network.keyHelp') }}</p>
+				<n-button
+					class="mt-12px"
+					:type="canSave ? 'primary' : 'default'"
+					:disabled="!canSave"
+					@click="handleSave">
+					{{ t('settings.common.network.saveCert') }}
+				</n-button>
+			</div>
+		</n-collapse-transition>
+	</setting-row>
 </template>
 
 <script lang="tsx" setup>
+import { differenceInDays } from 'date-fns'
+import { confirm, formatTime } from '@/utils'
 import { applyCert, setSslConfig } from '@/api/modules/settings/common'
-import { getSettingsStore } from '../store'
-import { confirm } from '@/utils'
+import { useSettingsConfig } from '../hooks/useSettingsConfig'
+import SettingRow from './SettingRow.vue'
 
 const { t } = useI18n()
 
-const { networkForm, sslInfo, currentDomain, serverIp, getCommonConfig } = getSettingsStore()
+const { config, loadConfig } = useSettingsConfig()
 
-const updateBtnDisabled = computed(() => {
-	return !networkForm.value.sslCert || !networkForm.value.sslKey
+const status = computed(() => {
+	const { notAfter, status } = config.value.ssl
+	if (!notAfter) return t('settings.common.network.certMissing')
+	const expires = new Date(notAfter)
+	const time = formatTime(expires, 'yyyy-MM-dd')
+	if (status) {
+		return t('settings.common.network.certValid', { time, days: differenceInDays(expires, new Date()) })
+	}
+	return expires.getTime() < Date.now()
+		? t('settings.common.network.certExpired', { time })
+		: t('settings.common.network.certMissing')
 })
 
-const handleUpdateSSL = async () => {
-	await setSslConfig({
-		certPem: networkForm.value.sslCert,
-		privateKey: networkForm.value.sslKey,
-	})
-	getCommonConfig()
+const showOwn = ref(false)
+
+const cert = ref('')
+
+// The server never sends the key, so it has to be pasted with every change
+const key = ref('')
+
+watch(
+	() => config.value.ssl.certPem,
+	pem => {
+		cert.value = pem
+	},
+	{ immediate: true }
+)
+
+const canSave = computed(() => cert.value.trim() !== '' && key.value.trim() !== '')
+
+const handleSave = async () => {
+	await setSslConfig({ certPem: cert.value, privateKey: key.value })
+	key.value = ''
+	showOwn.value = false
+	loadConfig()
 }
 
-const handleApplySSL = () => {
+const handleRequest = () => {
+	const record = [
+		{ label: t('settings.common.network.recordType'), value: 'A' },
+		{ label: t('settings.common.network.recordHost'), value: config.value.ferropost_hostname },
+		{ label: t('settings.common.network.recordValue'), value: config.value.server_ip },
+	]
 	confirm({
-		title: 'Apply SSL',
+		title: t('settings.common.network.requestTitle'),
 		width: 460,
+		confirmText: t('settings.common.network.request'),
 		content: () => (
-			<div style={{ lineHeight: '22px' }}>
-				<div class="mb-8px">Certificate Application Functionality:</div>
-				<div>- Implement certificate application using hostname</div>
-				<div>- Ensure the hostname has a valid A record configured with:</div>
-				<div>
-					- Record Type: <b>A</b>
-				</div>
-				<div>
-					- Host: <b>{currentDomain.value}</b>
-				</div>
-				<div>
-					- Value: <b>{serverIp.value}</b>
-				</div>
+			<div>
+				<div class="mb-12px">{t('settings.common.network.requestText')}</div>
+				{record.map(item => (
+					<div class="flex py-4px">
+						<span class="w-80px text-desc">{item.label}</span>
+						<span class="font-mono break-all">{item.value || '--'}</span>
+					</div>
+				))}
 			</div>
 		),
 		onConfirm: async () => {
 			await applyCert()
-			getCommonConfig()
+			loadConfig()
 		},
 	})
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.status {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--color-text-1);
+
+	i {
+		flex-shrink: 0;
+		font-size: 16px;
+		color: var(--color-warning-1);
+	}
+
+	&.valid i {
+		color: var(--color-success-1);
+	}
+}
+</style>

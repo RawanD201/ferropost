@@ -66,7 +66,14 @@ const handleUpdateSender = (val: string, option: SelectOption) => {
 	}
 }
 
-// 获取域名列表
+// The sender can also be set from outside, for example when a campaign is loaded
+watch(sender, val => {
+	if (val) {
+		domain.value = val.split('@')[1]
+	}
+})
+
+// Domains to send from
 const getDomainOptions = async () => {
 	const domainRes = await getDomainAll()
 	if (isArray<MailDomain>(domainRes)) {
@@ -85,7 +92,7 @@ const getDomainOptions = async () => {
 	}
 }
 
-// 获取邮箱列表
+// Mailboxes of all domains
 const getSenderOptions = async () => {
 	const res = await getMailboxList({ page: 1, page_size: 1000, domain: '' })
 	if (isObject<{ list: MailBox[] }>(res)) {
@@ -111,5 +118,3 @@ const initData = async () => {
 
 initData()
 </script>
-
-<style lang="scss" scoped></style>

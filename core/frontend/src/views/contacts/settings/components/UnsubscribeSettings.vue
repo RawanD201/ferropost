@@ -1,49 +1,42 @@
 <template>
-	<bt-form class="subscribe-settings">
-		<n-form-item :label="$t('contacts.settings.unsubscribeSettings.subject')">
-			<div class="w-420px">
-				<n-input v-model:value="form.unsubscribe_subject"></n-input>
-			</div>
-		</n-form-item>
-		<n-form-item :label="$t('contacts.settings.unsubscribeSettings.redirectLink')">
-			<div class="w-420px">
-				<n-input v-model:value="form.unsubscribe_redirect_url"></n-input>
-			</div>
-		</n-form-item>
-		<n-form-item>
-			<template #label>
-				<span class="mr-16px">{{ $t('contacts.settings.unsubscribeSettings.emailPage') }}</span>
-				<n-switch
-					v-model:value="form.send_unsubscribe_email"
-					:checked-value="1"
-					:unchecked-value="0">
-				</n-switch>
+	<bt-form>
+		<setting-section
+			:title="$t('contacts.settings.unsubscribeSettings.redirectTitle')"
+			:text="$t('contacts.settings.unsubscribeSettings.redirectText')">
+			<n-form-item :label="$t('contacts.settings.unsubscribeSettings.redirectLink')">
+				<n-input v-model:value="form.unsubscribe_redirect_url" placeholder="https://"></n-input>
+			</n-form-item>
+		</setting-section>
+		<setting-section
+			:title="$t('contacts.settings.unsubscribeSettings.emailPage')"
+			:text="$t('contacts.settings.unsubscribeSettings.enabledDescription', { sender })">
+			<option-switch
+				v-model:value="form.send_unsubscribe_email"
+				class="mb-16px pt-0!"
+				:label="$t('contacts.settings.unsubscribeSettings.enable')">
+			</option-switch>
+			<template v-if="form.send_unsubscribe_email === 1">
+				<n-form-item :label="$t('contacts.settings.unsubscribeSettings.subject')">
+					<n-input v-model:value="form.unsubscribe_subject"></n-input>
+				</n-form-item>
+				<n-form-item :label="$t('contacts.settings.content')" :show-feedback="false">
+					<editor v-model:value="form.unsubscribe_mail_html"></editor>
+				</n-form-item>
 			</template>
-			<div class="flex-1 w-auto">
-				<div class="setting-description mb-8px">
-					<p>
-						{{ $t('contacts.settings.subscribeSettings.welcomeEmail.sendThroughTip') }}
-						<n-tag size="small">{{ sender }}</n-tag>
-						{{ $t('contacts.settings.subscribeSettings.welcomeEmail.mailboxTip') }}
-					</p>
-					<p>
-						{{ $t('contacts.settings.unsubscribeSettings.enabledDescription') }}
-					</p>
-				</div>
-				<editor v-model:value="form.unsubscribe_mail_html"></editor>
-			</div>
-		</n-form-item>
-		<n-form-item :show-label="false">
-			<n-button size="large" type="primary" @click="handleSave">
+		</setting-section>
+		<div class="save">
+			<n-button type="primary" @click="handleSave">
 				{{ $t('common.actions.save') }}
 			</n-button>
-		</n-form-item>
+		</div>
 	</bt-form>
 </template>
 
 <script lang="ts" setup>
 import { saveUnsubscribeSetting } from '@/api/modules/contacts/group'
 import { useContext } from '../hooks/useContext'
+import OptionSwitch from '@/views/market/components/OptionSwitch.vue'
+import SettingSection from '../../components/SettingSection.vue'
 import Editor from './Editor.vue'
 
 const { groupInfo, getInfo } = useContext()
@@ -78,13 +71,14 @@ watchEffect(() => {
 </script>
 
 <style lang="scss" scoped>
-.subscribe-settings {
-	width: 80%;
-	min-width: 1000px;
-}
-
-.setting-description {
-	line-height: 24px;
-	color: var(--color-text-2);
+// The form is long: saving stays in reach
+.save {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	margin: 0 -24px -24px;
+	padding: 12px 24px;
+	background: var(--color-bg-2);
+	border-top: 1px solid var(--color-border-1);
 }
 </style>

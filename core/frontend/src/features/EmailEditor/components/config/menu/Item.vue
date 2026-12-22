@@ -1,17 +1,23 @@
 <template>
-	<li :ref="setDrop" class="link-items" :style="{ opacity }">
-		<div class="flex-1">
-			<n-input v-model:value="label"></n-input>
+	<li :ref="setDrop" class="link-item" :style="{ opacity }">
+		<div :ref="drag" class="handle" :title="$t('template.editor.canvas.move')">
+			<i class="i-lucide-grip-vertical"></i>
 		</div>
-		<div class="flex-1">
-			<n-input v-model:value="href"></n-input>
-		</div>
-		<div class="w-auto cursor-pointer" @click="onDel">
-			<i class="i-mdi:delete-outline text-16px"></i>
-		</div>
-		<div :ref="drag" class="w-auto cursor-grab">
-			<i class="i-mdi:format-list-bulleted text-16px"></i>
-		</div>
+		<n-input
+			v-model:value="label"
+			size="small"
+			:placeholder="$t('template.editor.fields.itemText')">
+		</n-input>
+		<n-input v-model:value="href" size="small" :placeholder="$t('template.editor.fields.itemLink')">
+		</n-input>
+		<n-button
+			text
+			class="delete"
+			:aria-label="$t('template.editor.fields.deleteItem')"
+			:title="$t('template.editor.fields.deleteItem')"
+			@click="onDel">
+			<i class="i-lucide-trash-2"></i>
+		</n-button>
 	</li>
 </template>
 
@@ -86,24 +92,22 @@ const opacity = computed(() => (collect.value.isDragging ? 0 : 1))
 </script>
 
 <style lang="scss" scoped>
-.link-items {
+.link-item {
 	display: flex;
 	align-items: center;
+	gap: 6px;
 	width: 100%;
-	padding: 12px;
-	gap: 8px;
-	border: 1px solid #e5e7eb;
-	border-top: none;
+	list-style: none;
+}
 
-	&:first-child {
-		border-top: 1px solid #e5e7eb;
-		border-top-left-radius: 4px;
-		border-top-right-radius: 4px;
-	}
+.handle {
+	display: flex;
+	color: var(--color-text-3);
+	cursor: grab;
+}
 
-	&:last-child {
-		border-bottom-left-radius: 4px;
-		border-bottom-right-radius: 4px;
-	}
+.delete {
+	color: var(--color-text-3);
+	font-size: 15px;
 }
 </style>

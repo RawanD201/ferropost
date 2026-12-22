@@ -16,13 +16,13 @@ const route: RouteRecordRaw = {
 				{
 					path: 'operation',
 					name: 'Operation Logs',
-					meta: { title: 'Operation logs', titleKey: '' },
+					meta: { title: 'Operation logs', titleKey: 'layout.menu.operationLogs' },
 					component: () => import('@/views/logs/operate/index.vue'),
 				},
 				{
 					path: 'error',
 					name: 'Error Logs',
-					meta: { title: 'Error logs', titleKey: '' },
+					meta: { title: 'Error logs', titleKey: 'layout.menu.errorLogs' },
 					component: () => import('@/views/logs/error/index.vue'),
 				},
 			],

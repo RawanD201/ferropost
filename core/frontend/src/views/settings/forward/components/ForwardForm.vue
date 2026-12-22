@@ -1,9 +1,6 @@
 <template>
-	<modal :title="title" width="480">
+	<modal :title="title" :width="500" :confirm-text="t('common.actions.save')">
 		<bt-form ref="formRef" class="pt-8px" :model="form" :rules="rules">
-			<n-form-item :label="t('settings.forward.form.status')">
-				<n-switch v-model:value="form.active" :checked-value="1" :unchecked-value="0"></n-switch>
-			</n-form-item>
 			<n-form-item :label="t('settings.forward.form.forwardedUsers')" path="address">
 				<n-input
 					v-model:value="form.address"
@@ -11,19 +8,16 @@
 					:placeholder="t('settings.forward.form.forwardedUsersPlaceholder')">
 				</n-input>
 			</n-form-item>
-			<n-form-item v-if="false" :label="t('settings.forward.form.domain')" path="domain">
-				<n-input
-					v-model:value="form.domain"
-					:placeholder="t('settings.forward.form.domainPlaceholder')">
-				</n-input>
-			</n-form-item>
 			<n-form-item :label="t('settings.forward.form.receivingUser')" path="goto">
 				<n-input
 					v-model:value="form.goto"
 					type="textarea"
-					:row="4"
+					:rows="4"
 					:placeholder="t('settings.forward.form.receivingUserPlaceholder')">
 				</n-input>
+			</n-form-item>
+			<n-form-item :label="t('settings.forward.form.status')" :show-feedback="false">
+				<n-switch v-model:value="form.active" :checked-value="1" :unchecked-value="0"></n-switch>
 			</n-form-item>
 		</bt-form>
 	</modal>
@@ -52,7 +46,16 @@ const form = reactive({
 	goto: '',
 })
 
-const rules: FormRules = {}
+const rules: FormRules = {
+	address: {
+		trigger: 'blur',
+		validator: () => !!form.address.trim() || new Error(t('settings.forward.validation.address')),
+	},
+	goto: {
+		trigger: 'blur',
+		validator: () => !!form.goto.trim() || new Error(t('settings.forward.validation.goto')),
+	},
+}
 
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
@@ -84,5 +87,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

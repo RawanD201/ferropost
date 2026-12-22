@@ -3,12 +3,13 @@
 		v-model:show="show"
 		:title="$t('mailbox.form.exportTitle')"
 		:width="480"
+		:confirm-text="$t('common.actions.export')"
 		@confirm="onConfirm">
 		<bt-form class="pt-8px">
 			<n-form-item :label="$t('mailbox.form.domain')">
 				<domain-select v-model:value="form.domain"></domain-select>
 			</n-form-item>
-			<n-form-item label="Format">
+			<n-form-item :label="$t('mailbox.form.format')">
 				<n-select v-model:value="form.format" :options="formatOptions"></n-select>
 			</n-form-item>
 		</bt-form>
@@ -22,7 +23,7 @@ import DomainSelect from './DomainSelect.vue'
 const show = ref(false)
 
 const form = reactive({
-	domain: null as string | null,
+	domain: '' as string | null,
 	format: 'csv',
 })
 
@@ -36,7 +37,7 @@ const onConfirm = async () => {
 }
 
 const open = (val: string | null) => {
-	form.domain = val || null
+	form.domain = val || ''
 	form.format = 'csv'
 	show.value = true
 }
@@ -45,5 +46,3 @@ defineExpose({
 	open,
 })
 </script>
-
-<style lang="scss" scoped></style>

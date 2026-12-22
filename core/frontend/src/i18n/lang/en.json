@@ -1,13 +1,12 @@
 {
 	"common": {
 		"all": {
-			"text": "All",
-			"domain": "All Domains"
+			"domain": "All domains"
 		},
 		"time": {
 			"today": "Today",
 			"yesterday": "Yesterday",
-			"last7days": "Last 7 Days",
+			"last7days": "Last 7 days",
 			"custom": "Custom"
 		},
 		"unit": {
@@ -17,10 +16,9 @@
 			"seconds": "Seconds"
 		},
 		"columns": {
-			"actions": "Operator"
+			"actions": "Actions"
 		},
 		"actions": {
-			"view": "View",
 			"edit": "Edit",
 			"delete": "Delete",
 			"add": "Add",
@@ -29,81 +27,97 @@
 			"cancel": "Cancel",
 			"confirm": "Confirm",
 			"back": "Back",
-			"search": "Search",
 			"refresh": "Refresh",
 			"copy": "Copy",
 			"restart": "Restart",
 			"import": "Import",
 			"export": "Export",
-			"download": "Download",
 			"test": "Test",
 			"preview": "Preview",
-			"config": "Config",
+			"config": "Edit config",
 			"help": "Help",
 			"settings": "Settings",
-			"clear": "Clear"
+			"more": "More",
+			"close": "Close"
 		},
 		"useCopy": {
 			"noText": "No text to copy",
 			"success": "Copy successful",
 			"failed": "Copy failed"
+		},
+		"table": {
+			"total": "{count} in total",
+			"selected": "{count} selected"
 		}
 	},
 	"components": {
 		"tableHelp": {
-			"text1": "Submit {issues} for questions or suggestions, and light up a {star} on Github to support the project.",
-			"text2": "We highly value your active participation. Thank you."
+			"title": "Nothing here yet"
 		},
 		"upload": {
 			"error": {
-				"fileSizeExceeded": "The size of file [{fileName}] cannot exceed {maxSize}MB",
-				"uploadFailed": "File upload failed. Please try again"
+				"fileSizeExceeded": "{fileName} is larger than {maxSize} MB",
+				"uploadFailed": "Upload failed. Try again"
 			},
 			"prompt": {
-				"dragText": "Click or drag files to this area",
-				"supportedFiles": "Only {suffix} files are supported"
+				"dragText": "Drop a file here or click to choose one",
+				"supportedFiles": "Accepted: {suffix}"
 			}
+		},
+		"logs": {
+			"empty": "No log lines"
 		}
 	},
 	"layout": {
 		"header": {
-			"submit": "Submit a Request"
+			"submit": "Report a problem",
+			"toggleSidebar": "Show or hide the sidebar",
+			"theme": "Switch between light and dark",
+			"language": "Language"
 		},
 		"instances": {
-			"manage": "Manage Instances",
-			"add": "Add Instance",
+			"manage": "Manage servers",
+			"add": "Add server",
 			"namePlaceholder": "e.g. Production",
 			"urlPlaceholder": "e.g. https://mail.acme.com",
 			"current": "Current",
-			"noInstances": "No saved instances",
+			"noInstances": "No saved servers",
 			"deleteConfirm": "Remove \"{name}\"?",
-			"invalidUrl": "Invalid URL"
+			"invalidUrl": "Enter a full address, e.g. https://mail.example.com"
 		},
 		"menu": {
 			"overview": "Overview",
-			"market": "Email Marketing",
-			"task": "Task",
-			"template": "Template",
+			"market": "Email marketing",
+			"template": "Templates",
 			"sendApi": "Send API",
 			"contacts": "Contacts",
 			"subscribers": "Subscribers",
-			"group": "Group",
-			"domain": "Domain",
+			"group": "Groups",
+			"domain": "Domains",
 			"mailboxes": "Mailboxes",
 			"settings": "Settings",
-			"common": "Common Settings",
-			"bcc": "BCC",
-			"forward": "Mail Forward",
-			"logout": "Logout",
-			"service": "Service",
-			"logs": "Logs"
+			"common": "General",
+			"bcc": "Automatic BCC",
+			"forward": "Mail forwarding",
+			"logout": "Sign out",
+			"service": "Services",
+			"logs": "Logs",
+			"aiModel": "AI models",
+			"sendQueue": "Send queue",
+			"operationLogs": "Activity",
+			"errorLogs": "Server log"
+		},
+		"groups": {
+			"campaigns": "Campaigns",
+			"server": "Mail server",
+			"system": "System"
 		}
 	},
 	"login": {
 		"form": {
 			"usernamePlaceholder": "Username",
 			"passwordPlaceholder": "Password",
-			"loginButton": "Login",
+			"loginButton": "Sign in",
 			"changeCaptcha": "Click to change",
 			"captcha": "Verification code"
 		},
@@ -111,7 +125,9 @@
 			"usernameRequired": "Username cannot be empty!",
 			"passwordRequired": "Password cannot be empty!",
 			"captchaRequired": "Please enter the verification code"
-		}
+		},
+		"title": "Welcome back",
+		"subtitle": "Sign in to manage your mail server and campaigns."
 	},
 	"user": {
 		"logout": {
@@ -129,94 +145,100 @@
 		"opened": "Opened",
 		"clicked": "Clicked",
 		"bounced": "Bounced",
-		"delayedQueue": "Delayed Queue",
-		"mailProviders": "Mail Providers",
-		"sendStats": "Send Statistics",
+		"delayedQueue": "Waiting to be sent",
+		"mailProviders": "Mailbox providers",
+		"sendStats": "Sent mail",
 		"provider": {
-			"mailProvider": "Mail Provider",
+			"mailProvider": "Provider",
 			"delivered": "Delivered",
-			"open": "Open",
-			"click": "Click",
-			"bounce": "Bounce"
+			"open": "Opened",
+			"click": "Clicked",
+			"bounce": "Bounced"
 		},
 		"send": {
-			"successRate": "Success Rate",
-			"success": "Success",
+			"successRate": "Delivery rate",
+			"success": "Delivered",
 			"fail": "Failed",
-			"sendSuccess": "Send Success",
-			"sendFail": "Send Failed"
+			"sendSuccess": "Delivered",
+			"sendFail": "Failed"
 		},
 		"rate": {
-			"openRate": "Open Rate",
-			"clickRate": "Click Rate",
-			"bounceRate": "Bounce Rate"
+			"openRate": "Open rate",
+			"clickRate": "Click rate",
+			"bounceRate": "Bounce rate"
 		},
 		"sendFailDetails": {
-			"title": "Send Failed Details",
+			"title": "Mail that was not delivered",
 			"columns": {
 				"recipient": "Recipient",
-				"dsn": "Dsn",
+				"dsn": "Status code",
 				"delay": "Delay",
-				"delays": "Delays",
+				"delays": "Delay by step",
 				"status": "Status",
-				"relay": "Relay",
+				"relay": "Receiving server",
 				"details": "Details"
 			}
 		},
 		"sendQueue": {
 			"buttons": {
-				"refresh": "Refresh Queue",
-				"quickClear": "Quick Clear",
-				"paramConfig": "Queue Parameter Configuration",
-				"resend": "Resend",
-				"batchDelete": "Batch Delete",
-				"batchResend": "Resend"
+				"refresh": "Refresh",
+				"quickClear": "Clear queue",
+				"paramConfig": "Retry settings",
+				"resend": "Send now",
+				"batchDelete": "Delete",
+				"batchResend": "Send now"
 			},
 			"table": {
 				"columns": {
-					"sender": "Sender",
-					"recipient": "Recipient",
-					"arrivalTime": "Arrival Time",
-					"messageSize": "Message Size",
-					"delayReason": "Delay Reason",
-					"action": "Action"
+					"sender": "From",
+					"recipient": "To",
+					"arrivalTime": "Waiting since",
+					"messageSize": "Size",
+					"delayReason": "Reason for the delay",
+					"action": "Actions"
 				}
+			},
+			"empty": {
+				"title": "The queue is empty",
+				"text": "Mail that could not be delivered yet waits here for the next attempt."
 			},
 			"confirm": {
 				"quickClear": {
-					"title": "Quick Clear",
-					"content": "Are you sure you want to quickly clear the queue?"
+					"title": "Clear the queue",
+					"content": "All waiting mail is deleted and never delivered."
 				},
 				"resend": {
-					"title": "Resend",
-					"content": "Are you sure you want to resend the queue?"
+					"title": "Send now",
+					"content": "Try to deliver this mail right away?"
 				},
 				"delete": {
-					"title": "Delete Queue",
-					"content": "Are you sure you want to delete this queue?"
+					"title": "Delete mail",
+					"content": "This mail is deleted and never delivered."
 				},
 				"batchDelete": {
-					"title": "Batch Delete",
-					"content": "Are you sure you want to delete {count} send queues?"
+					"title": "Delete mail",
+					"content": "Mails deleted and never delivered: {count}"
 				},
 				"batchResend": {
-					"title": "Batch Resend",
-					"content": "Are you sure you want to resend {count} send queues?"
+					"title": "Send now",
+					"content": "Mails to deliver right away: {count}"
 				}
 			},
 			"paramConfig": {
-				"title": "Queue Parameter Configuration",
+				"title": "Retry settings",
+				"help": "Times are a number with s, m, h, d or w, for example 300s or 5d.",
+				"invalid": "Enter a time such as 300s or 5d",
 				"fields": {
-					"bounceQueueLifetime": "Bounce Queue Lifetime",
-					"maximalQueueLifetime": "Maximal Queue Lifetime",
-					"minimalBackoffTime": "Minimal Backoff Time",
-					"maximalBackoffTime": "Maximal Backoff Time",
-					"queueRunDelay": "Queue Run Delay",
-					"triggerTimeout": "Trigger Timeout"
+					"maximalQueueLifetime": "Give up on mail after",
+					"bounceQueueLifetime": "Give up on bounces after",
+					"minimalBackoffTime": "Shortest wait before a retry",
+					"maximalBackoffTime": "Longest wait before a retry",
+					"queueRunDelay": "Check the queue every",
+					"triggerTimeout": "Trigger timeout"
 				}
 			},
 			"queueLogs": {
-				"title": "Queue Logs"
+				"title": "Delivery log of {id}"
 			}
 		},
 		"api": {
@@ -230,237 +252,374 @@
 	},
 	"market": {
 		"task": {
-			"title": "Task",
+			"title": "Campaign",
 			"actions": {
-				"add": "Add Task",
-				"detail": "View",
+				"add": "Add campaign",
+				"detail": "Details",
 				"send": "Send",
 				"pause": "Pause",
 				"analytics": "Analytics"
 			},
 			"columns": {
-				"time": "Time",
+				"time": "Created",
 				"subject": "Subject",
 				"sender": "Sender",
-				"recipients": "To",
-				"success": "Success",
+				"recipients": "Recipients",
+				"success": "Delivered",
 				"failed": "Failed",
 				"status": "Status",
-				"remark": "Remark",
-				"estimatedTime": "Estimated Complet Time",
-				"progress": "Progress"
+				"estimatedTime": "Time left"
 			},
 			"status": {
-				"pending": "Pending",
-				"processing": "Processing",
-				"done": "Done",
-				"noIpWarmup": "No IP Warmup"
+				"pending": "Waiting",
+				"processing": "Sending",
+				"done": "Finished",
+				"paused": "Paused"
 			},
 			"search": {
 				"subjectPlaceholder": "Search by subject"
 			},
 			"changeStatus": {
-				"title": "Change Task Status [{subject}]",
-				"startConfirm": "Start sending task now?",
-				"pauseConfirm": "After pausing the task, you can continue sending it!"
+				"title": "{subject}",
+				"startConfirm": "Continue sending this campaign now?",
+				"pauseConfirm": "Pause this campaign? You can continue sending it later."
 			},
 			"delete": {
-				"title": "Delete Task",
-				"confirm": "Are you sure you want to delete the task \"{subject}\"?"
+				"title": "Delete campaign",
+				"confirm": "Delete the campaign \"{subject}\" and its statistics? This cannot be undone."
 			},
 			"detail": {
-				"title": "Task Details",
-				"displayName": "Display Name",
+				"title": "Campaign details",
+				"displayName": "Sender name",
 				"sender": "Sender",
-				"subject": "Mail Subject",
-				"groups": "Groups",
-				"sendTime": "Send Time",
-				"unsubscribeLink": "Unsubscribe Link",
-				"threads": "Threads Num",
-				"remark": "Remark",
+				"subject": "Subject",
+				"groups": "Group",
+				"sendTime": "Send time",
+				"unsubscribeLink": "Unsubscribe link",
+				"threads": "Threads",
+				"remark": "Note",
 				"yes": "Yes",
 				"no": "No",
 				"auto": "Auto"
 			},
 			"edit": {
-				"addTitle": "Add Task",
-				"editTitle": "Edit Task",
+				"addTitle": "New campaign",
+				"editTitle": "Edit campaign",
 				"from": "From",
 				"to": "To",
-				"displayName": "Display Name",
-				"displayNamePlaceholder": "Please enter display name",
+				"displayName": "Sender name",
+				"displayNamePlaceholder": "The name readers see, for example Northwind",
 				"subject": "Subject",
-				"subjectPlaceholder": "Please enter mail subject",
+				"subjectPlaceholder": "What the mail is about",
 				"recipients": "Recipients",
-				"recipientsPlaceholder": "Please select recipient groups",
-				"recipientsCount": "Send emails ({count} recipients)",
-				"template": "Email template",
-				"saveOutbox": "Save to outbox",
-				"ipWarmup": "Associate IP Warmup System",
-				"ipWarmupTip": "Enabling this will limit the sending rate",
-				"trackClick": "Track Clicks",
-				"trackOpen": "Track Opens",
+				"recipientsPlaceholder": "Choose a group",
+				"recipientsCount": "{count} contacts get this mail",
+				"template": "Template",
+				"ipWarmup": "IP warmup",
+				"ipWarmupTip": "Send slowly while the server address builds its reputation",
+				"trackClick": "Track clicks",
+				"trackOpen": "Track opens",
 				"unsubscribeLink": "Unsubscribe link",
-				"threads": "Threads",
+				"threads": "Sending speed (threads)",
 				"threadsAuto": "Auto",
 				"threadsCustom": "Custom",
 				"sendTime": "Send time",
-				"sendTimeNow": "Send now",
-				"remark": "Remark",
-				"remarkPlaceholder": "Please enter remark",
-				"testEmail": "Test email",
-				"testEmailPlaceholder": "Please enter test email",
+				"sendTimeNow": "Now",
+				"remark": "Note",
+				"remarkPlaceholder": "Only you see this",
+				"testEmail": "Address for a test mail",
+				"testEmailPlaceholder": "you{'@'}example.com",
 				"sendTest": "Send test mail",
-				"tags": "Tags",
-				"tagLogic": "Tag Logic",
+				"tags": "Only contacts with these tags",
+				"tagLogic": "Tag filter",
 				"preview": {
-					"empty": "Please select an email template to preview"
+					"empty": "Choose a template to see it here"
 				},
 				"validation": {
-					"displayNameRequired": "Please enter display name",
-					"subjectRequired": "Please enter mail subject",
-					"recipientsRequired": "Please select contact person",
-					"sendTimeRequired": "Please select send time",
-					"testEmailRequired": "Please enter test email",
-					"templateRequired": "Please select email template"
+					"displayNameRequired": "Enter a sender name",
+					"subjectRequired": "Enter a subject",
+					"recipientsRequired": "Choose a contact group",
+					"sendTimeRequired": "Choose a date and time",
+					"testEmailRequired": "Enter an address for the test mail",
+					"templateRequired": "Choose a template"
 				},
 				"discard": {
-					"title": "Tips",
-					"content": "Do you want to discard your current edits?"
-				}
+					"title": "Discard changes",
+					"content": "Leave without saving? Your changes are lost.",
+					"confirm": "Discard"
+				},
+				"sections": {
+					"message": "Message",
+					"recipients": "Recipients",
+					"delivery": "Delivery",
+					"options": "Options"
+				},
+				"group": "Contact group",
+				"tagsPlaceholder": "All contacts of the group",
+				"tagLogicOptions": {
+					"OR": "Any of",
+					"AND": "All of",
+					"NOT": "None of"
+				},
+				"trackClickTip": "Count who follows a link",
+				"trackOpenTip": "Count who opens the mail",
+				"unsubscribeTip": "Add a link to the end of the mail",
+				"sendTimeLater": "At a set time",
+				"submitNow": "Send campaign",
+				"submitLater": "Schedule campaign"
 			},
 			"createGroup": {
-				"title": "Create Group",
-				"groupName": "Group Name",
-				"email": "Email",
-				"groupNamePlaceholder": "Please enter group name",
+				"title": "Add group",
+				"groupName": "Name",
+				"email": "Contacts (CSV)",
+				"groupNamePlaceholder": "For example: Newsletter",
 				"validation": {
-					"groupNameRequired": "Please enter group name"
+					"groupNameRequired": "Enter a name for the group"
 				}
 			},
 			"loading": {
-				"creating": "Creating task, please wait...",
-				"updating": "Updating task, please wait...",
-				"deleting": "Deleting task, please wait...",
-				"pausing": "Pausing task, please wait...",
-				"resuming": "Resuming task, please wait...",
-				"sendingTest": "Sending test email, please wait..."
+				"creating": "Creating campaign...",
+				"updating": "Saving campaign...",
+				"deleting": "Deleting campaign...",
+				"pausing": "Pausing campaign...",
+				"resuming": "Continuing campaign...",
+				"sendingTest": "Sending test mail..."
+			},
+			"empty": {
+				"title": "No campaigns yet",
+				"text": "A campaign sends one mail to a group of contacts. You need a group and a template first.",
+				"noMatch": "No campaign has this subject"
+			},
+			"failures": {
+				"title": "Failed mails: {subject}",
+				"detailTitle": "Failed mails to {provider}",
+				"empty": "No failed mails",
+				"open": "Show the failed mails",
+				"provider": "Mail provider",
+				"count": "Mails",
+				"reasons": "Show reasons",
+				"recipient": "Recipient",
+				"code": "Code",
+				"answer": "Answer of the server",
+				"relay": "Server",
+				"delay": "Seconds",
+				"delays": "Delay by step"
 			}
 		},
 		"template": {
-			"uploadHtml": "Upload HTML File",
+			"uploadHtml": "Upload HTML file",
 			"actions": {
-				"add": "Add Template",
-				"duplicate": "Duplicate"
+				"add": "Add template",
+				"duplicate": "Duplicate",
+				"rename": "Rename"
 			},
 			"columns": {
-				"name": "Template Name",
+				"name": "Name",
 				"type": "Type",
-				"createdAt": "Created At"
+				"createdAt": "Created"
 			},
 			"types": {
-				"drag": "Drag",
+				"drag": "Drag and drop",
 				"html": "HTML",
 				"ai": "AI"
 			},
-			"edit": {
-				"confirm": "Confirm",
-				"cancel": "Cancel"
-			},
 			"search": {
-				"namePlaceholder": "Search template name"
+				"namePlaceholder": "Search by name"
 			},
 			"delete": {
-				"title": "Delete Template",
-				"confirm": "Are you sure to delete template {name}?"
+				"title": "Delete template",
+				"confirm": "Delete the template {name}? This cannot be undone."
 			},
 			"add": {
-				"namePlaceholder": "Please enter template name"
+				"namePlaceholder": "For example: December letter",
+				"nameRequired": "Enter a name for the template",
+				"title": "New template"
 			},
 			"preview": {
-				"title": "Template Preview"
+				"title": "Preview"
 			},
 			"loading": {
 				"creating": "Creating template, please wait...",
 				"updating": "Updating template, please wait...",
 				"copying": "Copying template, please wait...",
 				"deleting": "Deleting template, please wait..."
+			},
+			"empty": {
+				"title": "No templates yet",
+				"text": "A template holds the design of a mail. Campaigns and the send API use it.",
+				"noMatch": "No template has this name"
 			}
 		}
 	},
 	"template": {
-		"template": "Template",
+		"template": "Templates",
 		"createTpl": {
-			"sourceUrl": "Source Url",
-			"useAiTools": "Use AI tools to help you automatically generate email content and improve your work efficiency.",
+			"sourceUrl": "Domain the mail is for",
 			"create": "Create",
 			"notices": {
-				"domainListEmpty": "Please create the first domain for Ferropost to send emails",
-				"aiConfigurationInvalid": "AI large model is not currently configured, you cannot use AI model to create email templates",
-				"invalidBrandDomain": "Please create brand information for the domain first"
+				"domainListEmpty": "You need a sending domain first.",
+				"aiConfigurationInvalid": "No AI model is set up yet.",
+				"invalidBrandDomain": "This domain has no brand information yet. It is collected from the website when you create the template, or you can add it yourself.",
+				"initFailed": "The brand information could not be collected. Try again later.",
+				"createFailed": "The AI template could not be created. Check the AI model settings."
 			},
 			"buttons": {
-				"createNow": "Create Now",
-				"configureNow": "Configure Now"
-			}
+				"configureNow": "Set up a model",
+				"addDomain": "Add a domain",
+				"addBrand": "Add brand information"
+			},
+			"title": "New template",
+			"dragText": "Build the mail from blocks: text, images, buttons.",
+			"htmlText": "Write the HTML yourself or upload a file.",
+			"aiText": "Describe the mail in a chat and let an AI model write it."
 		},
 		"ai": {
-			"title": "AI Template",
-			"welcomeMessage": "You can say: Create a welcome email for users joining {domain}",
-			"greeting": "Let's create a beautiful email template.",
-			"brandName": "Ferropost",
+			"title": "AI template",
+			"welcomeMessage": "For example: write a welcome mail for people who join {domain}",
+			"greeting": "What should the mail say?",
 			"buttons": {
-				"regenerate": "Regenerate",
-				"info": "Info",
-				"view": "View",
-				"edit": "Edit",
+				"regenerate": "Ask again",
+				"info": "Usage",
+				"view": "Preview",
+				"edit": "HTML",
 				"copy": "Copy",
 				"copied": "Copied",
-				"apply": "Apply"
+				"apply": "Use this version",
+				"send": "Send message",
+				"stop": "Stop"
 			},
 			"spintax": {
-				"instruction": "Use Spintax syntax, with a requirement to include {count} variations"
+				"instruction": "Use Spintax syntax, with a requirement to include {count} variations",
+				"label": "Spintax variations"
 			},
 			"tips": {
-				"saveShortcut": "[Ctrl + s] to save your change"
+				"saveShortcut": "Ctrl + S saves your changes"
 			},
 			"loading": {
 				"message": "Loading... Please wait."
 			},
-			"send": "Send"
+			"send": "Create campaign",
+			"greetingText": "Describe the occasion, the readers and the tone. You can ask for changes afterwards.",
+			"writing": "Writing…",
+			"empty": "The mail appears here once it is written",
+			"model": "AI model"
+		},
+		"editor": {
+			"blocks": {
+				"title": "Blocks",
+				"hint": "Drag a block into the mail",
+				"columns": "Columns",
+				"button": "Button",
+				"link": "Link",
+				"divider": "Divider",
+				"header": "Heading",
+				"text": "Text",
+				"image": "Image",
+				"menu": "Menu"
+			},
+			"canvas": {
+				"empty": "The mail is empty. Drag a block here to start.",
+				"drop": "Drop it here",
+				"emptyColumn": "Drag blocks into this column",
+				"move": "Drag to move",
+				"duplicate": "Duplicate",
+				"delete": "Delete"
+			},
+			"tabs": {
+				"block": "Block",
+				"page": "Page",
+				"none": "Nothing selected",
+				"noneHint": "Click a block in the mail to change it."
+			},
+			"sections": {
+				"spacing": "Alignment and spacing",
+				"layout": "Column layout",
+				"column": "Column",
+				"row": "Row",
+				"line": "Line",
+				"menuItems": "Menu items",
+				"style": "Style"
+			},
+			"fields": {
+				"background": "Background",
+				"rowBackground": "Row background",
+				"contentBackground": "Content background",
+				"textColor": "Text color",
+				"width": "Width",
+				"auto": "Automatic",
+				"fontWeight": "Font weight",
+				"normal": "Normal",
+				"bold": "Bold",
+				"fontSize": "Font size",
+				"lineHeight": "Line height",
+				"letterSpacing": "Letter spacing",
+				"padding": "Padding",
+				"border": "Border",
+				"corners": "Rounded corners",
+				"eachSide": "Each side",
+				"eachCorner": "Each corner",
+				"top": "Top",
+				"right": "Right",
+				"bottom": "Bottom",
+				"left": "Left",
+				"topLeft": "Top left",
+				"topRight": "Top right",
+				"bottomLeft": "Bottom left",
+				"bottomRight": "Bottom right",
+				"align": "Alignment",
+				"alignLeft": "Left",
+				"alignCenter": "Center",
+				"alignRight": "Right",
+				"heading": "Heading size",
+				"imageUrl": "Image address",
+				"altText": "Alternative text",
+				"altHint": "Shown when the image does not load",
+				"direction": "Direction",
+				"horizontal": "Side by side",
+				"vertical": "Below each other",
+				"solid": "Solid",
+				"dotted": "Dotted",
+				"dashed": "Dashed",
+				"link": "Link address",
+				"newTab": "Open in a new tab",
+				"unsubscribe": "Unsubscribe link",
+				"columnName": "Column {n}",
+				"addColumn": "Add column",
+				"deleteColumn": "Delete column",
+				"itemText": "Text",
+				"itemLink": "Address",
+				"addItem": "Add item",
+				"deleteItem": "Delete item"
+			}
 		}
 	},
 	"contacts": {
 		"subscribers": {
-			"joinGroup": "Join Group",
+			"joinGroup": "Group",
 			"tags": "Tags",
-			"selectGroupHint": "Please select a group on the right",
 			"trends": {
-				"title": "Subscription Trends",
-				"subscriber": "Subscriber"
+				"subscriber": "Contacts",
+				"added": "New contacts",
+				"active": "Contacts by last activity"
 			},
 			"search": {
-				"emailPlaceholder": "Enter email address to search"
+				"emailPlaceholder": "Search by email"
 			},
 			"columns": {
 				"email": "Email",
-				"lastActiveAt": "Last Active Time"
+				"lastActiveAt": "Last active",
+				"status": "Status"
 			},
 			"status": {
 				"subscribed": "Subscribed",
 				"unsubscribed": "Unsubscribed",
 				"unconfirmed": "Unconfirmed"
 			},
-			"labels": {
-				"status": "Status: ",
-				"tags": "Tags: ",
-				"active": "Active: "
-			},
 			"activeSelect": {
 				"options": {
-					"all": "All",
-					"yes": "Yes",
-					"no": "No"
+					"all": "Any activity",
+					"yes": "Active",
+					"no": "Not active"
 				},
 				"timeOptions": {
 					"past7Days": "Past 7 days",
@@ -471,234 +630,250 @@
 				}
 			},
 			"actions": {
-				"setTag": "Set Tag"
+				"setTag": "Set tags"
 			},
 			"delete": {
-				"title": "Delete Subscriber",
-				"confirm": "Are you sure you want to delete subscriber {email}?"
+				"title": "Delete contact",
+				"confirm": "Delete {email} from this group? This cannot be undone."
 			},
 			"batchDelete": {
-				"title": "Batch Delete",
-				"confirm": "Are you sure you want to delete the selected subscribers?"
-			},
-			"select": {
-				"prefix": "Group:"
+				"title": "Delete contacts",
+				"confirm": "Delete the {count} selected contacts? This cannot be undone."
 			},
 			"edit": {
-				"title": "Change Group",
+				"title": "Edit contact",
 				"email": "Email",
 				"group": "Group",
-				"attributes": "Attributes",
+				"attributes": "Attributes (JSON)",
 				"statusOptions": {
-					"subscribe": "Subscribe",
-					"unsubscribe": "Unsubscribe"
+					"subscribe": "Subscribed",
+					"unsubscribe": "Unsubscribed"
 				},
 				"validation": {
-					"groupRequired": "Please select group"
+					"groupRequired": "Choose a group",
+					"attributes": "Attributes must be a JSON object"
 				}
 			},
 			"import": {
-				"title": "Import Contacts",
-				"group": "Group",
-				"data": "Data",
-				"pasteData": "Paste Data",
-				"uploadFile": "Upload File",
-				"pastePlaceholder": [
-					"Please paste data, one email per line, attributes (optional)",
-					"Example: example1@example.com",
-					"example1@example.com,\"{\"\"age\"\": \"\"13\"\", \"\"Gender\"\": \"\"XXX\"\"}\""
-				],
-				"fileTypeHint": "File type: csv, no more than 5 MB",
-				"overwriteLabel": "Overwrite existing users",
-				"overwriteDescription": "Whether to overwrite existing customer information in the list according to imported data during import",
-				"subscriptionStatus": "Subscription Status",
-				"status": "Status",
-				"exampleCsvLabel": "Example CSV",
-				"overwriteOptions": {
-					"no": "No",
-					"yes": "Yes"
-				},
+				"title": "Import contacts",
+				"group": "Groups",
+				"data": "Contacts",
+				"pasteData": "Paste text",
+				"uploadFile": "Upload file",
+				"overwriteLabel": "Overwrite existing contacts",
+				"overwriteDescription": "Replace the attributes of addresses that are already in the group",
+				"subscriptionStatus": "Subscription",
+				"status": "Address",
 				"subscriptionOptions": {
-					"subscribe": "Subscribe",
-					"unsubscribe": "Unsubscribe"
+					"subscribe": "Subscribed",
+					"unsubscribe": "Unsubscribed"
 				},
 				"statusOptions": {
 					"confirmed": "Confirmed",
-					"unconfirmed": "Unconfirmed"
+					"unconfirmed": "Not confirmed"
 				},
 				"validation": {
-					"groupRequired": "Please select group",
-					"dataRequired": "Please paste data, one email per line",
-					"fileRequired": "Please upload file"
-				}
+					"groupRequired": "Choose at least one group",
+					"dataRequired": "Paste at least one address",
+					"fileRequired": "Choose a CSV file"
+				},
+				"pasteHint": "One address per line. Attributes after the comma are optional."
 			},
 			"batchSetTag": {
-				"title": "Batch Set Tag",
+				"title": "Set tags",
 				"labels": {
-					"tag": "Tag",
+					"tag": "Tags",
 					"action": "Action"
 				},
 				"actions": {
-					"add": "Add",
-					"remove": "Remove"
+					"add": "Add these tags",
+					"remove": "Remove these tags"
 				}
 			},
 			"tagSelect": {
-				"manageTags": "Manage Tags"
+				"manageTags": "Manage tags"
 			},
 			"loading": {
 				"importSubscribers": "Importing contacts, please wait...",
 				"updateSubscriberGroup": "Updating group, please wait...",
 				"deleteSubscriber": "Deleting contacts, please wait...",
 				"batchSetTag": "Processing, please wait..."
+			},
+			"filters": {
+				"allGroups": "All groups",
+				"anyStatus": "Any status",
+				"tags": "Any tags",
+				"tagsHint": "Choose a group first"
+			},
+			"empty": {
+				"title": "No contacts yet",
+				"text": "Import a CSV file, or let people sign up with the form of a group.",
+				"noMatch": "No contact matches these filters"
 			}
 		},
 		"group": {
 			"search": {
-				"namePlaceholder": "Search by group name"
+				"namePlaceholder": "Search by name"
 			},
 			"columns": {
-				"name": "Group Name",
+				"name": "Name",
 				"subscribers": "Subscribers",
-				"unsubscribe": "Unsubscribed",
-				"createdAt": "Created At",
-				"type": "Type"
+				"createdAt": "Created",
+				"type": "Sign-up"
 			},
 			"type": {
-				"doubleOptin": "Double Opt-In",
-				"singleOptin": "Single Opt-In"
+				"doubleOptin": "Confirmed by email",
+				"singleOptin": "Without confirmation"
 			},
 			"export": {
-				"title": "Export Group",
-				"confirm": "Export {count} group(s)?"
+				"title": "Export groups",
+				"confirm": "Export the contacts of the selected groups ({count}) as:"
 			},
 			"form": {
-				"name": "Group Name",
-				"file": "File",
-				"nameRequired": "Please enter group name"
+				"name": "Name",
+				"file": "Contacts (optional)",
+				"nameRequired": "Enter a name for the group"
 			},
 			"add": {
-				"title": "Add Group"
+				"title": "Add group"
 			},
 			"rename": {
-				"title": "Rename Group"
+				"title": "Rename group"
 			},
 			"delete": {
-				"title": "Delete Group",
-				"confirm": "Are you sure to delete group {name}?"
-			},
-			"fileUpload": {
-				"hint": "File type: csv, not exceeding 10 MB"
+				"title": "Delete group",
+				"confirm": "Delete the group {name} and its contacts? This cannot be undone."
 			},
 			"loading": {
 				"createGroup": "Creating group, please wait...",
 				"updateGroup": "Updating group, please wait...",
 				"deleteGroup": "Deleting group, please wait...",
-				"exportGroup": "Exporting, please wait...",
-				"saveSettings": "Saving, please wait..."
+				"exportGroup": "Exporting...",
+				"saveSettings": "Saving..."
+			},
+			"actions": {
+				"rename": "Rename"
+			},
+			"empty": {
+				"title": "No groups yet",
+				"text": "A group is a list of contacts that campaigns are sent to.",
+				"noMatch": "No group has this name"
 			}
 		},
 		"settings": {
-			"title": "Settings",
+			"title": "Group settings",
 			"tabs": {
-				"subscribeForm": "Subscribe Form",
-				"subscribeSettings": "Subscribe Settings"
+				"subscribeForm": "Sign-up form",
+				"subscribeSettings": "Sign-up settings",
+				"unsubscribeSettings": "Unsubscribe settings"
 			},
 			"subscribeForm": {
 				"separateSubscriptionPage": {
-					"title": "Separate Subscription Page",
-					"description": "Simply copy and share this URL with users – the subscription form is ready to use."
+					"title": "Sign-up page",
+					"description": "Share this link. It opens a ready-made form for this group."
 				},
 				"embeddableForm": {
-					"title": "Embeddable Form",
-					"description": "Easily embed this subscription form into your website pages."
+					"title": "Form for your website",
+					"description": "Paste this code into a page of your website and style it as you like."
 				}
 			},
 			"subscribeSettings": {
 				"listType": {
-					"label": "List Type",
-					"placeholder": "Please select list type",
+					"label": "After somebody signs up",
 					"options": {
-						"doubleOptin": "Double Opt-in",
-						"singleOptin": "Single Opt-in"
+						"doubleOptin": "Ask them to confirm by email (double opt-in)",
+						"singleOptin": "Add them right away (single opt-in)"
 					}
 				},
 				"publicForm": {
-					"label": "Public subscribe page",
-					"description": "Offer this group to visitors on the public page /subscription/form. Other groups are not shown there."
+					"label": "Show on the public sign-up page",
+					"description": "Visitors of /subscription/form can choose this group"
 				},
 				"confirmEmail": {
-					"subject": "Confirmation Email Subject",
-					"redirectLink": "Confirmation Redirect Link",
-					"redirectDescription": "Enter the custom link below to redirect users to a confirmation page for their 'Double Opt-in' subscription",
-					"emailContent": "Confirmation Email",
-					"emailTip1": "If you customize the confirmation email, don't forget to include the confirmation link",
-					"emailTip2": "somewhere in your message"
+					"redirectLink": "After confirming the address",
+					"emailContent": "Confirmation email",
+					"text": "Asks new contacts to confirm their address.",
+					"linkTip": "The mail must contain the confirmation link:"
 				},
 				"welcomeEmail": {
-					"subject": "Welcome Email Subject",
-					"redirectLink": "Welcome Redirect Link",
-					"redirectDescription": "Please enter the link below to direct users to a custom confirmation page after they subscribe successfully",
-					"emailContent": "Welcome Email",
-					"sendThroughTip": "Messages are sent through the",
-					"mailboxTip": "mailbox of the default sending domain",
-					"enabledDescription": "When enabled, a thank you email will be sent to the user when they subscribe via the subscription form or API. This will not be triggered for manually added users.",
-					"templateVariablesTip": "You can use the information you collect in the subject and message of your thank you email, which is the Template Variables."
+					"redirectLink": "After signing up",
+					"emailContent": "Welcome email",
+					"enabledDescription": "Goes to people who sign up with the form or the API, not to contacts you import. Sent from {sender}.",
+					"templateVariablesTip": "Subject and content can use what you know about a contact:",
+					"enable": "Send a welcome email"
 				},
 				"alreadySubscribed": {
-					"redirectLink": "Already Subscribed Redirect Link"
+					"redirectLink": "If the address is already signed up"
+				},
+				"signUp": {
+					"title": "Sign-up",
+					"text": "How people join this group."
+				},
+				"redirects": {
+					"title": "Pages after sign-up",
+					"text": "Send people to pages of your own website. Without a link they see a standard page."
 				}
 			},
 			"unsubscribeSettings": {
-				"subject": "Unsubscribe Subject",
-				"redirectLink": "Unsubscribe Redirect Link",
-				"emailPage": "Unsubscribe Email Page",
-				"enabledDescription": "When enabled, an unsubscribe email will be sent to users when they unsubscribe or API unsubscribe. Manually added users will not trigger this feature."
-			}
+				"subject": "Subject",
+				"redirectLink": "Link",
+				"emailPage": "Goodbye email",
+				"enabledDescription": "Goes to people who unsubscribe themselves or through the API. Sent from {sender}.",
+				"redirectTitle": "Page after unsubscribing",
+				"redirectText": "Send people to a page of your own website. Without a link they see a standard page.",
+				"enable": "Send a goodbye email"
+			},
+			"emailSubject": "Subject",
+			"content": "Content"
 		},
 		"suspend": {
 			"buttons": {
-				"scanInvalidDomains": "Scan Invalid Domains",
-				"scanLogs": "Scan Logs",
-				"autoBlockFailedEmails": "Auto block failed emails"
+				"scanInvalidDomains": "Scan a group",
+				"scanLogs": "Scan log",
+				"autoBlockFailedEmails": "Block failing addresses automatically",
+				"clear": "Clear list"
 			},
 			"search": {
-				"emailPlaceholder": "Please enter email"
+				"emailPlaceholder": "Search by email"
 			},
 			"columns": {
 				"email": "Email",
-				"description": "Description",
+				"description": "Reason",
 				"status": "Status",
-				"addTime": "Add Time"
+				"addTime": "Added"
 			},
 			"status": {
-				"invalid": "Invalid",
-				"checking": "Checking"
+				"invalid": "Blocked",
+				"checking": "Watching"
 			},
 			"confirm": {
 				"clear": {
-					"title": "Clear",
-					"content": "This will clear all data under that type, do you continue?"
+					"title": "Clear list",
+					"content": "Remove all addresses from this list? They can get mail again."
 				},
 				"delete": {
-					"title": "Delete",
-					"content": "Are you sure you want to delete [{email}]"
+					"title": "Remove address",
+					"content": "Remove {email} from this list? It can get mail again."
 				}
 			},
 			"scan": {
-				"title": "Scan Invalid Domains",
+				"title": "Scan a group",
 				"form": {
-					"groupRequired": "Please select group"
+					"groupRequired": "Choose a group"
 				},
 				"methods": {
-					"noOperation": "no-operation",
-					"addToExceptionTable": "Added to the exception prevention table",
-					"deleteFromGroup": "The abnormal mailbox is deleted from the group"
-				}
+					"noOperation": "Only write them to the log",
+					"addToExceptionTable": "Add them to the suspend list",
+					"deleteFromGroup": "Delete them from the group"
+				},
+				"text": "Checks whether the domain of every address can receive mail.",
+				"confirm": "Scan",
+				"group": "Group",
+				"method": "Addresses that cannot be reached"
 			},
 			"scanLogs": {
-				"title": "Scan Logs",
-				"none": "None"
+				"title": "Scan log",
+				"none": "No scan has run yet"
 			},
 			"api": {
 				"loading": {
@@ -707,48 +882,58 @@
 					"clearing": "Clearing, please wait...",
 					"setting": "Setting, please wait..."
 				}
+			},
+			"title": "Suspend list",
+			"empty": {
+				"title": "No suspended addresses",
+				"text": "Addresses that keep failing are listed here and get no more campaigns.",
+				"noMatch": "No suspended address matches"
 			}
 		},
 		"tags": {
-			"addTag": "Add Tag",
-			"bulkTag": "Bulk Tag",
-			"searchPlaceholder": "Search tags",
+			"addTag": "Add tag",
+			"bulkTag": "Tag many contacts",
+			"searchPlaceholder": "Search by name",
 			"columns": {
-				"name": "Tag Name",
-				"groupName": "Group Name",
-				"createTime": "Created Time",
+				"name": "Name",
+				"groupName": "Group",
+				"createTime": "Created",
 				"actions": "Actions"
 			},
 			"delete": {
-				"title": "Delete Tag",
-				"confirm": "Are you sure you want to delete this tag 【{name}】?"
+				"title": "Delete tag",
+				"confirm": "Delete the tag {name}? The contacts stay in the group."
 			},
 			"bulk": {
-				"title": "Bulk tag contact",
+				"title": "Tag many contacts",
 				"form": {
 					"group": "Group",
 					"tags": "Tags",
-					"emails": "Emails",
-					"action": "Action",
-					"emailsPlaceholder": "Please paste emails, one per line"
+					"emails": "Addresses",
+					"action": "Who gets the tags",
+					"emailsPlaceholder": "One address per line"
 				},
 				"actions": {
-					"tagThese": "Tag these emails",
-					"tagExcept": "Tag everyone except these emails"
+					"tagThese": "These addresses",
+					"tagExcept": "Everyone in the group except these addresses"
+				},
+				"validation": {
+					"tagsRequired": "Choose at least one tag",
+					"emailsRequired": "Enter at least one address"
 				}
 			},
 			"form": {
 				"title": {
-					"create": "Create Tag",
-					"edit": "Edit Tag"
+					"create": "Add tag",
+					"edit": "Edit tag"
 				},
 				"fields": {
-					"name": "Tag Name",
+					"name": "Name",
 					"group": "Group"
 				},
 				"validation": {
-					"nameRequired": "Please enter tag name",
-					"groupRequired": "Please select group"
+					"nameRequired": "Enter a name for the tag",
+					"groupRequired": "Choose a group"
 				}
 			},
 			"loading": {
@@ -756,321 +941,332 @@
 				"deleting": "Deleting tag, please wait...",
 				"updating": "Updating tag, please wait...",
 				"bulkSetting": "Bulk setting, please wait..."
+			},
+			"title": "Tags",
+			"viewContacts": "Show contacts",
+			"empty": {
+				"title": "No tags yet",
+				"text": "Tags split a group, so that a campaign can go to a part of it.",
+				"noMatch": "No tag matches"
 			}
+		},
+		"csv": {
+			"hint": "CSV file with an email column and optional attributes",
+			"download": "Download example"
 		}
 	},
 	"domain": {
-		"addDomain": "Add Domain",
-		"help": "Add the domain you want to use to send emails",
+		"addDomain": "Add domain",
+		"help": "The domains you send from, and whether each one is ready to send.",
 		"columns": {
 			"domain": "Domain",
-			"quota": "Quota",
 			"mailboxes": "Mailboxes",
-			"defaultMailboxSize": "Default Mailbox Size",
 			"dedicatedIp": "Dedicated IP",
-			"actions": "Actions"
+			"actions": "Actions",
+			"dns": "DNS",
+			"certificate": "Certificate",
+			"blocklists": "Blocklists",
+			"storage": "Storage"
 		},
 		"ipSet": {
-			"title": "Dedicated IP Settings",
-			"titleWithDomain": "Dedicated IP Settings [{domain}]",
-			"dedicatedIp": "Dedicated IP: ",
-			"configFile": "Config File: ",
-			"connectionStatus": "Connection Status: ",
-			"warning": "You can activate the dedicated IP connection status by manually executing the following command in the SSH terminal\nIf you have multiple domains that need to configure dedicated IPs, we recommend that you configure all domains first and then execute the following command to avoid multiple interruptions to the mail server",
-			"getCommand": "Get Command",
-			"copyCommand": "Copy Command",
-			"operationReminder": "Operation Reminder",
-			"fixCommandTip": "If the command execution fails, you can execute this command to fix it: ",
-			"understood": "Got it",
-			"validation": {
-				"getCommandFirst": "Please get the command first"
+			"titleWithDomain": "Dedicated IP for {domain}",
+			"dedicatedIp": "Dedicated IP",
+			"configFile": "Configuration",
+			"connectionStatus": "Connection",
+			"warning": "To activate the connection, run a command on the server over SSH. It interrupts the mail server for a moment, so set up all domains with a dedicated IP first and run it once.",
+			"getCommand": "Get the command",
+			"fixCommandTip": "If that fails, this command repairs it:",
+			"command": "Command",
+			"status": {
+				"applied": "Active",
+				"failed": "Failed",
+				"applying": "Being applied",
+				"pending": "Waiting"
 			}
 		},
 		"status": {
-			"default": "Default"
+			"default": "Default",
+			"brand": "Has brand information"
 		},
 		"actions": {
-			"dnsRecord": "DNS Records",
-			"setDefault": "Set Default"
+			"dnsRecord": "DNS records",
+			"setDefault": "Make default"
 		},
 		"notSpam": {
-			"checkNow": "Check Now",
-			"logs": "Logs"
-		},
-		"checkLogs": {
-			"title": "Check Logs"
+			"checkNow": "Check now",
+			"logs": "Log",
+			"notChecked": "Not checked",
+			"clean": "Not listed",
+			"listed": "Listed on {count}"
 		},
 		"blacklistDetection": {
-			"title": "Black List Check",
-			"listed": "Listed: {count}",
-			"success": "Your IP is not on any known blacklist",
+			"success": "Not on any known blocklist",
 			"columns": {
-				"blacklist": "Black List",
-				"responseIp": "Response IP",
-				"checkTime": "Check Time"
-			}
+				"blacklist": "Blocklist",
+				"responseIp": "Answer",
+				"checkTime": "Checked"
+			},
+			"titleWithDomain": "Blocklist check for {domain}",
+			"result": "Result",
+			"checked": "{host} ({ip}) was checked against {count} blocklists on {time}.",
+			"intro": "Mail servers refuse mail from addresses on a blocklist. The check takes about two minutes.",
+			"logHint": "The check takes about two minutes. Refresh to follow it."
 		},
 		"setDefault": {
-			"title": "Set Default [{domain}]",
-			"confirm": "Are you sure to set this domain as default?"
+			"title": "Make {domain} the default?",
+			"confirm": "Mail without a sender domain of its own is sent from the default domain."
 		},
 		"delete": {
-			"title": "Delete Domain",
-			"confirm": "Are you sure you want to delete domain [{domain}]?"
+			"title": "Delete domain",
+			"confirm": "Delete {domain}? It can no longer send or receive mail."
 		},
 		"waitAndCheckDomainStatus": {
-			"success": "Brand information initialization successful.",
-			"error": "Brand information initialization failed.",
-			"loading": "Initializing brand information, please wait..."
+			"success": "The brand information is ready",
+			"error": "The brand information could not be read from the website",
+			"loading": "Reading the brand from the website…"
 		},
 		"form": {
-			"addTitle": "Add Domain",
-			"editTitle": "Edit Domain",
+			"addTitle": "Add domain",
 			"domain": "Domain",
-			"domainPlaceholder": "Please enter domain, e.g.: example.com",
-			"urlsPlacement": "Please enter url, e.g.: https://example.com",
-			"quota": "Domain Quota",
-			"mailboxCount": "Mailbox Count",
-			"globalCatch": "Catch All",
-			"globalCatchPlaceholder": "Forward non-existent emails to this address",
+			"urlsPlacement": "https://example.com",
+			"quota": "Storage for the domain",
+			"mailboxCount": "Mailbox limit",
+			"globalCatch": "Catch-all address",
+			"globalCatchPlaceholder": "Receives mail for addresses that do not exist",
 			"dedicatedIp": "Dedicated IP",
-			"notSet": "Not Set",
-			"testConnection": "Test Connection",
+			"notSet": "Not set",
+			"testConnection": "Test connection",
 			"validation": {
-				"domainRequired": "Domain name cannot be empty!",
-				"domainInputRequired": "Please enter domain first",
-				"dedicatedIpRequired": "Please enter dedicated IP first"
+				"domainRequired": "Enter a domain",
+				"domainInputRequired": "Enter a domain first",
+				"dedicatedIpRequired": "Enter a dedicated IP first"
 			},
 			"tips": {
-				"aRecordFailed": "A record resolution failed. Please check if the A record domain is resolved to the server IP",
-				"dnsSetup": "You need to add an A record in your DNS provider's console",
-				"cloudflare": "If using CloudFlare, please select [DNS only] when adding records"
+				"dnsSetup": "The name your mail server uses on the internet. Once the domain is added you get the DNS records for it."
 			},
-			"createBrandInfo": "Automatically create brand information",
-			"modelNotice": "To use this feature, you need to integrate an AI model first.",
-			"integrateImmediately": "Integrate immediately",
-			"modelDescription": "AI-driven information import automatically analyzes and creates brand information from email domains. After creation, you can modify it at your discretion.",
-			"extractBrand": "Extract brand and color",
-			"analyzeStructure": "Analyze content structure",
-			"importContent": "Import images and content",
-			"customLogo": "Use a custom logo (optional)",
-			"specifyDomain": "Specify a domain name",
-			"addMoreUrls": "Add more URLs",
-			"maxUrl": "Maximum of 3 URLs can be filled in."
+			"createBrandInfo": "Brand information for AI templates",
+			"modelNotice": "This needs an AI model.",
+			"integrateImmediately": "Set up a model",
+			"modelDescription": "An AI model reads your website and collects its logo, colours, images and content for email templates. You can change everything afterwards.",
+			"specifyDomain": "Website",
+			"hostname": "Mail server name",
+			"dedicatedIpHelp": "Only needed when the server has several IP addresses.",
+			"more": "Catch-all and dedicated IP",
+			"createBrandFrom": "Read the brand from a website"
 		},
 		"dns": {
-			"title": "DNS Records",
-			"verify": "Records set, verify DNS resolution",
+			"verify": "Check records",
 			"status": {
-				"ok": "OK",
-				"notSet": "Not Set"
-			},
-			"columns": {
-				"domain": "Domain"
+				"ok": "Verified",
+				"notSet": "Missing or different"
 			},
 			"table": {
-				"recordType": "Record Type",
+				"recordType": "Type",
 				"host": "Host",
 				"value": "Value",
-				"mxPriority": "MX Priority"
-			},
-			"step1": {
-				"title": "Step 1: Add A Record"
-			},
-			"step2": {
-				"title": "Step 2: Add MX Record",
-				"description": "Login to your domain service provider and add an MX record for email service (please copy the following parameters directly)"
-			},
-			"step3": {
-				"title": "Step 3: Add TXT Record",
-				"description": "Add TXT records for email anti-spam (please copy the following parameters directly)"
-			},
-			"step4": {
-				"title": "Step 4: Add PTR Record",
-				"description1": "(Optional) PTR record is used for reverse DNS lookup",
-				"description2": "Contact your IP provider to create PTR record"
+				"mxPriority": "Priority"
 			},
 			"dkim": {
-				"formatLabel": "DKIM Record Format:",
+				"formatLabel": "DKIM key length",
 				"keySize": {
-					"option2048": "2048-bit RSA Key",
-					"option1024": "1024-bit RSA Key"
+					"option2048": "2048-bit",
+					"option1024": "1024-bit"
+				}
+			},
+			"titleWithDomain": "DNS records for {domain}",
+			"count": "{done} of {total} records verified",
+			"intro": "Copy these records to the DNS settings of the domain, at your registrar or DNS provider. A change can take a few hours to show up.",
+			"allSet": "This domain is ready to send mail.",
+			"missing": "{count} missing",
+			"verified": "Verified",
+			"records": {
+				"a": {
+					"title": "Server address",
+					"help": "Points the mail server name to this server. On Cloudflare, choose \"DNS only\"."
 				},
-				"tips": {
-					"line1": "DKIM supports 2048-bit and 1024-bit RSA keys.",
-					"line2": "Prefer 2048-bit keys for stronger security.",
-					"line3": "Choose based on your DNS provider capability."
+				"mx": {
+					"title": "Incoming mail",
+					"help": "Tells other servers where to deliver mail for this domain. {'@'} stands for the domain itself."
+				},
+				"spf": {
+					"title": "SPF",
+					"help": "Lists the servers that may send for this domain. A domain can have only one SPF record: extend an existing one."
+				},
+				"dkim": {
+					"title": "DKIM",
+					"help": "Lets receivers check the signature on your mail. Use the 1024-bit key only if your provider refuses the long one."
+				},
+				"dmarc": {
+					"title": "DMARC",
+					"help": "Says what to do with mail that fails SPF and DKIM. Gmail and Yahoo require it for bulk mail."
+				},
+				"ptr": {
+					"title": "Reverse DNS",
+					"help": "Set this at the company that provides the server or its IP address, not in the domain's DNS."
 				}
 			}
 		},
 		"ssl": {
 			"expired": "Expired",
-			"daysLeft": "{days} days",
-			"notSet": "Not Set",
-			"title": "Domain SSL",
-			"tabs": {
-				"otherCertificate": "Other Certificate"
-			},
+			"daysLeft": "{days} days left",
+			"notSet": "Not set",
 			"cert": {
-				"brand": "Brand",
-				"domains": "Certificate Domains",
-				"privateKey": "Private Key (KEY)",
-				"certificate": "Certificate (CRT/PEM)",
-				"keyPlaceholder": "Enter private key content",
-				"certPlaceholder": "Enter certificate content"
+				"brand": "Issued by",
+				"domains": "Covers",
+				"privateKey": "Private key",
+				"certificate": "Certificate",
+				"status": "Status"
 			},
 			"actions": {
-				"applyFree": "Apply Free Certificate"
+				"applyFree": "Get free certificate",
+				"save": "Save certificate"
 			},
-			"tips": {
-				"paste": "Paste your KEY and CRT content, then save",
-				"chainCheck": "If the browser prompts that the certificate chain is incomplete, please check if the PEM certificate is correctly concatenated",
-				"pemFormat": "PEM format certificate = Domain certificate .crt + Root certificate (root_bundle).crt",
-				"defaultSite": "When no SSL default site is specified, sites without SSL configuration will use HTTPS to access sites with SSL enabled"
+			"titleWithDomain": "Certificate for {domain}",
+			"validUntil": "Valid until {date}, {days} days left",
+			"free": {
+				"title": "Free certificate from Let's Encrypt",
+				"help": "Encrypts mail to and from this server. The A record of the mail server name must be in place first."
+			},
+			"own": {
+				"title": "Your own certificate",
+				"help": "Paste both in PEM format. Put the intermediate certificates after the certificate of the domain."
 			}
 		},
 		"edit": {
-			"save": "Save",
+			"save": "Save changes",
 			"breadcrumb": {
-				"domain": "Domain",
-				"editDomain": "Edit Domain"
+				"back": "All domains"
 			},
 			"tabs": {
-				"domainConfiguration": "Domain Configuration",
-				"projectDetails": "Project Details",
-				"companyProfile": "Company Profile",
-				"styling": "Styling",
-				"sitemap": "Sitemap",
-				"footerSettings": "Footer Settings",
-				"aiSettings": "AI Settings"
+				"domainConfiguration": "Mail",
+				"projectDetails": "Brand",
+				"companyProfile": "Company",
+				"styling": "Colours and fonts",
+				"sitemap": "Links",
+				"footerSettings": "Footer"
 			},
 			"domainConfiguration": {
-				"title": "Email Domain Configuration",
-				"domain": "Domain",
-				"domainQuota": "Domain Quota",
-				"mailboxCount": "Mailbox Count",
-				"catchAll": "Catch all",
-				"dedicatedIp": "Domain Dedicated IP",
-				"dedicatedIpDesc": "Domain {domain} will specify this dedicated IP in iptables when sending and receiving emails. If your server has only one IP, you don't need to set this feature",
-				"notSet": "Not Set",
-				"testConnection": "Test Connection",
-				"catchAllDesc": "After you fill in the email here, all unknown emails under this domain will be forwarded to this email",
-				"domainQuotaDesc": "Set the available space for this domain",
-				"mailboxCountDesc": "Set how many mailboxes can be created for this domain",
-				"aiIntegrationWarning": "To use this feature, you need to integrate an AI model first.",
-				"integrateImmediately": "Integrate immediately",
-				"aiDescription": "AI-driven information import automatically analyzes and creates brand information from email domains. After creation, you can modify it at your discretion.",
-				"features": {
-					"extractBrand": "Extract brand and color",
-					"analyzeStructure": "Analyze content structure",
-					"importContent": "Import images and content",
-					"customLogo": "Use a custom logo (optional)"
-				},
-				"specifyDomain": "Specify a domain name",
-				"addMoreUrls": "Add more URLs",
-				"createNow": "Create Immediately",
+				"domainQuota": "Storage for the domain",
+				"mailboxCount": "Mailbox limit",
+				"catchAll": "Catch-all address",
+				"dedicatedIp": "Dedicated IP",
+				"dedicatedIpDesc": "Mail of this domain leaves from this address. Leave it empty when the server has only one IP.",
+				"notSet": "Not set",
+				"testConnection": "Test connection",
+				"catchAllDesc": "Receives all mail for addresses of this domain that do not exist.",
+				"aiIntegrationWarning": "This needs an AI model.",
+				"integrateImmediately": "Set up a model",
+				"aiDescription": "An AI model reads your website and collects its logo, colours, images and content for email templates. You can change everything afterwards.",
+				"specifyDomain": "Website",
+				"createNow": "Read website",
 				"brandInfo": "Brand information",
-				"noBrandInfo": "No brand information available.",
-				"fillDomain": "Please fill in the domain name",
-				"fillValidDomain": "Please fill in a valid domain name",
+				"fillDomain": "Enter the address of the website",
+				"fillValidDomain": "Enter a valid website address, such as https://example.com",
 				"validation": {
-					"setDedicatedIpFirst": "Please set the domain dedicated IP first"
+					"setDedicatedIpFirst": "Enter a dedicated IP first",
+					"limits": "Storage and mailbox limit must be more than 0"
 				},
 				"api": {
-					"testingConnection": "Testing connection, please wait..."
-				}
+					"testingConnection": "Testing the connection…"
+				},
+				"serverTitle": "Sending server",
+				"serverHelp": "The name and address this domain sends from. After a change, check the DNS records again.",
+				"limitsTitle": "Mailboxes",
+				"limitsHelp": "How much this domain may store and who gets mail without a mailbox.",
+				"useBrand": "Use it for AI templates"
 			},
 			"projectDetails": {
-				"title": "Project Details",
-				"projectName": "Project Name",
+				"title": "About the brand",
+				"projectName": "Brand name",
 				"description": "Description",
-				"brandLogos": "Brand Logos",
-				"logoSystem": "Logo System",
-				"logoSystemDesc": "Upload your brand's logo system to maintain consistent branding across your project",
-				"primaryLogo": "Primary Logo",
-				"primaryLogoDesc": "Horizontal version for headers",
-				"secondaryLogo": "Secondary Logo",
-				"secondaryLogoDesc": "Vertical/stacked version",
+				"brandLogos": "Logos",
+				"logoSystemDesc": "Images used in the header and footer of templates.",
+				"primaryLogo": "Primary logo",
+				"primaryLogoDesc": "Horizontal, for headers",
+				"secondaryLogo": "Secondary logo",
+				"secondaryLogoDesc": "Stacked version",
 				"favicon": "Favicon",
 				"faviconDesc": "Icon for browser tabs",
-				"loadingFailed": "loading failed",
-				"knowledgeBase": "Knowledge Base",
-				"newFile": "New File",
-				"edit": "Edit",
-				"preview": "Preview",
-				"newKnowledgeFile": "New Knowledge File",
-				"fileName": "File Name",
-				"day": "days",
-				"hour": "hours",
-				"minute": "minutes",
-				"ago": "ago",
-				"justNow": "just now",
-				"close": "Close",
-				"cancel": "Cancel",
-				"create": "Create",
-				"notice": "Notice",
-				"sureDel": "Are you sure you want to delete?"
+				"loadingFailed": "Could not load",
+				"knowledgeBase": "Knowledge files",
+				"newFile": "Add file",
+				"newKnowledgeFile": "Add knowledge file",
+				"fileName": "Name",
+				"sureDel": "Delete {name}? The AI can no longer use it.",
+				"help": "What the AI knows about the brand when it writes templates.",
+				"upload": "Upload",
+				"knowledgeHelp": "Facts the AI can use, such as products, prices or terms.",
+				"noFiles": "No files yet",
+				"updated": "Updated {time}",
+				"editKnowledgeFile": "Edit knowledge file",
+				"content": "Content (Markdown)",
+				"deleteTitle": "Delete file"
 			},
 			"companyProfile": {
-				"title": "Company Detail",
-				"legalCompanyName": "Legal Company Name",
-				"website": "web_site",
-				"organizationNumber": "Organization Number",
-				"additionalInfo": "Additional Company Information",
-				"contactInfo": "Contact Information",
-				"contactEmail": "Contact Email",
-				"phoneNumber": "Phone Number",
-				"supportUrl": "Support URL"
+				"title": "Company",
+				"legalCompanyName": "Legal name",
+				"website": "Website",
+				"additionalInfo": "More about the company",
+				"contactInfo": "Contact",
+				"contactEmail": "Email",
+				"phoneNumber": "Phone",
+				"supportUrl": "Support page",
+				"help": "Used for the sender details in templates.",
+				"contactHelp": "How recipients reach you."
 			},
 			"styling": {
-				"colorPalette": "Color Palette",
-				"accentColor": "Accent Color",
-				"textColor": "Text Color",
-				"pageBackground": "Page Background",
-				"containerBackground": "Container Background",
-				"linkFooterColor": "Link footer color",
-				"linkSocialColor": "Link social color",
-				"typography": "Typography",
-				"headingFont": "Heading Font",
-				"bodyFont": "Body Font",
-				"preview": "Preview:",
+				"colorPalette": "Colours",
+				"accentColor": "Accent",
+				"textColor": "Text",
+				"pageBackground": "Page background",
+				"containerBackground": "Content background",
+				"linkFooterColor": "Footer links",
+				"linkSocialColor": "Social links",
+				"typography": "Fonts",
+				"headingFont": "Headings",
+				"bodyFont": "Text",
 				"previewText": "The quick brown fox jumps over the lazy dog",
-				"typographyGuidelines": "Typography Guidelines:",
-				"webSafeFonts": "Use web-safe fonts for better compatibility",
-				"fallbackFonts": "Always include fallback fonts for better performance"
+				"colorHelp": "Hex values used in AI templates.",
+				"fontHelp": "Mail programs only show fonts the reader has. Use common ones and add a fallback, for example Georgia, serif."
 			},
 			"sitemap": {
-				"title": "Sitemap",
-				"addLink": "Add link"
+				"title": "Website links",
+				"addLink": "Add link",
+				"help": "Pages of your website that templates may link to.",
+				"empty": "No links yet",
+				"linkTitle": "Title",
+				"linkPath": "Path"
 			},
 			"footerSettings": {
-				"title": "Footer Settings",
-				"additionalContent": "Additional Content",
-				"copyrightText": "Copyright Text"
-			},
-			"aiSettings": {
-				"title": "AI Settings",
-				"defaultInstructions": "Default AI Instructions",
-				"emailGenerationInstructions": "Instructions for Email Generation",
-				"instructionsDescription": "These instructions will be used as default guidelines when generating new emails. You can override these instructions for individual emails as needed."
+				"title": "Footer",
+				"copyrightText": "Copyright",
+				"help": "The closing lines of every template.",
+				"disclaimer": "Disclaimer"
 			},
 			"common": {
-				"noBrandInfo": "There is no brand information for the current domain."
+				"noBrandInfo": "Create the brand information on the Mail tab first",
+				"saving": "Saving…",
+				"notFound": "The domain {domain} does not exist"
 			}
 		},
 		"api": {
 			"loading": {
-				"creating": "Creating domain, please wait...",
-				"updating": "Updating domain, please wait...",
-				"deleting": "Deleting domain, please wait...",
-				"settingSSL": "Setting SSL certificate, please wait...",
-				"refreshingDns": "Refreshing DNS records, please wait...",
-				"applyingCert": "Applying certificate, please wait...",
-				"settingDefault": "Setting default domain, please wait...",
-				"settingBrandInfo": "Setting domain brand info, please wait...",
-				"testingConnection": "Testing connection, please wait...",
-				"detecting": "Detecting, please wait..."
+				"creating": "Adding the domain…",
+				"updating": "Saving the domain…",
+				"deleting": "Deleting the domain…",
+				"settingSSL": "Saving the certificate…",
+				"refreshingDns": "Checking the DNS records…",
+				"applyingCert": "Requesting the certificate…",
+				"settingDefault": "Saving…",
+				"settingBrandInfo": "Reading the website…",
+				"testingConnection": "Testing the connection…",
+				"detecting": "Starting the check…"
 			}
+		},
+		"mailboxLimit": "Up to {count} mailboxes, {size} each by default",
+		"empty": {
+			"title": "No domains yet",
+			"text": "Add the domain you want to send from. You then get the DNS records to set for it."
 		}
 	},
 	"mailbox": {
@@ -1080,442 +1276,527 @@
 			"download": "Download"
 		},
 		"actions": {
-			"add": "Add Mailbox",
-			"batchAdd": "Batch Add",
-			"batchDelete": "Batch Delete",
-			"exportAll": "Export All"
+			"add": "Add mailbox",
+			"batchAdd": "Add several",
+			"batchDelete": "Delete mailboxes",
+			"exportAll": "Export",
+			"copyLogin": "Copy login"
 		},
 		"search": {
-			"usernamePlaceholder": "Search username"
+			"usernamePlaceholder": "Search address"
 		},
 		"domain": {
 			"selectPlaceholder": "Select domain"
 		},
 		"columns": {
-			"username": "Username",
-			"loginInfo": "Login Info(WebMail / SMTP)",
-			"quota": "Quota",
+			"username": "Address",
 			"type": "Type",
-			"status": "Status"
+			"status": "Active",
+			"storage": "Storage"
 		},
 		"userType": {
 			"admin": "Admin",
-			"general": "General User"
+			"general": "User"
 		},
 		"form": {
-			"addTitle": "Add Mailbox",
-			"editTitle": "Edit Mailbox",
-			"batchAddTitle": "Batch Add",
-			"exportTitle": "Export Mailbox",
-			"importTitle": "Import Mailbox",
-			"emailAddress": "Email Address",
+			"addTitle": "Add mailbox",
+			"editTitle": "Edit mailbox",
+			"batchAddTitle": "Add several mailboxes",
+			"exportTitle": "Export mailboxes",
+			"importTitle": "Import mailboxes",
+			"emailAddress": "Address",
 			"password": "Password",
-			"passwordPlaceholder": "Enter your mailbox password",
+			"passwordPlaceholder": "At least 8 characters",
 			"passwordKeep": "Leave empty to keep the current password",
-			"quota": "Quota",
-			"userType": "User Type",
-			"status": "Status",
+			"quota": "Storage",
+			"userType": "Type",
+			"status": "Active",
 			"domain": "Domain",
-			"prefix": "Email Prefix",
-			"count": "Email Count"
+			"prefix": "Name starts with",
+			"count": "How many",
+			"importHelp": "A CSV file with the columns username (the full address) and, if you like, password, full_name and quota in bytes. Mailboxes without a password get a random one.",
+			"displayName": "Display name",
+			"limitStorage": "Limit the storage",
+			"format": "Format",
+			"prefixHelp": "A number and two letters follow, for example user1ab."
 		},
 		"validation": {
-			"emailRequired": "Please enter email address",
+			"emailRequired": "Enter an address and choose a domain",
 			"passwordLength": "Password must be at least 8 characters",
-			"passwordFormat": "Password must contain at least one uppercase letter, one lowercase letter and one number",
-			"domainRequired": "Please select domain",
-			"prefixRequired": "Please enter email prefix",
-			"countRequired": "Please enter email count",
-			"fileRequired": "Please select upload file"
+			"passwordFormat": "Use at least one uppercase letter, one lowercase letter and one number",
+			"domainRequired": "Choose a domain",
+			"prefixRequired": "Enter the start of the name",
+			"countRequired": "Enter how many",
+			"fileRequired": "Choose a file",
+			"nameRequired": "Enter a name",
+			"quotaRequired": "Enter a limit above 0"
 		},
 		"delete": {
-			"title": "Delete Mailbox",
-			"confirm": "Are you sure you want to delete mailbox [{name}]?",
-			"batchConfirm": "Are you sure you want to delete {count} mailboxes?"
+			"title": "Delete mailbox",
+			"confirm": "Delete {name} and its mail?",
+			"batchConfirm": "Delete {count} mailboxes and their mail?"
 		},
 		"loginInfo": {
 			"template": "WebMail: {webmail}\nUsername: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
 		},
 		"api": {
 			"loading": {
-				"creating": "Creating Mailbox, please wait...",
-				"updating": "Updating Mailbox, please wait...",
-				"deleting": "Deleting Mailbox, please wait...",
-				"exporting": "Exporting Mailbox, please wait...",
-				"importing": "Importing Mailbox, please wait..."
+				"creating": "Adding…",
+				"updating": "Saving…",
+				"deleting": "Deleting…",
+				"exporting": "Exporting…",
+				"importing": "Importing…"
 			}
-		}
+		},
+		"empty": {
+			"title": "No mailboxes yet",
+			"text": "Add a mailbox to send and receive mail at one of your domains.",
+			"noMatch": "No mailbox matches"
+		},
+		"noLimit": "no limit"
 	},
 	"smtp": {
-		"title": "SMTP Relay Service Management",
-		"description": "Manage your SMTP relay services with support for multiple service providers",
+		"title": "SMTP relays",
+		"description": "Send the mail of chosen domains through another provider instead of directly from this server.",
 		"providers": {
-			"custom": "Custom SMTP"
+			"custom": "Other SMTP server"
 		},
 		"delete": {
-			"title": "Delete Relay",
-			"confirm": "Are you sure you want to delete this relay service [{name}]?"
+			"title": "Delete relay",
+			"confirm": "Delete {name}? Its domains send directly from this server again."
 		},
 		"card": {
-			"domain": "Bound Domain",
+			"domain": "Sender domains",
+			"server": "Server",
+			"username": "Username",
+			"dnsUpdateRequired": "Update SPF"
+		},
+		"form": {
+			"addTitle": "Add relay",
+			"editTitle": "Edit relay",
+			"remark": "Name",
+			"domain": "Sender domains",
 			"server": "Server",
 			"port": "Port",
 			"username": "Username",
-			"dnsUpdateRequired": "DNS records need updating"
-		},
-		"form": {
-			"addTitle": "Add SMTP",
-			"editTitle": "Edit SMTP",
-			"remark": "Remark",
-			"domain": "Bound Domain",
-			"server": "SMTP Server",
-			"port": "SMTP Port",
-			"username": "Username",
 			"password": "Password",
-			"authMethod": "Authentication Method",
-			"advancedFeatures": "Advanced Options",
-			"testConnection": "Test Connection",
-			"bind": " [Bound]",
-			"skipTlsVerify": "Skip TLS Verification",
-			"tlsOptions": {
-				"skip": "Skip",
-				"noSkip": "Don't Skip"
-			},
+			"authMethod": "Authentication",
+			"advancedFeatures": "Advanced",
+			"testConnection": "Test connection",
+			"bind": "(used by another relay)",
+			"skipTlsVerify": "Accept a server certificate that cannot be verified",
 			"validation": {
-				"nameRequired": "Please enter a relay name",
-				"serverRequired": "Please enter an SMTP server",
-				"portRequired": "Please enter an SMTP port"
-			}
+				"nameRequired": "Enter a name",
+				"serverRequired": "Enter a server",
+				"portRequired": "Enter a port"
+			},
+			"domainHelp": "Mail from these domains goes through the relay. A domain can use one relay.",
+			"authAutomatic": "Automatic",
+			"heloName": "HELO name"
 		},
 		"status": {
-			"online": "Online",
-			"offline": "Offline"
+			"online": "Connected",
+			"offline": "Not connected",
+			"disabled": "Off"
 		},
 		"api": {
 			"loading": {
-				"adding": "Adding SMTP, please wait...",
-				"editing": "Editing SMTP, please wait...",
-				"testing": "Testing SMTP connection, please wait...",
-				"deleting": "Deleting SMTP, please wait..."
+				"adding": "Adding the relay…",
+				"editing": "Saving the relay…",
+				"testing": "Testing the connection…",
+				"deleting": "Deleting the relay…"
 			}
+		},
+		"add": "Add relay",
+		"empty": {
+			"title": "No relays yet",
+			"text": "Mail goes out directly from this server. Add a relay to send through Gmail, Mailgun, AWS SES, SendGrid or another SMTP server."
+		},
+		"columns": {
+			"name": "Name",
+			"connection": "Connection",
+			"active": "Active"
+		},
+		"dns": {
+			"title": "SPF records for this relay",
+			"help": "Receivers only accept mail from the relay when the SPF record of the sender domain allows it. Replace the SPF record of each domain with the value below.",
+			"recordHelp": "Keep other services you already list in the record."
 		}
 	},
 	"settings": {
 		"service": {
-			"tips": "Tips: Ctrl+F Search keywords, Ctrl+S Save, Ctrl+H Search and replace",
-			"editTitle": "Online Edit {name}",
+			"tips": "Ctrl+F finds text, Ctrl+H replaces it, Ctrl+S saves. Restart the service to use the new configuration.",
+			"editTitle": "Configuration of {name}",
+			"openRspamd": "Open Rspamd",
 			"columns": {
-				"name": "Service Name",
-				"status": "Status"
+				"name": "Service",
+				"status": "Status",
+				"details": "Details"
 			},
 			"status": {
 				"running": "Running",
 				"stopped": "Stopped"
 			},
 			"restart": {
-				"title": "Restart Service",
-				"confirm": "Are you sure you want to restart [{name}]?"
+				"title": "Restart service",
+				"confirm": "Restart {name}? It is unavailable for a few seconds."
+			},
+			"empty": {
+				"title": "No services found",
+				"text": "Ferropost could not list its containers. Check that Docker is running on the server."
 			}
 		},
 		"bcc": {
-			"add": "Add BCC",
-			"edit": "Edit BCC",
-			"needCopy": "Need Copy",
-			"copyTo": "Copy to",
-			"domain": "Domain",
-			"type": "BCC Type",
+			"add": "Add BCC rule",
+			"edit": "Edit BCC rule",
+			"needCopy": "Mailbox or domain",
+			"copyTo": "Copy goes to",
+			"type": "Copied mail",
 			"status": "Status",
+			"active": "Active",
+			"inactive": "Off",
 			"types": {
-				"sender": "When sending",
-				"recipient": "When receiving"
+				"sender": "Mail it sends",
+				"recipient": "Mail it receives"
 			},
 			"delete": {
-				"title": "Delete BCC [{address}]",
-				"content": "Whether to delete the BCC setting?"
+				"title": "Delete BCC rule",
+				"content": "Mail of {address} is no longer copied to {goto}."
 			},
 			"placeholders": {
-				"needCopy": "Enter the users you need to BCC",
-				"copyTo": "Enter the email you need to receive the BCC"
+				"needCopy": "e.g. sales{'@'}example.com or example.com",
+				"copyTo": "e.g. archive{'@'}example.com"
+			},
+			"validation": {
+				"address": "Enter an email address or a domain",
+				"goto": "Enter an email address"
+			},
+			"empty": {
+				"title": "No BCC rules yet",
+				"text": "A rule sends a hidden copy of every mail of a mailbox or domain to another address, for example to an archive."
 			},
 			"loading": {
-				"adding": "Adding BCC, please wait...",
-				"saving": "Saving BCC, please wait...",
-				"deleting": "Deleting BCC, please wait..."
+				"adding": "Adding the rule…",
+				"saving": "Saving the rule…",
+				"deleting": "Deleting the rule…"
 			}
 		},
 		"forward": {
-			"add": "Add Forward",
-			"edit": "Edit Forward",
+			"add": "Add forwarding",
+			"edit": "Edit forwarding",
 			"columns": {
-				"address": "Address",
-				"goto": "Goto",
-				"domain": "Domain",
+				"address": "Mail to",
+				"goto": "Goes to",
 				"created": "Created",
-				"modified": "Modified",
-				"status": "Status"
+				"modified": "Changed",
+				"status": "Active"
 			},
 			"form": {
-				"status": "Status",
-				"forwardedUsers": "Forwarded users",
-				"forwardedUsersPlaceholder": "Enter the mailbox that needs to be forwarded",
-				"domain": "Domain",
-				"domainPlaceholder": "Domain name of the Forwarded users",
-				"receivingUser": "Receiving user",
-				"receivingUserPlaceholder": "Users who need to accept forwarded mail. If there are multiple, please separate them with newlines"
+				"status": "Active",
+				"forwardedUsers": "Mail to",
+				"forwardedUsersPlaceholder": "e.g. info{'@'}example.com",
+				"receivingUser": "Goes to",
+				"receivingUserPlaceholder": "One email address per line"
+			},
+			"validation": {
+				"address": "Enter the address to forward",
+				"goto": "Enter at least one address"
+			},
+			"empty": {
+				"title": "No forwarding yet",
+				"text": "Mail to one of your addresses can go on to other mailboxes, here or elsewhere."
 			},
 			"delete": {
-				"title": "Delete mail forward",
-				"content": "Are you sure you want to delete mail forward [{address}]?"
+				"title": "Delete forwarding",
+				"content": "Mail to {address} is no longer forwarded."
 			},
 			"loading": {
-				"adding": "Adding mail forward, please wait...",
-				"editing": "Editing mail forward, please wait...",
-				"deleting": "Deleting mail forward, please wait..."
+				"adding": "Adding the forwarding…",
+				"editing": "Saving the forwarding…",
+				"deleting": "Deleting the forwarding…"
 			}
 		},
 		"common": {
-			"confirm": "Update",
+			"groups": {
+				"security": "Sign-in and access",
+				"network": "Address and certificate",
+				"system": "Server",
+				"alerts": "Blocklist alerts"
+			},
+			"loadFailed": "The settings could not be loaded",
+			"tryAgain": "Try again",
+			"runOnServer": "Run this on the server to apply it:",
 			"security": {
-				"title": "Security Settings",
-				"username": "Change Username",
-				"currentUsername": "Current Username",
-				"newUsernamePlaceholder": "Enter new username",
-				"usernameRule": "4-20 characters, letters and numbers",
-				"changePassword": "Change Password",
-				"newPassword": "New Password",
-				"confirmPassword": "Confirm New Password",
-				"passwordStrength": "Password Strength",
-				"passwordMismatch": "Passwords do not match",
+				"username": "Username",
+				"usernameHelp": "The name the administrator signs in with.",
+				"usernameRule": "4 to 32 letters, digits or underscores",
+				"password": "Password",
+				"passwordHelp": "A new password signs you out everywhere. Sign in again with the new one.",
+				"newPassword": "New password",
+				"confirmPassword": "Repeat the new password",
+				"changePassword": "Change password",
+				"passwordStrength": "Password strength: {level}",
+				"passwordMismatch": "The passwords do not match",
 				"strength": {
-					"weak": "Weak",
-					"medium": "Medium",
-					"strong": "Strong"
+					"weak": "weak",
+					"medium": "medium",
+					"strong": "strong"
 				},
-				"securityPath": "Change Security Path",
-				"currentPath": "Current Path",
-				"newPathPlaceholder": "Enter new path, e.g. admin-abc123",
-				"pathRule": "Recommend using complex path for enhanced security",
-				"usernameValidation": {
-					"lengthError": "Username length must be between 4 and 20 characters",
-					"formatError": "Username must consist of letters, numbers or underscores",
-					"duplicateError": "Username cannot be the same as current username"
-				}
+				"path": "Sign-in path",
+				"pathHelp": "The sign-in page opens only under this path, so choose one that is hard to guess.",
+				"pathPlaceholder": "e.g. admin-abc123",
+				"pathRule": "Letters, digits, hyphens and underscores"
 			},
 			"network": {
-				"title": "Network Configuration",
-				"domain": "Domain Settings",
-				"currentDomain": "The access domain name of the console",
-				"newDomainPlaceholder": "Enter new domain, e.g. admin.yourdomain.com",
-				"domainRule": "Please enter a valid domain",
-				"ssl": "SSL Certificate Configuration",
-				"sslEnabled": "SSL Enabled",
-				"certStatus": "Certificate Status",
-				"certValid": "({days} days remaining)",
-				"sslCert": "SSL Certificate (PEM format)",
-				"sslKey": "Private Key (PEM format)",
-				"certPlaceholder": "-----BEGIN CERTIFICATE-----\nMIIFazCCA1OgAwIBAgIURv...\n-----END CERTIFICATE-----",
-				"keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG...\n-----END PRIVATE KEY-----",
-				"certValidStatus": "Certificate Valid",
-				"certExpiredStatus": "Certificate Expired",
-				"certExpireTime": "Certificate expires: {time}"
+				"domain": "Console address",
+				"domainHelp": "The host name this console and the mail server use. It needs an A record that points to this server.",
+				"domainPlaceholder": "e.g. mail.example.com",
+				"ssl": "Certificate",
+				"sslHelp": "Browsers and mail programs use it to check that they talk to this server.",
+				"certValid": "Valid until {time}, {days} days left",
+				"certExpired": "Expired on {time}",
+				"certMissing": "No valid certificate installed",
+				"requestCert": "Request a free certificate",
+				"ownCert": "Use your own",
+				"saveCert": "Save certificate",
+				"sslCert": "Certificate (PEM)",
+				"sslKey": "Private key (PEM)",
+				"keyHelp": "The current key is never shown. Paste the key that belongs to the certificate above.",
+				"requestTitle": "Request a free certificate",
+				"requestText": "Let's Encrypt issues it once this DNS record exists:",
+				"request": "Request certificate",
+				"recordType": "Type",
+				"recordHost": "Host",
+				"recordValue": "Value"
 			},
 			"system": {
-				"title": "System Configuration",
-				"port": "Port Settings",
-				"currentPort": "Current Port",
-				"terminalRequired": "This setting requires terminal operation",
-				"copyCommand": "Copy the above command and execute it in the server terminal",
-				"timezone": "Timezone Settings",
-				"currentTime": "Current System Timezone"
+				"port": "HTTPS port",
+				"portHelp": "The port this console listens on.",
+				"timezone": "Time zone",
+				"timezoneHelp": "Used for schedules, statistics and logs."
 			},
 			"ipWhitelist": {
-				"title": "IP Whitelist",
-				"enable": "Enable",
-				"disable": "Disable",
+				"title": "IP allowlist",
+				"description": "Only the addresses in the list can open the console. If you lock yourself out, run {command} on the server.",
+				"switch": "Allow only listed addresses",
 				"add": "Add",
-				"clear": "Clear",
-				"description": "Only allow IPs in the list to access, terminal command to disable: ferropost.sh cancel-ip-limit",
-				"placeholder": "Please enter IP address",
-				"validation": {
-					"ipRequired": "Please enter IP address"
-				},
+				"clear": "Remove all",
+				"empty": "No addresses yet. Add your own first.",
+				"placeholder": "IP address or range, e.g. 203.0.113.0/24",
 				"confirm": {
-					"deleteTitle": "Delete IP Whitelist",
-					"deleteContent": "Confirm to delete IP whitelist: {ip}",
-					"enableTitle": "Enable IP Whitelist",
-					"disableTitle": "Disable IP Whitelist",
-					"enableContent": "Confirm to enable IP whitelist, only whitelisted IP addresses can access after enabling",
-					"disableContent": "Confirm to disable IP whitelist, all IP addresses can access after disabling",
-					"clearTitle": "Clear IP Whitelist",
-					"clearContent": "Confirm to clear IP whitelist, all IP addresses can access after clearing"
+					"deleteTitle": "Remove address",
+					"deleteContent": "{ip} can no longer open the console while the allowlist is on.",
+					"enableTitle": "Turn on the allowlist",
+					"enableContent": "Every address that is not in the list loses access to the console.",
+					"disableTitle": "Turn off the allowlist",
+					"disableContent": "The console can be opened from every address again.",
+					"clearTitle": "Remove all addresses",
+					"clearContent": "The allowlist is emptied and turned off. The console can be opened from every address again."
 				}
 			},
 			"proxy": {
-				"title": "Reverse Proxy",
-				"description": "Reverse proxy address, used for external exposure, such as: subscription lists, unsubscribe emails, etc.",
-				"placeholder": "Please enter reverse proxy address",
-				"formatTip": "Format: https://example.com",
-				"reset": "Reset",
+				"title": "Public address",
+				"description": "If a reverse proxy sits in front of the console, enter its address. Subscribe, unsubscribe and tracking links use it.",
+				"formatTip": "Links now start with {url}",
+				"placeholder": "e.g. https://mail.example.com",
+				"reset": "Remove",
 				"resetConfirm": {
-					"title": "Reset Reverse Proxy",
-					"content": "Confirm to reset reverse proxy?"
+					"title": "Remove the public address",
+					"content": "Links use the console address again."
 				}
 			},
 			"api": {
-				"title": "API Settings",
-				"enableApi": "Enable API",
-				"apiDocUrl": "API Documentation URL",
-				"swaggerUrl": "Swagger URL",
+				"title": "API",
+				"description": "Other programs can use everything the console does. The token gives full access, so keep it secret.",
+				"enableApi": "Publish the API documentation",
+				"apiDocUrl": "OpenAPI file",
+				"swaggerUrl": "Documentation",
 				"token": "Token",
+				"noToken": "Only administrators see the token",
 				"confirm": {
-					"enable": "Enable API",
-					"disable": "Disable API",
-					"enableContent": "Do you want to enable API settings?",
-					"disableContent": "Do you want to disable API settings?"
+					"enable": "Publish the API documentation",
+					"disable": "Hide the API documentation",
+					"enableContent": "Everyone who can open the console address can read the documentation.",
+					"disableContent": "The documentation addresses stop working."
 				}
 			},
-			"notifySettings": {
-				"title": "Notification Settings",
-				"blacklist": {
-					"title": "Notify me when an IP/Domain is blacklisted",
-					"alarmSet": "Alarm Set",
-					"alarmSettings": {
-						"title": "Alarm Settings",
-						"name": "Name",
-						"senderEmail": "Sender Email",
-						"smtpPassword": "SMTP Password",
-						"smtpServer": "SMTP Server",
-						"port": "Port",
-						"recipientEmail": "Recipient Email"
-					},
-					"autoCheck": {
-						"title": "Automatically detect blacklists",
-						"confirm": {
-							"enableTitle": "Enable automatic blacklist detection",
-							"disableTitle": "Disable automatic blacklist detection",
-							"enableContent": "Are you sure to start Automatically detect blacklists service?",
-							"disableContent": "Are you sure to stop Automatically detect blacklists service?"
-						}
-					}
+			"alerts": {
+				"scan": "Daily check",
+				"scanHelp": "Looks up your domains and IP addresses in public blocklists.",
+				"scanSwitch": "Check automatically",
+				"enableTitle": "Turn on the check",
+				"enableContent": "Your domains and IP addresses are looked up in public blocklists every day.",
+				"disableTitle": "Turn off the check",
+				"disableContent": "You are no longer told when a domain or IP address is listed.",
+				"mail": "Alert by email",
+				"mailHelp": "Sends a mail when a domain or IP address gets listed. Use a mailbox on another server, as yours may be blocked then.",
+				"mailSwitch": "Send alerts",
+				"configure": "Set up sender",
+				"dialog": {
+					"title": "Alert mail",
+					"name": "Sender name",
+					"senderEmail": "Sender address",
+					"smtpPassword": "Password",
+					"passwordKeep": "Leave empty to keep the saved one",
+					"smtpServer": "SMTP server",
+					"port": "Port",
+					"recipients": "Send alerts to",
+					"recipientsPlaceholder": "One email address per line",
+					"test": "Saving sends a test mail to these addresses."
 				}
 			},
 			"retention": {
-				"title": "Mail retention time",
-				"currentDays": "{days} day(s)",
-				"trashHint": "Retention time for Trash emails",
-				"day": "Days"
+				"title": "Trash",
+				"help": "Deleted mail stays in the Trash folder this long.",
+				"day": "days"
 			}
 		},
 		"api": {
 			"loading": {
-				"restarting": "Restarting service, please wait...",
-				"saving": "Saving configuration, please wait...",
-				"setting": "Setting, please wait...",
-				"settingSSL": "Setting SSL, please wait...",
-				"applyingCert": "Applying certificate, please wait...",
-				"adding": "Adding, please wait...",
-				"deleting": "Deleting, please wait...",
-				"clearing": "Clearing, please wait..."
+				"restarting": "Restarting the service…",
+				"saving": "Saving the configuration…",
+				"setting": "Saving…",
+				"settingSSL": "Installing the certificate…",
+				"applyingCert": "Requesting the certificate…",
+				"adding": "Adding…",
+				"deleting": "Removing…",
+				"clearing": "Removing…"
 			}
 		},
 		"aiModel": {
+			"addProvider": "Add provider",
+			"removeProvider": "Remove provider",
+			"removeProviderText": "{name} and its models are removed.",
+			"empty": {
+				"title": "No AI providers yet",
+				"text": "Add one with its address and API key to write templates with AskAI."
+			},
+			"enabled": "On",
+			"disabled": "Off",
+			"use": "Use {name}",
 			"modelId": "Model ID",
-			"modelAlias": "Model Alias",
-			"modelFeature": "Model Feature",
-			"contentLength": "Maximum Context Length",
-			"supplierTitle": "Supplier Title",
-			"supplierName": "Supplier Name",
-			"aPIKey": "API Key",
-			"apiPath": "Base Url",
-			"check": "Check",
-			"getKey": "Click to Get Key",
-			"example": "Example",
-			"saveAPI": "Save API",
-			"model": "Model",
-			"byDefault": "By default, all models are retrieved from /models",
-			"addModel": "Add Model"
+			"modelAlias": "Display name",
+			"modelFeature": "Can do",
+			"capability": {
+				"llm": "Text",
+				"vision": "Images as input",
+				"tools": "Tools",
+				"textToImage": "Create images"
+			},
+			"contentLength": "Context length (tokens)",
+			"supplierTitle": "Name",
+			"supplierName": "Identifier",
+			"supplierNameHelp": "Letters, digits, dots, hyphens and underscores",
+			"aPIKey": "API key",
+			"apiPath": "Base URL",
+			"check": "Test connection",
+			"getKey": "How to get an API key",
+			"undo": "Undo changes",
+			"example": "e.g. {url}",
+			"model": "Models",
+			"byDefault": "Read from the provider when it is first used. Add others by hand.",
+			"addModel": "Add model",
+			"removeModel": "Remove model",
+			"removeModelText": "{name} can no longer be chosen in AskAI.",
+			"noModels": "No models yet. Save an API key first or add one by hand.",
+			"required": "This field is required",
+			"loading": {
+				"testing": "Testing the connection…"
+			}
 		}
 	},
 	"logs": {
 		"table": {
 			"columns": {
-				"username": "Username",
-				"type": "Type",
-				"operatingTime": "Operating Time",
-				"details": "Details"
+				"username": "User",
+				"type": "Area",
+				"operatingTime": "Time",
+				"details": "What happened"
 			}
 		},
 		"filter": {
-			"all": "All"
+			"all": "All areas"
 		},
 		"search": {
-			"placeholder": "Please enter details/IP to search"
+			"placeholder": "Search text or IP address"
+		},
+		"empty": {
+			"title": "No activity found",
+			"text": "Sign-ins and changes made in the console are listed here."
+		},
+		"error": {
+			"description": "The newest lines the Ferropost core wrote, warnings and errors included."
 		}
 	},
 	"api": {
 		"title": "Send API",
-		"timeRange": "Time Range: ",
-		"status": "Status: ",
-		"search": "Search: ",
-		"searchPlaceholder": "Please enter API name",
-		"refreshData": "Refresh Data",
-		"createNew": "Create API",
+		"searchPlaceholder": "Search by name",
+		"refreshData": "Refresh",
+		"createNew": "Add API key",
 		"statusOptions": {
-			"all": "All",
+			"all": "Any status",
 			"active": "Active",
-			"inactive": "Inactive"
+			"inactive": "Off"
 		},
 		"columns": {
-			"apiName": "API Name",
-			"apiKey": "API Key",
-			"sendCount": "Send Count",
-			"openRate": "Open Rate",
-			"clickRate": "Click Rate",
-			"bounceRate": "Bounce Rate",
+			"apiName": "Name",
+			"apiKey": "Key",
+			"sendCount": "Sent",
+			"openRate": "Opened",
+			"clickRate": "Clicked",
+			"bounceRate": "Bounced",
 			"status": "Status"
 		},
 		"statusLabels": {
 			"active": "Active",
-			"inactive": "Inactive"
+			"inactive": "Off"
 		},
 		"confirmDelete": {
-			"title": "Delete API [{apiName}]",
-			"content": "Are you sure you want to delete this API?"
+			"title": "Delete {apiName}",
+			"content": "Delete this API key? Software that uses it can no longer send mail."
 		},
 		"overview": {
-			"totalSend": "Total Sent",
-			"avgOpenRate": "Avg Open Rate",
-			"avgClickRate": "Avg Click Rate",
-			"avgBounceRate": "Avg Bounce Rate"
+			"totalSend": "Sent",
+			"avgOpenRate": "Opened",
+			"avgClickRate": "Clicked",
+			"avgBounceRate": "Bounced"
 		},
 		"form": {
-			"apiName": "API Name",
-			"status": "Status",
-			"ipWhitelist": "IP Whitelist",
-			"apiNamePlaceholder": "Please enter API name",
-			"ipWhitelistPlaceholder": "Multiple IPs separated by commas, empty means no restriction",
-			"advancedFeatures": "Advanced Features",
+			"apiName": "Name",
+			"status": "Active",
+			"ipWhitelist": "Allowed IP addresses",
+			"apiNamePlaceholder": "For example: Web shop",
+			"ipWhitelistPlaceholder": "Separated by commas; empty allows all",
+			"advancedFeatures": "More options",
 			"validation": {
-				"apiNameRequired": "Please enter API name",
-				"addresserRequired": "Please select sender",
-				"templateRequired": "Please select template"
+				"apiNameRequired": "Enter a name",
+				"addresserRequired": "Choose a sender",
+				"templateRequired": "Choose a template"
 			},
 			"title": {
-				"edit": "Edit API",
-				"add": "Add API"
+				"edit": "Edit API key",
+				"add": "Add API key"
 			},
 			"group": {
-				"label": "Recipient Groups",
-				"tips": {
-					"choose": "Selecting a group: All new contacts added via this API will be automatically added to the selected group.",
-					"autoCreate": "No group selected: The system will auto-create a dedicated group for this API to store all new contacts."
-				}
-			}
+				"label": "Group for new recipients",
+				"tip": "Recipients are added to this group. Without a choice, a new group is made for this key."
+			},
+			"statusTip": "Mail can be sent with this key"
 		},
 		"loading": {
-			"creating": "Creating, please wait...",
-			"updating": "Updating, please wait...",
-			"deleting": "Deleting, please wait..."
+			"creating": "Creating...",
+			"updating": "Saving...",
+			"deleting": "Deleting..."
+		},
+		"empty": {
+			"title": "No API keys yet",
+			"text": "An API key lets your own software send single mails, such as receipts and password resets.",
+			"noMatch": "No API key matches"
+		},
+		"test": {
+			"title": "Test API key",
+			"text": "Enter an address and run the command in a terminal. It sends one mail.",
+			"command": "Command"
 		}
 	}
 }

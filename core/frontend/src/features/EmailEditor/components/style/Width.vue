@@ -1,16 +1,13 @@
 <template>
-	<container label="Width">
+	<container :label="$t('template.editor.fields.width')">
 		<template #value>
-			<!-- <base-number v-model:value="value"></base-number> -->
-			<div class="w-180px">
-				<n-slider v-model:value="width" :step="1" @update:value="onUpdateWidth" />
-			</div>
+			<n-slider v-model:value="width" class="flex-1" :step="1" @update:value="onUpdateWidth" />
+			<span class="w-40px text-right whitespace-nowrap tabular-nums">{{ width }}%</span>
 		</template>
 	</container>
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from "vue"
 import Container from './BaseContainer.vue'
 
 const value = defineModel<string>('value', {

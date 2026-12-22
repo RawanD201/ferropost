@@ -24,7 +24,6 @@ const route: RouteRecordRaw = {
 					path: 'service',
 					name: 'SettingsService',
 					meta: { title: 'Service', titleKey: 'layout.menu.service' },
-
 					component: () => import('@/views/settings/service/index.vue'),
 				},
 				{
@@ -42,13 +41,13 @@ const route: RouteRecordRaw = {
 				{
 					path: 'ai-model',
 					name: 'AiModel',
-					meta: { title: 'AI Model', titleKey: '' },
+					meta: { title: 'AI Model', titleKey: 'layout.menu.aiModel' },
 					component: () => import('@/views/settings/ai-model/index.vue'),
 				},
 				{
 					path: 'send-queue',
 					name: 'SendQueue',
-					meta: { title: 'Send Queue', titleKey: '' },
+					meta: { title: 'Send Queue', titleKey: 'layout.menu.sendQueue' },
 					component: () => import('@/views/settings/send-queue/index.vue'),
 				},
 			],
@@ -56,7 +55,7 @@ const route: RouteRecordRaw = {
 		{
 			path: 'rspamd',
 			name: 'SettingsRspamd',
-			meta: { title: 'Rspamd', titleKey: '', hidden: true },
+			meta: { title: 'Rspamd', hidden: true },
 			component: () => import('@/views/settings/rspamd/index.vue'),
 		},
 	],

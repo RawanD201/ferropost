@@ -1,5 +1,5 @@
 <template>
-	<div class="p-20px">
+	<div class="p-16px">
 		<StyleForm v-model:value="pageStyle" />
 	</div>
 </template>
@@ -8,6 +8,8 @@
 import { useConfig } from '../../hooks/useConfig'
 import { useSetData } from '../../hooks/useSetData'
 import { useNormalForm } from '../style/useNormalForm'
+
+const { t } = useI18n()
 
 const { pageConfig } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -34,11 +36,10 @@ watch(
 const [StyleForm] = useNormalForm([
 	{
 		attrKey: 'backgroundColor',
-		label: 'Background Color',
+		label: t('template.editor.fields.background'),
 	},
 	{
 		attrKey: 'widthNumber',
-		label: 'Width',
 		key: 'width',
 	},
 ])

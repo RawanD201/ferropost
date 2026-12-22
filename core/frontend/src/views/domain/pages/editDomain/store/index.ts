@@ -7,13 +7,11 @@ const editDomainStore = defineStore('editDomainStore', () => {
 	const domainTit = ref('')
 	const domainIp = ref('')
 	const hostname = ref('')
-	const quota = ref('0')
-	const unit = ref('B')
+	const quota = ref(0)
 	const mailboxes = ref(0)
 	const catch_email = ref('')
 	const urls = ref(['https://'])
 	const brandInfo = ref(false)
-	const waitAndCheckDomainStatusRef = ref()
 	const createdBrandInfo = ref(false)
 
 	// Project detail
@@ -74,22 +72,16 @@ const editDomainStore = defineStore('editDomainStore', () => {
 	const copyright_text = ref('')
 	const disclaimer = ref('')
 
-	// Ai settings
-	const hasGotAisettings = ref(false)
-	const prompt = ref('')
-
 	return {
 		hasGotDomainConfiguration,
 		domainTit,
 		domainIp,
 		hostname,
 		quota,
-		unit,
 		mailboxes,
 		catch_email,
 		urls,
 		brandInfo,
-		waitAndCheckDomainStatusRef,
 		createdBrandInfo,
 
 		hasGotProjectDetail,
@@ -134,9 +126,6 @@ const editDomainStore = defineStore('editDomainStore', () => {
 		hasGotFootersettings,
 		copyright_text,
 		disclaimer,
-
-		hasGotAisettings,
-		prompt,
 	}
 })
 

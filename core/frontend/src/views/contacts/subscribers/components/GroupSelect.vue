@@ -1,5 +1,5 @@
 <template>
-	<n-select v-model:value="value" :options="groupOptions"> </n-select>
+	<n-select v-model:value="value" :options="groupOptions" :filterable="true"> </n-select>
 </template>
 
 <script lang="ts" setup>
@@ -12,7 +12,7 @@ const { t } = useI18n()
 
 const value = defineModel<string | number>('value')
 
-const groupOptions = ref<SelectOption[]>([{ label: t('common.all.text'), value: 0 }])
+const groupOptions = ref<SelectOption[]>([{ label: t('contacts.subscribers.filters.allGroups'), value: 0 }])
 
 const getGroupOptions = async () => {
 	const res = await getGroupAll()
@@ -21,7 +21,7 @@ const getGroupOptions = async () => {
 			label: item.name,
 			value: item.id,
 		}))
-		groupOptions.value.unshift({ label: t('common.all.text'), value: 0 })
+		groupOptions.value.unshift({ label: t('contacts.subscribers.filters.allGroups'), value: 0 })
 	}
 }
 

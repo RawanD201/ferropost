@@ -1,6 +1,4 @@
 <template>
-	<div class="drag-icon">
-		<i class="i-mdi-alert-circle"></i>
-	</div>
-	<div class="drag-text text-error">{{ $t('components.upload.error.uploadFailed') }}</div>
+	<i class="drag-icon i-lucide-circle-alert text-error!"></i>
+	<div class="drag-text">{{ $t('components.upload.error.uploadFailed') }}</div>
 </template>

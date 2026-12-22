@@ -1,5 +1,5 @@
 <template>
-	<ul class="bt-tips flex flex-col gap-4px list-outside list-disc leading-20px text-[#777]">
+	<ul class="bt-tips flex flex-col gap-4px list-outside list-disc leading-20px text-desc">
 		<slot></slot>
 	</ul>
 </template>

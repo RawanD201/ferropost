@@ -3,12 +3,15 @@
 		<div class="pt-12px">
 			<bt-form ref="formRef" :model="form" :rules="rules">
 				<n-form-item :label="t('contacts.group.form.name')" path="name">
-					<n-input v-model:value="form.name"></n-input>
+					<n-input
+						v-model:value="form.name"
+						:placeholder="t('market.task.createGroup.groupNamePlaceholder')">
+					</n-input>
 				</n-form-item>
-				<n-form-item label="List Type">
+				<n-form-item :label="t('contacts.group.columns.type')">
 					<n-select v-model:value="form.double_optin" :options="statusOptions"></n-select>
 				</n-form-item>
-				<n-form-item :label="t('contacts.group.form.file')" path="file_data">
+				<n-form-item :label="t('contacts.group.form.file')" path="file_data" :show-feedback="false">
 					<div class="flex-1">
 						<bt-file-upload
 							:is-upload="false"
@@ -16,16 +19,8 @@
 							:accept="['csv']"
 							@change="handleChangeFile">
 						</bt-file-upload>
-						<div class="mt-8px text-desc">
-							<span class="mr-4px">{{ t('contacts.group.fileUpload.hint') }}</span>
-							<n-button text type="primary" @click="handleDownloadTemplate">
-								{{ $t('common.actions.download') }}
-							</n-button>
-						</div>
+						<csv-example />
 					</div>
-				</n-form-item>
-				<n-form-item label="Example raw CSV">
-					<pre class="csv-example">{{ example }}</pre>
 				</n-form-item>
 			</bt-form>
 		</div>
@@ -35,8 +30,9 @@
 <script lang="ts" setup>
 import { UploadFileInfo } from 'naive-ui'
 import { useModal } from '@/hooks/modal/useModal'
-import { downloadFile } from '@/api/modules/public'
 import { createGroup } from '@/api/modules/contacts/group'
+
+import CsvExample from '../../components/CsvExample.vue'
 
 const { t } = useI18n()
 
@@ -55,19 +51,14 @@ const rules = {
 	name: {
 		required: true,
 		message: t('contacts.group.form.nameRequired'),
-		trigger: 'blur',
+		trigger: ['blur', 'input'],
 	},
 }
 
 const statusOptions = [
-	{ label: 'Single Opt-in', value: 0 },
-	{ label: 'Double Opt-in', value: 1 },
+	{ label: t('contacts.group.type.singleOptin'), value: 0 },
+	{ label: t('contacts.group.type.doubleOptin'), value: 1 },
 ]
-
-const example = `email,attributes
-example1@example.com,"{""age"": ""13"", ""Gender"": ""XXX""}"
-example2@example.com,"{""age"": ""45"", ""city"": ""XXX""}"
-`
 
 const handleChangeFile = (file: UploadFileInfo) => {
 	const reader = new FileReader()
@@ -80,14 +71,13 @@ const handleChangeFile = (file: UploadFileInfo) => {
 	}
 }
 
-const handleDownloadTemplate = async () => {
-	await downloadFile({ file_path: './template/example_recipients.csv' })
-}
-
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {
 			form.name = ''
+			form.double_optin = 0
+			form.file_data = ''
+			form.file_type = ''
 		}
 	},
 	onConfirm: async () => {
@@ -98,17 +88,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped>
-.csv-example {
-	width: 100%;
-	margin: 0;
-	padding: 16px 24px;
-	background: none;
-	border: 1px solid var(--color-border-1);
-	border-radius: 4px;
-	overflow-x: auto;
-	white-space: pre;
-	word-wrap: normal;
-}
-</style>

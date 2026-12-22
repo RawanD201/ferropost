@@ -1,5 +1,5 @@
 <template>
-	<container label="Layout">
+	<container :label="$t('template.editor.fields.direction')">
 		<template #value>
 			<div class="w-140px">
 				<n-select v-model:value="value" :options="options"></n-select>
@@ -11,21 +11,15 @@
 <script lang="ts" setup>
 import Container from './BaseContainer.vue'
 
-interface Props {
-	label?: string
-}
-
-withDefaults(defineProps<Props>(), {
-	label: '',
-})
+const { t } = useI18n()
 
 const value = defineModel<string>('value', {
 	default: '',
 })
 
 const options = [
-	{ label: 'Horizontal', value: 'inline-block' },
-	{ label: 'Vertical', value: 'block' },
+	{ label: t('template.editor.fields.horizontal'), value: 'inline-block' },
+	{ label: t('template.editor.fields.vertical'), value: 'block' },
 ]
 
 if (!value.value) {

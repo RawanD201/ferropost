@@ -35,7 +35,7 @@ const getComponentByType = computed(() => {
 		case 'menu':
 			return MenuConfig
 		default:
-			return NoneConfig // 默认返回 NoneConfig
+			return NoneConfig
 	}
 })
 </script>

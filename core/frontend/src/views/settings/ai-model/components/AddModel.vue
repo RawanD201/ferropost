@@ -1,139 +1,67 @@
 <template>
-	<n-modal v-model:show="show" preset="card" draggable :close-on-esc="false" :mask-closable="false" title="Add Model"
-		class="w-100">
-		<n-form ref="addModelFormRef" :model="addModelFormData" :rules="rules">
-			<n-form-item :label="$t('settings.aiModel.modelId')" path="modelId">
-				<n-input v-model:value="addModelFormData.modelId"></n-input>
+	<modal :title="t('settings.aiModel.addModel')" :width="480" :confirm-text="t('common.actions.add')">
+		<bt-form ref="formRef" class="pt-8px" :model="form" :rules="rules">
+			<n-form-item :label="t('settings.aiModel.modelId')" path="modelId">
+				<n-input v-model:value="form.modelId" class="font-mono" placeholder="gpt-5-mini"></n-input>
 			</n-form-item>
-			<n-form-item :label="$t('settings.aiModel.modelAlias')" path="title">
-				<n-input v-model:value="addModelFormData.title"></n-input>
+			<n-form-item :label="t('settings.aiModel.modelAlias')" path="title">
+				<n-input v-model:value="form.title" placeholder="GPT-5 mini"></n-input>
 			</n-form-item>
-			<n-form-item :label="$t('settings.aiModel.modelFeature')" path="capability">
-				<n-select v-model:value="addModelFormData.capability" :options="modelCapabilitiesExclude" multiple>
-				</n-select>
+			<n-form-item :label="t('settings.aiModel.modelFeature')" path="capability">
+				<n-select v-model:value="form.capability" :options="capabilities" multiple></n-select>
 			</n-form-item>
-			<n-form-item :label="$t('settings.aiModel.contentLength')" path="max_tokens">
-				<n-input-number v-model:value="addModelFormData.max_tokens" :min="1" class="w-100%"></n-input-number>
+			<n-form-item :label="t('settings.aiModel.contentLength')" path="max_tokens">
+				<n-input-number v-model:value="form.max_tokens" class="w-full" :min="1" :show-button="false">
+				</n-input-number>
 			</n-form-item>
-		</n-form>
-		<template #footer>
-			<div class="flex justify-end gap-5">
-				<n-button @click="close">Cancel</n-button>
-				<n-button type="primary" @click="confirmAddModel(store)">Confirm</n-button>
-			</div>
-		</template>
-	</n-modal>
+		</bt-form>
+	</modal>
 </template>
 
 <script setup lang="ts">
-import type { SelectOption } from 'naive-ui'
-import { ModelStore } from '../dto'
-import { confirmAddModel } from '../controller'
-const store = inject<ModelStore>('modelStore')!
-const { addModelFormData, addModelFormRef } = store
-const show = ref(false)
-const modelCapabilities: SelectOption[] = [
-	{
-		label: 'llm',
-		value: 'llm',
-	},
-	{
-		label: 'vision',
-		value: 'vision',
-	},
-	{
-		label: 'tools',
-		value: 'tools',
-	},
-	{
-		label: 'text-to-image',
-		value: 'text-to-image',
-	},
-]
+import type { FormRules, SelectOption } from 'naive-ui'
+import { useModal } from '@/hooks/modal/useModal'
+import type { ModelForm } from '../types'
+import { addModel } from '../controller'
 
-const modelCapabilitiesExclude = computed(() => {
-	if (addModelFormData.value.capability.includes("llm") || addModelFormData.value.capability.includes("vision") || addModelFormData.value.capability.includes("tools")) {
-		return modelCapabilities.map(item=>{
-			if(item.value === "text-to-image"){
-				return {
-					...item,
-					disabled: true
-				}
-			}else{
-				return item
-			}
-		})
-	}
+const { t } = useI18n()
 
-	if(addModelFormData.value.capability.includes("text-to-image")){
-		return modelCapabilities.map(item=>{
-			if(item.value === "text-to-image"){
-				return {
-					...item,
-				}
-			}else{
-				return {
-					...item,
-					disabled: true
-				}
-			}
-		})
-	}
+const formRef = useTemplateRef('formRef')
 
-	return modelCapabilities
+const emptyForm = (): ModelForm => ({ title: '', modelId: '', max_tokens: 8192, capability: ['llm'] })
+
+const form = reactive<ModelForm>(emptyForm())
+
+// A model writes text or creates images, never both
+const capabilities = computed<SelectOption[]>(() => {
+	const image = form.capability.includes('text-to-image')
+	const text = form.capability.length > 0 && !image
+	return [
+		{ label: t('settings.aiModel.capability.llm'), value: 'llm', disabled: image },
+		{ label: t('settings.aiModel.capability.vision'), value: 'vision', disabled: image },
+		{ label: t('settings.aiModel.capability.tools'), value: 'tools', disabled: image },
+		{ label: t('settings.aiModel.capability.textToImage'), value: 'text-to-image', disabled: text },
+	]
 })
 
-const rules = {
-	modelId: [{ required: true, message: 'modelId is required', trigger: 'blur' }],
-	title: [{ required: true, message: 'title is required', trigger: 'blur' }],
-	capability: [
-		{
-			validator(_: any, value: any) {
-				if (value.length) {
-					return true
-				} else {
-					return new Error('capability is required')
-				}
-			},
-			trigger: 'blur',
-		},
-	],
-	max_tokens: [
-		{
-			validator(_: any, value: any) {
-				if (value) {
-					return true
-				} else {
-					return new Error('max_tokens is required')
-				}
-			},
-			trigger: 'blur',
-		},
-	],
+const required = () => new Error(t('settings.aiModel.required'))
+
+const rules: FormRules = {
+	modelId: { trigger: 'blur', validator: () => !!form.modelId.trim() || required() },
+	title: { trigger: 'blur', validator: () => !!form.title.trim() || required() },
+	capability: { trigger: 'change', validator: () => form.capability.length > 0 || required() },
+	max_tokens: { trigger: 'blur', validator: () => !!form.max_tokens || required() },
 }
 
-/***
- * @description Open modal
- */
-function open() {
-	show.value = true
-}
-
-/**
- * @description Close  modal
- */
-function close() {
-	show.value = false
-	addModelFormData.value.capability = ["llm"]
-	addModelFormData.value.max_tokens = 8192
-	addModelFormData.value.modelId = ''
-	addModelFormData.value.title = ''
-}
-
-defineExpose({
-	open,
-	close,
+const [Modal, modalApi] = useModal({
+	onChangeState: isOpen => {
+		if (isOpen) Object.assign(form, emptyForm())
+	},
+	onConfirm: async () => {
+		await formRef.value?.validate()
+		const { supplierName, refresh } = modalApi.getState<{ supplierName: string; refresh: () => void }>()
+		await addModel({ ...toRaw(form), supplierName })
+		refresh()
+	},
 })
 </script>
-
-<style scoped></style>

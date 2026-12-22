@@ -1,19 +1,13 @@
 <template>
 	<Collapse :default-expanded-names="['1', '2', '3']">
-		<n-collapse-item title="Action" name="1">
-			<div class="pb-10px">
-				<ActionForm v-model:value="attr"></ActionForm>
-			</div>
+		<n-collapse-item :title="$t('template.editor.fields.link')" name="1">
+			<ActionForm v-model:value="attr"></ActionForm>
 		</n-collapse-item>
-		<n-collapse-item title="Button Options" name="2">
-			<div class="py-8px">
-				<ButtonOptionsForm v-model:value="blockStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.blocks.button')" name="2">
+			<ButtonOptionsForm v-model:value="blockStyle" />
 		</n-collapse-item>
-		<n-collapse-item title="Container" name="3">
-			<div class="py-8px">
-				<ContainerForm v-model:value="containerStyle" />
-			</div>
+		<n-collapse-item :title="$t('template.editor.sections.spacing')" name="3">
+			<ContainerForm v-model:value="containerStyle" />
 		</n-collapse-item>
 	</Collapse>
 </template>
@@ -25,6 +19,8 @@ import { useNormalForm } from '../style/useNormalForm'
 
 import Collapse from '../shared/Collapse.vue'
 import BtnLink from '../style/Link.vue'
+
+const { t } = useI18n()
 
 const { selectedBlockKey, blockConfigMap } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -76,16 +72,15 @@ const [ActionForm] = useNormalForm([
 const [ButtonOptionsForm] = useNormalForm([
 	{
 		attrKey: 'backgroundColor',
-		label: 'Background Color',
+		label: t('template.editor.fields.background'),
 	},
 	{
 		attrKey: 'color',
-		label: 'Text Color',
+		label: t('template.editor.fields.textColor'),
 	},
 	{
 		attrKey: 'widthAuto',
 		key: 'width',
-		label: 'Width',
 	},
 	{
 		attrKey: 'fontWeight',

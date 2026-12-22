@@ -1,10 +1,9 @@
 <template>
-	<div class="email-analytics-container">
-		<div class="bt-title">{{ t('layout.menu.overview') }}</div>
-		<!-- Top Filter Area -->
+	<div class="overview">
 		<filter-bar
 			v-model:domain="domain"
 			v-model:date-range="dateRange"
+			:title="t('layout.menu.overview')"
 			@update:domain="handleDataUpdate"
 			@update:date-range="handleDataUpdate">
 		</filter-bar>
@@ -19,24 +18,21 @@
 				:unit="item.unit">
 			</metric-card>
 			<metric-card
-				class="cursor-pointer"
+				clickable
 				:title="$t('overview.delayedQueue')"
 				:value="delayedQueue"
-				:text-color="delayedQueue > 0 ? theme.warningColor : ''"
+				:warning="delayedQueue > 0"
 				@click="onClickDelayedQueue">
 			</metric-card>
 		</div>
 
 		<!-- Data Details Area -->
 		<div class="detail-row">
-			<!-- Left: Mail Provider Table -->
-			<n-card class="provider-table-card" :title="$t('overview.mailProviders')">
-				<provider-table v-model:value="providers" />
-			</n-card>
-
-			<!-- Right: Today's Sending Statistics -->
 			<n-card class="send-today-card" :title="$t('overview.sendStats')">
 				<send-today-stats :data="sendMail" @show-fail="handleShowFail" />
+			</n-card>
+			<n-card class="provider-table-card" :title="$t('overview.mailProviders')">
+				<provider-table v-model:value="providers" />
 			</n-card>
 		</div>
 
@@ -51,7 +47,6 @@
 
 <script lang="ts" setup>
 import { useDebounceFn } from '@vueuse/core'
-import { useThemeVars } from 'naive-ui'
 import { getDayTimeRange, isArray, isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { getOverviewInfo } from '@/api/modules/overview'
@@ -65,8 +60,6 @@ import RateChartPanel from './components/RateChartPanel.vue'
 import SendFailDetails from './components/SendFailDetails.vue'
 
 const { t } = useI18n()
-
-const theme = useThemeVars()
 
 const domain = ref('')
 
@@ -167,30 +160,31 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.email-analytics-container {
-	padding: 20px;
+.overview {
+	padding: 24px;
 }
 
+// One ruled strip instead of loose cards
 .metrics-cards {
-	display: flex;
-	justify-content: space-between;
-	gap: 20px;
-	margin-bottom: 20px;
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	margin-bottom: 16px;
+	background: var(--color-bg-1);
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+	overflow: hidden;
 }
 
 .detail-row {
-	display: flex;
-	gap: 20px;
-	margin-bottom: 20px;
-
-	.provider-table-card,
-	.send-today-card {
-		flex: 1;
-	}
+	display: grid;
+	grid-template-columns: 3fr 2fr;
+	gap: 16px;
+	margin-bottom: 16px;
 }
 
 .rate-charts-card {
-	display: flex;
-	gap: 20px;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
 }
 </style>

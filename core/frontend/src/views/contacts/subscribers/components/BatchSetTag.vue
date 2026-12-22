@@ -24,13 +24,12 @@
 
 <script lang="ts" setup>
 import { SelectOption } from 'naive-ui'
-import { isObject } from '@/utils'
+import { isObject, Message } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { getTagAll } from '../../tags/service'
 import { Tag } from '../../tags/types'
 import { batchSetTag } from '@/api/modules/contacts/subscribers'
 import TagForm from '../../tags/components/TagForm.vue'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
@@ -100,6 +99,10 @@ const [Modal, modalApi] = useModal({
 		}
 	},
 	onConfirm: async () => {
+		if (form.tag_ids.length === 0) {
+			Message.error(t('contacts.tags.bulk.validation.tagsRequired'))
+			return false
+		}
 		const { ids, refresh } = modalApi.getState<{ ids: number[]; refresh: () => void }>()
 		await batchSetTag({
 			ids,
@@ -110,5 +113,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped></style>

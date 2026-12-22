@@ -4,8 +4,8 @@ const { loadingBar } = createDiscreteApi(['loadingBar'], {
 	configProviderProps: {
 		themeOverrides: {
 			LoadingBar: {
-				colorLoading: '#20a53a',
-				colorError: '#ef0808',
+				colorLoading: 'var(--color-brand-1)',
+				colorError: 'var(--color-error-1)',
 			},
 		},
 	},

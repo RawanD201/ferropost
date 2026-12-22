@@ -1,213 +1,88 @@
 <template>
-	<div class="content-wrapper">
-		<n-card class="mb-5">
-			<div class="page-tit mb-5">
-				<div class="left-tit">
-					<div class="back-tool">
-						<i class="i-ri:apps-fill text-6"></i>
-					</div>
-					<span class="tit-content"> {{ $t("domain.edit.styling.colorPalette") }} </span>
-				</div>
-			</div>
-			<n-form>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.accentColor") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
+	<div>
+		<edit-section
+			:title="$t('domain.edit.styling.colorPalette')"
+			:text="$t('domain.edit.styling.colorHelp')">
+			<n-form class="grid grid-cols-2 gap-x-16px">
+				<n-form-item v-for="item in colors" :key="item.label" :label="item.label">
+					<div class="flex gap-8px w-full">
 						<n-color-picker
-							v-model:value="accent_color"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="accent_color"></n-input>
-					</div>
-				</n-form-item>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.textColor") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
-						<n-color-picker
-							v-model:value="text_color"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="text_color"></n-input>
-					</div>
-				</n-form-item>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.pageBackground") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
-						<n-color-picker
-							v-model:value="page_background"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="page_background"></n-input>
-					</div>
-				</n-form-item>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.containerBackground") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
-						<n-color-picker
-							v-model:value="container_background"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="container_background"></n-input>
-					</div>
-				</n-form-item>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.linkFooterColor") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
-						<n-color-picker
-							v-model:value="link_footer_color"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="link_footer_color"></n-input>
-					</div>
-				</n-form-item>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.linkSocialColor") }}</span></template>
-					<div class="flex justify-between gap-2.5 w-100%">
-						<n-color-picker
-							v-model:value="link_social_color"
-							style="width: 50px"
-							:modes="['hex', 'rgb', 'hsl', 'hsv']"
-							:render-label="colorRenderLabel"></n-color-picker>
-						<n-input v-model:value="link_social_color"></n-input>
+							v-model:value="item.value.value"
+							class="w-44px! shrink-0"
+							:show-alpha="false"
+							:modes="['hex']"
+							:render-label="() => ''">
+						</n-color-picker>
+						<n-input
+							v-model:value="item.value.value"
+							class="font-mono"
+							placeholder="#1a2b3c"
+							:input-props="{ 'aria-label': item.label, spellcheck: false }">
+						</n-input>
 					</div>
 				</n-form-item>
 			</n-form>
-		</n-card>
+		</edit-section>
 
-		<n-card class="mb-5">
-			<div class="page-tit mb-5">
-				<div class="left-tit">
-					<div class="back-tool">
-						<i class="i-ri:apps-fill text-6"></i>
-					</div>
-					<span class="tit-content">{{ $t("domain.edit.styling.typography") }} </span>
-				</div>
-			</div>
+		<edit-section
+			:title="$t('domain.edit.styling.typography')"
+			:text="$t('domain.edit.styling.fontHelp')">
 			<n-form>
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.headingFont") }}</span></template>
-					<n-input v-model:value="heading_font"></n-input>
-				</n-form-item>
-
-				<n-card class="form-desc">
-					<div class="container">
-						<div class="form-label">{{ $t("domain.edit.styling.preview") }}</div>
-						<div class="desc" :style="{ fontFamily: heading_font }">
-							{{ $t("domain.edit.styling.previewText") }}
+				<n-form-item v-for="item in fonts" :key="item.label" :label="item.label">
+					<div class="flex-1">
+						<n-input v-model:value="item.value.value" placeholder="Georgia, serif"></n-input>
+						<div class="preview" :class="item.size" :style="{ fontFamily: item.value.value }">
+							{{ $t('domain.edit.styling.previewText') }}
 						</div>
 					</div>
-				</n-card>
-			</n-form>
-
-			<n-form class="mt-5">
-				<n-form-item>
-					<template #label><span class="form-label">{{ $t("domain.edit.styling.bodyFont") }}</span></template>
-					<n-input v-model:value="body_font"></n-input>
 				</n-form-item>
-
-				<n-card class="form-desc">
-					<div class="container">
-						<div class="form-label">{{ $t("domain.edit.styling.preview") }}</div>
-						<div class="desc" :style="{ fontFamily: body_font }">
-							{{ $t("domain.edit.styling.previewText") }}
-						</div>
-					</div>
-				</n-card>
 			</n-form>
-		</n-card>
-
-		<n-card>
-			<div class="attention">
-				<div class="attention-tit">{{ $t("domain.edit.styling.typographyGuidelines") }}</div>
-				<div class="attention-item">{{ $t("domain.edit.styling.webSafeFonts") }}</div>
-				<div class="attention-item">{{ $t("domain.edit.styling.fallbackFonts") }}</div>
-			</div>
-		</n-card>
+		</edit-section>
 	</div>
 </template>
 
-<script setup lang="tsx">
+<script setup lang="ts">
 import { getStylingInfo } from '../controller/styling.controller'
 import { getEditDomainStoreData } from '../store'
-const {
-	accent_color,
-	text_color,
-	link_footer_color,
-	link_social_color,
-	page_background,
-	container_background,
-	heading_font,
-	body_font,
-} = getEditDomainStoreData()
-const route = useRoute()
-const domain = route.params.domain as string
-getStylingInfo(domain)
 
-function colorRenderLabel() {
-	return ''
-}
+import EditSection from './EditSection.vue'
+
+const { t } = useI18n()
+
+const store = getEditDomainStoreData()
+
+const colors = [
+	{ label: t('domain.edit.styling.accentColor'), value: store.accent_color },
+	{ label: t('domain.edit.styling.textColor'), value: store.text_color },
+	{ label: t('domain.edit.styling.pageBackground'), value: store.page_background },
+	{ label: t('domain.edit.styling.containerBackground'), value: store.container_background },
+	{ label: t('domain.edit.styling.linkFooterColor'), value: store.link_footer_color },
+	{ label: t('domain.edit.styling.linkSocialColor'), value: store.link_social_color },
+]
+
+const fonts = [
+	{ label: t('domain.edit.styling.headingFont'), value: store.heading_font, size: 'heading' },
+	{ label: t('domain.edit.styling.bodyFont'), value: store.body_font, size: 'body' },
+]
+
+const route = useRoute()
+
+getStylingInfo(route.params.domain as string)
 </script>
 
 <style scoped lang="scss">
-@use '@/styles/index' as base;
-@use './mixin.scss' as mixin;
+.preview {
+	margin-top: 10px;
+	color: var(--color-text-1);
 
-.content-wrapper {
-	@include mixin.content-wrapper;
-
-	.page-tit {
-		@include mixin.page-tit;
+	&.heading {
+		font-size: 22px;
+		line-height: 28px;
 	}
 
-	.form-label {
-		@include mixin.form-label;
-	}
-
-	.sub-tit {
-		color: var(--color-text-1);
-	}
-
-	.form-desc {
-		border: 1px solid var(--color-border-1);
-
-		.container {
-			@include base.col-flex-start;
-			align-items: flex-start;
-			gap: 10px;
-
-			.desc {
-				color: var(--color-text-1);
-				font-size: 14px;
-			}
-		}
-	}
-
-	.attention {
-		.attention-tit {
-			margin-bottom: 10px;
-		}
-
-		.attention-item {
-			padding-left: 10px;
-			position: relative;
-
-			&::before {
-				content: '';
-				display: block;
-				width: 4px;
-				height: 4px;
-				background: var(--color-text-2);
-				border-radius: 50%;
-				position: absolute;
-				left: 0;
-				top: 7px;
-			}
-		}
+	&.body {
+		font-size: 14px;
+		line-height: 20px;
 	}
 }
 </style>

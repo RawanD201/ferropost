@@ -1,60 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title>Subscription Successful - Mailing list</title>
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thank you for subscribing</title>
     <!-- Self-contained: this page is served from the console's own address, so
          a script from another site would run with access to the console. -->
     <style>
+        :root {
+            color-scheme: light dark;
+            --page: #f3f4f7;
+            --sheet: #ffffff;
+            --line: #dfe3ea;
+            --text: #171b24;
+            --muted: #505a6b;
+            --action: #2f49d1;
+            --action-hover: #2238ac;
+            --on-action: #ffffff;
+            --field-line: #8c95a6;
+            --error: #c42a33;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #12151a;
+                --sheet: #1a1e25;
+                --line: #2c323d;
+                --text: #eceff4;
+                --muted: #b0b8c6;
+                --action: #8294f5;
+                --action-hover: #a0aefa;
+                --on-action: #12151a;
+                --field-line: #6c7688;
+                --error: #f0747b;
+            }
+        }
         * {
             box-sizing: border-box;
         }
         body {
             margin: 0;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            background: #f5f7fa;
-            color: #1d2129;
-            font-family: Inter, system-ui, sans-serif;
-            line-height: 1.5;
+            padding: 12vh 16px 32px;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         }
         main {
-            flex: 1;
-            width: 100%;
-            max-width: 480px;
+            max-width: 460px;
             margin: 0 auto;
-            padding: 48px 16px;
-        }
-        .card {
             padding: 32px;
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--sheet);
         }
         h1 {
-            margin: 0 0 24px;
-            font-size: 28px;
-            line-height: 1.2;
-            text-align: center;
+            margin: 0 0 8px;
+            font-size: 24px;
+            line-height: 1.25;
+            font-weight: 600;
         }
-        h2 {
-            margin: 24px 0 12px;
-            font-size: 18px;
+        p {
+            margin: 0;
+            color: var(--muted);
+            overflow-wrap: anywhere;
         }
-        a {
-            color: #20a53a;
+        p + p {
+            margin-top: 12px;
+        }
+        @media (max-width: 480px) {
+            body {
+                padding-top: 24px;
+            }
+            main {
+                padding: 24px 20px;
+            }
         }
         .button {
             display: block;
             width: 100%;
+            min-height: 44px;
             margin-top: 24px;
-            padding: 12px 16px;
-            border: 0;
-            border-radius: 8px;
-            background: #20a53a;
-            color: #fff;
+            padding: 10px 16px;
+            border: 1px solid var(--action);
+            border-radius: 6px;
+            background: var(--action);
+            color: var(--on-action);
             font: inherit;
             font-weight: 500;
             text-align: center;
@@ -62,60 +91,41 @@
             cursor: pointer;
         }
         .button:hover {
-            background: #1a8c31;
+            border-color: var(--action-hover);
+            background: var(--action-hover);
         }
-        .notice {
-            padding: 16px;
-            border: 1px solid #bfe5c7;
-            border-radius: 8px;
-            background: #f2fbf4;
-            font-size: 14px;
+        .button:disabled {
+            opacity: 0.6;
+            cursor: default;
         }
-        .notice p {
-            margin: 4px 0 0;
+        .button.plain {
+            margin-top: 10px;
+            border-color: var(--line);
+            background: none;
+            color: var(--text);
         }
-        .intro {
-            margin: 0 0 24px;
-            text-align: center;
+        .button.plain:hover {
+            border-color: var(--field-line);
         }
-        li {
-            margin-bottom: 12px;
-            font-size: 14px;
+        :focus-visible {
+            outline: 2px solid var(--action);
+            outline-offset: 2px;
         }
-        footer {
-            padding: 24px 16px;
-            border-top: 1px solid #e5e7eb;
-            color: #6b7280;
-            font-size: 14px;
-            text-align: center;
+        strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+        .button.plain {
+            margin-top: 24px;
         }
     </style>
 </head>
 <body>
 <main>
-    <section class="card">
-        <h1>Subscription Successful!</h1>
-        <p class="intro">Thank you for subscribing to our newsletter.</p>
-
-        <div class="notice">
-            <strong>Check your inbox</strong>
-            <p>We've sent a confirmation email to <strong>{{.EmailAddress}}</strong>.</p>
-            <p>Please click the link inside to complete your subscription.</p>
-        </div>
-
-        <h2>What to expect next</h2>
-        <ul>
-            <li><strong>Weekly Newsletters</strong><br>Get the latest updates, news and tips delivered to your inbox.</li>
-            <li><strong>Exclusive Content</strong><br>Access to content only available to our subscribers.</li>
-            <li><strong>Special Offers</strong><br>Be the first to know about our special promotions and discounts.</li>
-        </ul>
-
-        <a href="/subscription/form" class="button">Back to Home</a>
-    </section>
+    <h1>Thank you for subscribing</h1>
+    <p>If your subscription still needs to be confirmed, you will get an email at <strong>{{.EmailAddress}}</strong>. Open the link in it to finish signing up.</p>
+    <p>If it does not arrive, look in your spam folder.</p>
+    <a href="/subscription/form" class="button plain">Back to the form</a>
 </main>
-
-<footer>
-    Powered by <a target="_blank" rel="noreferrer" href="https://github.com/RawanD201/ferropost">Ferropost</a>
-</footer>
 </body>
 </html>

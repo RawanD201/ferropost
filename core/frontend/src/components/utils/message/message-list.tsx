@@ -1,6 +1,6 @@
-import { TransitionGroup, withDirectives } from 'vue'
-import { zindexable } from 'naive-ui'
-import type { MessageItem, MessagePosition, MessageType } from './interface'
+import { TransitionGroup } from 'vue'
+import type { MessageItem } from './interface'
+import styles from './index.module.scss'
 
 import Message from './index'
 import './animation.scss'
@@ -12,33 +12,19 @@ export default defineComponent({
 			type: Array as PropType<MessageItem[]>,
 			default: () => [],
 		},
-		type: {
-			type: String as PropType<MessageType>,
-			default: 'success',
-		},
-		position: {
-			type: String as PropType<MessagePosition>,
-			default: 'center',
-		},
 	},
 	emits: ['close', 'afterClose'],
-	setup() {},
 	render() {
 		return (
 			<>
-				{this.messages.map(item => {
-					if (!item.mask) return
-					return withDirectives(<div class="n-modal-mask"></div>, [
-						[zindexable, { zIndex: undefined, enabled: true }],
-					])
-				})}
-				<TransitionGroup
-					name="bounce"
-					onAfterLeave={() => {
-						this.$emit('afterClose')
-					}}>
-					{this.messages.map(item => {
-						return (
+				{this.messages.some(item => item.mask) && <div class={styles.mask}></div>}
+				<div class={styles.list}>
+					<TransitionGroup
+						name="bt-message"
+						onAfterLeave={() => {
+							this.$emit('afterClose')
+						}}>
+						{this.messages.map(item => (
 							<Message
 								key={item.id}
 								type={item.type}
@@ -50,9 +36,9 @@ export default defineComponent({
 									this.$emit('close', item.id)
 								}}
 							/>
-						)
-					})}
-				</TransitionGroup>
+						))}
+					</TransitionGroup>
+				</div>
 			</>
 		)
 	},

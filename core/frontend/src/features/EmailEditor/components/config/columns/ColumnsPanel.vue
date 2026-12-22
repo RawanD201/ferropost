@@ -1,21 +1,31 @@
 <template>
-	<div class="columns-panel">
-		<div class="layout-grid">
-			<div v-for="layout in layouts" :key="layout.type" class="layout-option"
-				:class="{ active: selectedLayout === layout.type }" @click="selectLayout(layout.type)">
-				<div class="layout-preview">
-					<div v-for="(column, index) in layout.columns" :key="index" class="column" :style="{ width: column + '%' }">
-						<span class="text">{{ column }}</span>
-					</div>
-				</div>
-			</div>
-		</div>
-		<div v-if="!isStandardLayout" class="layout-option active mt-16px">
-			<div class="layout-preview">
-				<div v-for="(width, index) in getColumnWidths" :key="index" class="column" :style="{ width: width + '%' }">
-					<span class="text">{{ width }}</span>
-				</div>
-			</div>
+	<div class="layout-grid">
+		<button
+			v-for="layout in layouts"
+			:key="layout.type"
+			type="button"
+			class="layout-option"
+			:class="{ active: selectedLayout === layout.type }"
+			:aria-label="layout.columns.join(' / ')"
+			:aria-pressed="selectedLayout === layout.type"
+			@click="selectLayout(layout.type)">
+			<span
+				v-for="(column, index) in layout.columns"
+				:key="index"
+				class="column"
+				:style="{ width: column + '%' }">
+				{{ column }}
+			</span>
+		</button>
+		<!-- Widths set by hand -->
+		<div v-if="!isStandardLayout" class="layout-option custom active">
+			<span
+				v-for="(width, index) in getColumnWidths"
+				:key="index"
+				class="column"
+				:style="{ width: width + '%' }">
+				{{ width }}
+			</span>
 		</div>
 	</div>
 </template>
@@ -31,7 +41,6 @@ const columnsConfig = computed(() => {
 	return columnsMap.value[selectedBlockKey.value]
 })
 
-// 定义布局类型
 type LayoutType =
 	| 'single'
 	| 'two-equal'
@@ -42,15 +51,11 @@ type LayoutType =
 	| 'four-left-small'
 	| 'four-right-small'
 
-// 定义布局配置
 interface LayoutConfig {
 	type: LayoutType
 	columns: number[]
 }
 
-
-
-// 布局配置数据
 const layouts: LayoutConfig[] = [
 	{ type: 'single', columns: [100] },
 	{ type: 'two-equal', columns: [50, 50] },
@@ -62,27 +67,23 @@ const layouts: LayoutConfig[] = [
 	{ type: 'four-right-small', columns: [33, 17, 33, 17] },
 ]
 
-// 创建布局类型到列宽的映射，提高查找效率
 const layoutMap = new Map<LayoutType, number[]>(
 	layouts.map(layout => [layout.type, layout.columns])
 )
 
-// 用于存储用户手动选择的布局
 const userSelectedLayout = ref<LayoutType | null>(null)
 
-// 获取列宽数组 - 添加缓存提高性能
 const getColumnWidths = computed(() => {
 	const children = columnsConfig.value?.children
 	if (!children?.length) return []
 	return children.map(cellKey => cellMap.value[cellKey].width || 0)
 })
 
-// 根据列宽数组找到匹配的布局 - 优化查找算法
+// The preset that matches the current widths
 const autoDetectedLayout = computed(() => {
 	const widths = getColumnWidths.value
 	if (!widths.length) return ''
 
-	// 使用for循环替代find，一旦找到匹配就立即返回，避免不必要的迭代
 	for (let i = 0; i < layouts.length; i++) {
 		const layout = layouts[i]
 		if (layout.columns.length !== widths.length) continue
@@ -101,43 +102,34 @@ const autoDetectedLayout = computed(() => {
 	return ''
 })
 
-// 检查当前布局是否为标准预定义布局
 const isStandardLayout = computed((): boolean => {
 	return (
 		getColumnWidths.value.length > 0 &&
 		layouts.some(layout => {
 			if (layout.columns.length !== getColumnWidths.value.length) return false
 
-			// 检查每列宽度是否匹配（允许小误差）
+			// 33 / 33 / 34 is still three equal columns
 			return layout.columns.every((col, idx) => Math.abs(col - getColumnWidths.value[idx]) <= 1)
 		})
 	)
 })
 
-// 最终使用的布局
 const selectedLayout = computed(() => {
-	// 只有当检测到标准布局时，才返回布局类型
 	return isStandardLayout.value ? autoDetectedLayout.value : ''
 })
 
-// 根据布局类型获取对应的列宽数组 - 使用Map优化查找
 const getLayoutColumns = (layoutType: LayoutType): number[] => {
 	return layoutMap.get(layoutType) || [100]
 }
 
-// 选择布局并更新 columnsConfig 中的 children
 const selectLayout = (layout: LayoutType) => {
-	// 更新选中的布局
 	userSelectedLayout.value = layout
 
-	// 如果 columnsConfig 不存在，直接返回
 	if (!columnsConfig.value) return
 
-	// 获取选中布局的列宽数组
 	const columns = getLayoutColumns(layout)
 	const currentChildren = columnsConfig.value.children || []
 
-	// 预先计算需要创建多少新cell
 	const newCellsCount = Math.max(0, columns.length - currentChildren.length)
 	const newCells =
 		newCellsCount > 0
@@ -146,20 +138,17 @@ const selectLayout = (layout: LayoutType) => {
 			})
 			: []
 
-	// 创建新的 children 数组，复用现有对象减少GC压力
+	// Keep the existing columns and their content
 	const newChildren = columns.map((width, index) => {
 		if (index < currentChildren.length) {
-			// 直接修改原对象属性而不是创建新对象
 			cellMap.value[currentChildren[index]].width = width
 			return currentChildren[index]
 		}
-		// 使用预先创建的新cell
 		const newCell = newCells[index - currentChildren.length]
 		newCell.width = width
 		return newCell.key
 	})
 
-	// 批量更新，减少响应式更新次数
 	if (selectedBlockKey.value) {
 		columnsMap.value[selectedBlockKey.value].children = newChildren
 	}
@@ -172,51 +161,51 @@ const selectLayout = (layout: LayoutType) => {
 .layout-grid {
 	display: grid;
 	grid-template-columns: repeat(2, 1fr);
-	gap: 16px;
+	gap: 8px;
 }
 
 .layout-option {
-	border: 1px solid #e0e0e0;
+	display: flex;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--color-border-1);
 	border-radius: 4px;
+	background-color: var(--color-bg-3);
+	color: var(--color-text-3);
+	font: inherit;
+	font-size: 12px;
+	overflow: hidden;
 	cursor: pointer;
-	background-color: #f4f4f4;
 
-	&:hover,
+	&:hover {
+		border-color: var(--color-border-2);
+	}
+
 	&.active {
-		border-color: #333;
-		background-color: #fff;
+		border-color: var(--color-primary-1);
+		background-color: var(--color-primary-2);
+		color: var(--color-primary-1);
 
-		.column {
-			border-left-color: #333;
-
-			.text {
-				visibility: visible;
-			}
+		.column + .column {
+			border-color: var(--color-primary-3);
 		}
 	}
-}
 
-.layout-preview {
-	display: flex;
-	width: 100%;
-	height: 36px;
-	border-radius: 4px;
-	overflow: hidden;
+	&.custom {
+		grid-column: 1 / -1;
+		cursor: default;
+	}
 }
 
 .column {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 12px;
-	color: #666;
+	height: 100%;
+	min-width: 0;
 
-	&+.column {
-		border-left: 1px solid #e0e0e0;
-	}
-
-	.text {
-		visibility: hidden;
+	& + .column {
+		border-left: 1px solid var(--color-border-1);
 	}
 }
 </style>

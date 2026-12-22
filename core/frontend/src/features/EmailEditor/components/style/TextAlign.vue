@@ -1,10 +1,10 @@
 <template>
-	<container :label="label || 'Text Align'">
+	<container :label="$t('template.editor.fields.align')">
 		<template #value>
 			<n-radio-group v-model:value="value">
-				<n-radio-button value="left">Left</n-radio-button>
-				<n-radio-button value="center">Center</n-radio-button>
-				<n-radio-button value="right">Right</n-radio-button>
+				<n-radio-button value="left">{{ $t('template.editor.fields.alignLeft') }}</n-radio-button>
+				<n-radio-button value="center">{{ $t('template.editor.fields.alignCenter') }}</n-radio-button>
+				<n-radio-button value="right">{{ $t('template.editor.fields.alignRight') }}</n-radio-button>
 			</n-radio-group>
 		</template>
 	</container>
@@ -12,14 +12,6 @@
 
 <script lang="ts" setup>
 import Container from './BaseContainer.vue'
-
-interface Props {
-	label?: string
-}
-
-withDefaults(defineProps<Props>(), {
-	label: '',
-})
 
 const value = defineModel<string>('value')
 </script>

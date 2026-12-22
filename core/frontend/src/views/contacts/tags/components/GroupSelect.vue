@@ -37,7 +37,7 @@ const getGroupOptions = async () => {
 			}
 			if (all) {
 				groupOptions.value.unshift({
-					label: t('common.all.text'),
+					label: t('contacts.subscribers.filters.allGroups'),
 					value: 0,
 				})
 			}

@@ -1,39 +1,13 @@
 <template>
 	<div class="p-24px">
-		<div class="bt-title">{{ $t('api.title') }}</div>
-		<n-card class="mb-24px" :content-style="{ padding: '16px 24px' }">
-			<div class="flex flex-wrap items-center gap-16px">
-				<div class="flex items-center whitespace-pre">
-					<span class="text-default">{{ $t('api.timeRange') }}</span>
-					<bt-time v-model:value="tableParams.time_range" default-type="last7days" @change="handleRefreshData">
-					</bt-time>
-				</div>
-				<div class="flex items-center whitespace-pre">
-					<span class="text-default">{{ $t('api.status') }}</span>
-					<div class="w-120px">
-						<n-select v-model:value="tableParams.active" :options="activeOptions"
-							@update:value="() => fetchTable(true)">
-						</n-select>
-					</div>
-				</div>
-				<div class="flex items-center whitespace-pre">
-					<span class="text-default">{{ $t('api.search') }}</span>
-					<div class="w-200px">
-						<n-input v-model:value="tableParams.keyword" :placeholder="$t('api.searchPlaceholder')"
-							@keyup.enter="() => fetchTable(true)">
-						</n-input>
-					</div>
-				</div>
-				<div class="flex gap-8px">
-					<n-button type="primary" ghost @click="() => fetchTable()">
-						{{ $t('common.actions.search') }}
-					</n-button>
-					<n-button type="primary" ghost @click="handleRefreshData">
-						{{ $t('api.refreshData') }}
-					</n-button>
-				</div>
-			</div>
-		</n-card>
+		<div class="page-head">
+			<div class="bt-title mb-0!">{{ $t('api.title') }}</div>
+			<bt-time-range
+				v-model:value="tableParams.time_range"
+				default-type="last7days"
+				@change="handleRefreshData">
+			</bt-time-range>
+		</div>
 		<api-overview ref="overviewRef" :time="tableParams.time_range"></api-overview>
 		<bt-table-layout>
 			<template #toolsLeft>
@@ -43,8 +17,32 @@
 				<bt-help href="https://github.com/RawanD201/ferropost" :text="$t('common.actions.help')">
 				</bt-help>
 			</template>
+			<template #toolsRight>
+				<n-select
+					v-model:value="tableParams.active"
+					class="w-140px!"
+					:options="activeOptions"
+					@update:value="() => fetchTable(true)">
+				</n-select>
+				<bt-search
+					v-model:value="tableParams.keyword"
+					:width="220"
+					:placeholder="$t('api.searchPlaceholder')"
+					@search="() => fetchTable(true)">
+				</bt-search>
+				<n-button :aria-label="$t('api.refreshData')" :title="$t('api.refreshData')" @click="handleRefreshData">
+					<i class="i-lucide-refresh-cw text-15px"></i>
+				</n-button>
+			</template>
 			<template #table>
-				<n-data-table v-bind="tableProps" :columns="columns"></n-data-table>
+				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="1060">
+					<template #empty>
+						<bt-table-help
+							:title="t(isFiltered ? 'api.empty.noMatch' : 'api.empty.title')"
+							:text="isFiltered ? '' : t('api.empty.text')">
+						</bt-table-help>
+					</template>
+				</n-data-table>
 			</template>
 			<template #pageRight>
 				<bt-table-page v-bind="pageProps" @refresh="fetchTable"> </bt-table-page>
@@ -58,13 +56,14 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex, NTag } from 'naive-ui'
+import { DataTableColumns, NButton, NTag } from 'naive-ui'
 import { confirm } from '@/utils'
 import { useDataTable } from '@/hooks/useDataTable'
 import { useModal } from '@/hooks/modal/useModal'
 import { deleteApi, getApiList } from '@/api/modules/api'
 import type { Api, ApiParams } from './types/base'
 
+import BtRowActions from '@/components/base/bt-row-actions/index.vue'
 import ApiOverview from './components/Overview.vue'
 import ApiKey from './components/ApiKey.vue'
 import ApiForm from './components/ApiForm.vue'
@@ -84,14 +83,9 @@ const columns = ref<DataTableColumns<Api>>([
 	{
 		key: 'api_name',
 		title: t('api.columns.apiName'),
-		maxWidth: 120,
+		ellipsis: { tooltip: true },
 		render: row => (
-			<NButton
-				type="primary"
-				text
-				onClick={() => {
-					handleEdit(row)
-				}}>
+			<NButton type="primary" text onClick={() => handleEdit(row)}>
 				{row.api_name}
 			</NButton>
 		),
@@ -99,86 +93,66 @@ const columns = ref<DataTableColumns<Api>>([
 	{
 		key: 'api_key',
 		title: t('api.columns.apiKey'),
-		width: '28%',
-		maxWidth: 160,
-		render: row => <ApiKey class="w-94%" value={row.api_key}></ApiKey>,
-	},
-	{
-		key: 'send_count',
-		title: t('api.columns.sendCount'),
-		width: '9%',
-		maxWidth: 100,
-	},
-	{
-		key: 'open_rate',
-		title: t('api.columns.openRate'),
-		width: '9%',
-		maxWidth: 100,
-		render: row => {
-			return `${row.open_rate}%`
-		},
-	},
-	{
-		key: 'click_rate',
-		title: t('api.columns.clickRate'),
-		width: '9%',
-		maxWidth: 100,
-		render: row => {
-			return `${row.click_rate}%`
-		},
-	},
-	{
-		key: 'bounce_rate',
-		title: t('api.columns.bounceRate'),
-		width: '9%',
-		maxWidth: 100,
-		render: row => {
-			return `${row.bounce_rate}%`
-		},
+		width: 260,
+		render: row => <ApiKey value={row.api_key}></ApiKey>,
 	},
 	{
 		key: 'active',
 		title: t('api.columns.status'),
-		width: '8%',
-		maxWidth: 80,
+		width: 100,
 		render: row => (
-			<NTag size="small" type={row.active ? 'primary' : 'warning'} bordered={false}>
+			<NTag size="small" type={row.active ? 'success' : 'default'} bordered={false}>
 				{row.active ? t('api.statusLabels.active') : t('api.statusLabels.inactive')}
 			</NTag>
 		),
 	},
 	{
+		key: 'send_count',
+		title: t('api.columns.sendCount'),
+		align: 'right',
+		width: 90,
+	},
+	{
+		key: 'open_rate',
+		title: t('api.columns.openRate'),
+		align: 'right',
+		width: 90,
+		render: row => `${row.open_rate}%`,
+	},
+	{
+		key: 'click_rate',
+		title: t('api.columns.clickRate'),
+		align: 'right',
+		width: 90,
+		render: row => `${row.click_rate}%`,
+	},
+	{
+		key: 'bounce_rate',
+		title: t('api.columns.bounceRate'),
+		align: 'right',
+		width: 90,
+		render: row => `${row.bounce_rate}%`,
+	},
+	{
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 160,
+		fixed: 'right',
+		width: 170,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleTest(row)
-					}}>
-					{t('common.actions.test')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<BtRowActions
+				visible={3}
+				actions={[
+					{ key: 'test', label: t('common.actions.test'), onClick: () => handleTest(row) },
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
 		),
 	},
 ])
@@ -204,6 +178,8 @@ const { tableParams, tableProps, pageProps, fetchTable } = useDataTable<Api, Api
 		}
 	},
 })
+
+const isFiltered = computed(() => !!tableParams.value.keyword || tableParams.value.active !== -1)
 
 const handleRefreshData = async () => {
 	overviewRef.value?.getStats()
@@ -250,6 +226,8 @@ const handleDelete = (row: Api) => {
 	confirm({
 		title: t('api.confirmDelete.title', { apiName: row.api_name }),
 		content: t('api.confirmDelete.content'),
+		confirmText: t('common.actions.delete'),
+		confirmType: 'error',
 		onConfirm: async () => {
 			await deleteApi({ id: row.id })
 			fetchTable()
@@ -261,3 +239,12 @@ onMounted(() => {
 	fetchTable()
 })
 </script>
+
+<style lang="scss" scoped>
+.page-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 20px;
+}
+</style>

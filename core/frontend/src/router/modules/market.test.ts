@@ -35,15 +35,12 @@ describe('market route', () => {
     expect(first.name).toBe('Market')
   })
 
-  it('first child has task and template sub-routes', () => {
+  it('first child has the task list', () => {
     const market = route.children![0]
     const subRoutes = market.children!
-    expect(subRoutes).toHaveLength(2)
+    expect(subRoutes).toHaveLength(1)
     expect(subRoutes[0].path).toBe('task')
     expect(subRoutes[0].name).toBe('MarketTask')
-    expect(subRoutes[1].path).toBe('template')
-    expect(subRoutes[1].name).toBe('MarketTemplate')
-    expect(subRoutes[1].meta?.hidden).toBe(true)
   })
 
   it('has task edit route', () => {

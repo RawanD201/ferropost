@@ -11,7 +11,10 @@
 		<template #table>
 			<n-data-table :loading="loading" :columns="columns" :data="tableList">
 				<template #empty>
-					<bt-table-help> </bt-table-help>
+					<bt-table-help
+						:title="t('settings.forward.empty.title')"
+						:text="t('settings.forward.empty.text')">
+					</bt-table-help>
 				</template>
 			</n-data-table>
 		</template>
@@ -30,11 +33,12 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex, NSwitch } from 'naive-ui'
+import { DataTableColumns, NSwitch } from 'naive-ui'
 import { confirm, formatTime } from '@/utils'
 import { useTableData } from '@/hooks/useTableData'
 import { useModal } from '@/hooks/modal/useModal'
 import { deleteForward, editForward, getForwardList } from '@/api/modules/settings/forward'
+import RowActions from '@/components/base/bt-row-actions/index.vue'
 import type { Forward, ForwardParams } from './types/base'
 
 import ForwardForm from './components/ForwardForm.vue'
@@ -56,7 +60,7 @@ const { tableParams, tableList, loading, tableTotal, getTableData } = useTableDa
 	fetchFn: getForwardList,
 })
 
-const columns = ref<DataTableColumns<Forward>>([
+const columns: DataTableColumns<Forward> = [
 	{
 		key: 'address',
 		title: t('settings.forward.columns.address'),
@@ -71,16 +75,10 @@ const columns = ref<DataTableColumns<Forward>>([
 			tooltip: true,
 		},
 	},
-	// {
-	// 	key: 'domain',
-	// 	title: t('settings.forward.columns.domain'),
-	// 	ellipsis: {
-	// 		tooltip: true,
-	// 	},
-	// },
 	{
 		key: 'create_time',
 		title: t('settings.forward.columns.created'),
+		width: 170,
 		render: row => {
 			return formatTime(row.create_time)
 		},
@@ -88,6 +86,7 @@ const columns = ref<DataTableColumns<Forward>>([
 	{
 		key: 'update_time',
 		title: t('settings.forward.columns.modified'),
+		width: 170,
 		render: row => {
 			return formatTime(row.update_time)
 		},
@@ -95,6 +94,7 @@ const columns = ref<DataTableColumns<Forward>>([
 	{
 		key: 'active',
 		title: t('settings.forward.columns.status'),
+		width: 90,
 		render: row => (
 			<NSwitch
 				size="small"
@@ -111,29 +111,22 @@ const columns = ref<DataTableColumns<Forward>>([
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 120,
+		width: 130,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						handleEdit(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						handleDelete(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<RowActions
+				actions={[
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => handleDelete(row),
+					},
+				]}
+			/>
 		),
 	},
-])
+]
 
 const [FormModal, formModalApi] = useModal({
 	component: ForwardForm,
@@ -175,5 +168,3 @@ const handleDelete = (row: Forward) => {
 	})
 }
 </script>
-
-<style lang="scss" scoped></style>

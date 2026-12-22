@@ -3,7 +3,6 @@
 		<n-select
 			v-model:value="value"
 			:loading="loading"
-			:tag="true"
 			:multiple="true"
 			:filterable="true"
 			:options="options">
@@ -63,8 +62,9 @@ getOptions()
 
 watch(
 	() => groupId,
-	val => {
-		value.value = tagList.value.filter(item => item.group_id === val).map(item => item.id)
+	() => {
+		// Tags belong to one group
+		value.value = []
 	}
 )
 

@@ -1,6 +1,6 @@
 <template>
 	<modal :title="title" width="560">
-		<div class="max-h-640px pt-8px overflow-auto">
+		<div class="form-body">
 			<bt-form ref="formRef" :model="form" :rules="rules" class="pr-12px">
 				<n-form-item :label="$t('api.form.apiName')" path="api_name">
 					<n-input v-model:value="form.api_name" :placeholder="$t('api.form.apiNamePlaceholder')"></n-input>
@@ -29,46 +29,42 @@
 						{{ $t('common.actions.preview') }}
 					</n-button>
 				</n-form-item>
-				<n-form-item :label="$t('api.form.status')">
-					<n-switch v-model:value="form.active" :checked-value="1" :unchecked-value="0"></n-switch>
-				</n-form-item>
+				<option-switch
+					v-model:value="form.active"
+					class="mb-16px"
+					:label="$t('api.form.status')"
+					:text="$t('api.form.statusTip')">
+				</option-switch>
 				<bt-more>
 					<template #title>
 						<span>{{ $t('api.form.advancedFeatures') }}</span>
 					</template>
-					<n-form-item :label="$t('market.task.edit.unsubscribeLink')">
-						<n-switch v-model:value="form.unsubscribe" :checked-value="1" :unchecked-value="0">
-						</n-switch>
-					</n-form-item>
-					<n-form-item :label="t('market.task.edit.trackClick')" path="track_click">
-						<n-switch v-model:value="form.track_click" :checked-value="1" :unchecked-value="0">
-						</n-switch>
-					</n-form-item>
-					<n-form-item :label="t('market.task.edit.trackOpen')" path="track_open">
-						<n-switch v-model:value="form.track_open" :checked-value="1" :unchecked-value="0">
-						</n-switch>
-					</n-form-item>
+					<option-switch
+						v-model:value="form.unsubscribe"
+						:label="$t('market.task.edit.unsubscribeLink')"
+						:text="$t('market.task.edit.unsubscribeTip')">
+					</option-switch>
+					<option-switch
+						v-model:value="form.track_open"
+						:label="$t('market.task.edit.trackOpen')"
+						:text="$t('market.task.edit.trackOpenTip')">
+					</option-switch>
+					<option-switch
+						v-model:value="form.track_click"
+						class="mb-12px"
+						:label="$t('market.task.edit.trackClick')"
+						:text="$t('market.task.edit.trackClickTip')">
+					</option-switch>
 					<n-form-item :label="$t('api.form.ipWhitelist')">
 						<n-input v-model:value="form.ip_whitelist" :placeholder="$t('api.form.ipWhitelistPlaceholder')">
 						</n-input>
 					</n-form-item>
-					<n-form-item>
-						<template #label>
-							<div class="flex items-center justify-start gap-1.25">
-								<span>{{ $t('api.form.group.label') }}</span>
-								<n-popover trigger="hover">
-									<template #trigger>
-										<i class="i-custom:help"></i>
-									</template>
-									<bt-tips>
-										<li>{{ $t('api.form.group.tips.choose') }}</li>
-										<li>{{ $t('api.form.group.tips.autoCreate') }}</li>
-									</bt-tips>
-								</n-popover>
-							</div>
-						</template>
-						<group-select v-model:value="form.group_id" :show-create="false" clearable>
-						</group-select>
+					<n-form-item :label="$t('api.form.group.label')" :show-feedback="false">
+						<div class="flex-1">
+							<group-select v-model:value="form.group_id" :show-create="false" clearable>
+							</group-select>
+							<p class="m-0 mt-6px text-desc">{{ $t('api.form.group.tip') }}</p>
+						</div>
 					</n-form-item>
 				</bt-more>
 			</bt-form>
@@ -88,12 +84,12 @@ import { getTemplateDetails } from '@/api/modules/market/template'
 import type { Template } from '@/views/template/interface'
 import type { Api } from '../types/base'
 
+import OptionSwitch from '@/views/market/components/OptionSwitch.vue'
 import TemplateForm from '@/views/template/components/TemplateForm.vue'
 import FromSelect from '@/views/market/task/components/FromSelect.vue'
 import GroupSelect from '@/views/market/task/components/GroupSelect.vue'
 import TemplateSelect from '@/views/market/task/components/TemplateSelect.vue'
 import TemplatePreview from '@/views/market/template/components/TemplatePreview.vue'
-
 
 const { t } = useI18n()
 
@@ -188,6 +184,7 @@ const resetForm = () => {
 	form.template_id = null
 	form.template_content = ''
 	form.subject = ''
+	form.domain = null
 	form.addresser = null
 	form.full_name = ''
 	form.unsubscribe = 1
@@ -207,7 +204,10 @@ const getParams = () => {
 		full_name: form.full_name,
 		unsubscribe: form.unsubscribe,
 		active: form.active,
-		ip_whitelist: form.ip_whitelist.split(','),
+		ip_whitelist: form.ip_whitelist
+			.split(',')
+			.map(ip => ip.trim())
+			.filter(Boolean),
 		track_click: form.track_click,
 		track_open: form.track_open,
 		group_id: form.group_id || 0,
@@ -252,3 +252,11 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
+
+<style lang="scss" scoped>
+.form-body {
+	max-height: calc(100vh - 240px);
+	padding: 8px 12px 0 0;
+	overflow: auto;
+}
+</style>

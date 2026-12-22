@@ -2,211 +2,249 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Unsubscribe</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
+        :root {
+            color-scheme: light dark;
+            --page: #f3f4f7;
+            --sheet: #ffffff;
+            --line: #dfe3ea;
+            --text: #171b24;
+            --muted: #505a6b;
+            --action: #2f49d1;
+            --action-hover: #2238ac;
+            --on-action: #ffffff;
+            --field-line: #8c95a6;
+            --error: #c42a33;
         }
-        .unsubscribe-container {
-            background-color: #fff;
-            padding: 40px;
-            border-radius: 10px;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-            width: 350px;
-        }
-        h2 {
-            font-size: 24px;
-            margin-bottom: 20px;
-            color: #444;
-        }
-        .options {
-            margin: 20px 0;
-        }
-        .options label {
-            display: flex;
-            align-items: center;
-            margin: 15px 0;
-            font-size: 16px;
-        }
-        input[type='checkbox'] {
-            margin-right: 10px;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            accent-color: #20a53a;
-        }
-        button {
-            padding: 12px 0px;
-            background-color: #20a53a;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s ease;
-            width: 100%;
-        }
-        button:hover {
-            background-color: #25b942;
-        }
-        /* loading效果 */
-        .loading {
-            position: absolute;
-            display: none;
-            align-items: center;
-            background-color: white;
-            padding: 10px 40px;
-            border-radius: 10px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-        }
-        .spinner {
-            border: 8px solid rgba(0, 0, 0, 0.1);
-            border-left-color: #3498db;
-            border-radius: 50%;
-            width: 20px;
-            height: 20px;
-            margin-right: 15px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #12151a;
+                --sheet: #1a1e25;
+                --line: #2c323d;
+                --text: #eceff4;
+                --muted: #b0b8c6;
+                --action: #8294f5;
+                --action-hover: #a0aefa;
+                --on-action: #12151a;
+                --field-line: #6c7688;
+                --error: #f0747b;
             }
         }
-        .icon {
-            font-size: 20px;
-            margin-right: 10px;
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 12vh 16px 32px;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        main {
+            max-width: 460px;
+            margin: 0 auto;
+            padding: 32px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--sheet);
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 24px;
+            line-height: 1.25;
+            font-weight: 600;
+        }
+        p {
+            margin: 0;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+        p + p {
+            margin-top: 12px;
+        }
+        @media (max-width: 480px) {
+            body {
+                padding-top: 24px;
+            }
+            main {
+                padding: 24px 20px;
+            }
+        }
+        .group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 44px;
+            border-top: 1px solid var(--line);
+            overflow-wrap: anywhere;
+            cursor: pointer;
+        }
+        .group input {
+            flex: none;
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--action);
+        }
+        .options {
+            margin-top: 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .button {
+            display: block;
+            width: 100%;
+            min-height: 44px;
+            margin-top: 24px;
+            padding: 10px 16px;
+            border: 1px solid var(--action);
+            border-radius: 6px;
+            background: var(--action);
+            color: var(--on-action);
+            font: inherit;
+            font-weight: 500;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .button:hover {
+            border-color: var(--action-hover);
+            background: var(--action-hover);
+        }
+        .button:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+        .button.plain {
+            margin-top: 10px;
+            border-color: var(--line);
+            background: none;
+            color: var(--text);
+        }
+        .button.plain:hover {
+            border-color: var(--field-line);
+        }
+        :focus-visible {
+            outline: 2px solid var(--action);
+            outline-offset: 2px;
+        }
+        .error {
+            margin-top: 16px;
+            color: var(--error);
+        }
+        [hidden] {
+            display: none !important;
         }
     </style>
 </head>
 <body>
-<div id="loading" class="loading">
-    <div class="spinner"></div>
-    <p>Loading...</p>
-</div>
-<div id="success-message" class="loading">
-    <div class="icon">✔️</div>
-    <p id="tips_success"></p>
-</div>
-<div id="error-message" class="loading">
-    <div class="icon">❌</div>
-    <p id="tips_error"></p>
-</div>
-<div class="unsubscribe-container" id="container">
-    <h2>Are you sure to unsubscribe?</h2>
-    <div class="options" id="reasonOptions">
-        <label><input type="checkbox" id="selectAll" />Select All</label>
+<main>
+    <div id="container">
+        <h1>Unsubscribe</h1>
+        <p id="loading" role="status">Loading your mailing lists…</p>
+        <p id="empty" hidden>There is no mailing list to unsubscribe from.</p>
+        <form id="lists" hidden>
+            <p>Choose the mailing lists you no longer want to receive.</p>
+            <div class="options" id="reasonOptions">
+                <label class="group"><input type="checkbox" id="selectAll" />Select all</label>
+            </div>
+            <button type="submit" class="button" id="submit">Unsubscribe</button>
+        </form>
+        <p id="error" class="error" role="alert" hidden></p>
     </div>
-    <button onclick="confirmUnsubscribe()">Sure</button>
-</div>
+    <div id="success" role="status" hidden>
+        <h1>You are unsubscribed</h1>
+        <p id="tips_success"></p>
+    </div>
+</main>
 <script>
-    function showSuccess(value) {
-        const successBox = document.getElementById('success-message');
-        const containerBox = document.getElementById('container');
-        const tips = document.getElementById('tips_success');
-        tips.textContent = value;
-        containerBox.style.display = 'none';
-        successBox.style.display = 'flex';
+    const byId = id => document.getElementById(id);
+
+    function showSuccess(message) {
+        byId('tips_success').textContent = message;
+        byId('container').hidden = true;
+        byId('success').hidden = false;
     }
 
-    function showError(value) {
-        const errorBox = document.getElementById('error-message');
-        const tips = document.getElementById('tips_error');
-        tips.textContent = value;
-        errorBox.style.display = 'flex';
-        setTimeout(() => {
-            errorBox.style.display = 'none';
-        }, 2000);
+    function showError(message) {
+        byId('error').textContent = message || 'Something went wrong. Please try again later.';
+        byId('error').hidden = false;
     }
+
     // Older links also carry the API addresses to call; those are ignored, as
     // anyone can write a link.
     const jwt = new URLSearchParams(window.location.search).get('jwt');
 
-    window.onload = requestType;
+    function post(url, body) {
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+        }).then(response => {
+            if (!response.ok) {
+                throw new Error('The server did not answer. Please try again later.');
+            }
+            return response.json();
+        });
+    }
 
-    function renderType(data) {
-        const reasonOptionsDiv = document.getElementById('reasonOptions');
-        data.forEach(reason => {
+    function renderLists(lists) {
+        if (lists.length === 0) {
+            byId('empty').hidden = false;
+            return;
+        }
+        const options = byId('reasonOptions');
+        const all = byId('selectAll');
+        const boxes = lists.map(list => {
             const label = document.createElement('label');
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.name = 'reason';
-            checkbox.value = reason.id;
-            label.appendChild(checkbox);
-            label.appendChild(document.createTextNode(reason.name));
-            reasonOptionsDiv.appendChild(label);
+            const box = document.createElement('input');
+            label.className = 'group';
+            box.type = 'checkbox';
+            box.name = 'reason';
+            box.value = list.id;
+            label.append(box, list.name);
+            options.appendChild(label);
+            return box;
         });
-
-        const selectAllCheckbox = document.getElementById('selectAll');
-        selectAllCheckbox.addEventListener('change', () => {
-            const checkboxes = document.querySelectorAll('input[name="reason"]');
-            checkboxes.forEach(checkbox => {
-                checkbox.checked = selectAllCheckbox.checked;
+        all.addEventListener('change', () => {
+            boxes.forEach(box => {
+                box.checked = all.checked;
             });
         });
-
-        reasonOptionsDiv.addEventListener('change', () => {
-            const checkboxes = document.querySelectorAll('input[name="reason"]');
-            const allChecked = Array.from(checkboxes).every(checkbox => checkbox.checked);
-            selectAllCheckbox.checked = allChecked;
+        options.addEventListener('change', () => {
+            all.checked = boxes.every(box => box.checked);
         });
+        byId('lists').hidden = false;
     }
 
-    function requestType() {
-        document.getElementById('loading').style.display = 'flex';
-
-        fetch('api/unsubscribe/user_group', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ jwt: jwt }),
-        })
-            .then(response => {
-                return response.json();
-            })
-            .then(data => {
-                if (data.success) {
-                    renderType(data.data);
+    window.onload = function () {
+        post('api/unsubscribe/user_group', { jwt: jwt })
+            .then(res => {
+                if (res.success) {
+                    renderLists(res.data || []);
                 } else {
-                    showError(data.msg);
+                    showError(res.msg);
                 }
             })
-            .catch(err => {
-                showError(err);
-            })
+            .catch(err => showError(err.message))
             .finally(() => {
-                document.getElementById('loading').style.display = 'none';
+                byId('loading').hidden = true;
             });
-    }
+    };
 
-    function requestApi(value) {
-        document.getElementById('loading').style.display = 'flex';
-        const data = {
-            jwt: jwt,
-            group_id: value,
-        };
-
-        fetch('api/unsubscribe', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data),
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
+    byId('lists').onsubmit = function (e) {
+        e.preventDefault();
+        byId('error').hidden = true;
+        const chosen = Array.from(document.querySelectorAll('input[name="reason"]:checked')).map(box => box.value);
+        if (chosen.length === 0) {
+            showError('Choose at least one mailing list.');
+            return;
+        }
+        byId('submit').disabled = true;
+        post('api/unsubscribe', { jwt: jwt, group_id: chosen })
             .then(res => {
                 if (res.success) {
                     showSuccess(res.msg);
@@ -214,23 +252,11 @@
                     showError(res.msg);
                 }
             })
-            .catch(err => {
-                showError(err);
-            })
+            .catch(err => showError(err.message))
             .finally(() => {
-                document.getElementById('loading').style.display = 'none';
+                byId('submit').disabled = false;
             });
-    }
-
-    // Unsubscribe from the chosen groups
-    function confirmUnsubscribe() {
-        const selectedReasons = Array.from(document.querySelectorAll('input[name="reason"]:checked')).map(checkbox => checkbox.value);
-        if (selectedReasons.length === 0) {
-            showError('Please select at least one');
-            return;
-        }
-        requestApi(selectedReasons);
-    }
+    };
 </script>
 </body>
 </html>

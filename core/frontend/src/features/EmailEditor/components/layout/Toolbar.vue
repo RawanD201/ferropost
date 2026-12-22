@@ -1,10 +1,20 @@
 <template>
 	<div class="block-toolbar">
-		<button class="tool-btn" @click.stop="duplicate">
-			<i class="i-ri:file-copy-line text-16px text-#fff"></i>
+		<button
+			type="button"
+			class="tool-btn"
+			:aria-label="$t('template.editor.canvas.duplicate')"
+			:title="$t('template.editor.canvas.duplicate')"
+			@click.stop="duplicate">
+			<i class="i-lucide-copy"></i>
 		</button>
-		<button class="tool-btn" @click.stop="remove">
-			<i class="i-mdi:delete-outline text-16px text-#fff"></i>
+		<button
+			type="button"
+			class="tool-btn"
+			:aria-label="$t('template.editor.canvas.delete')"
+			:title="$t('template.editor.canvas.delete')"
+			@click.stop="remove">
+			<i class="i-lucide-trash-2"></i>
 		</button>
 	</div>
 </template>
@@ -46,34 +56,30 @@ const remove = () => {
 <style lang="scss" scoped>
 .block-toolbar {
 	position: absolute;
-	bottom: -36px;
 	right: 0;
+	bottom: -30px;
+	z-index: 102;
 	display: flex;
-	background-color: #1890ff;
-	border-radius: 4px 4px 0 0;
-	z-index: 101;
+	border-radius: 0 0 4px 4px;
+	background-color: #2f49d1;
+	overflow: hidden;
+}
 
-	.tool-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		padding: 0;
-		border: none;
-		background: transparent;
-		color: white;
-		cursor: pointer;
-		transition: background-color 0.2s;
+.tool-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 30px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: #fff;
+	font-size: 15px;
+	cursor: pointer;
 
-		svg {
-			width: 16px;
-			height: 16px;
-		}
-
-		&:hover {
-			background-color: rgba(0, 0, 0, 0.1);
-		}
+	&:hover {
+		background-color: #2238ac;
 	}
 }
 </style>

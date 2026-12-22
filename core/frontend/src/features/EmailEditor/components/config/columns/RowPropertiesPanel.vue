@@ -1,7 +1,5 @@
 <template>
-	<div class="py-8px">
-		<style-form v-model:value="columnsStyle"> </style-form>
-	</div>
+	<style-form v-model:value="columnsStyle" />
 </template>
 
 <script lang="tsx" setup>
@@ -10,6 +8,8 @@ import { useSetData } from '../../../hooks/useSetData'
 import { useNormalForm } from '../../style/useNormalForm'
 
 import Color from '../../style/Color.vue'
+
+const { t } = useI18n()
 
 const { selectedBlockKey, columnsConfigMap } = useConfig()
 const { autoSaveFn } = useSetData()
@@ -45,14 +45,14 @@ watch(
 const [StyleForm] = useNormalForm([
 	{
 		attrKey: 'backgroundColor',
-		label: 'Background Color',
+		label: t('template.editor.fields.contentBackground'),
 	},
 	{
 		attrKey: 'custom',
 		render: () => {
 			return (
 				<Color
-					label="Content Background Color"
+					label={t('template.editor.fields.rowBackground')}
 					value={containerStyle.value.backgroundColor}
 					onUpdate:value={val => {
 						containerStyle.value.backgroundColor = val
@@ -63,7 +63,6 @@ const [StyleForm] = useNormalForm([
 	},
 	{
 		attrKey: 'padding',
-		label: 'Padding',
 	},
 ])
 </script>

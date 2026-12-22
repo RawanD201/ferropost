@@ -8,6 +8,7 @@ export type TagParams = {
 export type Tag = {
 	id: number
 	group_id: number
+	group_name?: string
 	name: string
 	create_time: number
 }

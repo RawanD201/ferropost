@@ -1,14 +1,9 @@
-/**
- * @description Sitemap site url info
- */
-export type SiteInfo = { title: string, uri_path: string, isSaved?: boolean }
+/** A link of the website; `savedPath` is its path on the server, absent for a new row */
+export type SiteInfo = { title: string; uri_path: string; savedPath?: string }
 
-/**
- * @description Profile detail knowledge base
- */
 export type KnowledgeBase = {
-    title: string
-    content: string
-    kid: string
-    update_time: number
+	title: string
+	content: string
+	kid: string
+	update_time: number
 }

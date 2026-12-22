@@ -67,9 +67,9 @@ function getFormItem(option: FormOption, formData: Record<string, unknown>, slot
 		case 'head':
 			return <FormHead v-model:value={formData[formKey]} />
 		case 'padding':
-			return <FormPadding v-model:value={formData[formKey]} label={label} />
+			return <FormPadding v-model:value={formData[formKey]} />
 		case 'border':
-			return <FormBorder v-model:value={formData[formKey]} label={label} />
+			return <FormBorder v-model:value={formData[formKey]} />
 		case 'borderTop':
 			return <FormLine v-model:value={formData[formKey]} />
 		case 'width':
@@ -87,7 +87,7 @@ function getFormItem(option: FormOption, formData: Record<string, unknown>, slot
 		case 'letterSpacing':
 			return <FormLetterSpacing v-model:value={formData[formKey]} />
 		case 'textAlign':
-			return <FormTextAlign v-model:value={formData[formKey]} label={label} />
+			return <FormTextAlign v-model:value={formData[formKey]} />
 		case 'borderRadius':
 			return <FormBorderRadius v-model:value={formData[formKey]} />
 		case 'layout':

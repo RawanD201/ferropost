@@ -1,20 +1,9 @@
 <template>
-	<div class="p-20px">
-		<div class="flex justify-between items-center mb-20px">
-			<n-breadcrumb>
-				<n-breadcrumb-item>
-					<router-link to="/market/task">{{ $t('market.task.title') }}</router-link>
-				</n-breadcrumb-item>
-				<n-breadcrumb-item>{{ $t('market.task.actions.analytics') }}</n-breadcrumb-item>
-				<n-breadcrumb-item>
-					<n-ellipsis style="max-width: 300px">
-						<span class="font-bold text-basic">{{ subject || '--' }}</span>
-					</n-ellipsis>
-				</n-breadcrumb-item>
-			</n-breadcrumb>
+	<div class="p-24px">
+		<page-head :title="subject || $t('market.task.actions.analytics')" @back="handleBack">
 			<bt-time-range v-model:value="dateRange" default-type="last7days" @change="fetchOverviewData">
 			</bt-time-range>
-		</div>
+		</page-head>
 
 		<!-- Main Metric Cards -->
 		<div class="metrics-cards">
@@ -29,14 +18,11 @@
 
 		<!-- Data Details Area -->
 		<div class="detail-row">
-			<!-- Left: Mail Provider Table -->
-			<n-card class="provider-table-card" :title="$t('overview.mailProviders')">
-				<provider-table v-model:value="providers" />
+			<n-card :title="$t('overview.sendStats')">
+				<send-today-stats :data="sendMail" @show-fail="handleShowFail" />
 			</n-card>
-
-			<!-- Right: Today's Sending Statistics -->
-			<n-card class="send-today-card" :title="$t('overview.sendStats')">
-				<send-today-stats :data="sendMail" />
+			<n-card :title="$t('overview.mailProviders')">
+				<provider-table v-model:value="providers" />
 			</n-card>
 		</div>
 
@@ -44,20 +30,27 @@
 		<div class="rate-charts-card">
 			<rate-chart-panel :bounce="bounceRate" :click="clickRate" :open="openRate" />
 		</div>
+
+		<fail-modal />
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { getDayTimeRange, getNumber, isArray, isObject } from '@/utils'
+import { useModal } from '@/hooks/modal/useModal'
 import { getTaskDetails, getTaskOverview } from '@/api/modules/market/task'
 import type { MailOverview, MailProvider, RateData } from '@/views/overview/types'
 
+import PageHead from '../components/PageHead.vue'
+import TaskStatus from './components/TaskStatus.vue'
 import MetricCard from '@/views/overview/components/MetricCard.vue'
 import ProviderTable from '@/views/overview/components/ProviderTable.vue'
 import SendTodayStats from '@/views/overview/components/SendTodayStats.vue'
 import RateChartPanel from '@/views/overview/components/RateChartPanel.vue'
 
 const route = useRoute()
+
+const router = useRouter()
 
 const { t } = useI18n()
 
@@ -139,30 +132,44 @@ const getDetails = async () => {
 	}
 }
 
+const handleBack = () => {
+	router.push('/market/task')
+}
+
+const [FailModal, failModalApi] = useModal({
+	component: TaskStatus,
+})
+
+const handleShowFail = () => {
+	failModalApi.setState({ row: { id: id.value, subject: subject.value } })
+	failModalApi.open()
+}
+
 getDetails()
 </script>
 
 <style lang="scss" scoped>
+// One ruled strip instead of loose cards
 .metrics-cards {
-	display: flex;
-	justify-content: space-between;
-	gap: 20px;
-	margin-bottom: 20px;
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	margin-bottom: 16px;
+	background: var(--color-bg-1);
+	border: 1px solid var(--color-border-1);
+	border-radius: 8px;
+	overflow: hidden;
 }
 
 .detail-row {
-	display: flex;
-	gap: 20px;
-	margin-bottom: 20px;
-
-	.provider-table-card,
-	.send-today-card {
-		flex: 1;
-	}
+	display: grid;
+	grid-template-columns: 3fr 2fr;
+	gap: 16px;
+	margin-bottom: 16px;
 }
 
 .rate-charts-card {
-	display: flex;
-	gap: 20px;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 16px;
 }
 </style>

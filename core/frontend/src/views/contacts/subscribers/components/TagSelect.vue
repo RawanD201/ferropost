@@ -1,9 +1,14 @@
 <template>
-	<n-select v-model:value="value" :options="options" :multiple="true" max-tag-count="responsive">
+	<n-select
+		v-model:value="value"
+		:options="options"
+		:multiple="true"
+		:placeholder="t('contacts.subscribers.filters.tags')"
+		max-tag-count="responsive">
 		<template #action>
-			<n-button block @click="handleManageTags">{{
-				t('contacts.subscribers.tagSelect.manageTags')
-			}}</n-button>
+			<n-button text type="primary" @click="handleManageTags">
+				{{ t('contacts.subscribers.tagSelect.manageTags') }}
+			</n-button>
 		</template>
 	</n-select>
 </template>
@@ -13,7 +18,6 @@ import { SelectOption } from 'naive-ui'
 import { isObject } from '@/utils'
 import { getTagAll } from '../../tags/service'
 import { Tag } from '../../tags/types'
-import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
@@ -55,5 +59,3 @@ const handleManageTags = () => {
 	})
 }
 </script>
-
-<style lang="scss" scoped></style>

@@ -5,13 +5,12 @@
 		:disabled="disabled"
 		:multiple="true"
 		:filterable="true"
-		:max-tag-count="'responsive'">
+		:placeholder="$t('market.task.edit.tagsPlaceholder')"
+		max-tag-count="responsive">
 	</n-select>
-	<div class="ml-12px">
-		<n-button text type="primary" @click="handleCreate">
-			{{ $t('common.actions.create') }}
-		</n-button>
-	</div>
+	<n-button v-if="!disabled" class="ml-12px" text type="primary" @click="handleCreate">
+		{{ $t('common.actions.create') }}
+	</n-button>
 </template>
 
 <script lang="ts" setup>
@@ -59,15 +58,5 @@ const handleCreate = () => {
 	router.push('/contacts/tags')
 }
 
-watch(
-	() => groupId,
-	() => {
-		tag.value = []
-		// tag.value = tagList.value.filter(item => item.group_id === val).map(item => item.id)
-	}
-)
-
 getOptions()
 </script>
-
-<style lang="scss" scoped></style>

@@ -1,23 +1,14 @@
 <template>
 	<div class="p-24px">
-		<div class="bt-title mb-12px!">
-			{{ $t('layout.menu.contacts') }}
-		</div>
-		<n-breadcrumb class="mb-4px">
-			<n-breadcrumb-item>
-				<router-link to="/contacts/group">Group</router-link>
-			</n-breadcrumb-item>
-			<n-breadcrumb-item @click="onBack">{{ groupInfo?.name || '--' }}</n-breadcrumb-item>
-			<n-breadcrumb-item>{{ $t('contacts.settings.title') }}</n-breadcrumb-item>
-		</n-breadcrumb>
-		<n-tabs v-model:value="activeTab" type="line">
+		<page-head :title="groupInfo?.name || '--'" @back="onBack"></page-head>
+		<n-tabs v-model:value="activeTab" type="line" class="settings-tabs">
 			<n-tab-pane name="form" :tab="$t('contacts.settings.tabs.subscribeForm')">
 				<subscribe-form />
 			</n-tab-pane>
 			<n-tab-pane name="subscribe" :tab="$t('contacts.settings.tabs.subscribeSettings')">
 				<subscribe-settings />
 			</n-tab-pane>
-			<n-tab-pane name="unsubscribe" tab="Unsubscribe settings">
+			<n-tab-pane name="unsubscribe" :tab="$t('contacts.settings.tabs.unsubscribeSettings')">
 				<unsubscribe-settings />
 			</n-tab-pane>
 		</n-tabs>
@@ -30,6 +21,7 @@ import { getGroupInfo } from '@/api/modules/contacts/group'
 import { createContext } from './hooks/useContext'
 import type { GroupInfo } from './types/base'
 
+import PageHead from '@/views/market/components/PageHead.vue'
 import SubscribeForm from './components/SubscribeForm.vue'
 import SubscribeSettings from './components/SubscribeSettings.vue'
 import UnsubscribeSettings from './components/UnsubscribeSettings.vue'
@@ -53,7 +45,7 @@ const getInfo = async () => {
 }
 
 const onBack = () => {
-	router.back()
+	router.push('/contacts/group')
 }
 
 createContext({
@@ -64,4 +56,9 @@ createContext({
 getInfo()
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.settings-tabs {
+	--n-tab-gap: 28px !important;
+	--n-tab-padding: 10px 0 12px !important;
+}
+</style>

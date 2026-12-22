@@ -3,10 +3,10 @@
 </template>
 
 <script setup lang="ts">
-import { useThemeVars } from 'naive-ui'
 import { formatTime } from '@/utils'
+import { useChartTheme } from '@/hooks/useChartTheme'
 
-const theme = useThemeVars()
+const chart = useChartTheme()
 
 const { dateType, chartData } = defineProps({
 	dateType: {
@@ -30,69 +30,44 @@ const { dateType, chartData } = defineProps({
 
 const chartOptions = computed(() => {
 	const { success, fail } = chartData
+	const theme = chart.value
+	const bar = { type: 'bar', stack: 'total', barMaxWidth: 18 }
+	// A thin line in the card's colour keeps the stacked parts apart
+	const gap = { borderColor: theme.surface, borderWidth: 1 }
 	return {
-		grid: {
-			top: '16%',
-			left: '2%',
-			right: '2%',
-			bottom: '4%',
-			containLabel: true,
-		},
+		textStyle: theme.textStyle,
+		grid: { ...theme.grid, top: 40 },
 		legend: {
 			top: 0,
-			itemGap: 16,
-			icon: 'circle',
+			left: 0,
+			itemGap: 20,
+			icon: 'roundRect',
 			itemWidth: 10,
 			itemHeight: 10,
-			textStyle: {
-				color: theme.value.textColor2,
-			},
+			textStyle: { color: theme.textStyle.color },
 			data: [success.label, fail.label],
 		},
-		tooltip: {
-			trigger: 'axis',
-			order: 'seriesDesc',
-			axisPointer: {
-				type: 'shadow',
-			},
-		},
+		tooltip: { ...theme.tooltip, axisPointer: { type: 'shadow' } },
 		xAxis: {
-			type: 'category',
+			...theme.categoryAxis,
 			axisLabel: {
-				formatter: (val: string) => {
-					if (dateType === 'hourly') {
-						return formatTime(val, 'HH:mm')
-					}
-					return formatTime(val, 'yyyy-MM-dd')
-				},
+				...theme.categoryAxis.axisLabel,
+				formatter: (val: string) => formatTime(val, dateType === 'hourly' ? 'HH:mm' : 'yyyy-MM-dd'),
 			},
 		},
-		yAxis: {
-			type: 'value',
-			boundaryGap: [0, '6%'],
-			splitLine: {
-				show: true,
-				lineStyle: {
-					type: 'dashed',
-					width: 1,
-					color: theme.value.borderColor,
-				},
-			},
-		},
+		yAxis: { ...theme.valueAxis, minInterval: 1 },
 		series: [
 			{
-				type: 'bar',
-				name: fail.label,
-				data: fail.value,
-				stack: 'total',
-				itemStyle: { color: '#1A519B' },
-			},
-			{
-				type: 'bar',
+				...bar,
 				name: success.label,
 				data: success.value,
-				stack: 'total',
-				itemStyle: { color: '#91CC75' },
+				itemStyle: { ...gap, color: theme.series[0] },
+			},
+			{
+				...bar,
+				name: fail.label,
+				data: fail.value,
+				itemStyle: { ...gap, color: theme.series[1], borderRadius: [4, 4, 0, 0] },
 			},
 		],
 	}

@@ -8,23 +8,15 @@
 						:placeholder="t('market.task.createGroup.groupNamePlaceholder')">
 					</n-input>
 				</n-form-item>
-				<n-form-item label="Status">
+				<n-form-item :label="t('contacts.subscribers.import.status')">
 					<n-select v-model:value="form.status" :options="statusOptions"></n-select>
 				</n-form-item>
 				<n-form-item :label="t('market.task.createGroup.email')" path="file_data">
 					<div class="flex-1">
 						<bt-file-upload :is-upload="false" :accept="['csv']" @change="handleChangeFile">
 						</bt-file-upload>
-						<div class="mt-8px text-12px text-desc">
-							{{ $t('contacts.subscribers.import.fileTypeHint') }}
-							<n-button text type="primary" @click="handleDownloadTemplate">
-								{{ $t('common.actions.download') }}
-							</n-button>
-						</div>
+						<csv-example />
 					</div>
-				</n-form-item>
-				<n-form-item :label="$t('contacts.subscribers.import.exampleCsvLabel')">
-					<pre class="csv-example">{{ example }}</pre>
 				</n-form-item>
 			</bt-form>
 		</div>
@@ -36,8 +28,9 @@ import { isEmpty } from 'lodash-es'
 import { FormRules, UploadFileInfo } from 'naive-ui'
 import { Message } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
-import { downloadFile } from '@/api/modules/public'
 import { createGroup } from '@/api/modules/contacts/group'
+
+import CsvExample from '@/views/contacts/components/CsvExample.vue'
 
 const { t } = useI18n()
 
@@ -62,14 +55,9 @@ const rules: FormRules = {
 }
 
 const statusOptions = [
-	{ label: 'Confirmed', value: 1 },
-	{ label: 'Unconfirmed', value: 0 },
+	{ label: t('contacts.subscribers.import.statusOptions.confirmed'), value: 1 },
+	{ label: t('contacts.subscribers.import.statusOptions.unconfirmed'), value: 0 },
 ]
-
-const example = `email,attributes
-example1@example.com,"{""age"": ""13"", ""Gender"": ""XXX""}"
-example2@example.com,"{""age"": ""45"", ""city"": ""XXX""}"
-`
 
 const handleChangeFile = (file: UploadFileInfo) => {
 	const reader = new FileReader()
@@ -80,10 +68,6 @@ const handleChangeFile = (file: UploadFileInfo) => {
 	if (file.file) {
 		reader.readAsText(file.file)
 	}
-}
-
-const handleDownloadTemplate = async () => {
-	await downloadFile({ file_path: './template/example_recipients.csv' })
 }
 
 const validateForm = async () => {
@@ -98,6 +82,7 @@ const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {
 			form.name = ''
+			form.status = 1
 			form.file_data = ''
 			form.file_type = ''
 		}
@@ -110,17 +95,3 @@ const [Modal, modalApi] = useModal({
 	},
 })
 </script>
-
-<style lang="scss" scoped>
-.csv-example {
-	width: 100%;
-	margin: 0;
-	padding: 16px 24px;
-	background: none;
-	border: 1px solid var(--color-border-1);
-	border-radius: 4px;
-	overflow-x: auto;
-	white-space: pre;
-	word-wrap: normal;
-}
-</style>

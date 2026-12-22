@@ -1,42 +1,33 @@
 <template>
-	<n-tag size="small" :bordered="false">
-		<div class="status-icon" :class="value ? 'status-success' : 'status-error'"></div>
-		<div class="status-text">{{ value ? $t('smtp.status.online') : $t('smtp.status.offline') }}</div>
-	</n-tag>
+	<span v-if="!active" class="text-desc">{{ $t('smtp.status.disabled') }}</span>
+	<n-tooltip v-else :disabled="!message">
+		<template #trigger>
+			<span
+				class="inline-flex items-center gap-6px whitespace-nowrap"
+				:class="value ? 'text-success' : 'text-warning'">
+				<i :class="value ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"></i>
+				{{ value ? $t('smtp.status.online') : $t('smtp.status.offline') }}
+			</span>
+		</template>
+		{{ message }}
+	</n-tooltip>
 </template>
 
 <script lang="ts" setup>
 defineProps({
+	/** The last connection check succeeded */
 	value: {
 		type: Boolean,
 		default: false,
 	},
+	active: {
+		type: Boolean,
+		default: true,
+	},
+	/** What the check reported */
+	message: {
+		type: String,
+		default: '',
+	},
 })
 </script>
-
-<style lang="scss" scoped>
-.n-tag {
-	padding: 6px 10px;
-	border-radius: 16px;
-	:deep(.n-tag__content) {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.status-icon {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		&.status-success {
-			background-color: var(--color-primary-1);
-		}
-		&.status-error {
-			background-color: var(--color-error-1);
-		}
-	}
-	.status-text {
-		font-weight: 500;
-		white-space: nowrap;
-	}
-}
-</style>

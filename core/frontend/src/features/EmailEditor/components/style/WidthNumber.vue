@@ -1,5 +1,5 @@
 <template>
-	<container label="Width">
+	<container :label="$t('template.editor.fields.width')">
 		<template #value>
 			<base-number v-model:value="value"></base-number>
 		</template>

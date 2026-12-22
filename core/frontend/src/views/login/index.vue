@@ -1,34 +1,35 @@
 <template>
-	<div class="login-container">
-		<div class="login-card">
-			<div class="logo-container">
-				<div class="logo">
-					<img class="w-full" src="@/assets/images/logo.png" />
-				</div>
+	<div class="login">
+		<div class="airmail"></div>
+		<main class="sheet">
+			<div class="brand">
+				<bt-logo :size="40" />
+				<span>Ferropost</span>
 			</div>
+			<h1 class="title">{{ t('login.title') }}</h1>
+			<p class="subtitle">{{ t('login.subtitle') }}</p>
 
-			<h2 class="login-title">Ferropost</h2>
-
-			<n-form ref="formRef" size="large" :model="form" :rules="rules">
-				<n-form-item :show-label="false" path="username">
-					<n-input v-model:value="form.username" :placeholder="t('login.form.usernamePlaceholder')">
+			<n-form ref="formRef" size="large" :show-require-mark="false" :model="form" :rules="rules">
+				<n-form-item :label="t('login.form.usernamePlaceholder')" path="username">
+					<n-input v-model:value="form.username" placeholder="" :input-props="{ autocomplete: 'username' }">
 					</n-input>
 				</n-form-item>
-				<n-form-item :show-label="false" path="password">
+				<n-form-item :label="t('login.form.passwordPlaceholder')" path="password">
 					<n-input
 						v-model:value="form.password"
 						class="password-input"
 						type="password"
 						show-password-on="click"
-						:placeholder="t('login.form.passwordPlaceholder')"
+						placeholder=""
+						:input-props="{ autocomplete: 'current-password' }"
 						@keyup.enter="handleLogin">
 					</n-input>
 				</n-form-item>
-				<n-form-item v-if="isCode" :show-label="false" path="validate_code">
+				<n-form-item v-if="isCode" :label="t('login.form.captcha')" path="validate_code">
 					<n-input
 						v-model:value="form.validate_code"
 						class="flex-1"
-						:placeholder="t('login.form.captcha')"
+						placeholder=""
 						:input-props="{ spellcheck: false }"
 						@keydown.enter="handleLogin">
 					</n-input>
@@ -46,7 +47,7 @@
 					<n-button
 						type="primary"
 						size="large"
-						class="font-bold"
+						class="mt-4px"
 						:loading="loading"
 						:disabled="loading"
 						:block="true"
@@ -55,7 +56,7 @@
 					</n-button>
 				</n-form-item>
 			</n-form>
-		</div>
+		</main>
 	</div>
 </template>
 
@@ -158,95 +159,67 @@ getCode()
 </script>
 
 <style lang="scss" scoped>
-.login-container {
-	--text-dark: var(--color-text-1);
-	--text-light: var(--color-text-2);
-	--accent-green: #25cdb1;
-	--accent-purple: #7e6ed5;
-	--border-light: #ddd;
-}
-
-.login-container {
-	display: flex;
+.login {
 	position: relative;
-	justify-content: center;
+	display: flex;
+	flex-direction: column;
 	align-items: center;
+	justify-content: center;
 	min-height: 100%;
-	background: var(--color-bg-3);
-	overflow: hidden;
-	&::before {
-		content: '';
-		position: absolute;
-		top: -15%;
-		right: -15%;
-		width: 40vw;
-		height: 40vw;
-		border-radius: 50%;
-		background-color: var(--accent-green);
-		z-index: 0;
-	}
-	&::after {
-		content: '';
-		position: absolute;
-		left: -15%;
-		bottom: -15%;
-		width: 40vw;
-		height: 40vw;
-		border-radius: 50%;
-		background-color: var(--accent-purple);
-		z-index: 0;
-	}
+	padding: 48px 24px;
+	background: var(--color-bg-2);
 }
 
-.login-card {
+// The striped edge of an airmail envelope
+.airmail {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 12px;
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--color-brand-1) 0 20px,
+		var(--color-bg-1) 20px 34px,
+		var(--color-primary-1) 34px 54px,
+		var(--color-bg-1) 54px 68px
+	);
+}
+
+.sheet {
 	width: 100%;
-	max-width: 400px;
-	background-color: var(--color-bg-1);
-	padding: 52px 32px 62px;
-	border-radius: 8px;
-	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-	z-index: 1;
+	max-width: 380px;
 }
 
-.logo {
+.brand {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 70px;
-
-	&-container {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	&-icon {
-		width: 24px;
-		height: 24px;
-		color: white;
-	}
-
-	&-text {
-		font-size: 20px;
-		font-weight: 600;
-		color: var(--text-dark);
-	}
+	gap: 12px;
+	margin-bottom: 40px;
+	font-size: 20px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
 }
 
-.login-title {
-	margin-top: 0;
-	margin-bottom: 32px;
-	text-align: center;
-	font-weight: 500;
-	color: var(--text-dark);
+.title {
+	margin: 0 0 6px;
+	font-size: 28px;
+	line-height: 34px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+
+.subtitle {
+	margin-bottom: 28px;
+	font-size: 14px;
+	color: var(--color-text-2);
 }
 
 .code {
 	width: 120px;
 	height: 40px;
 	margin-left: 12px;
-	border-radius: 4px;
-	border: 1px solid #dcdfe6;
+	border: 1px solid var(--color-border-2);
+	border-radius: var(--radius);
+	background: #fff;
 	overflow: hidden;
 	cursor: pointer;
 }

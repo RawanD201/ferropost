@@ -1,52 +1,35 @@
 <template>
-	<div>
-		<label class="block text-sm font-medium text-basic mb-3">
-			{{ t('settings.common.system.port') }}
-		</label>
-		<div class="grid items-start grid-cols-1 md:grid-cols-2 gap-4">
-			<div>
-				<n-input v-model:value="port" @update:value="handleUpdatePort"></n-input>
-				<p class="mt-1 text-xs text-desc">{{ t('settings.common.system.currentPort') }}</p>
-			</div>
-			<div class="flex items-center">
-				<n-alert type="warning" class="w-full">
-					<template #icon>
-						<n-icon><i class="i-mdi-alert-circle" /></n-icon>
-					</template>
-					{{ t('settings.common.system.terminalRequired') }}
-				</n-alert>
-			</div>
+	<setting-row :title="t('settings.common.system.port')" :help="t('settings.common.system.portHelp')">
+		<n-input-number
+			v-model:value="port"
+			class="w-140px"
+			:min="1"
+			:max="65535"
+			:validator="Number.isInteger"
+			:show-button="false"
+			:input-props="{ 'aria-label': t('settings.common.system.port') }">
+		</n-input-number>
+		<div v-if="command" class="mt-12px">
+			<p class="hint mb-6px">{{ t('settings.common.runOnServer') }}</p>
+			<bt-code :code="command"></bt-code>
 		</div>
-
-		<div class="mt-5">
-			<command :value="commandRef"></command>
-		</div>
-	</div>
+	</setting-row>
 </template>
 
 <script lang="ts" setup>
-import { getSettingsStore } from '@/views/settings/common/store'
-import Command from './Command.vue'
+import { useSettingsConfig } from '../hooks/useSettingsConfig'
+import SettingRow from './SettingRow.vue'
 
 const { t } = useI18n()
 
-const { currentPort, portCommand } = getSettingsStore()
+const { config } = useSettingsConfig()
 
-const port = ref(currentPort.value)
+const port = ref<number | null>(config.value.manage_ports.https || null)
 
-const commandRef = ref('')
-
-const handleUpdatePort = (val: string) => {
-	commandRef.value = portCommand.value.replace(/PORT/g, val)
-}
-
-watchEffect(() => {
-	port.value = currentPort.value
-	// 初始化命令，替换 PORT 占位符
-	if (currentPort.value) {
-		commandRef.value = portCommand.value.replace(/PORT/g, currentPort.value)
-	}
+// Published ports only change when the containers are made anew, on the server
+const command = computed(() => {
+	const { https, command_https } = config.value.manage_ports
+	if (!port.value || port.value === https) return ''
+	return command_https.replace(/PORT/g, `${port.value}`)
 })
 </script>
-
-<style lang="scss" scoped></style>

@@ -1,87 +1,57 @@
 <template>
-	<modal :title="title" :width="500" :footer="false">
-		<div class="pt-16px px-16px text-basic">
-			<div class="flex justify-between items-center mb-16px">
-				<div>{{ $t('domain.ipSet.dedicatedIp') }}{{ ip }}</div>
-				<div class="flex items-center">
-					{{ $t('domain.ipSet.configFile') }}
-					<ip-status :status="configStatus"></ip-status>
+	<modal
+		:title="$t('domain.ipSet.titleWithDomain', { domain: domainName })"
+		:width="600"
+		:footer="false">
+		<dl class="facts">
+			<dt>{{ $t('domain.ipSet.dedicatedIp') }}</dt>
+			<dd class="font-mono">{{ ip }}</dd>
+			<dt>{{ $t('domain.ipSet.configFile') }}</dt>
+			<dd><ip-status :status="configStatus" show-label></ip-status></dd>
+			<dt>{{ $t('domain.ipSet.connectionStatus') }}</dt>
+			<dd><ip-status :status="connectStatus" show-label></ip-status></dd>
+		</dl>
+
+		<p class="help">{{ $t('domain.ipSet.warning') }}</p>
+		<n-button v-if="!command" type="primary" :loading="loading" @click="getCommand">
+			{{ $t('domain.ipSet.getCommand') }}
+		</n-button>
+		<template v-else>
+			<div class="command">
+				<copy-value :value="command" :label="$t('domain.ipSet.command')"></copy-value>
+			</div>
+			<template v-if="fixCommand">
+				<p class="help mt-16px!">{{ $t('domain.ipSet.fixCommandTip') }}</p>
+				<div class="command">
+					<copy-value :value="fixCommand" :label="$t('domain.ipSet.command')"></copy-value>
 				</div>
-				<div class="flex items-center">
-					{{ $t('domain.ipSet.connectionStatus') }}
-					<ip-status :status="connectStatus"></ip-status>
-				</div>
-			</div>
-			<n-alert class="mb-16px" type="warning" :show-icon="false" :bordered="false">
-				{{ $t('domain.ipSet.warning') }}
-			</n-alert>
-
-			<n-spin size="small" :show="loading">
-				<n-alert class="command-alert mb-16px" :show-icon="false" :bordered="false">
-					{{ command || '--' }}
-				</n-alert>
-			</n-spin>
-
-			<div class="flex justify-center gap-16px">
-				<n-button type="primary" :loading="loading" :disabled="loading" @click="getCommand">
-					{{ $t('domain.ipSet.getCommand') }}
-				</n-button>
-				<n-button @click="onCopyCommand">{{ $t('domain.ipSet.copyCommand') }}</n-button>
-			</div>
-		</div>
-
-		<bt-modal
-			v-model:show="showModal"
-			:width="420"
-			:title="$t('domain.ipSet.operationReminder')"
-			:footer="false">
-			<n-alert class="mb-16px" type="warning" :show-icon="false" :bordered="false">
-				{{ $t('domain.ipSet.fixCommandTip') }}<br />"{{ fixCommand }}"
-			</n-alert>
-			<div class="flex justify-center">
-				<n-button type="primary" @click="showModal = false">{{
-					$t('domain.ipSet.understood')
-				}}</n-button>
-			</div>
-		</bt-modal>
+			</template>
+		</template>
 	</modal>
 </template>
 
 <script lang="ts" setup>
-import { isObject, Message } from '@/utils'
-import { useCopy } from '@/hooks/useCopy'
+import { isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { getDomainIpCommand } from '@/api/modules/domain'
 import { MailDomain } from '../interface'
+
+import CopyValue from './CopyValue.vue'
 import IpStatus from './IpStatus.vue'
 
-const { t } = useI18n()
-
-const domain = ref('')
+const domainName = ref('')
 
 const ip = ref('')
 
 const status = ref('')
 
 const configStatus = computed(() => {
-	if (status.value === 'failed') return 'failed'
-	return 'applied'
+	return ['failed', 'pending'].includes(status.value) ? status.value : 'applied'
 })
 
-const connectStatus = computed(() => {
-	if (status.value === 'applied') return 'applied'
-	return 'failed'
-})
-
-const title = computed(() => {
-	return domain.value
-		? t('domain.ipSet.titleWithDomain', { domain: domain.value })
-		: t('domain.ipSet.title')
-})
+const connectStatus = computed(() => status.value)
 
 const loading = ref(false)
-
-const isFetchCommand = ref(false)
 
 const command = ref('')
 
@@ -94,42 +64,59 @@ const getCommand = async () => {
 		if (isObject<{ command: string; fix_command: string }>(res)) {
 			command.value = res.command
 			fixCommand.value = res.fix_command
-			isFetchCommand.value = true
 		}
 	} finally {
 		loading.value = false
 	}
 }
 
-const showModal = ref(false)
-
-const { copyText } = useCopy()
-
-const onCopyCommand = () => {
-	if (!isFetchCommand.value) {
-		Message.error(t('domain.ipSet.validation.getCommandFirst'))
-		return
-	}
-
-	copyText(command.value, false)
-	showModal.value = true
-}
-
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
-		if (isOpen) {
-			const { row } = modalApi.getState<{ row: MailDomain }>()
-			domain.value = row.domain
-			ip.value = row.multi_ip_domains?.outbound_ip || ''
-			status.value = row.multi_ip_domains?.status || ''
-		}
+		if (!isOpen) return
+		const { row } = modalApi.getState<{ row: MailDomain }>()
+		domainName.value = row.domain
+		ip.value = row.multi_ip_domains?.outbound_ip || ''
+		status.value = row.multi_ip_domains?.status || 'pending'
+		command.value = ''
+		fixCommand.value = ''
 	},
 })
 </script>
 
 <style lang="scss" scoped>
-.command-alert {
-	--n-color: var(--color-command);
-	--n-content-text-color: #fff;
+.facts {
+	display: grid;
+	grid-template-columns: 140px 1fr;
+	gap: 8px 16px;
+	margin: 0 0 16px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--color-border-1);
+
+	dt {
+		color: var(--color-text-3);
+	}
+
+	dd {
+		margin: 0;
+		color: var(--color-text-1);
+	}
+}
+
+.help {
+	margin: 0 0 12px;
+	line-height: 20px;
+	white-space: pre-line;
+	color: var(--color-text-2);
+}
+
+.command {
+	padding: 8px 8px 8px 12px;
+	background: var(--color-bg-3);
+	border: 1px solid var(--color-border-1);
+	border-radius: var(--radius);
+
+	:deep(.copy-value) {
+		justify-content: space-between;
+	}
 }
 </style>

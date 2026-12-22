@@ -1,8 +1,8 @@
 <template>
-	<container :label="label || 'Padding'">
+	<container :label="$t('template.editor.fields.padding')">
 		<template #value>
-			<span class="mr-12px">More Options</span>
-			<n-switch v-model:value="config.more" @update:value="onUpdateMore"></n-switch>
+			<span class="text-12px text-desc">{{ $t('template.editor.fields.eachSide') }}</span>
+			<n-switch v-model:value="config.more" size="small" @update:value="onUpdateMore"></n-switch>
 		</template>
 		<template #options>
 			<more-options :show="config.more">
@@ -32,14 +32,6 @@ import { MoreStyle } from '../../types/base'
 import Container from './BaseContainer.vue'
 import MoreOptions from './MoreOptions.vue'
 import BaseNumber from './BaseNumber.vue'
-
-interface Props {
-	label?: string
-}
-
-withDefaults(defineProps<Props>(), {
-	label: '',
-})
 
 const config = defineModel<MoreStyle<string>>('value', {
 	default: () => ({

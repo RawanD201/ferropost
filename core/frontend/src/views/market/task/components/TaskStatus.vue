@@ -1,21 +1,16 @@
 <template>
 	<modal :title="title" :width="600" :footer="false">
-		<bt-table-layout>
-			<template #toolsLeft>
-				<!-- <n-radio-group>
-					<n-radio-button>Domain</n-radio-button>
-					<n-radio-button>Status</n-radio-button>
-				</n-radio-group> -->
+		<n-data-table
+			class="pt-8px"
+			:loading="loading"
+			:columns="columns"
+			:data="tableList"
+			:max-height="420">
+			<template #empty>
+				<bt-table-help :title="t('market.task.failures.empty')"></bt-table-help>
 			</template>
-			<template #toolsRight> </template>
-			<template #table>
-				<n-data-table :bordered="false" :loading="loading" :columns="columns" :data="tableList">
-				</n-data-table>
-			</template>
-			<template #modal>
-				<details-modal />
-			</template>
-		</bt-table-layout>
+		</n-data-table>
+		<details-modal />
 	</modal>
 </template>
 
@@ -28,7 +23,9 @@ import type { Task, TaskStatus } from '../interface'
 
 import TaskStatusDetails from './TaskStatusDetails.vue'
 
-const title = ref('Error tasks')
+const { t } = useI18n()
+
+const title = ref('')
 
 const loading = ref(false)
 
@@ -42,16 +39,20 @@ const tableList = ref<TaskStatus[]>([])
 const columns = ref<DataTableColumns<TaskStatus>>([
 	{
 		key: 'domain',
-		title: 'Domain',
+		title: t('market.task.failures.provider'),
+		ellipsis: { tooltip: true },
 	},
 	{
 		key: 'count',
-		title: 'Count',
+		title: t('market.task.failures.count'),
+		align: 'right',
+		width: 120,
 	},
 	{
 		key: 'active',
-		title: 'Operator',
+		title: t('common.columns.actions'),
 		align: 'right',
+		width: 120,
 		render: row => {
 			return (
 				<NButton
@@ -60,7 +61,7 @@ const columns = ref<DataTableColumns<TaskStatus>>([
 					onClick={() => {
 						handleShowDetails(row)
 					}}>
-					Details
+					{t('market.task.failures.reasons')}
 				</NButton>
 			)
 		},
@@ -77,21 +78,26 @@ const handleShowDetails = (row: TaskStatus) => {
 }
 
 const getTableData = async () => {
-	const res = await getMailProvider(toRaw(search))
-	if (isArray<TaskStatus>(res)) {
-		tableList.value = res
+	try {
+		loading.value = true
+		const res = await getMailProvider(toRaw(search))
+		if (isArray<TaskStatus>(res)) {
+			tableList.value = res
+		}
+	} finally {
+		loading.value = false
 	}
 }
 
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {
-			const state = modalApi.getState<{ row: Task }>()
+			const state = modalApi.getState<{ row: Pick<Task, 'id' | 'subject'> }>()
 			const { row } = state
 			if (row) {
 				tableList.value = []
 				search.task_id = row.id
-				title.value = `Error tasks [${row.subject}]`
+				title.value = t('market.task.failures.title', { subject: row.subject })
 				getTableData()
 			}
 		} else {

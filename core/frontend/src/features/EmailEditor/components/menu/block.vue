@@ -1,14 +1,11 @@
 <template>
 	<div :ref="drag" class="block-item">
-		<div class="icon">
-			<component :is="iconMap[type]"></component>
-		</div>
-		<div class="text">{{ data.name }}</div>
+		<i :class="[icons[type], 'icon']"></i>
+		<div>{{ label }}</div>
 	</div>
 </template>
 
-<script lang="tsx" setup>
-import { VNodeChild } from 'vue'
+<script lang="ts" setup>
 import { useDrag } from 'vue3-dnd'
 import { cloneDeep } from 'lodash-es'
 import { BlockType, MenuBlock } from '../../types/base'
@@ -22,59 +19,60 @@ const { type, data } = defineProps({
 		type: Object as PropType<MenuBlock>,
 		required: true,
 	},
+	label: {
+		type: String,
+		required: true,
+	},
 })
 
-const [, drag] = useDrag(() => {
-	return {
-		type: type === 'columns' ? 'ADD_COLUMNS_BLOCK' : 'ADD_BASE_BLOCK',
-		item: {
-			type: type === 'columns' ? 'ADD_COLUMNS_BLOCK' : 'ADD_BASE_BLOCK',
-			blockData: cloneDeep(data),
-		},
-	}
-})
+const dragType = type === 'columns' ? 'ADD_COLUMNS_BLOCK' : 'ADD_BASE_BLOCK'
 
-const iconMap: Record<BlockType, () => VNodeChild> = {
-	columns: () => <i class="i-mdi:view-column-outline"></i>,
-	button: () => <i class="i-mdi:button-outline"></i>,
-	link: () => <i class="i-mdi:link"></i>,
-	divider: () => <i class="i-mdi:horizontal-line"></i>,
-	header: () => <i class="i-ri:heading"></i>,
-	text: () => <i class="i-mdi:format-text"></i>,
-	image: () => <i class="i-mdi:file-image"></i>,
-	menu: () => <i class="i-mdi:menu"></i>,
-	placeholder: () => <i></i>,
-	cell: () => <i></i>,
-	html: () => <i></i>,
+const [, drag] = useDrag(() => ({
+	type: dragType,
+	item: {
+		type: dragType,
+		blockData: cloneDeep(data),
+	},
+}))
+
+const icons: Partial<Record<BlockType, string>> = {
+	columns: 'i-lucide-columns-2',
+	button: 'i-lucide-rectangle-horizontal',
+	link: 'i-lucide-link',
+	divider: 'i-lucide-minus',
+	header: 'i-lucide-heading',
+	text: 'i-lucide-type',
+	image: 'i-lucide-image',
+	menu: 'i-lucide-menu',
 }
 </script>
 
 <style lang="scss" scoped>
 .block-item {
-	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
-	height: 74px;
-	border: 1px solid #d4d4d4;
-	background-color: #fff;
-	border-radius: 2px;
-	text-align: center;
-	font-weight: 500;
+	gap: 6px;
+	height: 68px;
+	border: 1px solid var(--color-border-1);
+	border-radius: 6px;
+	background-color: var(--color-bg-1);
+	color: var(--color-text-1);
+	font-size: 12px;
 	cursor: grab;
-	transition: box-shadow 0.1s;
 
 	.icon {
-		width: 26px;
-		height: 26px;
-		font-size: 26px;
+		font-size: 20px;
+		color: var(--color-text-2);
 	}
 
 	&:hover {
-		box-shadow: rgba(0, 0, 0, 0.17) -2px 7px 20px;
-		border: 1px solid #eeeeee;
+		border-color: var(--color-primary-1);
+
+		.icon {
+			color: var(--color-primary-1);
+		}
 	}
 }
 </style>

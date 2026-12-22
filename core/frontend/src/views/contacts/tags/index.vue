@@ -22,7 +22,10 @@
 		<template #table>
 			<n-data-table v-bind="tableProps" :columns="columns">
 				<template #empty>
-					<bt-table-help> </bt-table-help>
+					<bt-table-help
+						:title="t(`contacts.tags.empty.${isFiltered ? 'noMatch' : 'title'}`)"
+						:text="isFiltered ? '' : t('contacts.tags.empty.text')">
+					</bt-table-help>
 				</template>
 			</n-data-table>
 		</template>
@@ -37,7 +40,7 @@
 </template>
 
 <script lang="tsx" setup>
-import { DataTableColumns, NButton, NFlex } from 'naive-ui'
+import { DataTableColumns, NButton } from 'naive-ui'
 import { useBrowserLocation } from '@vueuse/core'
 import { confirm, formatTime } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
@@ -45,6 +48,7 @@ import { useDataTable } from '@/hooks/useDataTable'
 import { deleteTag, getTagList } from './service'
 import { Tag, TagParams } from './types'
 
+import BtRowActions from '@/components/base/bt-row-actions/index.vue'
 import GroupSelect from './components/GroupSelect.vue'
 import TagForm from './components/TagForm.vue'
 import TagBulk from './components/TagBulk.vue'
@@ -69,11 +73,12 @@ const { tableProps, pageProps, tableParams, fetchTable } = useDataTable<Tag, Tag
 	fetchFn: getTagList,
 })
 
+const isFiltered = computed(() => !!tableParams.value.keyword || !!tableParams.value.group_id)
+
 const columns = ref<DataTableColumns<Tag>>([
 	{
 		key: 'name',
 		title: t('contacts.tags.columns.name'),
-		minWidth: 120,
 		ellipsis: {
 			tooltip: true,
 		},
@@ -91,7 +96,6 @@ const columns = ref<DataTableColumns<Tag>>([
 	{
 		key: 'group_name',
 		title: t('contacts.tags.columns.groupName'),
-		minWidth: 120,
 		ellipsis: {
 			tooltip: true,
 		},
@@ -99,41 +103,28 @@ const columns = ref<DataTableColumns<Tag>>([
 	{
 		key: 'create_time',
 		title: t('contacts.tags.columns.createTime'),
-		minWidth: 140,
-		render: row => formatTime(row.create_time),
+		width: 170,
+		render: row => formatTime(row.create_time, 'yyyy-MM-dd HH:mm'),
 	},
 	{
 		key: 'action',
 		title: t('contacts.tags.columns.actions'),
 		align: 'right',
-		width: 180,
+		width: 240,
 		render: row => (
-			<NFlex inline={true}>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						onView(row)
-					}}>
-					{t('common.actions.view')}
-				</NButton>
-				<NButton
-					type="primary"
-					text={true}
-					onClick={() => {
-						onEditTag(row)
-					}}>
-					{t('common.actions.edit')}
-				</NButton>
-				<NButton
-					type="error"
-					text={true}
-					onClick={() => {
-						onDelTag(row)
-					}}>
-					{t('common.actions.delete')}
-				</NButton>
-			</NFlex>
+			<BtRowActions
+				visible={3}
+				actions={[
+					{ key: 'view', label: t('contacts.tags.viewContacts'), onClick: () => onView(row) },
+					{ key: 'edit', label: t('common.actions.edit'), onClick: () => onEditTag(row) },
+					{
+						key: 'delete',
+						label: t('common.actions.delete'),
+						danger: true,
+						onClick: () => onDelTag(row),
+					},
+				]}
+			/>
 		),
 	},
 ])
@@ -168,6 +159,8 @@ const onDelTag = (row: Tag) => {
 	confirm({
 		title: t('contacts.tags.delete.title'),
 		content: t('contacts.tags.delete.confirm', { name: row.name }),
+		confirmText: t('common.actions.delete'),
+		confirmType: 'error',
 		onConfirm: async () => {
 			await deleteTag({ id: row.id })
 			fetchTable()
@@ -186,5 +179,3 @@ const onShowBulk = () => {
 	bulkModalApi.open()
 }
 </script>
-
-<style lang="scss" scoped></style>

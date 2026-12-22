@@ -1,5 +1,6 @@
 <template>
 	<div class="p-24px">
-		<bt-route-tabs></bt-route-tabs>
+		<div class="bt-title">{{ $t('layout.menu.market') }}</div>
+		<router-view />
 	</div>
 </template>
