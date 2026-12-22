@@ -137,7 +137,7 @@ const getLog = async () => {
 	}
 }
 
-const onChangeTab = (name: string | number) => {
+const onChangeTab = (name?: string | number) => {
 	if (name === 'log') getLog()
 }
 

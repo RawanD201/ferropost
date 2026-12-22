@@ -46,11 +46,13 @@ describe('mailbox API', () => {
   it('createMailbox calls POST /mailbox/create', () => {
     const params = {
       full_name: 'user@test.com',
+      local_part: 'user',
       domain: 'test.com',
       password: 'pass123',
       active: 1,
       isAdmin: 0,
       quota: 1024,
+      quota_active: 1,
     }
     createMailbox(params)
     expect(mockPost).toHaveBeenCalledWith('/mailbox/create', params, expect.objectContaining({
@@ -70,11 +72,13 @@ describe('mailbox API', () => {
   it('updateMailbox calls POST /mailbox/update', () => {
     const params = {
       full_name: 'user@test.com',
+      local_part: 'user',
       domain: 'test.com',
       password: 'newpass',
       active: 1,
       isAdmin: 0,
       quota: 2048,
+      quota_active: 1,
     }
     updateMailbox(params)
     expect(mockPost).toHaveBeenCalledWith('/mailbox/update', params, expect.any(Object))

@@ -98,6 +98,7 @@ describe('contacts/group API', () => {
     const data = {
       group_id: 1,
       double_optin: 1,
+      public_form: 1,
       send_welcome_email: 1,
       welcome_subject: 'Welcome',
       thank_you_subject: 'Thanks',

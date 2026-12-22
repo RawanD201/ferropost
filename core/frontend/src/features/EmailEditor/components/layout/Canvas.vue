@@ -9,7 +9,7 @@
 			<template v-for="(item, index) in displayItems" :key="item.key || `placeholder-${index}`">
 				<div
 					v-if="item.type === 'columns'"
-					:ref="(el: HTMLElement) => registerColumnRef(el, index)"
+					:ref="el => registerColumnRef(el as HTMLElement | null, index)"
 					class="block-columns-wrapper">
 					<block-columns :data="item" :index="getOriginalIndex(index)"> </block-columns>
 				</div>
@@ -31,6 +31,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { VNodeRef } from 'vue'
 import { useDrop } from 'vue3-dnd'
 import { throttle } from 'lodash-es'
 import { useConfig } from '../../hooks/useConfig'
@@ -45,8 +46,8 @@ const { pageConfig, columnsMaps, selectBlock, insertColumnSourceAt, insertBlockT
 const containerRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLElement | null>(null)
 
-const setContainerRef = (el: HTMLElement | null) => {
-	if (!el) return undefined
+const setContainerRef: VNodeRef = el => {
+	if (!(el instanceof HTMLElement)) return
 
 	containerRef.value = el
 	drop(el)
@@ -225,7 +226,7 @@ const dragUtils = {
 const registerColumnRef = (el: HTMLElement | null, index: number) => {
 	if (!el) {
 		columnRefsMap.value.delete(index)
-		return undefined
+		return
 	}
 
 	const originalIndex = getOriginalIndex(index)

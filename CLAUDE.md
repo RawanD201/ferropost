@@ -58,7 +58,7 @@ After editing ANY file, run:
 
 ```bash
 # Frontend
-cd core/frontend && pnpm run lint
+cd core/frontend && pnpm run lint && pnpm run typecheck
 
 # Rust
 cd core-rs && cargo fmt --check && cargo clippy --all-targets

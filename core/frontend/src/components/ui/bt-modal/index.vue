@@ -37,7 +37,7 @@
 <script lang="ts" setup>
 import { useWindowSize } from '@vueuse/core'
 import { formatLength } from 'naive-ui/es/_utils'
-import { Type } from 'naive-ui/es/button/src/interface'
+import type { ButtonProps } from 'naive-ui'
 
 const props = defineProps({
 	zIndex: Number,
@@ -67,7 +67,7 @@ const props = defineProps({
 		default: '',
 	},
 	confirmType: {
-		type: String as PropType<Type>,
+		type: String as PropType<ButtonProps['type']>,
 		default: 'primary',
 	},
 	onCancel: {

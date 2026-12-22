@@ -23,6 +23,14 @@ Build the app for production:
 pnpm build
 ```
 
+Check it, as GitHub does before it publishes the core image:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
 Preview the production build locally:
 
 ```bash

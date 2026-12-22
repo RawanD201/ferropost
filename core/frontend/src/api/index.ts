@@ -6,8 +6,9 @@ import { apiUrlPrefix, isObject, Message } from '@/utils'
 interface FetchOptions {
 	prefix: string
 	loading: string
-	loadFn: () => void
-	cancelResInterceptor: boolean
+	loadFn?: () => void
+	cancelResInterceptor?: boolean
+	successMessage?: boolean
 }
 
 const instance = axios.create({
@@ -92,7 +93,7 @@ instance.interceptors.response.use(
 	response => {
 		removeController(response.config)
 
-		const { fetchOptions } = response.config
+		const fetchOptions = response.config.fetchOptions as FetchOptions | undefined
 		const { code, data, msg, success } = response.data || {}
 
 		if (fetchOptions?.cancelResInterceptor) {

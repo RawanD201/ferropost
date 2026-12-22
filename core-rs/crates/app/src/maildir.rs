@@ -76,6 +76,9 @@ pub async fn recalc_now(container: &str, username: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Exit code of `doveadm kick` when none of the users has a session.
+const NOBODY_CONNECTED: i64 = 68;
+
 /// Ends the open IMAP and POP3 sessions of `users` (addresses, or `*@domain`)
 /// in the background. Dovecot checks a login only when it is made: a session
 /// kept open would go on reading mail after the mailbox was switched off or
@@ -84,8 +87,14 @@ pub fn end_sessions(state: &AppState, users: Vec<String>) {
     let container = state.config.dovecot_container.clone();
     tokio::spawn(async move {
         for user in users {
-            if let Err(err) = crate::docker::exec(&container, &["doveadm", "kick", &user]).await {
-                tracing::warn!(%user, error = %format!("{err:#}"), "mail sessions not ended");
+            match crate::docker::exec_status(&container, &["doveadm", "kick", &user]).await {
+                Ok((_, _, Some(0 | NOBODY_CONNECTED))) => {}
+                Ok((_, stderr, code)) => {
+                    tracing::warn!(%user, ?code, error = stderr.trim(), "mail sessions not ended");
+                }
+                Err(err) => {
+                    tracing::warn!(%user, error = %format!("{err:#}"), "mail sessions not ended");
+                }
             }
         }
     });

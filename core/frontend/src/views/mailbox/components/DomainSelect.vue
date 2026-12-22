@@ -24,7 +24,7 @@ const { isAll } = defineProps({
 })
 
 const domain = defineModel<string | null>('value', {
-	default: () => null,
+	default: null,
 })
 
 const loading = ref(false)

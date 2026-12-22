@@ -9,7 +9,7 @@
 			<template v-for="(item, index) in displayItems" :key="item.key || `placeholder-${index}`">
 				<div
 					v-if="item.type !== 'placeholder'"
-					:ref="(el: HTMLElement) => registerBlockRef(el, index)"
+					:ref="el => registerBlockRef(el as HTMLElement | null, index)"
 					class="block-wrapper">
 					<component
 						:is="resolveBlockComponent(item.type)"
@@ -31,6 +31,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { VNodeRef } from 'vue'
 import { throttle, debounce } from 'lodash-es'
 import { useDrop } from 'vue3-dnd'
 import { useStyle } from '../../hooks/useStyle'
@@ -72,15 +73,15 @@ const containerRef = ref<HTMLElement | null>(null)
 const contentRef = ref<HTMLElement | null>(null)
 const blockRefs = ref<HTMLElement[]>([])
 
-const setContainerRef = (el: HTMLElement | null) => {
-	if (!el) return undefined
+const setContainerRef: VNodeRef = el => {
+	if (!(el instanceof HTMLElement)) return
 
 	containerRef.value = el
 	drop(el)
 }
 
-const registerBlockRef = (el: HTMLElement, index: number) => {
-	if (!el) return undefined
+const registerBlockRef = (el: HTMLElement | null, index: number) => {
+	if (!el) return
 
 	if (blockRefs.value.length <= index) {
 		blockRefs.value = blockRefs.value.concat(

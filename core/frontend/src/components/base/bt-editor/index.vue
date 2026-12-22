@@ -58,7 +58,7 @@ const initEditor = async () => {
 		loading.value = true
 
 		const monaco = await monacoLoader.init()
-		editorInstance = monaco.editor.create(containerRef.value, {
+		const instance = monaco.editor.create(containerRef.value, {
 			value: code.value,
 			language,
 			theme: editorTheme.value,
@@ -72,12 +72,13 @@ const initEditor = async () => {
 			...options,
 		})
 
-		editorInstance.onDidChangeModelContent(() => {
-			const value = editorInstance?.getValue() || ''
-			code.value = value
+		editorInstance = instance
+
+		instance.onDidChangeModelContent(() => {
+			code.value = instance.getValue()
 		})
 
-		editorInstance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () {
+		instance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () {
 			emit('save')
 		})
 	} finally {

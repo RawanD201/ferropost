@@ -22,6 +22,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { VNodeRef } from 'vue'
 import { useDrag, useDrop } from 'vue3-dnd'
 import { MoveLinkFunc, FindLinkFunc } from '../../../types/base'
 
@@ -81,11 +82,10 @@ const [, drop] = useDrop(() => ({
 	},
 }))
 
-const setDrop = (el: HTMLDivElement) => {
-	if (el) {
+const setDrop: VNodeRef = el => {
+	if (el instanceof HTMLElement) {
 		preview(drop(el))
 	}
-	return undefined
 }
 
 const opacity = computed(() => (collect.value.isDragging ? 0 : 1))
