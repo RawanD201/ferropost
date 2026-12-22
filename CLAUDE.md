@@ -1,6 +1,6 @@
 # Ferropost
 
-Open-source email marketing platform & mail server, derived from BillionMail (AGPL-3.0). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). `update.sh` converts installs that still use BillionMail's names.
+Open-source email marketing platform & mail server (AGPL-3.0; credits in `NOTICE`). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). `update.sh` converts installs that still use BillionMail's names.
 
 ## Project Structure
 
@@ -29,6 +29,7 @@ core-rs/                # The core (see core-rs/README.md)
 ├── crates/campaigns/   # Campaigns and their sender, send API, tracking, overview
 ├── crates/mailserver/  # Domains, DKIM, certificates, relays, mailboxes, Postfix, dedicated IPs, blocklists
 ├── crates/askai/       # AskAI providers, projects, chats
+├── crates/sender/      # Mail composition: templates, tracking links, unsubscribe tokens, SMTP to Postfix
 ├── crates/api/         # Router over the route crates, settings, sign-in, console files, Roundcube
 ├── crates/jobs/        # Background jobs that need no app state
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
@@ -41,7 +42,7 @@ Dockerfiles/            # Container definitions
 - **Backend:** Rust (edition 2024), axum, sqlx, fred, PostgreSQL, Redis
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
-- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
+- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd; `checks.yml` and `tests.yml` check pull requests) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
 
 ## Organization Rules
 

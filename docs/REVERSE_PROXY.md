@@ -2,31 +2,33 @@
 
 Ferropost can be placed behind a reverse proxy (nginx, Caddy, Traefik, etc.) to add SSL termination, custom domains, or integrate with existing infrastructure.
 
-## The `reverse_proxy_domain` Setting
+## The Public Address
 
-Ferropost stores a `reverse_proxy_domain` value in the `bm_options` table. When set, tracking URLs (open/click tracking) and public-facing links use this domain instead of the internal container address.
+When this setting has a value, tracking, subscribe and unsubscribe links in mail use it. Otherwise they use the mail server's own host name and `HTTPS_PORT`.
 
-**Set via UI:** Settings > General > Reverse Proxy Domain
+**Set it in the console:** Settings > General > Public address
 
-The domain must include the scheme, e.g. `https://mail.example.com`. Ferropost tests connectivity by calling `GET {domain}/api/languages/get` before saving.
+The address must include the scheme, e.g. `https://mail.example.com`. Ferropost tests connectivity by calling `GET {address}/api/languages/get` before saving.
 
 ## Ports
 
-Ferropost listens on `HTTP_PORT` and `HTTPS_PORT` from `.env` (80 and 443 by default). A proxy on the same server needs 80 and 443 for itself: set other ports in `.env`, for example `HTTP_PORT=5678` and `HTTPS_PORT=5679`, and run `docker compose up -d`.
+Ferropost listens on `HTTP_PORT` and `HTTPS_PORT` from `.env` (80 and 443 by default). A proxy on the same server needs 80 and 443 for itself: set other ports in `.env`, for example `HTTP_PORT=5678` and `HTTPS_PORT=5679`, and run `sudo docker compose up -d`.
 
 Send requests to the HTTPS port, as below: Ferropost marks its cookies `Secure` only when the request reached it over TLS. Its own certificate may be self-signed, so the proxy must not verify it.
 
+All ports are opened on the server's IPv4 addresses (`BIND_ADDRESS` in `.env`). A proxy on the same server connects to `127.0.0.1`, and can serve IPv6 visitors itself.
+
 ## The Client's Address
 
-The proxy must send `X-Forwarded-For`, and Ferropost must be told to believe it. It uses the header only from the addresses in `FERROPOST_TRUSTED_PROXIES`, because anyone else could fake it. Without this setting every visitor has the proxy's address: the IP whitelist and the limits on failed sign-ins then treat all of them as one.
+The proxy must send `X-Forwarded-For`, and Ferropost must be told to believe it. It uses the header only from the addresses in `FERROPOST_TRUSTED_PROXIES`, because anyone else could fake it. Without this setting every visitor has the proxy's address: the IP allowlist and the limits on failed sign-ins then treat all of them as one.
 
-Add the address the proxy connects from to `.env` (comma-separated addresses or CIDR ranges), then run `docker compose up -d`:
+Add the address the proxy connects from to `.env` (comma-separated addresses or CIDR ranges), then run `sudo docker compose up -d`:
 
 ```
 FERROPOST_TRUSTED_PROXIES=172.66.1.1
 ```
 
-`172.66.1.1` is what a proxy on the same server usually connects from: the gateway of Ferropost's Docker network (`IPV4_NETWORK` in `.env` followed by `.1`). For a proxy on another server, use that server's address. Never list a range that visitors can connect from directly, and close Ferropost's own ports to the outside.
+`172.66.1.1` is what a proxy on the same server usually connects from: the gateway of Ferropost's Docker network (`IPV4_NETWORK` in `.env` followed by `.1`). For a proxy on another server, use that server's address. Never list a range that visitors can connect from directly, and close Ferropost's own console ports to the outside. ufw and firewalld do not do that: Docker lets connections to the ports it publishes past them. Use your provider's firewall, or a rule in the `DOCKER-USER` chain.
 
 `X-Real-IP` and `X-Forwarded-Proto` are not used.
 
@@ -93,7 +95,7 @@ This one uses the HTTP port (`HTTP_PORT`).
 
 ## After Setup
 
-1. Set the reverse proxy domain in Ferropost: Settings > General > Reverse Proxy Domain
+1. Open Settings > General > Public address in the console
 2. Enter your full URL with scheme: `https://mail.example.com`
 3. Ferropost will test the connection before saving
 
@@ -105,7 +107,7 @@ The frontend is a Vue SPA — all routes must resolve to the Ferropost backend, 
 
 ### Tracking URLs showing internal port (e.g. `:5679`)
 
-The reverse proxy domain is not set, so links use Ferropost's own host name and `HTTPS_PORT`. Set it in Settings.
+The public address is not set, so links use Ferropost's own host name and `HTTPS_PORT`. Set it in Settings.
 
 ### Every visitor has the same address
 
@@ -113,4 +115,4 @@ The reverse proxy domain is not set, so links use Ferropost's own host name and 
 
 ### SSL certificate mismatch
 
-Ensure the certificate matches the domain used in `reverse_proxy_domain`. If using Caddy, certificates are automatic. For nginx, verify `ssl_certificate` matches `server_name`.
+Ensure the certificate matches the domain of the public address. If using Caddy, certificates are automatic. For nginx, verify `ssl_certificate` matches `server_name`.
