@@ -34,6 +34,14 @@
 			</div>
 
 			<bt-more :title="t('domain.form.more')">
+				<n-form-item :show-label="false">
+					<div class="flex-1">
+						<n-checkbox v-model:checked="form.sendOnly">
+							{{ t('domain.form.sendOnly') }}
+						</n-checkbox>
+						<p class="help">{{ t('domain.form.sendOnlyHelp') }}</p>
+					</div>
+				</n-form-item>
 				<n-form-item :label="t('domain.form.globalCatch')">
 					<n-input
 						v-model:value="form.email"
@@ -125,6 +133,7 @@ const defaults = () => ({
 	mailboxes: 50,
 	outbound_ip: '',
 	email: '',
+	sendOnly: false,
 })
 
 const form = reactive(defaults())
@@ -183,6 +192,7 @@ const [Modal, modalApi] = useModal({
 			hasbrandinfo: Number(initAi.value),
 			outbound_ip: form.outbound_ip,
 			hostname: form.hostname,
+			receives_mail: Number(!form.sendOnly),
 		})
 		modalApi.getState<{ refresh: () => void }>().refresh()
 

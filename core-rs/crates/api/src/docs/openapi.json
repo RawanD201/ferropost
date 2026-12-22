@@ -7059,6 +7059,10 @@
          "hasbrandinfo": {
           "type": "integer"
          },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
+         },
          "outbound_ip": {
           "type": "string",
           "description": "The dedicated sending address; empty removes it."
@@ -7126,6 +7130,10 @@
          "hasbrandinfo": {
           "type": "integer"
          },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
+         },
          "outbound_ip": {
           "type": "string",
           "description": "The dedicated sending address; empty removes it."
@@ -7192,6 +7200,10 @@
          },
          "hasbrandinfo": {
           "type": "integer"
+         },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
          },
          "outbound_ip": {
           "type": "string",
@@ -7328,6 +7340,10 @@
          "hasbrandinfo": {
           "type": "integer"
          },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
+         },
          "outbound_ip": {
           "type": "string",
           "description": "The dedicated sending address; empty removes it."
@@ -7433,6 +7449,10 @@
          "hasbrandinfo": {
           "type": "integer"
          },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
+         },
          "outbound_ip": {
           "type": "string",
           "description": "The dedicated sending address; empty removes it."
@@ -7499,6 +7519,10 @@
          },
          "hasbrandinfo": {
           "type": "integer"
+         },
+         "receives_mail": {
+          "type": "integer",
+          "description": "0 when another server receives the domain's mail; this one only sends."
          },
          "outbound_ip": {
           "type": "string",

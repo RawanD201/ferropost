@@ -79,7 +79,7 @@ const route = useRoute()
 const router = useRouter()
 
 const renderDns = (row: MailDomain) => {
-	const missing = countMissingRecords(row.dns_records)
+	const missing = countMissingRecords(row.dns_records, row.receives_mail !== 0)
 	return (
 		<NButton text type={missing ? 'warning' : 'success'} onClick={() => handleDNSRecord(row)}>
 			{missing ? t('domain.dns.missing', { count: missing }) : t('domain.dns.verified')}

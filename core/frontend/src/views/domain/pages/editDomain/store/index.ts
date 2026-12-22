@@ -10,6 +10,7 @@ const editDomainStore = defineStore('editDomainStore', () => {
 	const quota = ref(0)
 	const mailboxes = ref(0)
 	const catch_email = ref('')
+	const sendOnly = ref(false)
 	const urls = ref(['https://'])
 	const brandInfo = ref(false)
 	const createdBrandInfo = ref(false)
@@ -80,6 +81,7 @@ const editDomainStore = defineStore('editDomainStore', () => {
 		quota,
 		mailboxes,
 		catch_email,
+		sendOnly,
 		urls,
 		brandInfo,
 		createdBrandInfo,

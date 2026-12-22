@@ -1056,7 +1056,9 @@
 			"hostname": "邮件服务器名称",
 			"dedicatedIpHelp": "仅当服务器有多个 IP 地址时才需要。",
 			"more": "全收邮箱和专用 IP",
-			"createBrandFrom": "从网站读取品牌信息"
+			"createBrandFrom": "从网站读取品牌信息",
+			"sendOnly": "该域名的邮件由其他服务器接收",
+			"sendOnlyHelp": "适用于使用 Google Workspace、Microsoft 365 等服务的域名。Ferropost 只负责发件，不更改其 MX 记录。"
 		},
 		"dns": {
 			"verify": "检查记录",

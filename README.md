@@ -137,7 +137,7 @@ The data is kept in the folder you cloned, so do not delete it after the install
    | TXT (DMARC) | `_dmarc` | What receivers do with mail that fails the checks |
    | PTR | Your server's IP address | Must name the mail server. Set it at your hosting provider, not in the domain's DNS. |
 
-4. **Create a mailbox** under *Mailboxes*. For webmail, open `/roundcube` on the console's address, in a browser that has opened the console's sign-in path before.
+4. **Create a mailbox** under *Mailboxes*. For webmail, open `/roundcube` on the console's address.
 5. **Send a test mail** from the webmail to an address at another provider, and reply to it. Check that both arrive.
 6. **Start small.** Add contacts who agreed to get your mail and a template, then create a campaign. Send its test mail first. A new IP address has no reputation, so turn on *IP warmup* in the campaign before you send to large groups.
 

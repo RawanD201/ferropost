@@ -24,6 +24,7 @@ type DomainParams = {
 	hostname: string
 	outbound_ip: string
 	hasbrandinfo?: number
+	receives_mail?: number
 }
 
 export const createDomain = (params: DomainParams) => {

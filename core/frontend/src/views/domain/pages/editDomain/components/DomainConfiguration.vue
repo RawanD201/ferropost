@@ -41,7 +41,13 @@
 						</n-input-number>
 					</n-form-item>
 				</div>
-				<n-form-item :label="$t('domain.edit.domainConfiguration.catchAll')">
+				<n-form-item :show-label="false">
+					<div class="flex-1">
+						<n-checkbox v-model:checked="sendOnly">{{ $t('domain.form.sendOnly') }}</n-checkbox>
+						<p class="help">{{ $t('domain.form.sendOnlyHelp') }}</p>
+					</div>
+				</n-form-item>
+				<n-form-item v-if="!sendOnly" :label="$t('domain.edit.domainConfiguration.catchAll')">
 					<div class="flex-1">
 						<n-input
 							v-model:value="catch_email"
@@ -118,8 +124,17 @@ const route = useRoute()
 
 const domain = route.params.domain as string
 
-const { domainIp, hostname, quota, mailboxes, catch_email, urls, brandInfo, createdBrandInfo } =
-	getEditDomainStoreData()
+const {
+	domainIp,
+	hostname,
+	quota,
+	mailboxes,
+	catch_email,
+	sendOnly,
+	urls,
+	brandInfo,
+	createdBrandInfo,
+} = getEditDomainStoreData()
 
 const waitRef = ref<InstanceType<typeof WaitAndCheckDomainStatus>>()
 

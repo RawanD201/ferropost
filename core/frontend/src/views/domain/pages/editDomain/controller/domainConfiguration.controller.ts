@@ -18,6 +18,7 @@ export async function getDomainDetail(domain: string) {
 		quota,
 		mailboxes,
 		catch_email,
+		sendOnly,
 		hasGotDomainConfiguration,
 		urls,
 	} = getEditDomainStoreData()
@@ -39,6 +40,7 @@ export async function getDomainDetail(domain: string) {
 			quota.value = row.quota
 			mailboxes.value = row.mailboxes
 			catch_email.value = row.email
+			sendOnly.value = row.receives_mail === 0
 			urls.value = row.urls?.[0] ? row.urls : [`https://${domain}`]
 
 			await configurationStatus(domain)
@@ -96,7 +98,7 @@ export async function testConnection() {
  * @description Update domain
  */
 export async function updateDomain() {
-	const { domainTit, domainIp, hostname, quota, urls, mailboxes, catch_email } =
+	const { domainTit, domainIp, hostname, quota, urls, mailboxes, catch_email, sendOnly } =
 		getEditDomainStoreData()
 	if (!quota.value || !mailboxes.value) {
 		Message.error(i18n.global.t('domain.edit.domainConfiguration.validation.limits'))
@@ -114,6 +116,7 @@ export async function updateDomain() {
 				urls: urls.value,
 				outbound_ip: domainIp.value,
 				hostname: hostname.value,
+				receives_mail: Number(!sendOnly.value),
 			},
 			instanceOptions
 		)

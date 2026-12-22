@@ -78,13 +78,20 @@ pub fn whitelist_exempt(path: &str) -> bool {
         || path.starts_with("/.well-known/acme-challenge")
         || path.starts_with("/pmta/")
         || path.starts_with("/media/")
-        || path == "/roundcube"
-        || path.starts_with("/roundcube/")
+        || is_webmail(path)
+}
+
+/// Webmail: its users are not the admins who know the safe path. It has its
+/// own sign-in, with a limit on wrong passwords.
+fn is_webmail(path: &str) -> bool {
+    path == "/roundcube" || path.starts_with("/roundcube/")
 }
 
 /// Paths the safe entrance never blocks.
 pub fn safe_entrance_exempt(path: &str) -> bool {
-    PUBLIC_EXACT_PATHS.contains(&path) || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
+    PUBLIC_EXACT_PATHS.contains(&path)
+        || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
+        || is_webmail(path)
 }
 
 /// Normalises a configured SafePath value: strips one leading `/`.
@@ -130,7 +137,8 @@ mod tests {
         }
         assert!(!safe_entrance_exempt("/subscription/other"));
         assert!(!safe_entrance_exempt("/api/tags/list"));
-        assert!(!safe_entrance_exempt("/roundcube/"));
+        assert!(safe_entrance_exempt("/roundcube") && safe_entrance_exempt("/roundcube/"));
+        assert!(!safe_entrance_exempt("/roundcubex"));
         assert!(whitelist_exempt("/roundcube") && whitelist_exempt("/roundcube/skins/x.css"));
         assert!(!whitelist_exempt("/roundcubex"));
         assert!(!whitelist_exempt("/api/tags/list"));

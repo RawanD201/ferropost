@@ -85,12 +85,15 @@ pub struct DomainRow {
     pub urls: Vec<String>,
     pub hasbrandinfo: i32,
     pub current_usage: i64,
+    /// 0: the domain's mail is received by another server.
+    pub receives_mail: i32,
 }
 
 const COLUMNS: &str = "domain, a_record, mailboxes::bigint AS mailboxes, mailbox_quota, quota,
     COALESCE(rate_limit, 12)::bigint AS rate_limit, create_time::bigint AS create_time,
     active::int AS active, COALESCE(urls, '{}'::text[]) AS urls,
-    COALESCE(hasbrandinfo, 0)::int AS hasbrandinfo, COALESCE(current_usage, 0) AS current_usage";
+    COALESCE(hasbrandinfo, 0)::int AS hasbrandinfo, COALESCE(current_usage, 0) AS current_usage,
+    receives_mail::int AS receives_mail";
 
 /// A page of domains, newest first, optionally those containing `keyword`.
 pub async fn list(
@@ -147,6 +150,7 @@ pub struct NewDomain<'a> {
     pub rate_limit: i64,
     pub urls: &'a [String],
     pub hasbrandinfo: i32,
+    pub receives_mail: i32,
     pub now: i32,
 }
 
@@ -154,8 +158,8 @@ pub struct NewDomain<'a> {
 pub async fn insert(pg: &PgPool, d: &NewDomain<'_>) -> Result<bool> {
     let done = sqlx::query(
         "INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit,
-             create_time, active, urls, hasbrandinfo)
-         SELECT $1, $2, $3::int, $4, $5, $6::int, $7, 1, $8, $9::smallint
+             create_time, active, urls, hasbrandinfo, receives_mail)
+         SELECT $1, $2, $3::int, $4, $5, $6::int, $7, 1, $8, $9::smallint, $10::smallint
          WHERE NOT EXISTS (SELECT 1 FROM domain WHERE lower(domain) = lower($1))
          ON CONFLICT (domain) DO NOTHING",
     )
@@ -168,6 +172,7 @@ pub async fn insert(pg: &PgPool, d: &NewDomain<'_>) -> Result<bool> {
     .bind(d.now)
     .bind(d.urls)
     .bind(d.hasbrandinfo)
+    .bind(d.receives_mail)
     .execute(pg)
     .await?;
     Ok(done.rows_affected() == 1)
@@ -192,6 +197,8 @@ pub struct DomainChanges {
     pub urls: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hasbrandinfo: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub receives_mail: Option<i32>,
 }
 
 pub async fn update(pg: &PgPool, domain: &str, c: &DomainChanges) -> Result<bool> {
@@ -204,7 +211,8 @@ pub async fn update(pg: &PgPool, domain: &str, c: &DomainChanges) -> Result<bool
              rate_limit = COALESCE($6::int, rate_limit),
              active = COALESCE($7::smallint, active),
              urls = COALESCE($8, urls),
-             hasbrandinfo = COALESCE($9::smallint, hasbrandinfo)
+             hasbrandinfo = COALESCE($9::smallint, hasbrandinfo),
+             receives_mail = COALESCE($10::smallint, receives_mail)
          WHERE domain = $1",
     )
     .bind(domain)
@@ -216,6 +224,7 @@ pub async fn update(pg: &PgPool, domain: &str, c: &DomainChanges) -> Result<bool
     .bind(c.active)
     .bind(&c.urls)
     .bind(c.hasbrandinfo)
+    .bind(c.receives_mail)
     .execute(pg)
     .await?;
     Ok(done.rows_affected() == 1)

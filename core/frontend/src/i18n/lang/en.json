@@ -1056,7 +1056,9 @@
 			"hostname": "Mail server name",
 			"dedicatedIpHelp": "Only needed when the server has several IP addresses.",
 			"more": "Catch-all and dedicated IP",
-			"createBrandFrom": "Read the brand from a website"
+			"createBrandFrom": "Read the brand from a website",
+			"sendOnly": "Another server receives this domain's mail",
+			"sendOnlyHelp": "For a domain at Google Workspace, Microsoft 365 or another provider. Ferropost only sends for it and leaves its MX record alone."
 		},
 		"dns": {
 			"verify": "Check records",

@@ -54,6 +54,11 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
         .ok()
         .flatten()
         .and_then(|row| row.outbound_ip.parse().ok());
+    let receives_mail = ferropost_store::domains::get(pg, domain)
+        .await
+        .ok()
+        .flatten()
+        .is_none_or(|row| row.receives_mail != 0);
     let server_ip = crate::edge::server_public_ip(state).await;
     let (dkim, dkim_short) = tokio::join!(
         crate::dkim::record(state, domain, "default"),
@@ -66,11 +71,12 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
         dedicated_ip: dedicated,
         dkim: dkim.as_deref(),
         dkim_short: dkim_short.as_deref(),
+        receives_mail,
     };
     let sending = setup.sending_ip().map(|ip| ip.to_canonical());
     let mut records = rules::expected(&setup);
     let (dkim_value, short_value) = (records.dkim.value.clone(), records.dkim_short.value.clone());
-    let (a, mx, spf, dkim, dkim_short, dmarc, ptr) = tokio::join!(
+    let (a, mx, spf, published_spf, dkim, dkim_short, dmarc, ptr) = tokio::join!(
         async {
             match sending {
                 Some(ip) => crate::dns::addresses(&host)
@@ -90,6 +96,7 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
                 None => false,
             }
         },
+        crate::dns::spf_record(domain),
         txt_holds(format!("default._domainkey.{domain}"), |found| {
             rules::dkim_published(found, &dkim_value)
         }),
@@ -107,8 +114,20 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
         },
     );
     records.a.valid = a;
-    records.mx.valid = mx;
+    if let Some(record) = &mut records.mx {
+        record.valid = mx;
+    }
     records.spf.valid = spf;
+    // A domain has one SPF record: one that is there is added to, so the
+    // servers it names may go on sending.
+    if let Ok(Some(published)) = published_spf {
+        let ips = if spf {
+            Vec::new()
+        } else {
+            [server_ip, dedicated].into_iter().flatten().collect()
+        };
+        records.spf.value = rules::spf_with_addresses(&published, &ips);
+    }
     records.dkim.valid = dkim;
     records.dkim_short.valid = dkim_short;
     records.dmarc.valid = dmarc;

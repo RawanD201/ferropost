@@ -59,6 +59,7 @@ async fn domains() {
         json!({"domain": "ex.test", "outbound_ip": "300.1.1.1"}),
         json!({"domain": "ex.test", "urls": ["javascript:alert(1)"]}),
         json!({"domain": "ex.test", "hasbrandinfo": 2}),
+        json!({"domain": "ex.test", "receives_mail": 2}),
     ] {
         let r = post(&app, "/api/domains/create", auth, body.clone()).await;
         assert_eq!(r.body["code"], 412, "{body}: {}", r.body);
@@ -349,6 +350,22 @@ async fn domains() {
         .await
         .expect("flag");
     assert_eq!(flag, 0);
+
+    // --- A domain whose mail another server receives -------------------------------------
+    for (value, mx) in [(0, false), (1, true)] {
+        let r = post(
+            &app,
+            "/api/domains/update",
+            auth,
+            json!({"domain": "ex.test", "receives_mail": value}),
+        )
+        .await;
+        assert_eq!(r.body["code"], 0, "{}", r.body);
+        let page = list(&app, auth, "keyword=ex.test").await;
+        let d = &page["list"][0];
+        assert_eq!(d["receives_mail"], value);
+        assert_eq!(d["dns_records"]["mx"].is_object(), mx, "{d}");
+    }
 
     // --- Dedicated addresses -------------------------------------------------------------
     ferropost_api::multi_ip::add_config(&state, "ex.test", "203.0.113.7".parse().expect("ip"))

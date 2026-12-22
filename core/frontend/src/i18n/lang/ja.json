@@ -1020,7 +1020,9 @@
 			"specifyDomain": "ウェブサイト",
 			"notSet": "未設定",
 			"testConnection": "接続をテスト",
-			"dedicatedIp": "専用 IP"
+			"dedicatedIp": "専用 IP",
+			"sendOnly": "このドメインのメールは別のサーバーで受信する",
+			"sendOnlyHelp": "Google Workspace や Microsoft 365 などを使うドメイン向けです。Ferropost は送信だけを行い、MX レコードはそのままです。"
 		},
 		"dns": {
 			"verify": "レコードを確認",

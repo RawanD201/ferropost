@@ -37,7 +37,9 @@ pub struct DnsRecords {
     pub dkim: DnsRecord,
     pub dkim_short: DnsRecord,
     pub dmarc: DnsRecord,
-    pub mx: DnsRecord,
+    /// `None` when another server receives the domain's mail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mx: Option<DnsRecord>,
     pub a: DnsRecord,
     pub ptr: DnsRecord,
 }
@@ -54,6 +56,8 @@ pub struct Setup<'a> {
     /// TXT values of its DKIM keys (`default`, `short`), when present.
     pub dkim: Option<&'a str>,
     pub dkim_short: Option<&'a str>,
+    /// Whether this server receives the domain's mail.
+    pub receives_mail: bool,
 }
 
 impl Setup<'_> {
@@ -119,7 +123,9 @@ pub fn expected(setup: &Setup<'_>) -> DnsRecords {
             "_dmarc",
             format!("v=DMARC1;p=quarantine;rua=mailto:admin@{}", setup.domain),
         ),
-        mx: record("MX", "@", setup.mail_host.to_owned()),
+        mx: setup
+            .receives_mail
+            .then(|| record("MX", "@", setup.mail_host.to_owned())),
         a: record(
             address_kind,
             setup.mail_host,
@@ -131,6 +137,13 @@ pub fn expected(setup: &Setup<'_>) -> DnsRecords {
             setup.mail_host.to_owned(),
         ),
     }
+}
+
+/// A published SPF record with these sending addresses added.
+pub fn spf_with_addresses(published: &str, ips: &[IpAddr]) -> String {
+    ips.iter().fold(published.to_owned(), |record, ip| {
+        crate::relay::spf_with_relay(&record, &ip.to_string(), "")
+    })
 }
 
 /// Whether two host names are the same, case and a final dot aside.
@@ -308,6 +321,7 @@ mod tests {
             dedicated_ip: dedicated.map(|d| d.parse().expect("ip")),
             dkim: Some("v=DKIM1; k=rsa; p=AAAA"),
             dkim_short: None,
+            receives_mail: true,
         }
     }
 
@@ -320,7 +334,8 @@ mod tests {
             ("A", "mail.ex.test", "198.51.100.1")
         );
         assert_eq!(
-            (r.mx.host.as_str(), r.mx.value.as_str()),
+            r.mx.as_ref()
+                .map_or(("", ""), |mx| (mx.host.as_str(), mx.value.as_str())),
             ("@", "mail.ex.test")
         );
         assert_eq!(
@@ -355,6 +370,23 @@ mod tests {
         });
         assert_eq!(v6.spf.value, "v=spf1 +a +mx +ip6:2001:db8::1 -all");
         assert_eq!(v6.a.kind, "AAAA");
+
+        let send_only = expected(&Setup {
+            receives_mail: false,
+            ..setup(None)
+        });
+        assert_eq!(
+            send_only.mx, None,
+            "its MX record belongs to another provider"
+        );
+
+        let theirs = "v=spf1 include:_spf.x.com ~all";
+        let ips = ["198.51.100.1", "203.0.113.7"].map(|ip| ip.parse().expect("ip"));
+        assert_eq!(
+            spf_with_addresses(theirs, &ips),
+            "v=spf1 include:_spf.x.com +ip4:198.51.100.1 +ip4:203.0.113.7 ~all"
+        );
+        assert_eq!(spf_with_addresses(theirs, &[]), theirs);
 
         let json = serde_json::to_value(&r).expect("json");
         assert_eq!(json["dkim_short"]["type"], "TXT");

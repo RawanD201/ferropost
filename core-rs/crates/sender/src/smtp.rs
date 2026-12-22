@@ -235,7 +235,7 @@ impl Mailer {
     }
 
     /// A mailer for an outside server (the blacklist alert sender). TLS is
-    /// required and the certificate verified: implicit TLS on port 465,
+    /// required and the certificate verified: implicit TLS on port 465 or 2465,
     /// STARTTLS elsewhere. Only a server on a loopback address is spoken to
     /// in clear, as the password then never leaves the machine.
     pub fn external(config: &SmtpConfig) -> Result<Self> {
@@ -250,7 +250,7 @@ impl Mailer {
             Tls::None
         } else {
             let params = TlsParameters::builder(host.to_owned()).build_rustls()?;
-            if config.port == 465 {
+            if ferropost_domain::relay::implicit_tls(config.port) {
                 Tls::Wrapper(params)
             } else {
                 Tls::Required(params)
@@ -597,7 +597,7 @@ pub struct Probe {
     pub supported_auth: String,
 }
 
-/// Connects to a relay the way Postfix will (implicit TLS on 465, STARTTLS
+/// Connects to a relay the way Postfix will (implicit TLS on 465 and 2465, STARTTLS
 /// when offered, required on 587) and logs in when `login` is given.
 /// Certificates are not verified, as Postfix's `encrypt` level does not
 /// verify them either; the test must answer what Postfix will see.
@@ -613,7 +613,7 @@ pub async fn probe(
         .dangerous_accept_invalid_certs(true)
         .dangerous_accept_invalid_hostnames(true)
         .build_rustls()?;
-    let wrapper = port == 465;
+    let wrapper = ferropost_domain::relay::implicit_tls(port);
     let connect = AsyncSmtpConnection::connect_tokio1(
         (host, port),
         Some(Duration::from_secs(10)),

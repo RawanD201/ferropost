@@ -130,6 +130,12 @@ pub fn shares_server(relay: &Relay, relays: &[Relay]) -> bool {
         })
 }
 
+/// Whether a relay's port starts with TLS: 465, or 2465, which Amazon SES and
+/// others offer where 465 is blocked.
+pub fn implicit_tls(port: u16) -> bool {
+    matches!(port, 465 | 2465)
+}
+
 /// The transports block of `master.cf`, one service per relay. Port 25 uses
 /// TLS when the relay offers it: without TLS the relay password would go out
 /// in clear.
@@ -144,7 +150,7 @@ pub fn master_block(relays: &[Relay]) -> String {
             options.push(format!("smtp_helo_name={}", relay.helo_name));
         }
         match relay.relay_port.as_str() {
-            "465" => options.extend([
+            "465" | "2465" => options.extend([
                 "smtp_tls_wrappermode=yes".to_owned(),
                 "smtp_tls_security_level=encrypt".to_owned(),
             ]),
@@ -720,6 +726,12 @@ mod tests {
             ),
             "@a.com first:pw\n@b.com first:pw\n@c.com second:pw\n"
         );
+    }
+
+    #[test]
+    fn tls_from_the_start() {
+        assert!(implicit_tls(465) && implicit_tls(2465));
+        assert!(!implicit_tls(587) && !implicit_tls(2587) && !implicit_tls(25));
     }
 
     #[test]

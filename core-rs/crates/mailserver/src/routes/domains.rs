@@ -77,6 +77,9 @@ struct DomainBody {
     urls: Option<Vec<String>>,
     #[serde(default, deserialize_with = "opt_i64")]
     hasbrandinfo: Option<i64>,
+    /// 0 when another server receives the domain's mail; this one only sends.
+    #[serde(default, deserialize_with = "opt_i64")]
+    receives_mail: Option<i64>,
     /// The dedicated sending address; empty removes it.
     #[serde(default)]
     outbound_ip: Option<String>,
@@ -218,6 +221,7 @@ struct Created<'a> {
     email: Option<&'a str>,
     urls: &'a [String],
     hasbrandinfo: i32,
+    receives_mail: i32,
 }
 
 async fn create(
@@ -250,6 +254,8 @@ async fn create(
     let urls = urls(body.urls.as_deref().unwrap_or_default())?;
     let hasbrandinfo =
         validate::optional_one_of("hasbrandinfo", body.hasbrandinfo, FLAG, 0)? as i32;
+    let receives_mail =
+        validate::optional_one_of("receives_mail", body.receives_mail, FLAG, 1)? as i32;
     let outbound_ip = dedicated_ip(body.outbound_ip.as_deref().unwrap_or_default())?;
 
     let pg = &state.store.pg;
@@ -272,6 +278,7 @@ async fn create(
             rate_limit,
             urls: &urls,
             hasbrandinfo,
+            receives_mail,
             now: crate::routes::now(),
         },
     )
@@ -319,6 +326,7 @@ async fn create(
                 email: catchall.as_deref(),
                 urls: &urls,
                 hasbrandinfo,
+                receives_mail,
             },
         )
         .await;
@@ -386,6 +394,11 @@ async fn update(
             .map(|h| validate::one_of("hasbrandinfo", Some(h), FLAG))
             .transpose()?
             .map(|h| h as i32),
+        receives_mail: body
+            .receives_mail
+            .map(|r| validate::one_of("receives_mail", Some(r), FLAG))
+            .transpose()?
+            .map(|r| r as i32),
     };
 
     let pg = &state.store.pg;

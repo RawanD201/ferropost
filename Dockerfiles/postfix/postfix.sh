@@ -38,11 +38,13 @@ Write_Map pgsql_virtual_alias_domain_mailbox_maps.cf \
     "SELECT maildir FROM mailbox,alias_domain WHERE alias_domain.alias_domain = '%d' and mailbox.username = '%u' || '@' || alias_domain.target_domain AND mailbox.active = 1 AND alias_domain.active = 1"
 Write_Map pgsql_virtual_alias_domain_maps.cf \
     "SELECT goto FROM alias,alias_domain WHERE alias_domain.alias_domain = '%d' and alias.address = '%u' || '@' || alias_domain.target_domain AND alias.active = 1 AND alias_domain.active = 1"
+# Not for a domain whose mail another server receives (receives_mail = 0): the
+# addresses here are then only for sending, and Postfix looks up its MX.
 # "=", not "like": _ and % in a recipient would match other people's addresses.
 Write_Map pgsql_virtual_alias_maps.cf \
-    "(select username from mailbox where username = '%s' and active = 1) union (select goto from alias where address = '%s' and active = 1)"
+    "(select username from mailbox where username = '%s' and active = 1) union (select goto from alias where address = '%s' and active = 1 and not exists (select 1 from domain where domain = split_part('%s', '@', 2) and receives_mail = 0))"
 Write_Map pgsql_virtual_domains_maps.cf \
-    "SELECT domain FROM domain WHERE domain='%s' AND active = 1"
+    "SELECT domain FROM domain WHERE domain='%s' AND active = 1 AND receives_mail = 1"
 Write_Map pgsql_virtual_mailbox_maps.cf \
     "SELECT maildir FROM mailbox WHERE username='%s' AND active = 1"
 

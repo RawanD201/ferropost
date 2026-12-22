@@ -47,7 +47,7 @@
 import { isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { freshDnsRecord } from '@/api/modules/domain'
-import { countMissingRecords, dnsRecordNames, isRecordValid } from '../dns'
+import { countMissingRecords, isRecordValid, neededRecords } from '../dns'
 import type { DomainDnsRecords, MailDomain } from '../interface'
 
 import DnsRecordItem from './DnsRecordItem.vue'
@@ -61,12 +61,16 @@ const records = ref<DomainDnsRecords>({})
 // Some DNS providers cannot store the longer key
 const dkimKeySize = ref('2048')
 
-const total = dnsRecordNames.length
+const receivesMail = ref(true)
 
-const missing = computed(() => countMissingRecords(records.value))
+const needed = computed(() => neededRecords(records.value, receivesMail.value))
+
+const total = computed(() => needed.value.length)
+
+const missing = computed(() => countMissingRecords(records.value, receivesMail.value))
 
 const items = computed(() =>
-	dnsRecordNames.map(name => {
+	needed.value.map(name => {
 		const key = name === 'dkim' && dkimKeySize.value === '1024' ? 'dkim_short' : name
 		const record = records.value[key]
 		return {
@@ -102,6 +106,7 @@ const [Modal, modalApi] = useModal({
 		if (!isOpen) return
 		const { row } = modalApi.getState<{ row: MailDomain }>()
 		domain.value = row.domain
+		receivesMail.value = row.receives_mail !== 0
 		records.value = row.dns_records || {}
 		// Show the key the domain already uses
 		const onlyShort = !records.value.dkim?.valid && records.value.dkim_short?.valid

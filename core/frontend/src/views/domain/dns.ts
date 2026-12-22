@@ -10,5 +10,9 @@ export const isRecordValid = (records: DomainDnsRecords, name: DnsRecordName) =>
 	return !!records[name]?.valid
 }
 
-export const countMissingRecords = (records: DomainDnsRecords) =>
-	dnsRecordNames.filter(name => !isRecordValid(records, name)).length
+/** No MX record is asked for when another server receives the domain's mail */
+export const neededRecords = (records: DomainDnsRecords, receivesMail: boolean) =>
+	dnsRecordNames.filter(name => name !== 'mx' || receivesMail || !!records.mx)
+
+export const countMissingRecords = (records: DomainDnsRecords, receivesMail = true) =>
+	neededRecords(records, receivesMail).filter(name => !isRecordValid(records, name)).length

@@ -17,6 +17,8 @@ export interface MailDomain {
 	email: string
 	hasbrandinfo: number
 	current_usage: number
+	/** 0: another server receives the domain's mail, this one only sends */
+	receives_mail: number
 	black_check_log: string
 	urls: string[]
 	dns_records: DomainDnsRecords
