@@ -97,8 +97,8 @@ mod tests {
     fn normalises_base_paths() {
         assert_eq!(normalize_base_path(""), "");
         assert_eq!(normalize_base_path("/"), "");
-        assert_eq!(normalize_base_path("billionmail"), "/billionmail");
-        assert_eq!(normalize_base_path("/billionmail/"), "/billionmail");
+        assert_eq!(normalize_base_path("ferropost"), "/ferropost");
+        assert_eq!(normalize_base_path("/ferropost/"), "/ferropost");
         assert_eq!(normalize_base_path(" /a/b/ "), "/a/b");
         assert_eq!(normalize_base_path("/a/../b"), "");
         assert_eq!(normalize_base_path("/a//b"), "");

@@ -15,7 +15,7 @@ use crate::envfile::EnvFile;
 
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// Core directory (`/opt/billionmail/core` in the container). Holds
+    /// Core directory (`/opt/ferropost/core` in the container). Holds
     /// `languages/`, `public/` and `logs/`.
     pub root: PathBuf,
     pub env: Arc<EnvFile>,
@@ -168,8 +168,8 @@ impl Config {
             database: DatabaseConfig {
                 url: var("FERROPOST_DATABASE_URL"),
                 socket_dir: root.join("../postgresql-socket"),
-                user: "billionmail".to_owned(),
-                name: "billionmail".to_owned(),
+                user: "ferropost".to_owned(),
+                name: "ferropost".to_owned(),
                 password: db_password,
                 max_connections: parse_or(var("FERROPOST_DB_MAX_CONNECTIONS"), 20)?,
             },
@@ -225,7 +225,7 @@ impl Config {
             rspamd_local_d: root.join("../conf/rspamd/local.d"),
             rspamd_data_dir: root.join("../rspamd-data"),
             rspamd_container: var("FERROPOST_RSPAMD_CONTAINER")
-                .unwrap_or_else(|| "rspamd-billionmail".to_owned()),
+                .unwrap_or_else(|| "ferropost-rspamd".to_owned()),
             acme_directory: var("FERROPOST_ACME_DIRECTORY")
                 .unwrap_or_else(|| "https://acme-v02.api.letsencrypt.org/directory".to_owned()),
             rspamd_url: var("FERROPOST_RSPAMD_URL").unwrap_or_else(|| {
@@ -238,11 +238,11 @@ impl Config {
             }),
             timezone: var("TZ").unwrap_or_else(|| "UTC".to_owned()),
             postfix_container: var("FERROPOST_POSTFIX_CONTAINER")
-                .unwrap_or_else(|| "postfix-billionmail".to_owned()),
+                .unwrap_or_else(|| "ferropost-postfix".to_owned()),
             dovecot_container: var("FERROPOST_DOVECOT_CONTAINER")
-                .unwrap_or_else(|| "dovecot-billionmail".to_owned()),
+                .unwrap_or_else(|| "ferropost-dovecot".to_owned()),
             core_container: var("FERROPOST_CORE_CONTAINER")
-                .unwrap_or_else(|| "core-billionmail".to_owned()),
+                .unwrap_or_else(|| "ferropost-core".to_owned()),
             docker_enabled: var("FERROPOST_DOCKER").is_none_or(|v| v != "none"),
             vmail_dir: root.join("../vmail-data"),
             dovecot_conf_dir: root.join("../conf/dovecot"),
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn jwt_secret_from_env_passwords() {
         let cfg = Config::from_sources(
-            PathBuf::from("/opt/billionmail/core"),
+            PathBuf::from("/opt/ferropost/core"),
             env(&[("DBPASS", "db"), ("REDISPASS", "redis")]),
             |_| None,
         )

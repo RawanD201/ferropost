@@ -46,7 +46,7 @@ async fn relays() {
             .await
             .expect("domain");
     }
-    let env = [("DBUSER", "billionmail"), ("DBNAME", "billionmail")];
+    let env = [("DBUSER", "ferropost"), ("DBNAME", "ferropost")];
 
     // --- Start-up: the one-off migration, then a sync -------------------------------
     let mut with_job = env.to_vec();
@@ -78,7 +78,7 @@ async fn relays() {
     );
     assert!(read(&postfix.join("master.cf")).contains("# No active relay configurations"));
     assert!(
-        read(&postfix.join("sql/pgsql_sender_relay_maps.cf")).starts_with("user = billionmail\n")
+        read(&postfix.join("sql/pgsql_sender_relay_maps.cf")).starts_with("user = ferropost\n")
     );
 
     // --- Create --------------------------------------------------------------------
@@ -439,9 +439,9 @@ async fn relays() {
     sqlx::query(
         "INSERT INTO bm_multi_ip_domain (domain, outbound_ip, network_name, subnet, postfix_ip,
              aliases, smtp_server_name, status)
-         VALUES ('example.test', '203.0.113.7', 'billionmail-net-1', '172.66.2.0/24',
+         VALUES ('example.test', '203.0.113.7', 'ferropost-net-1', '172.66.2.0/24',
                  '172.66.2.100', 'aliases-example-test', 'smtp_bind_ip_1', 'applied'),
-                ('other.test', '203.0.113.8', 'billionmail-net-2', '172.66.3.0/24',
+                ('other.test', '203.0.113.8', 'ferropost-net-2', '172.66.3.0/24',
                  '172.66.3.100', 'aliases-other-test', 'smtp_bind_ip_2', 'pending')",
     )
     .execute(pg)

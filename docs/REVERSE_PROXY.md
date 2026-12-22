@@ -78,9 +78,9 @@ Caddy handles SSL certificates automatically via Let's Encrypt.
 ```yaml
 labels:
   - "traefik.enable=true"
-  - "traefik.http.routers.billionmail.rule=Host(`mail.example.com`)"
-  - "traefik.http.routers.billionmail.tls.certresolver=letsencrypt"
-  - "traefik.http.services.billionmail.loadbalancer.server.port=8080"
+  - "traefik.http.routers.ferropost.rule=Host(`mail.example.com`)"
+  - "traefik.http.routers.ferropost.tls.certresolver=letsencrypt"
+  - "traefik.http.services.ferropost.loadbalancer.server.port=8080"
 ```
 
 ## After Setup

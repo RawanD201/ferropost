@@ -69,7 +69,7 @@ impl Harness {
         })
     }
 
-    /// The core directory (`/opt/billionmail/core` in production). Paths such
+    /// The core directory (`/opt/ferropost/core` in production). Paths such
     /// as `../logs/core` resolve inside the temporary directory.
     pub fn core_dir(&self) -> std::path::PathBuf {
         self.root.path().join("core")
@@ -313,7 +313,7 @@ pub fn token(account_id: i64, subject: &str, jti: &str) -> String {
         &Header::new(Algorithm::HS256),
         &json!({
             "accountId": account_id, "username": "u", "roles": null, "apiToken": subject == "api_token",
-            "iss": "billion-mail", "sub": subject, "jti": jti,
+            "iss": "ferropost", "sub": subject, "jti": jti,
             "exp": now + 600, "nbf": now - 5, "iat": now - 5
         }),
         &EncodingKey::from_secret(format!("{SECRET_DB}{SECRET_REDIS}").as_bytes()),

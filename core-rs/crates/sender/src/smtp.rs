@@ -40,7 +40,7 @@ pub fn message_id(from_email: &str) -> String {
     let mut random = [0u8; 16];
     rand::rngs::OsRng.fill_bytes(&mut random);
     let hex: String = random.iter().map(|b| format!("{b:02x}")).collect();
-    let domain = from_email.split_once('@').map_or("billionmail", |(_, d)| d);
+    let domain = from_email.split_once('@').map_or("ferropost", |(_, d)| d);
     format!("<{}.{hex}@{domain}>", chrono::Utc::now().timestamp_millis())
 }
 

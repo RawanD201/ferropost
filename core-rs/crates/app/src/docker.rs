@@ -19,13 +19,13 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 /// The platform's services; Compose names the containers
 /// `<project>-<service>-<n>`.
 pub const PLATFORM: [&str; 7] = [
-    "pgsql-billionmail",
-    "redis-billionmail",
-    "rspamd-billionmail",
-    "dovecot-billionmail",
-    "postfix-billionmail",
-    "webmail-billionmail",
-    "core-billionmail",
+    "ferropost-pgsql",
+    "ferropost-redis",
+    "ferropost-rspamd",
+    "ferropost-dovecot",
+    "ferropost-postfix",
+    "ferropost-webmail",
+    "ferropost-core",
 ];
 
 /// Runs `cmd` as root in `container` and returns its standard output.
@@ -470,7 +470,7 @@ pub async fn run_on_host(config: &Config, cmd: &[&str]) -> Result<(i64, String)>
 }
 
 /// The directory on the host that holds `docker-compose.yml`, for the
-/// `bm.sh` commands the console shows.
+/// `ferropost.sh` commands the console shows.
 pub async fn compose_dir(config: &Config) -> Option<String> {
     if config.core_container == "none" {
         return None;
@@ -553,10 +553,7 @@ mod tests {
             status: String::new(),
             created: 0,
         };
-        assert_eq!(
-            c("billionmail-core-billionmail-1").service(),
-            Some("core-billionmail")
-        );
+        assert_eq!(c("ferropost-core-1").service(), Some("ferropost-core"));
         assert_eq!(c("someone-elses-db").service(), None);
     }
 }

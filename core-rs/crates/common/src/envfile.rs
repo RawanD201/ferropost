@@ -1,6 +1,6 @@
 //! Reader for the shared BillionMail `.env` file.
 //!
-//! docker-compose, `bm.sh` and the settings UI all read and write this
+//! docker-compose, `ferropost.sh` and the settings UI all read and write this
 //! file, so it stays the source of truth for runtime settings such as
 //! `SafePath` and `IP_WHITELIST_ENABLE`. It is reloaded only when its
 //! modification time changes.

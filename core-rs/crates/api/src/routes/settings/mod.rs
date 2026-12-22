@@ -4,9 +4,9 @@
 //! - `get_system_config` never sends the admin password, the TLS private
 //!   key or the alert mailbox password, as accounts that are not admins may
 //!   read settings; the API token goes to admins only.
-//! - Values are checked against a shell-safe allow-list, since `bm.sh`
+//! - Values are checked against a shell-safe allow-list, since `ferropost.sh`
 //!   sources `.env` as root (see `ferropost_domain::settings`).
-//! - Keys that only apply when `bm.sh` recreates the containers (ports, time
+//! - Keys that only apply when `ferropost.sh` recreates the containers (ports, time
 //!   zone, network, database credentials) are refused, since writing them
 //!   here would apply none of them.
 //! - Changing the admin login applies it to the account at once, and only
@@ -79,7 +79,7 @@ async fn version(State(state): State<AppState>, Lang(lang): Lang) -> ApiResponse
     )
 }
 
-/// The host directory holding `docker-compose.yml` and `bm.sh`.
+/// The host directory holding `docker-compose.yml` and `ferropost.sh`.
 async fn work_dir(state: &AppState) -> String {
     let config = state.config.clone();
     let found = state
@@ -131,7 +131,7 @@ async fn system_config(
         "admin_username": text("ADMIN_USERNAME"),
         "admin_password": "",
         "safe_path": text("SafePath"),
-        "billionmail_hostname": text("BILLIONMAIL_HOSTNAME"),
+        "ferropost_hostname": text("FERROPOST_HOSTNAME"),
         "db_name": text("DBNAME"),
         "db_user": text("DBUSER"),
         "db_pass": "",
@@ -149,12 +149,12 @@ async fn system_config(
         "manage_ports": {
             "http": port("HTTP_PORT", 80),
             "https": port("HTTPS_PORT", 443),
-            "command_https": format!("cd {dir} && echo \"PORT\" | bash bm.sh change-port"),
-            "command_http": format!("cd {dir} && echo \"PORT\" | bash bm.sh change-apply-ssl-port"),
+            "command_https": format!("cd {dir} && echo \"PORT\" | bash ferropost.sh change-port"),
+            "command_http": format!("cd {dir} && echo \"PORT\" | bash ferropost.sh change-apply-ssl-port"),
         },
         "manage_timezone": {
             "timezone": text("TZ"),
-            "command": format!("cd {dir} && echo \"TIME ZONE\" | bash bm.sh change-tz"),
+            "command": format!("cd {dir} && echo \"TIME ZONE\" | bash ferropost.sh change-tz"),
         },
         "ipv4_network": text("IPV4_NETWORK"),
         "fail2ban": text("FAIL2BAN_INIT") == "y",
@@ -234,7 +234,7 @@ fn checked(
     if key.apply == Apply::Host {
         return Err(ApiError::Rejected(state.i18n.tr(
             lang,
-            "{} only changes when the containers are recreated: run bm.sh on the server instead",
+            "{} only changes when the containers are recreated: run ferropost.sh on the server instead",
             &[&key.json],
         )));
     }
@@ -293,7 +293,7 @@ struct SystemConfigBody {
     admin_username: String,
     admin_password: String,
     safe_path: String,
-    billionmail_hostname: String,
+    ferropost_hostname: String,
 }
 
 /// Applies the four values below; empty ones keep the stored value.
@@ -309,7 +309,7 @@ async fn set_system_config(
         ("admin_username", &body.admin_username),
         ("admin_password", &body.admin_password),
         ("safe_path", &body.safe_path),
-        ("billionmail_hostname", &body.billionmail_hostname),
+        ("ferropost_hostname", &body.ferropost_hostname),
     ] {
         if value.trim().is_empty() {
             continue;
@@ -391,7 +391,7 @@ async fn apply(
         }
         None => {}
     }
-    if value_of("BILLIONMAIL_HOSTNAME").is_some() {
+    if value_of("FERROPOST_HOSTNAME").is_some() {
         state.caches.base_urls.invalidate_all();
     }
     for (key, value) in &changed {

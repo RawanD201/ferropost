@@ -1,5 +1,5 @@
 //! Start-up work: the administrator's login from `.env` (what
-//! `bm.sh change-password` relies on), the first API token and the
+//! `ferropost.sh change-password` relies on), the first API token and the
 //! console's self-signed certificate.
 
 mod common;
@@ -65,7 +65,7 @@ async fn bootstrap() {
         .expect("API_TOKEN");
     assert_eq!(again, token, "issued once");
 
-    // `bm.sh change-password` edits `.env` and restarts the core: sessions
+    // `ferropost.sh change-password` edits `.env` and restarts the core: sessions
     // of the old password end, the API token and unchanged restarts do not.
     let login = send(
         &ferropost_api::app(state.clone()),

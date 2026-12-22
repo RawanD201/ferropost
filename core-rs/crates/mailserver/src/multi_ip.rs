@@ -132,8 +132,8 @@ pub async fn apply(state: &AppState) -> Result<Applied> {
     let host = host_dir(state).await;
     let applied = Applied {
         domains: rows.iter().map(|r| r.domain.clone()).collect(),
-        command: format!("cd {host} && bash bm.sh multi_ip"),
-        fix_command: format!("cd {host} && bash bm.sh fix_multi_ip "),
+        command: format!("cd {host} && bash ferropost.sh multi_ip"),
+        fix_command: format!("cd {host} && bash ferropost.sh fix_multi_ip "),
     };
     let master_path = conf(state, "master.cf");
     let main_path = conf(state, "main.cf");

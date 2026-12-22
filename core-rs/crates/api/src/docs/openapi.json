@@ -10051,7 +10051,7 @@
          "safe_path": {
           "type": "string"
          },
-         "billionmail_hostname": {
+         "ferropost_hostname": {
           "type": "string"
          }
         }

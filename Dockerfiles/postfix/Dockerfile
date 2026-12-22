@@ -1,7 +1,5 @@
 FROM debian:bookworm-slim
 
-LABEL maintainer="https://github.com/aaPanel/BillionMail"
-
 ARG DEBIAN_FRONTEND=noninteractive
 ENV LC_ALL=C
 
@@ -14,8 +12,6 @@ RUN dpkg-divert --local --rename --add /sbin/initctl \
 COPY postfix.sh /postfix.sh
 COPY stop-supervisor.sh /stop-supervisor.sh
 COPY rotate_log.sh /rotate_log.sh
-
-# COPY debian.sources /etc/apt/sources.list.d/debian.sources
 
 # Add groups and users install Postfix
 RUN groupadd -g 102 postfix \

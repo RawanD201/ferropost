@@ -1400,7 +1400,7 @@
 				"disable": "关闭",
 				"add": "添加",
 				"clear": "清空",
-				"description": "仅允许列表中的IP访问，终端命令关闭: bm.sh cancel-ip-limit",
+				"description": "仅允许列表中的IP访问，终端命令关闭: ferropost.sh cancel-ip-limit",
 				"placeholder": "请输入IP地址",
 				"validation": {
 					"ipRequired": "请输入IP地址"

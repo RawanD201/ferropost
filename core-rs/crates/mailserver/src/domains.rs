@@ -215,7 +215,7 @@ pub async fn adopt_hostname(state: &AppState, host: &str) -> Result<bool> {
     let current = state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .unwrap_or_default();
     if !(current.is_empty() || current == "mail.example.com") {
         return Ok(false);
@@ -224,10 +224,10 @@ pub async fn adopt_hostname(state: &AppState, host: &str) -> Result<bool> {
         bail!("not a host name: {host:?}");
     }
     let (env, value) = (state.config.env.clone(), host.to_owned());
-    tokio::task::spawn_blocking(move || env.update(&[("BILLIONMAIL_HOSTNAME", &value)]))
+    tokio::task::spawn_blocking(move || env.update(&[("FERROPOST_HOSTNAME", &value)]))
         .await
         .map_err(|e| anyhow!("update .env: {e}"))?
-        .context("update BILLIONMAIL_HOSTNAME in .env")?;
+        .context("update FERROPOST_HOSTNAME in .env")?;
     state.caches.base_urls.invalidate_all();
     Ok(true)
 }
@@ -242,10 +242,10 @@ pub async fn tell_postfix_hostname(state: &AppState, host: &str) -> Result<()> {
     let container = &state.config.postfix_container;
     crate::docker::exec_ok(
         container,
-        &["sed", "-i", "/^BILLIONMAIL_HOSTNAME=/d", "/postfix.sh"],
+        &["sed", "-i", "/^FERROPOST_HOSTNAME=/d", "/postfix.sh"],
     )
     .await?;
-    let line = format!("/^#!\\/bin\\/bash/a BILLIONMAIL_HOSTNAME={host}");
+    let line = format!("/^#!\\/bin\\/bash/a FERROPOST_HOSTNAME={host}");
     crate::docker::exec_ok(container, &["sed", "-i", &line, "/postfix.sh"]).await?;
     crate::docker::restart_named(&state.config, container).await
 }

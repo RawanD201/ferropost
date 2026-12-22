@@ -1,7 +1,5 @@
 FROM debian:bookworm-slim
 
-LABEL maintainer="https://github.com/aaPanel/BillionMail"
-
 ARG DEBIAN_FRONTEND=noninteractive
 ENV LC_ALL=C
 
@@ -9,8 +7,6 @@ ENV LC_ALL=C
 COPY stop-supervisor.sh /stop-supervisor.sh
 COPY dovecot.sh /dovecot.sh
 COPY rotate_log.sh /rotate_log.sh
-
-# COPY debian.sources /etc/apt/sources.list.d/debian.sources
 
 # install dovecot
 RUN apt-get update && apt-get install -y --no-install-recommends --allow-downgrades --allow-remove-essential --allow-change-held-packages \

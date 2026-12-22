@@ -1,7 +1,10 @@
-name: billionmail
+# images.sh (run by install.sh and update.sh) puts the ferropost/*:local images
+# for this checkout here: the published ones with exactly these sources, or
+# ones built on this server. Compose itself never pulls them.
+name: ferropost
 
 services:
-    pgsql-billionmail:
+    pgsql:
       image: postgres:17.12-alpine
       hostname: pgsql
       volumes:
@@ -16,11 +19,11 @@ services:
       ports:
         - "${SQL_PORT:-127.0.0.1:25432}:5432"
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - pgsql
 
-    redis-billionmail:
+    redis:
       image: redis:7.4.12-alpine
       hostname: redis
       entrypoint: ["/bin/sh","/redis-conf.sh"]
@@ -36,15 +39,17 @@ services:
       sysctls:
         - net.core.somaxconn=4096
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - redis
 
-    rspamd-billionmail:
-      image: billionmail/rspamd:1.2
+    rspamd:
+      image: ferropost/rspamd:local
+      build: Dockerfiles/rspamd
+      pull_policy: never
       hostname: rspamd
       depends_on:
-        - redis-billionmail
+        - redis
       environment:
         - TZ=${TZ}
         - REDISPASS=${REDISPASS}
@@ -57,16 +62,18 @@ services:
         - ./logs/rspamd:/var/log/rspamd
       restart: always
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - rspamd
 
-    dovecot-billionmail:
-      image: billionmail/dovecot:1.6
+    dovecot:
+      image: ferropost/dovecot:local
+      build: Dockerfiles/dovecot
+      pull_policy: never
       hostname: dovecot
       depends_on:
-        - pgsql-billionmail
-        - redis-billionmail
+        - pgsql
+        - redis
       cap_add:
         - NET_BIND_SERVICE
       volumes:
@@ -84,7 +91,7 @@ services:
         - DBUSER=${DBUSER}
         - DBPASS=${DBPASS}
         - TZ=${TZ}
-        - BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME}
+        - FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME}
         - REDISPASS=${REDISPASS}
         - RETENTION_DAYS=${RETENTION_DAYS:-7}
       ports:
@@ -99,15 +106,17 @@ services:
           soft: 20000
           hard: 40000
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - dovecot
 
-    postfix-billionmail:
-      image: billionmail/postfix:1.6
+    postfix:
+      image: ferropost/postfix:local
+      build: Dockerfiles/postfix
+      pull_policy: never
       hostname: postfix
       depends_on:
-        pgsql-billionmail:
+        pgsql:
           condition: service_started
       volumes:
         - ./conf/postfix/main.cf:/etc/postfix/main.cf
@@ -126,7 +135,7 @@ services:
         - DBUSER=${DBUSER}
         - DBPASS=${DBPASS}
         - REDISPASS=${REDISPASS}
-        - BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME}
+        - FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME}
         - RETENTION_DAYS=${RETENTION_DAYS:-7}
       cap_add:
         - NET_BIND_SERVICE
@@ -136,18 +145,18 @@ services:
         - "${SUBMISSION_PORT:-587}:587"
       restart: always
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - postfix
 
 
-    webmail-billionmail:
+    webmail:
       image: roundcube/roundcubemail:1.6.22-fpm-alpine
       hostname: roundcube
       depends_on:
-        - pgsql-billionmail
-        - dovecot-billionmail
-        - postfix-billionmail
+        - pgsql
+        - dovecot
+        - postfix
       volumes:
         - ./webmail-data:/var/www/html
         - ./conf/webmail/mime.types:/var/roundcube/config/mime.types
@@ -168,14 +177,11 @@ services:
         - ROUNDCUBEMAIL_REQUEST_PATH=/roundcube
       restart: always
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - webmail
 
-    core-billionmail:
-      # core-image.sh (run by install.sh and update.sh) puts the image for
-      # this checkout here: the published one with exactly these sources, or
-      # one built on this server. Compose itself never pulls it.
+    core:
       image: ferropost/core:local
       build:
         context: .
@@ -183,24 +189,24 @@ services:
       pull_policy: never
       hostname: core-manage
       depends_on:
-        - pgsql-billionmail
+        - pgsql
       volumes:
         - ./ssl:/etc/ssl/mail
         - ./ssl-self-signed:/etc/ssl/ssl-self-signed
         - ./conf/core/fail2ban/filter.d:/etc/fail2ban/filter.d
         - ./conf/core/fail2ban/jail.d:/etc/fail2ban/jail.d
         - ./logs/fail2ban:/var/log/fail2ban
-        - ./postgresql-socket:/opt/billionmail/postgresql-socket
-        - ./php-sock:/opt/billionmail/php-sock
-        - ./rspamd-data:/opt/billionmail/rspamd-data
-        - ./webmail-data:/opt/billionmail/webmail-data
-        - ./.env:/opt/billionmail/.env
-        - ./conf:/opt/billionmail/conf
-        - ./logs:/opt/billionmail/logs
-        - ./logs/core:/opt/billionmail/core/logs
-        - ./core-data:/opt/billionmail/core/data
+        - ./postgresql-socket:/opt/ferropost/postgresql-socket
+        - ./php-sock:/opt/ferropost/php-sock
+        - ./rspamd-data:/opt/ferropost/rspamd-data
+        - ./webmail-data:/opt/ferropost/webmail-data
+        - ./.env:/opt/ferropost/.env
+        - ./conf:/opt/ferropost/conf
+        - ./logs:/opt/ferropost/logs
+        - ./logs/core:/opt/ferropost/core/logs
+        - ./core-data:/opt/ferropost/core/data
         - /var/run/docker.sock:/var/run/docker.sock:ro
-        - ./vmail-data:/opt/billionmail/vmail-data
+        - ./vmail-data:/opt/ferropost/vmail-data
       environment:
         - TZ=${TZ}
         - FAIL2BAN_INIT=${FAIL2BAN_INIT:-y}
@@ -213,16 +219,16 @@ services:
         - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
       restart: always
       networks:
-        billionmail-network:
+        ferropost-network:
           aliases:
             - core
 
 
 networks:
-  billionmail-network:
+  ferropost-network:
     driver: bridge
     driver_opts:
-      com.docker.network.bridge.name: br-billionmail
+      com.docker.network.bridge.name: br-ferropost
     ipam:
       driver: default
       config:

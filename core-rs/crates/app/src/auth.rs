@@ -37,8 +37,9 @@ pub struct Claims {
 const ACCESS_SUBJECT: &str = "access_token";
 const API_SUBJECT: &str = "api_token";
 const REFRESH_SUBJECT: &str = "refresh_token";
-/// BillionMail's issuer name, kept in every token.
-const ISSUER: &str = "billion-mail";
+/// The issuer name in every token; it is not checked, older tokens carry
+/// another one.
+const ISSUER: &str = "ferropost";
 /// Lifetimes of access and refresh tokens.
 pub const ACCESS_TTL_SECS: i64 = 86_400;
 pub const REFRESH_TTL_SECS: i64 = 7 * 86_400;

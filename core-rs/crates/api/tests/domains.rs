@@ -42,7 +42,7 @@ async fn domains() {
     let local_d = h.root.path().join("conf/rspamd/local.d");
     std::fs::create_dir_all(&local_d).expect("rspamd dir");
     let signing = local_d.join("dkim_signing.conf");
-    let state = h.state(&[("BILLIONMAIL_HOSTNAME", "mail.example.com")]);
+    let state = h.state(&[("FERROPOST_HOSTNAME", "mail.example.com")]);
     let app = ferropost_api::app(state.clone());
     let admin = bearer(&token(1, "access_token", "admin-domains"));
     let auth = admin.as_str();
@@ -149,7 +149,7 @@ async fn domains() {
     })
     .await;
     assert_eq!(
-        state.config.env.get("BILLIONMAIL_HOSTNAME").as_deref(),
+        state.config.env.get("FERROPOST_HOSTNAME").as_deref(),
         Some("mail.ex.test"),
         "the first domain names the server"
     );
@@ -171,7 +171,7 @@ async fn domains() {
     .await;
     assert_eq!(r.body["code"], 0, "{}", r.body);
     assert_eq!(
-        state.config.env.get("BILLIONMAIL_HOSTNAME").as_deref(),
+        state.config.env.get("FERROPOST_HOSTNAME").as_deref(),
         Some("mail.ex.test"),
         "only while none is set"
     );

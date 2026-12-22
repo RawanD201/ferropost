@@ -3,7 +3,7 @@
 //! Each domain with its own IP gets a Docker network (`172.66.N.0/24`)
 //! that Postfix joins at `172.66.N.100`, a Postfix transport binding to
 //! that address, and a host SNAT rule from the subnet to the IP. The
-//! console writes `docker-compose_addnetwork.yml`; `bm.sh multi_ip` on the
+//! console writes `docker-compose_addnetwork.yml`; `ferropost.sh multi_ip` on the
 //! host swaps it in and recreates the containers.
 
 use std::net::Ipv4Addr;
@@ -24,7 +24,7 @@ pub struct DedicatedIp {
 pub fn names(domain: &str, outbound_ip: &str, stamp: &str) -> (String, String, String) {
     (
         format!("smtp_bind_ip_{}_{stamp}", outbound_ip.replace('.', "_")),
-        format!("billionmail-net-{stamp}"),
+        format!("ferropost-net-{stamp}"),
         format!("aliases-{}", domain.replace('.', "-")),
     )
 }
@@ -67,7 +67,7 @@ fn gateway(subnet: &str) -> Option<String> {
     Some(Ipv4Addr::from(u32::from(ip) + 1).to_string())
 }
 
-/// Keeps the top-level `networks:` section's `billionmail-network` and adds
+/// Keeps the top-level `networks:` section's `ferropost-network` and adds
 /// one network per configuration (earlier ones are regenerated).
 fn with_networks(lines: &[&str], configs: &[DedicatedIp]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -89,7 +89,7 @@ fn with_networks(lines: &[&str], configs: &[DedicatedIp]) -> Vec<String> {
             out.extend(lines[..=s].iter().map(|l| (*l).to_owned()));
             let mut inside = false;
             for line in &lines[s + 1..end.unwrap_or(lines.len())] {
-                if line.contains("billionmail-network:") && !inside {
+                if line.contains("ferropost-network:") && !inside {
                     inside = true;
                     base = indent_of(line).to_owned();
                     out.push((*line).to_owned());
@@ -137,15 +137,15 @@ fn with_postfix_networks(
 ) -> Result<Vec<String>, &'static str> {
     let service = lines
         .iter()
-        .position(|l| l.trim_end().ends_with("postfix-billionmail:"))
-        .ok_or("postfix-billionmail service not found")?;
+        .position(|l| l.trim() == "postfix:")
+        .ok_or("postfix service not found")?;
     let service_indent = indent_of(&lines[service]).len();
     let networks = lines[service + 1..]
         .iter()
         .take_while(|l| l.trim().is_empty() || indent_of(l).len() > service_indent)
         .position(|l| l.trim() == "networks:")
         .map(|p| service + 1 + p)
-        .ok_or("postfix-billionmail networks section not found")?;
+        .ok_or("postfix networks section not found")?;
     let key_indent = indent_of(&lines[networks]).len();
     let end = lines[networks + 1..]
         .iter()
@@ -161,7 +161,7 @@ fn with_postfix_networks(
             format!("{pad}  ipv4_address: {ip}"),
         ]
     };
-    out.extend(entry("billionmail-network", "postfix", main_ip));
+    out.extend(entry("ferropost-network", "postfix", main_ip));
     for cfg in configs {
         out.extend(entry(&cfg.network_name, &cfg.aliases, &cfg.postfix_ip));
     }
@@ -189,8 +189,8 @@ pub fn compose_with_networks(
     Ok(with_postfix_networks(&networks, configs, main_ip)?.join("\n"))
 }
 
-pub const MASTER_BEGIN: &str = "# BEGIN BILLIONMAIL multi-ip services";
-pub const MASTER_END: &str = "# END BILLIONMAIL multi-ip services";
+pub const MASTER_BEGIN: &str = "# BEGIN FERROPOST multi-ip services";
+pub const MASTER_END: &str = "# END FERROPOST multi-ip services";
 
 /// `master.cf` with one transport per configuration, bound to Postfix's
 /// address on that domain's network.
@@ -249,13 +249,13 @@ pub fn apply_main(content: &str, main_ip: &str) -> String {
 /// old rules are deleted by their specification (line numbers move when
 /// Docker changes the chain meanwhile).
 pub const IPTABLES_SCRIPT: &str = r#"set -u
-iptables -t nat -S POSTROUTING | grep -- '--comment billionmail-outbound' | sed 's/^-A /-D /' |
+iptables -t nat -S POSTROUTING | grep -- '--comment ferropost-outbound' | sed 's/^-A /-D /' |
 while read -r rule; do
   iptables -t nat $rule || echo "failed to delete: $rule" >&2
 done
 rc=0
 while [ $# -ge 2 ]; do
-  iptables -t nat -I POSTROUTING -s "$1" -j SNAT --to-source "$2" -m comment --comment billionmail-outbound || rc=1
+  iptables -t nat -I POSTROUTING -s "$1" -j SNAT --to-source "$2" -m comment --comment ferropost-outbound || rc=1
   shift 2
 done
 exit $rc"#;
@@ -318,7 +318,7 @@ mod tests {
         DedicatedIp {
             domain: domain.into(),
             outbound_ip: format!("203.0.113.{n}"),
-            network_name: format!("billionmail-net-{n}"),
+            network_name: format!("ferropost-net-{n}"),
             subnet: format!("172.66.{n}.0/24"),
             postfix_ip: format!("172.66.{n}.100"),
             aliases: format!("aliases-{}", domain.replace('.', "-")),
@@ -342,7 +342,7 @@ mod tests {
             names("ex.test", "1.2.3.4", "20260101000000"),
             (
                 "smtp_bind_ip_1_2_3_4_20260101000000".into(),
-                "billionmail-net-20260101000000".into(),
+                "ferropost-net-20260101000000".into(),
                 "aliases-ex-test".into()
             )
         );
@@ -357,28 +357,28 @@ mod tests {
         let configs = [config(2, "a.test"), config(3, "b.test")];
         let out = compose_with_networks(&shipped, &configs, "172.66.1.100").expect("compose");
         assert!(out.contains(
-            "        billionmail-network:\n          aliases:\n            - postfix\n          ipv4_address: 172.66.1.100\n        billionmail-net-2:\n          aliases:\n            - aliases-a-test\n          ipv4_address: 172.66.2.100\n"
+            "        ferropost-network:\n          aliases:\n            - postfix\n          ipv4_address: 172.66.1.100\n        ferropost-net-2:\n          aliases:\n            - aliases-a-test\n          ipv4_address: 172.66.2.100\n"
         ), "{out}");
         assert!(out.contains(
-            "  billionmail-net-3:\n    driver: bridge\n    ipam:\n      config:\n        - gateway: 172.66.3.1\n          subnet: 172.66.3.0/24\n      driver: default"
+            "  ferropost-net-3:\n    driver: bridge\n    ipam:\n      config:\n        - gateway: 172.66.3.1\n          subnet: 172.66.3.0/24\n      driver: default"
         ));
-        assert!(out.contains("            - aliases-b-test\n          ipv4_address: 172.66.3.100\n\n\n    webmail-billionmail:"), "blank lines kept");
+        assert!(out.contains("            - aliases-b-test\n          ipv4_address: 172.66.3.100\n\n\n    webmail:"), "blank lines kept");
         assert!(
-            out.contains("com.docker.network.bridge.name: br-billionmail"),
+            out.contains("com.docker.network.bridge.name: br-ferropost"),
             "main network kept"
         );
         // Applying again regenerates rather than piling up.
         let again = compose_with_networks(&out, &configs, "172.66.1.100").expect("again");
         assert_eq!(again, out);
         let none = compose_with_networks(&out, &[], "172.66.1.100").expect("none");
-        assert!(!none.contains("billionmail-net-"));
+        assert!(!none.contains("ferropost-net-"));
     }
 
     #[test]
     fn postfix_files() {
         let master = apply_master("smtp inet n - n - - smtpd\n", &[config(2, "a.test")]);
         assert!(master.ends_with(
-            "\n# BEGIN BILLIONMAIL multi-ip services\nsmtp_bind_ip_2 unix  -       -       n       -       -       smtp\n    -o smtp_bind_address=172.66.2.100\n# END BILLIONMAIL multi-ip services"
+            "\n# BEGIN FERROPOST multi-ip services\nsmtp_bind_ip_2 unix  -       -       n       -       -       smtp\n    -o smtp_bind_address=172.66.2.100\n# END FERROPOST multi-ip services"
         ), "{master}");
         assert_eq!(apply_master(&master, &[config(2, "a.test")]), master);
         let main = apply_main("myhostname = x\n", "172.66.1.100");

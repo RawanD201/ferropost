@@ -251,16 +251,16 @@ async fn end_to_end() {
     assert_eq!(r.body["code"], 0, "CIDR entry allows the client");
 
     // --- base path ------------------------------------------------------
-    let based = h.app(&[("WEB_BASE_PATH", "/billionmail")]);
+    let based = h.app(&[("WEB_BASE_PATH", "/ferropost")]);
     let r = call(
         &based,
-        "/billionmail/api/tags/all",
+        "/ferropost/api/tags/all",
         &[("authorization", &admin)],
         false,
     )
     .await;
     assert_eq!(r.body["code"], 0);
-    let r = call(&based, "/billionmail/api/no/such/route", &[], false).await;
+    let r = call(&based, "/ferropost/api/no/such/route", &[], false).await;
     assert_eq!(r.body["code"], 404, "an envelope below the base path too");
 }
 

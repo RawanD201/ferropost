@@ -427,17 +427,17 @@ mod tests {
     #[test]
     fn base_path_rewrite() {
         let mut req = Request::builder()
-            .uri("/billionmail/api/tags/list?page=2")
+            .uri("/ferropost/api/tags/list?page=2")
             .body(Body::empty())
             .expect("request");
-        rewrite_base_path(&mut req, "/billionmail");
+        rewrite_base_path(&mut req, "/ferropost");
         assert_eq!(req.uri(), "/api/tags/list?page=2");
 
         let mut req = Request::builder()
             .uri("/other")
             .body(Body::empty())
             .expect("request");
-        rewrite_base_path(&mut req, "/billionmail");
+        rewrite_base_path(&mut req, "/ferropost");
         assert_eq!(req.uri(), "/other");
     }
 }

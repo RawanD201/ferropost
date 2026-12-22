@@ -1,6 +1,6 @@
 # Ferropost
 
-Open-source email marketing platform & mail server, derived from BillionMail (AGPL-3.0). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). Internal names such as the `billionmail` database, `.env` keys and `/opt/billionmail` paths are unchanged, so existing installs keep working.
+Open-source email marketing platform & mail server, derived from BillionMail (AGPL-3.0). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). Internal names such as the `ferropost` database, `.env` keys and `/opt/ferropost` paths are unchanged, so existing installs keep working.
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ Dockerfiles/            # Container definitions
 - **Backend:** Rust (edition 2024), axum, sqlx, fred, PostgreSQL, Redis
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
-- **Deploy:** Docker Compose; `core-image.sh` downloads the core image GitHub published for the checkout's exact sources (`.github/workflows/core-image.yml`) or builds it (`docker compose build core-billionmail`, `Dockerfiles/core/Dockerfile`, allowlist in `.dockerignore`). A new file or folder the image copies goes in `.dockerignore` and in `SOURCES` in `core-image.sh`
+- **Deploy:** Docker Compose; `images.sh` downloads the core image GitHub published for the checkout's exact sources (`.github/workflows/core-image.yml`) or builds it (`docker compose build core`, `Dockerfiles/core/Dockerfile`, allowlist in `.dockerignore`). A new file or folder the image copies goes in `.dockerignore` and in `SOURCES` in `images.sh`
 
 ## Organization Rules
 

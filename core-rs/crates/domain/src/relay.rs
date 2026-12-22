@@ -103,10 +103,10 @@ pub fn service_names(relays: &[Relay]) -> Vec<String> {
     names
 }
 
-pub const MASTER_BEGIN: &str = "# BEGIN BILLIONMAIL RELAY CONFIG - DO NOT EDIT THIS MARKER";
-pub const MASTER_END: &str = "# END BILLIONMAIL RELAY CONFIG - DO NOT EDIT THIS MARKER";
-const SMTPS_BEGIN: &str = "# BEGIN BILLIONMAIL SMTPS CONFIG - DO NOT EDIT THIS MARKER";
-const SMTPS_END: &str = "# END BILLIONMAIL SMTPS CONFIG - DO NOT EDIT THIS MARKER";
+pub const MASTER_BEGIN: &str = "# BEGIN FERROPOST RELAY CONFIG - DO NOT EDIT THIS MARKER";
+pub const MASTER_END: &str = "# END FERROPOST RELAY CONFIG - DO NOT EDIT THIS MARKER";
+const SMTPS_BEGIN: &str = "# BEGIN FERROPOST SMTPS CONFIG - DO NOT EDIT THIS MARKER";
+const SMTPS_END: &str = "# END FERROPOST SMTPS CONFIG - DO NOT EDIT THIS MARKER";
 const SMTPS_SERVICE: &str = "smtps     unix  -       -       n       -       -       smtp
     -o smtp_tls_wrappermode=yes
     -o smtp_tls_security_level=encrypt";

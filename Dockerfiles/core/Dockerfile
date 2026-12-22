@@ -1,6 +1,6 @@
 # The Ferropost core image, built from this repository's source:
 #
-#   docker compose build core-billionmail     (install.sh and update.sh run it)
+#   docker compose build core     (install.sh and update.sh run it)
 #
 # The build context is the repository root, and .dockerignore lets in only
 # what is copied below: on a server that folder also holds the mail, the
@@ -85,13 +85,13 @@ COPY Dockerfiles/core/restart_fail2ban.sh /restart_fail2ban.sh
 COPY Dockerfiles/core/supervisord.conf /etc/supervisor/supervisord.conf
 COPY Dockerfiles/core/fail2ban.conf /etc/fail2ban/fail2ban.conf
 # manifest: the console version shown in Settings
-COPY core/manifest /opt/billionmail/core/manifest
-COPY core/languages /opt/billionmail/core/languages
-COPY core/template /opt/billionmail/core/template
-COPY core/public/html /opt/billionmail/core/public/html
-COPY --from=console /src/core/frontend/dist /opt/billionmail/core/public/dist
+COPY core/manifest /opt/ferropost/core/manifest
+COPY core/languages /opt/ferropost/core/languages
+COPY core/template /opt/ferropost/core/template
+COPY core/public/html /opt/ferropost/core/public/html
+COPY --from=console /src/core/frontend/dist /opt/ferropost/core/public/dist
 # cargo made the binary executable already.
-COPY --from=core /usr/local/bin/ferropost /opt/billionmail/core/ferropost
+COPY --from=core /usr/local/bin/ferropost /opt/ferropost/core/ferropost
 RUN chmod +x /stop-supervisor.sh /core.sh /restart_fail2ban.sh
 
 ENTRYPOINT ["/core.sh"]

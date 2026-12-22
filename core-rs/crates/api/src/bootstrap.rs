@@ -1,5 +1,5 @@
 //! Start-up work done before serving: the administrator
-//! account from `.env` (which `bm.sh change-password` edits before
+//! account from `.env` (which `ferropost.sh change-password` edits before
 //! restarting the core), the first API token, rspamd's controller password
 //! and the console's self-signed certificate.
 //!

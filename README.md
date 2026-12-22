@@ -41,7 +41,7 @@ cd core-rs && cargo fmt --check && cargo clippy --all-targets && cargo test
 cd core/frontend && pnpm install && pnpm dev    # pnpm test, pnpm run lint
 ```
 
-`docker compose build core-billionmail` builds the core image (the console and
+`docker compose build core` builds the core image (the console and
 the Rust core, from source) with `Dockerfiles/core/Dockerfile`.
 
 ## License

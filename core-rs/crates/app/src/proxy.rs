@@ -224,14 +224,14 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.append(
             SET_COOKIE,
-            HeaderValue::from_static("billion_mail=abc; Path=/; HttpOnly"),
+            HeaderValue::from_static("session=abc; Path=/; HttpOnly"),
         );
         headers.append(SET_COOKIE, HeaderValue::from_static("x=1; Secure"));
         secure_cookies(&mut headers);
         let values: Vec<_> = headers.get_all(SET_COOKIE).iter().collect();
         assert_eq!(
             values,
-            ["billion_mail=abc; Path=/; HttpOnly; Secure", "x=1; Secure"]
+            ["session=abc; Path=/; HttpOnly; Secure", "x=1; Secure"]
         );
     }
 

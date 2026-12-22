@@ -187,7 +187,7 @@ async fn mail_host_name(state: &AppState) -> Result<String> {
     if let Some(name) = state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com" && ferropost_domain::settings::is_valid_hostname(h))
     {
         return Ok(name);

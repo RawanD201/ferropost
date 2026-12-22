@@ -73,7 +73,7 @@ async fn mail_services() {
         &app,
         auth,
         "/api/services/get_config",
-        json!({"service_type": "/billionmail-postfix-billionmail-1"}),
+        json!({"service_type": "/ferropost-postfix-1"}),
     )
     .await;
     assert_eq!(r["data"]["content"], repaired.as_str(), "{r}");

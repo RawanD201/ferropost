@@ -1,7 +1,7 @@
 //! Console settings kept in the shared `.env` file: which keys the console
 //! may change and how their values are checked.
 //!
-//! `bm.sh` runs `source .env` as root, so a value is shell code waiting to
+//! `ferropost.sh` runs `source .env` as root, so a value is shell code waiting to
 //! happen (`ADMIN_PASSWORD=x touch /tmp/owned` runs `touch`). Values are
 //! therefore checked against an allow-list.
 
@@ -10,7 +10,7 @@
 pub enum Apply {
     /// Applied by the running services as soon as `.env` changes.
     Live,
-    /// Only takes effect when `bm.sh` recreates the containers (published
+    /// Only takes effect when `ferropost.sh` recreates the containers (published
     /// ports, the container time zone, the Docker network, credentials the
     /// databases were created with). Restarting only the core would apply
     /// nothing and, for the HTTP ports, leave the console listening on a
@@ -36,7 +36,7 @@ pub const KEYS: &[Key] = &[
     key("admin_username", "ADMIN_USERNAME", Apply::Live),
     key("admin_password", "ADMIN_PASSWORD", Apply::Live),
     key("safe_path", "SafePath", Apply::Live),
-    key("billionmail_hostname", "BILLIONMAIL_HOSTNAME", Apply::Live),
+    key("ferropost_hostname", "FERROPOST_HOSTNAME", Apply::Live),
     key("ip_whitelist_enable", "IP_WHITELIST_ENABLE", Apply::Live),
     key("retention_days", "RETENTION_DAYS", Apply::Live),
     key("db_name", "DBNAME", Apply::Host),
@@ -132,7 +132,7 @@ pub fn normalize(env_key: &str, value: &str) -> Result<String, &'static str> {
             }
             path.to_owned()
         }
-        "BILLIONMAIL_HOSTNAME" => {
+        "FERROPOST_HOSTNAME" => {
             let host = value.trim_end_matches('.').to_ascii_lowercase();
             if !is_valid_hostname(&host) {
                 return Err("hostname format is incorrect");
@@ -278,11 +278,11 @@ mod tests {
         assert!(normalize("SafePath", "a/b").is_err());
         assert!(normalize("SafePath", "/").is_err());
         assert_eq!(
-            normalize("BILLIONMAIL_HOSTNAME", "Mail.Example.com.").as_deref(),
+            normalize("FERROPOST_HOSTNAME", "Mail.Example.com.").as_deref(),
             Ok("mail.example.com")
         );
-        assert!(normalize("BILLIONMAIL_HOSTNAME", "-a.com").is_err());
-        assert!(normalize("BILLIONMAIL_HOSTNAME", "a..com").is_err());
+        assert!(normalize("FERROPOST_HOSTNAME", "-a.com").is_err());
+        assert!(normalize("FERROPOST_HOSTNAME", "a..com").is_err());
         assert_eq!(normalize("IP_WHITELIST_ENABLE", "1").as_deref(), Ok("true"));
         assert!(normalize("IP_WHITELIST_ENABLE", "yes").is_err());
         assert_eq!(normalize("RETENTION_DAYS", "30").as_deref(), Ok("30"));

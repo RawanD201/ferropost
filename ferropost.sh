@@ -4,11 +4,11 @@ export PATH
 
 # Add domain name and email
 
-CONTAINER_PROJECT_NAME=billionmail
-PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-billionmail-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-billionmail-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-billionmail-1"
-RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-billionmail-1"
+CONTAINER_PROJECT_NAME=ferropost
+PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
+DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
+POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
+RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
 create_time=$(date +%s)
 time=$(date +%Y_%m_%d_%H_%M_%S)
 
@@ -19,9 +19,9 @@ fi
 
 PWD_d=`pwd`
 
-SWITCH_TO_BILLIONMAIL_DIR(){
-    if [ -f "/opt/PWD-Billion-Mail.txt" ]; then
-        DIR=$(cat /opt/PWD-Billion-Mail.txt)
+SWITCH_TO_FERROPOST_DIR(){
+    if [ -f "/opt/ferropost-dir" ]; then
+        DIR=$(cat /opt/ferropost-dir)
         if [ -d "${DIR}" ]; then
             cd "${DIR}"
             echo "Enter the Ferropost project directory: ${DIR}"
@@ -30,12 +30,12 @@ SWITCH_TO_BILLIONMAIL_DIR(){
 }
 
 if [ -s ".env" ]; then
-   CHECK_BILLIONMAIL=$(grep "BILLIONMAIL_HOSTNAME" .env)
-   if [ -z "${CHECK_BILLIONMAIL}" ]; then
-        SWITCH_TO_BILLIONMAIL_DIR
+   CHECK_FERROPOST=$(grep "FERROPOST_HOSTNAME" .env)
+   if [ -z "${CHECK_FERROPOST}" ]; then
+        SWITCH_TO_FERROPOST_DIR
    fi
 else
-    SWITCH_TO_BILLIONMAIL_DIR
+    SWITCH_TO_FERROPOST_DIR
 fi
 
 if [ ! -s ".env" ]; then
@@ -89,23 +89,23 @@ GET_SERVICE_NAME() {
         #echo "Getting the "${SERVICE}" service..."
         SERVICE_NAME=$(${DOCKER_COMPOSE} ps -a --format " {{.Service}} {{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
     
-    elif [[ "${SERVICE}" == "postfix" ]] || [[ "${SERVICE}" == "postfix-billionmail" ]]; then
-        SERVICE_NAME="postfix-billionmail"
+    elif [[ "${SERVICE}" == "postfix" ]] || [[ "${SERVICE}" == "postfix" ]]; then
+        SERVICE_NAME="postfix"
     
-    elif [[ "${SERVICE}" == "dovecot" ]] || [[ "${SERVICE}" == "dovecot-billionmail" ]]; then
-        SERVICE_NAME="dovecot-billionmail"
+    elif [[ "${SERVICE}" == "dovecot" ]] || [[ "${SERVICE}" == "dovecot" ]]; then
+        SERVICE_NAME="dovecot"
     
-    elif [[ "${SERVICE}" == "rspamd" ]] || [[ "${SERVICE}" == "rspamd-billionmail" ]]; then
-        SERVICE_NAME="rspamd-billionmail"
+    elif [[ "${SERVICE}" == "rspamd" ]] || [[ "${SERVICE}" == "rspamd" ]]; then
+        SERVICE_NAME="rspamd"
     
-    elif [[ "${SERVICE}" == "pgsql" ]] || [[ "${SERVICE}" == "postgres" ]] || [[ "${SERVICE}" == "pgsql-billionmail" ]]; then
-        SERVICE_NAME="pgsql-billionmail"
+    elif [[ "${SERVICE}" == "pgsql" ]] || [[ "${SERVICE}" == "postgres" ]] || [[ "${SERVICE}" == "pgsql" ]]; then
+        SERVICE_NAME="pgsql"
     
-    elif [[ "${SERVICE}" == "redis" ]] || [[ "${SERVICE}" == "redis-billionmail" ]]; then
-        SERVICE_NAME="redis-billionmail"
+    elif [[ "${SERVICE}" == "redis" ]] || [[ "${SERVICE}" == "redis" ]]; then
+        SERVICE_NAME="redis"
 
-    elif [[ "${SERVICE}" == "webmail" ]] || [[ "${SERVICE}" == "roundcube" ]] || [[ "${SERVICE}" == "webmail-billionmail" ]]; then
-        SERVICE_NAME="webmail-billionmail"
+    elif [[ "${SERVICE}" == "webmail" ]] || [[ "${SERVICE}" == "roundcube" ]] || [[ "${SERVICE}" == "webmail" ]]; then
+        SERVICE_NAME="webmail"
     
     else
         echo "Please use: core|postfix|dovecot|rspamd|pgsql|redis|webmail"
@@ -129,22 +129,22 @@ GET_CONTAINER_ID() {
     if [[ "${CONTAINER}" == "core" ]] || [[ "${CONTAINER}" == "manage" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
     
-    elif [[ ""${CONTAINER}"" == "postfix" ]] || [[ ""${CONTAINER}"" == "postfix-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "postfix" ]] || [[ ""${CONTAINER}"" == "postfix" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/postfix:" | awk '{print $1}' )
     
-    elif [[ ""${CONTAINER}"" == "dovecot" ]] || [[ ""${CONTAINER}"" == "dovecot-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "dovecot" ]] || [[ ""${CONTAINER}"" == "dovecot" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/dovecot:" | awk '{print $1}' )
     
-    elif [[ ""${CONTAINER}"" == "rspamd" ]] || [[ ""${CONTAINER}"" == "rspamd-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "rspamd" ]] || [[ ""${CONTAINER}"" == "rspamd" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/rspamd:" | awk '{print $1}' )
     
-    elif [[ ""${CONTAINER}"" == "pgsql" ]] || [[ ""${CONTAINER}"" == "postgres" ]] || [[ ""${CONTAINER}"" == "pgsql-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "pgsql" ]] || [[ ""${CONTAINER}"" == "postgres" ]] || [[ ""${CONTAINER}"" == "pgsql" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "postgres:" | awk '{print $1}' )
     
-    elif [[ ""${CONTAINER}"" == "redis" ]] || [[ ""${CONTAINER}"" == "redis-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "redis" ]] || [[ ""${CONTAINER}"" == "redis" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "redis:" | awk '{print $1}' )
 
-    elif [[ ""${CONTAINER}"" == "webmail" ]] || [[ ""${CONTAINER}"" == "roundcube" ]] || [[ ""${CONTAINER}"" == "webmail-billionmail" ]]; then
+    elif [[ ""${CONTAINER}"" == "webmail" ]] || [[ ""${CONTAINER}"" == "roundcube" ]] || [[ ""${CONTAINER}"" == "webmail" ]]; then
         CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "roundcubemail:" | awk '{print $1}' )
     
     else
@@ -161,7 +161,7 @@ Init_Email() {
     # Regular expression verification email address format
     if [[ "$input" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
         mailbox=$(echo "$input" | cut -d '@' -f 1 | tr '[:upper:]' '[:lower:]')
-        BILLIONMAIL_HOSTNAME=$(echo "$input" | cut -d '@' -f 2 | tr '[:upper:]' '[:lower:]')
+        FERROPOST_HOSTNAME=$(echo "$input" | cut -d '@' -f 2 | tr '[:upper:]' '[:lower:]')
         
     else
         echo "Enter an email address that is not a legal one: $input"
@@ -172,49 +172,49 @@ Init_Email() {
 
 
 Init_Domain() {
-    BILLIONMAIL_HOSTNAME="$2"
+    FERROPOST_HOSTNAME="$2"
 
     # Regular expression check domain name format
-    # if [[ ! "${BILLIONMAIL_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
-    if [[ ! "${BILLIONMAIL_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
-        echo -e "\e[31m(${BILLIONMAIL_HOSTNAME}) is not a FQDN!\e[0m"
+    # if [[ ! "${FERROPOST_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
+    if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
+        echo -e "\e[31m(${FERROPOST_HOSTNAME}) is not a FQDN!\e[0m"
         echo "Please change it to a FQDN"
         exit 1
-    elif [[ "${BILLIONMAIL_HOSTNAME: -1}" == "." ]]; then
-        echo "(${BILLIONMAIL_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
+    elif [[ "${FERROPOST_HOSTNAME: -1}" == "." ]]; then
+        echo "(${FERROPOST_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
         exit 1
 
     fi
 
     # Convert to lowercase
-    BILLIONMAIL_HOSTNAME=$(echo "${BILLIONMAIL_HOSTNAME}" | tr '[:upper:]' '[:lower:]')
+    FERROPOST_HOSTNAME=$(echo "${FERROPOST_HOSTNAME}" | tr '[:upper:]' '[:lower:]')
 
 }
 
 Domain_DKIM_record(){
-    if [ -z "${BILLIONMAIL_HOSTNAME}" ]; then
+    if [ -z "${FERROPOST_HOSTNAME}" ]; then
         echo "Please enter the domain name"
         exit 1
     fi
 
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
     if [ -z "${Check_domain}" ]; then
-        echo "Error: ${BILLIONMAIL_HOSTNAME} Domain does not exist."
+        echo "Error: ${FERROPOST_HOSTNAME} Domain does not exist."
         exit 1
     fi
 
     ## DKIM key generation
-    docker exec -i -e BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
+    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
 #!/bin/bash
-if [ ! -d "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/" ]; then
-    mkdir -p "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/"
+if [ ! -d "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/" ]; then
+    mkdir -p "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
 fi
-if [ -f "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub" ]; then
+if [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub" ]; then
     #echo "DKIM key already exists, skipping generation."
     exit 0
 fi
 
-rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub"
+rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub"
 if [ $? -eq 0 ]; then
     # Define the root directory for private keys
     DKIM_KEYS_DIR="/var/lib/rspamd/dkim"
@@ -260,10 +260,10 @@ else
     echo -e "DKIM key generation failed!"
     exit 1
 fi
-chmod 755 -R "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/"
+chmod 755 -R "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
 EOF'
-    docker exec -i -e BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
-    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub")
+    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
+    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub")
     # echo "DKIM RECORD: ${DKIM_RECORD}"
     
 }
@@ -271,7 +271,7 @@ EOF'
 
 Domain_record() {
 
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
     if [ "${Check_domain}" ]; then
 
         IPV4_ADDRESS=$(curl -sS -4 --connect-timeout 10 -m 20 https://ifconfig.me)
@@ -288,10 +288,10 @@ Domain_record() {
         echo -e "\e[31mPlease add the following record to your domain name\e[0m"
         echo -e "==========================================================="
         echo -e " Type | Host record    |    IPv4 address   |"
-        echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${BILLIONMAIL_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
+        echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
         echo -e "==========================================================="
         echo -e " Type | Host record | MX priority |  Record value    "
-        echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${BILLIONMAIL_HOSTNAME}\e[0m "
+        echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
         echo -e "==========================================================="
         if [ "${IPV4_ADDRESS}" ]; then
             echo -e " Type | Host record |    Record value   |"
@@ -302,7 +302,7 @@ Domain_record() {
         fi
         echo -e "==========================================================="
         echo -e " Type | Host record |    Record value     |"
-        echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${BILLIONMAIL_HOSTNAME}\e[0m |"
+        echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${FERROPOST_HOSTNAME}\e[0m |"
         echo -e "==========================================================="
 
         Domain_DKIM_record
@@ -314,10 +314,10 @@ Domain_record() {
             echo -e "  \e[1;33mTXT\e[0m | \e[1;33mdefault._domainkey\e[0m | \e[1;33m${DKIM_RECORD}\e[0m |<-- Start from \"v=DKIM1\" end, A single line."
             echo -e "==========================================================="
         else
-            echo -e "${BILLIONMAIL_HOSTNAME} DKIM key generation failed!"
+            echo -e "${FERROPOST_HOSTNAME} DKIM key generation failed!"
         fi
     else
-        echo -e "Domain ${BILLIONMAIL_HOSTNAME} does not exist."
+        echo -e "Domain ${FERROPOST_HOSTNAME} does not exist."
     fi
 }
 
@@ -340,14 +340,14 @@ Add_Domain() {
 
     echo "Creating domain..."
     
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
     if [ -z "${Check_domain}" ]; then
         # Create a domain
         
         docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
-        VALUES ('${BILLIONMAIL_HOSTNAME}', 'mail.${BILLIONMAIL_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
+        VALUES ('${FERROPOST_HOSTNAME}', 'mail.${FERROPOST_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
         if [ $? -eq 0 ]; then
-            echo "${BILLIONMAIL_HOSTNAME} Domain creation was successful!"
+            echo "${FERROPOST_HOSTNAME} Domain creation was successful!"
             Domain_record
         else
             Red_Error "Domain creation failed!"
@@ -360,17 +360,17 @@ Add_Domain() {
 Del_Domain() {
     echo "Deleting domain..."
 
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
     
     if [ -z "${Check_domain}" ]; then
-        echo "Domain '${BILLIONMAIL_HOSTNAME}' does not exist!"
+        echo "Domain '${FERROPOST_HOSTNAME}' does not exist!"
     else
         # Delete the domain
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';"
+        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';"
         if [ $? -eq 0 ]; then
-            echo "Domain '${BILLIONMAIL_HOSTNAME}' deleted successfully!"
+            echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully!"
         else
-            Red_Error "Failed to delete domain '${BILLIONMAIL_HOSTNAME}'!"
+            Red_Error "Failed to delete domain '${FERROPOST_HOSTNAME}'!"
         fi
     fi
 }
@@ -379,9 +379,9 @@ Del_Domain() {
 Add_Email() {
     echo "Creating mailbox..."
 
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
     if [ -z "${Check_domain}" ]; then
-        Red_Error "Domain '${BILLIONMAIL_HOSTNAME}' does not exist, please create it first!"
+        Red_Error "Domain '${FERROPOST_HOSTNAME}' does not exist, please create it first!"
     fi
 
     # Create a mailbox
@@ -398,8 +398,8 @@ Add_Email() {
         echo "Generate_mailbox_password: ${Generate_mailbox_password}"
         echo "mailbox_password: ${Encrypt_mailbox_password}"
     else
-        # Generate the default password after failure: BILLIONMAIL
-        Generate_mailbox_password="BILLIONMAIL"
+        # Generate the default password after failure: FERROPOST
+        Generate_mailbox_password="FERROPOST"
         Encrypt_mailbox_password='$1$ELBUCcYE$TbdGKBvLkFbjQguDbi3s01'
         echo "Generate_mailbox_password--default: ${Generate_mailbox_password}"
         Default_password=1
@@ -421,19 +421,19 @@ Add_Email() {
         password_encode="516b6c4d54456c50546b31425355773d"
     fi
 
-    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';" | grep -w "${mailbox}@${BILLIONMAIL_HOSTNAME}")
+    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
     if [ -z "${Check_mailbox}" ]; then
         INSERT_mailbox='INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
         VALUES (
-            '\'${mailbox}@${BILLIONMAIL_HOSTNAME}\'',
+            '\'${mailbox}@${FERROPOST_HOSTNAME}\'',
             '\'${Encrypt_mailbox_password}\'',
             '\'${password_encode}\'',
             '\'${mailbox}\'',
             0,
-            '\'${mailbox}@${BILLIONMAIL_HOSTNAME}/\'',
+            '\'${mailbox}@${FERROPOST_HOSTNAME}/\'',
             5368709120,
             '\'${mailbox}\'',
-            '\'${BILLIONMAIL_HOSTNAME}\'',
+            '\'${FERROPOST_HOSTNAME}\'',
             '${create_time}',
             '${create_time}',
             1
@@ -445,13 +445,13 @@ Add_Email() {
         else
             Red_Error "Mailbox creation failed!"
         fi
-        #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';"
+        #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
     else
         echo ""${Check_mailbox}" Mailbox already exists!"
     fi
     
     echo -e "\e[31mPlease save the following information:\e[0m"
-    echo -e "Mailbox (e-mail): \e[33m${mailbox}@${BILLIONMAIL_HOSTNAME}\e[0m \nPassword: \e[33m${Generate_mailbox_password}\e[0m" 
+    echo -e "Mailbox (e-mail): \e[33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m \nPassword: \e[33m${Generate_mailbox_password}\e[0m" 
 }
 
 
@@ -459,16 +459,16 @@ Del_Email() {
     
     echo "Deleting mailbox..."
 
-    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';" | grep -w "${mailbox}@${BILLIONMAIL_HOSTNAME}")
+    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
     
     if [ -z "${Check_mailbox}" ]; then
-        echo "Mailbox '${mailbox}@${BILLIONMAIL_HOSTNAME}' does not exist!"
+        echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' does not exist!"
     else
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';"
+        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
         if [ $? -eq 0 ]; then
-            echo "Mailbox '${mailbox}@${BILLIONMAIL_HOSTNAME}' deleted successfully!"
+            echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' deleted successfully!"
         else
-            Red_Error "Failed to delete mailbox '${mailbox}@${BILLIONMAIL_HOSTNAME}'!"
+            Red_Error "Failed to delete mailbox '${mailbox}@${FERROPOST_HOSTNAME}'!"
         fi
     fi
 }
@@ -536,12 +536,12 @@ Default_info() {
     echo -e "=================================================================="
     pool=https
 
-    if [ -n "${BILLIONMAIL_HOSTNAME}" ] && [ "${BILLIONMAIL_HOSTNAME}" != "mail.example.com" ];then
-        BILLIONMAIL_Domain=${BILLIONMAIL_HOSTNAME}
+    if [ -n "${FERROPOST_HOSTNAME}" ] && [ "${FERROPOST_HOSTNAME}" != "mail.example.com" ];then
+        FERROPOST_Domain=${FERROPOST_HOSTNAME}
         if [ "${HTTPS_PORT}" = "443" ];then
-            echo  "Ferropost Domain Address:        ${pool}://${BILLIONMAIL_Domain}/${SafePath}"
+            echo  "Ferropost Domain Address:        ${pool}://${FERROPOST_Domain}/${SafePath}"
         else
-            echo  "Ferropost Domain Address:        ${pool}://${BILLIONMAIL_Domain}:${HTTPS_PORT}/${SafePath}"
+            echo  "Ferropost Domain Address:        ${pool}://${FERROPOST_Domain}:${HTTPS_PORT}/${SafePath}"
         fi
     fi
     
@@ -696,7 +696,7 @@ MODIFY_HTTPS_PORT() {
     fi
 
     # Display login information
-    bash bm.sh default
+    bash ferropost.sh default
 }
 
 # Modify time zone
@@ -785,7 +785,7 @@ MODIFY_ADMIN_USERNAME() {
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
-    bash bm.sh default
+    bash ferropost.sh default
 }
 
 
@@ -829,7 +829,7 @@ MODIFY_ADMIN_PASSWORD() {
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
-    bash bm.sh default
+    bash ferropost.sh default
 
 }
 
@@ -874,7 +874,7 @@ MODIFY_SAFE_ENTRANCE() {
         ${DOCKER_COMPOSE} up -d
     fi
     # Display login information
-    bash bm.sh default
+    bash ferropost.sh default
 }
 
 # Rebuild the Ferropost project
@@ -1109,9 +1109,9 @@ CLEAR_OLD_IMAGE() {
     fi
 
     # Extract complete image names (including tags) defined in compose file
-    # echo "Extracting billionmail images from docker-compose.yml..."
+    # echo "Extracting ferropost images from docker-compose.yml..."
     # COMPOSE_IMAGES=$(grep -oP 'image:\s*\K[^"\s]+' docker-compose.yml | sort -u)
-    COMPOSE_IMAGES=$(grep -oP 'image:\s*\K(?:billionmail|ghcr\.io/aapanel)[^"\s]+' docker-compose.yml | sort -u)
+    COMPOSE_IMAGES=$(grep -oP 'image:\s*\K(?:ferropost|ghcr\.io/aapanel)[^"\s]+' docker-compose.yml | sort -u)
 
     # Check if any images were found
     if [ -z "${COMPOSE_IMAGES}" ]; then
@@ -1204,7 +1204,7 @@ Compose_Without_Multi_IP() {
         { match($0, /^ */); indent = RLENGTH }
         skip && (NF == 0 || indent > depth) { next }
         { skip = 0 }
-        /^ +billionmail-net-[^ :]+: *$/ { skip = 1; depth = indent; next }
+        /^ +[a-z]+-net-[0-9]+: *$/ { skip = 1; depth = indent; next }
         { print }
     ' "$1"
 }
@@ -1218,7 +1218,7 @@ Compose_Without_Networks() {
         skip && indent > depth { next }
         { skip = 0 }
         /^networks:/ { skip = 1; depth = 0; next }
-        /postfix-billionmail: *$/ && !postfix { postfix = 1; service = indent; print; next }
+        /^ +postfix: *$/ && !postfix { postfix = 1; service = indent; print; next }
         postfix && indent <= service { postfix = 0 }
         postfix && /^ +networks: *$/ { skip = 1; depth = indent; next }
         { print }
@@ -1410,8 +1410,8 @@ APPLY_MULTI_IP() {
     ${DOCKER_COMPOSE} ps
 
     # Check if critical services are running properly
-    CORE_STATUS=$(${DOCKER_COMPOSE} ps core-billionmail --format "{{.State}}" 2>/dev/null || echo "missing")
-    POSTFIX_STATUS=$(${DOCKER_COMPOSE} ps postfix-billionmail --format "{{.State}}" 2>/dev/null || echo "missing")
+    CORE_STATUS=$(${DOCKER_COMPOSE} ps core --format "{{.State}}" 2>/dev/null || echo "missing")
+    POSTFIX_STATUS=$(${DOCKER_COMPOSE} ps postfix --format "{{.State}}" 2>/dev/null || echo "missing")
 
     if [[ "$CORE_STATUS" != "running" || "$POSTFIX_STATUS" != "running" ]]; then
         echo "⚠️ Warning: Some critical services may not have started properly"
@@ -1625,9 +1625,9 @@ FIX_MULTI_IP() {
 
     echo ""
     echo "💡 Tips:"
-    echo "   1. To reconfigure multi-IP, please re-run: bm.sh multi_ip"
+    echo "   1. To reconfigure multi-IP, please re-run: ferropost.sh multi_ip"
     echo "   2. Suggest checking email sending functionality"
-    echo "   3. If issues occur, check container logs: bm.sh l-c core"
+    echo "   3. If issues occur, check container logs: ferropost.sh l-c core"
 }
 
 

@@ -35,14 +35,14 @@ async fn multi_ip() {
     assert!(
         r.body["data"]["command"]
             .as_str()
-            .is_some_and(|c| c.ends_with("&& bash bm.sh multi_ip"))
+            .is_some_and(|c| c.ends_with("&& bash ferropost.sh multi_ip"))
     );
 
     // With a configuration and no Docker, the apply fails and says so.
     sqlx::query(
         "INSERT INTO bm_multi_ip_domain (domain, outbound_ip, network_name, subnet, postfix_ip,
              aliases, smtp_server_name, status)
-         VALUES ('example.test', '203.0.113.7', 'billionmail-net-1', '172.66.2.0/24',
+         VALUES ('example.test', '203.0.113.7', 'ferropost-net-1', '172.66.2.0/24',
                  '172.66.2.100', 'aliases-example-test', 'smtp_bind_ip_1', 'pending')",
     )
     .execute(pg)

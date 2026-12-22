@@ -2,7 +2,7 @@
 //!
 //! `reverse_proxy_domain` wins when set. Otherwise `https://` plus, for a
 //! sender's domain, its mail host name when that resolves to this server,
-//! or the configured host name (`BILLIONMAIL_HOSTNAME`), or the server IP;
+//! or the configured host name (`FERROPOST_HOSTNAME`), or the server IP;
 //! with the HTTPS port unless it is 443.
 
 use crate::state::AppState;
@@ -59,7 +59,7 @@ async fn compute(state: &AppState, domain: &str) -> (String, bool) {
     let host = state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com")
         .or_else(|| server_ip.map(|ip| ip.to_string()))
         .unwrap_or_else(|| "localhost".to_owned());

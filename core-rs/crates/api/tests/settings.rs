@@ -101,7 +101,7 @@ async fn settings() {
     let app = h.app(&[
         ("ADMIN_USERNAME", "admin"),
         ("ADMIN_PASSWORD", "Old-pass1"),
-        ("DBNAME", "billionmail"),
+        ("DBNAME", "ferropost"),
         ("HTTPS_PORT", "443"),
         ("TZ", "UTC"),
         ("FERROPOST_SSL_DIR", &ssl),
@@ -130,7 +130,7 @@ async fn settings() {
     for secret in ["admin_password", "db_pass", "redis_pass"] {
         assert_eq!(c[secret], "", "{secret} is never sent");
     }
-    assert_eq!(c["db_name"], "billionmail");
+    assert_eq!(c["db_name"], "ferropost");
     assert_eq!(
         (c["ssl"]["status"].clone(), c["ssl"]["privateKey"].clone()),
         (json!(false), json!(""))
@@ -144,7 +144,7 @@ async fn settings() {
     assert!(
         c["manage_ports"]["command_https"]
             .as_str()
-            .is_some_and(|cmd| cmd.ends_with("| bash bm.sh change-port")),
+            .is_some_and(|cmd| cmd.ends_with("| bash ferropost.sh change-port")),
         "{}",
         c["manage_ports"]
     );
@@ -178,8 +178,10 @@ async fn settings() {
     // --- `.env` keys --------------------------------------------------------------
     let r = set_key(&app, auth, "https", json!("8443")).await;
     assert!(
-        r["msg"].as_str().is_some_and(|m| m.contains("bm.sh")),
-        "ports only change with bm.sh: {r}"
+        r["msg"]
+            .as_str()
+            .is_some_and(|m| m.contains("ferropost.sh")),
+        "ports only change with ferropost.sh: {r}"
     );
     assert_eq!(
         set_key(&app, auth, "nope", json!("x")).await["msg"],
@@ -305,13 +307,7 @@ async fn settings() {
         0
     );
     assert_eq!(
-        set_key(
-            &app,
-            auth,
-            "billionmail_hostname",
-            json!("Mail.Example.TEST")
-        )
-        .await["code"],
+        set_key(&app, auth, "ferropost_hostname", json!("Mail.Example.TEST")).await["code"],
         0
     );
     let c = config(&app, auth).await;
@@ -319,7 +315,7 @@ async fn settings() {
         (
             c["admin_username"].clone(),
             c["retention_days"].clone(),
-            c["billionmail_hostname"].clone()
+            c["ferropost_hostname"].clone()
         ),
         (json!("chief_1"), json!(30), json!("mail.example.test"))
     );

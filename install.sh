@@ -2,14 +2,14 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
 
-CONTAINER_PROJECT_NAME=billionmail
-PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-billionmail-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-billionmail-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-billionmail-1"
-RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-billionmail-1"
+CONTAINER_PROJECT_NAME=ferropost
+PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
+DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
+POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
+RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
 create_time=$(date +%s)
-DBNAME=billionmail
-DBUSER=billionmail
+DBNAME=ferropost
+DBUSER=ferropost
 SMTP_PORT=25
 SMTPS_PORT=465
 SUBMISSION_PORT=587
@@ -68,18 +68,18 @@ while [ ${#} -gt 0 ]; do
             exit 0
             ;;
         -d|--domain)
-            BILLIONMAIL_HOSTNAME=$2
+            FERROPOST_HOSTNAME=$2
             shift 1
             ;;
         -t|--TZ)
-            BILLIONMAIL_TIME_ZONE=$2
+            FERROPOST_TIME_ZONE=$2
             shift 1
             ;;
     esac
     shift 1
 done
 
-if [ -f "billionmail.conf" ]; then
+if [ -f "ferropost.conf" ]; then
 read -r -p "Check that the configuration file exists, will you continue to overwrite the file?? [y/N] " gogo
 case $gogo in
     [Yy][eE][sS]|[Yy])
@@ -87,8 +87,8 @@ case $gogo in
         mkdir ./backup
     fi
         chmod 700 ./backup
-        mv billionmail.conf ./backup/billionmail.conf_${time}
-    echo "Backup: billionmail.conf --> ./backup/billionmail.conf_${time}"
+        mv ferropost.conf ./backup/ferropost.conf_${time}
+    echo "Backup: ferropost.conf --> ./backup/ferropost.conf_${time}"
     if [ -f ".env" ]; then
         mv .env ./backup/env_${time}
         echo "Backup: .env --> ./backup/env_${time}"
@@ -100,41 +100,41 @@ case $gogo in
 esac
 fi
 
-# while [ -z "${BILLIONMAIL_HOSTNAME}" ]; do
+# while [ -z "${FERROPOST_HOSTNAME}" ]; do
 # echo "Press Enter to confirm the detected value '[value]', or enter a custom value."
 # echo -e ""
 #     echo -e "Mail Server hostname (FQDN), \e[0;33mAs: example.com\e[0m"
 #     echo -e ""
-#     read -p "Please enter the Mail Server hostname (FQDN: e.g. example.com): " -e BILLIONMAIL_HOSTNAME
-#     #if [[ ! "${BILLIONMAIL_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
-#     if [[ ! "${BILLIONMAIL_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
-#         echo -e "\e[31m(${BILLIONMAIL_HOSTNAME}) is not a FQDN!\e[0m"
+#     read -p "Please enter the Mail Server hostname (FQDN: e.g. example.com): " -e FERROPOST_HOSTNAME
+#     #if [[ ! "${FERROPOST_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
+#     if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
+#         echo -e "\e[31m(${FERROPOST_HOSTNAME}) is not a FQDN!\e[0m"
 #         echo "Please change it to a FQDN"
 #         exit 1
-#     elif [[ "${BILLIONMAIL_HOSTNAME: -1}" == "." ]]; then
-#         echo "(${BILLIONMAIL_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
+#     elif [[ "${FERROPOST_HOSTNAME: -1}" == "." ]]; then
+#         echo "(${FERROPOST_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
 #         exit 1
 
 #     fi
 # done
 
-if [ -z "${BILLIONMAIL_HOSTNAME}" ]; then
-    BILLIONMAIL_HOSTNAME="example.com"
+if [ -z "${FERROPOST_HOSTNAME}" ]; then
+    FERROPOST_HOSTNAME="example.com"
 fi
 
 # Count number of dots in the domain
-DOT_COUNT=$(echo "${BILLIONMAIL_HOSTNAME}" | tr -cd '.' | wc -c)
+DOT_COUNT=$(echo "${FERROPOST_HOSTNAME}" | tr -cd '.' | wc -c)
 
 # If only one dot, prepend "mail."
 if [ "${DOT_COUNT}" -eq 1 ]; then
-    ADD_MAIL_BILLIONMAIL_HOSTNAME="mail.${BILLIONMAIL_HOSTNAME}"
-    echo "Postfix myhostname configuration use: ${ADD_MAIL_BILLIONMAIL_HOSTNAME}"
+    ADD_MAIL_FERROPOST_HOSTNAME="mail.${FERROPOST_HOSTNAME}"
+    echo "Postfix myhostname configuration use: ${ADD_MAIL_FERROPOST_HOSTNAME}"
 fi
 
-# Ensure ADD_MAIL_BILLIONMAIL_HOSTNAME is always set (fallback to original if empty)
-if [ -z "${ADD_MAIL_BILLIONMAIL_HOSTNAME}" ]; then
-    ADD_MAIL_BILLIONMAIL_HOSTNAME="${BILLIONMAIL_HOSTNAME}"
-    echo "Postfix myhostname configuration use: ${ADD_MAIL_BILLIONMAIL_HOSTNAME}"
+# Ensure ADD_MAIL_FERROPOST_HOSTNAME is always set (fallback to original if empty)
+if [ -z "${ADD_MAIL_FERROPOST_HOSTNAME}" ]; then
+    ADD_MAIL_FERROPOST_HOSTNAME="${FERROPOST_HOSTNAME}"
+    echo "Postfix myhostname configuration use: ${ADD_MAIL_FERROPOST_HOSTNAME}"
 fi
 
 if [ -a /etc/timezone ]; then
@@ -143,23 +143,23 @@ elif [ -a /etc/localtime ]; then
     SYSTEM_TIME_ZONE=$(readlink /etc/localtime|sed -n 's|^.*zoneinfo/||p')
 fi
 
-# while [ -z "${BILLIONMAIL_TIME_ZONE}" ]; do
+# while [ -z "${FERROPOST_TIME_ZONE}" ]; do
 #     echo -e ""
 #     echo -e "See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
 #     echo -e "Use a column named "TZ identifier" + note the column named "Notes""
 #     echo -e "Please enter your time zone"
 #     echo -e ""
 #     if [ -z "${SYSTEM_TIME_ZONE}" ]; then
-#         read -p "Timezone: " -e BILLIONMAIL_TIME_ZONE
+#         read -p "Timezone: " -e FERROPOST_TIME_ZONE
 #     else
-#         read -p "Timezone [${SYSTEM_TIME_ZONE}]: " -e BILLIONMAIL_TIME_ZONE
-#         [ -z "${BILLIONMAIL_TIME_ZONE}" ] && BILLIONMAIL_TIME_ZONE=${SYSTEM_TIME_ZONE}
+#         read -p "Timezone [${SYSTEM_TIME_ZONE}]: " -e FERROPOST_TIME_ZONE
+#         [ -z "${FERROPOST_TIME_ZONE}" ] && FERROPOST_TIME_ZONE=${SYSTEM_TIME_ZONE}
 #     fi
 # done
 
-BILLIONMAIL_TIME_ZONE=${SYSTEM_TIME_ZONE}
-if [ -z "${BILLIONMAIL_TIME_ZONE}" ]; then
-    BILLIONMAIL_TIME_ZONE="America/New_York"
+FERROPOST_TIME_ZONE=${SYSTEM_TIME_ZONE}
+if [ -z "${FERROPOST_TIME_ZONE}" ]; then
+    FERROPOST_TIME_ZONE="America/New_York"
 fi
 
 DBPASS_file=DBPASS_file.pl
@@ -1001,17 +1001,17 @@ Check_Connect_PgSql(){
 
 Domain_DKIM_record(){
     ## DKIM key generation
-    docker exec -i -e BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
+    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
 #!/bin/bash
-if [ ! -d "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/" ]; then
-    mkdir -p "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/"
+if [ ! -d "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/" ]; then
+    mkdir -p "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
 fi
-if [ -f "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub" ]; then
+if [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub" ]; then
     #echo "DKIM key already exists, skipping generation."
     exit 0
 fi
 
-rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub"
+rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub"
 if [ $? -eq 0 ]; then
     # Define the root directory for private keys
     DKIM_KEYS_DIR="/var/lib/rspamd/dkim"
@@ -1057,10 +1057,10 @@ else
     echo -e "DKIM key generation failed!"
     exit 1
 fi
-chmod 755 -R "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/"
+chmod 755 -R "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
 EOF'
-    docker exec -i -e BILLIONMAIL_HOSTNAME=${BILLIONMAIL_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
-    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${BILLIONMAIL_HOSTNAME}/default.pub")
+    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
+    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub")
     # echo "DKIM RECORD: ${DKIM_RECORD}"
 }
 
@@ -1081,10 +1081,10 @@ Domain_record() {
     echo -e "\e[31mPlease add the following record to your domain name\e[0m"
     echo -e "==========================================================="
     echo -e " Type | Host record    |    IPv4 address   |"
-    echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${BILLIONMAIL_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
+    echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
     echo -e "==========================================================="
     echo -e " Type | Host record | MX priority |  Record value    "
-    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${BILLIONMAIL_HOSTNAME}\e[0m "
+    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
     echo -e "==========================================================="
     if [ "${IPV4_ADDRESS}" ]; then
         echo -e " Type | Host record |    Record value   |"
@@ -1095,7 +1095,7 @@ Domain_record() {
     fi
     echo -e "==========================================================="
     echo -e " Type | Host record |    Record value     |"
-    echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${BILLIONMAIL_HOSTNAME}\e[0m |"
+    echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${FERROPOST_HOSTNAME}\e[0m |"
     echo -e "==========================================================="
 
     Domain_DKIM_record
@@ -1107,7 +1107,7 @@ Domain_record() {
         echo -e "  \e[1;33mTXT\e[0m | \e[1;33mdefault._domainkey\e[0m | \e[1;33m${DKIM_RECORD}\e[0m |<-- Start from \"v=DKIM1\" end, A single line."
         echo -e "==========================================================="
     else
-        echo -e "${BILLIONMAIL_HOSTNAME} DKIM key generation failed!"
+        echo -e "${FERROPOST_HOSTNAME} DKIM key generation failed!"
     fi
 }
 
@@ -1132,12 +1132,12 @@ Init_Ferropost()
             Red_Error "Database import failed!"
         fi
         echo "Creating domain..."
-        BILLIONMAIL_HOSTNAME=$(echo "${BILLIONMAIL_HOSTNAME}" | tr '[:upper:]' '[:lower:]')
-        Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${BILLIONMAIL_HOSTNAME}';" | grep -w "^ ${BILLIONMAIL_HOSTNAME}")
+        FERROPOST_HOSTNAME=$(echo "${FERROPOST_HOSTNAME}" | tr '[:upper:]' '[:lower:]')
+        Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
         if [ -z "${Check_domain}" ]; then
             # Create a domain
             docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
-            VALUES ('${BILLIONMAIL_HOSTNAME}', 'mail.${BILLIONMAIL_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
+            VALUES ('${FERROPOST_HOSTNAME}', 'mail.${FERROPOST_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
             if [ $? -eq 0 ]; then
                 echo "Domain creation was successful!"
                 Domain_DKIM_record
@@ -1162,8 +1162,8 @@ Init_Ferropost()
             echo "Generate_mailbox_password: ${Generate_mailbox_password}"
             echo "mailbox_password: ${Encrypt_mailbox_password}"
         else
-            # Generate the default password after failure: BILLIONMAIL
-            Generate_mailbox_password="BILLIONMAIL"
+            # Generate the default password after failure: FERROPOST
+            Generate_mailbox_password="FERROPOST"
             Encrypt_mailbox_password='$1$ELBUCcYE$TbdGKBvLkFbjQguDbi3s01'
             echo "Generate_mailbox_password--default: ${Generate_mailbox_password}"
             Default_password=1
@@ -1185,19 +1185,19 @@ Init_Ferropost()
             password_encode="516b6c4d54456c50546b31425355773d"
         fi
 
-        Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';" | grep -w "${mailbox}@${BILLIONMAIL_HOSTNAME}")
+        Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
         if [ -z "${Check_mailbox}" ]; then
             INSERT_mailbox='INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
             VALUES (
-                '\'${mailbox}@${BILLIONMAIL_HOSTNAME}\'',
+                '\'${mailbox}@${FERROPOST_HOSTNAME}\'',
                 '\'${Encrypt_mailbox_password}\'',
                 '\'${password_encode}\'',
                 '\'${mailbox}\'',
                 0,
-                '\'${mailbox}@${BILLIONMAIL_HOSTNAME}/\'',
+                '\'${mailbox}@${FERROPOST_HOSTNAME}/\'',
                 5368709120,
                 '\'${mailbox}\'',
-                '\'${BILLIONMAIL_HOSTNAME}\'',
+                '\'${FERROPOST_HOSTNAME}\'',
                 '${create_time}',
                 '${create_time}',
                 1
@@ -1209,7 +1209,7 @@ Init_Ferropost()
             else
                 Red_Error "Mailbox creation failed!"
             fi
-            #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${BILLIONMAIL_HOSTNAME}';"
+            #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
         else
             echo ""${Check_mailbox}" Mailbox already exists!"
         fi
@@ -1255,9 +1255,9 @@ Ferropost(){
     fi
 
     # Passwords: for root only, before anything is written to them
-    touch billionmail.conf .env
-    chmod 600 billionmail.conf .env
-    cat << EOF > billionmail.conf
+    touch ferropost.conf .env
+    chmod 600 ferropost.conf .env
+    cat << EOF > ferropost.conf
 # Default Ferropost Username password
 ADMIN_USERNAME=${ADMIN_USERNAME}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
@@ -1265,8 +1265,8 @@ ADMIN_PASSWORD=${ADMIN_PASSWORD}
 # Manage Safe entrance
 SafePath=${SafePath}
 
-# BILLIONMAIL_HOSTNAME configuration, Postfix myhostname configuration
-BILLIONMAIL_HOSTNAME=${ADD_MAIL_BILLIONMAIL_HOSTNAME}
+# FERROPOST_HOSTNAME configuration, Postfix myhostname configuration
+FERROPOST_HOSTNAME=${ADD_MAIL_FERROPOST_HOSTNAME}
 
 # pgsql NAME and USER and PASSWORD configuration
 
@@ -1294,7 +1294,7 @@ HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 
 # Web deployment base path. Keep empty for root deployment.
-# Set to /billionmail when embedding behind aaPanel path proxy.
+# Set to /ferropost when embedding behind aaPanel path proxy.
 WEB_BASE_PATH=
 
 # Shared secret used by aaPanel to request trusted Ferropost SSO tokens.
@@ -1305,7 +1305,7 @@ AAPANEL_SSO_SECRET=
 # See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
 # echo -e "Use a column named "TZ identifier" + note the column named "Notes""
 
-TZ=${BILLIONMAIL_TIME_ZONE}
+TZ=${FERROPOST_TIME_ZONE}
 
 # Default containers IPV4 intranet segment
 IPV4_NETWORK=172.66.1
@@ -1317,7 +1317,7 @@ FAIL2BAN_INIT=y
 RETENTION_DAYS=7
 
 EOF
-    \cp -rf billionmail.conf .env
+    \cp -rf ferropost.conf .env
     if [ ! -f ".env" ]; then
         echo -e "Error: Failed to create .env file"
         exit 1
@@ -1334,7 +1334,7 @@ EOF
     Command_Exists openssl || Red_Error "ERROR: openssl is missing, install it and run this script again."
     openssl genrsa -out ${SSL_path}/key.pem 2048
     openssl req -x509 -new -nodes -key ${SSL_path}/key.pem -sha256 -days 3650 -out ${SSL_path}/cert.pem \
-    -subj "/C=US/ST=State/L=City/O=${BILLIONMAIL_HOSTNAME}/OU=${BILLIONMAIL_HOSTNAME}/CN=*.${BILLIONMAIL_HOSTNAME}" -nodes
+    -subj "/C=US/ST=State/L=City/O=${FERROPOST_HOSTNAME}/OU=${FERROPOST_HOSTNAME}/CN=*.${FERROPOST_HOSTNAME}" -nodes
     mkdir ssl
     cp -d -n ${SSL_path}/* ssl/
     chmod 600 ssl/key.pem
@@ -1346,7 +1346,7 @@ EOF
     fi
     ${DOCKER_COMPOSE} pull
     # The core image for this checkout: downloaded if published, else built.
-    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash core-image.sh get; then
+    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
         Red_Error "ERROR: Getting the core image failed, see the messages above. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
     ${DOCKER_COMPOSE} up -d
@@ -1358,7 +1358,7 @@ EOF
         Check_Port
         echo -e "\e[1;31m Startup error,\e[0m please resolve it according to the prompts, otherwise it will affect the use!"
         sleep 5
-        bash bm.sh status
+        bash ferropost.sh status
         echo -e "--------------------------------------------------"
         echo ""
     fi
@@ -1368,9 +1368,9 @@ EOF
     # Init_Ferropost
 
     [ ! -d "/opt" ] && mkdir /opt
-    echo "${PWD_d}" > /opt/PWD-Billion-Mail.txt
-    ln -sf ${PWD_d}/bm.sh /usr/bin/bm
-    chmod +x ${PWD_d}/bm.sh
+    echo "${PWD_d}" > /opt/ferropost-dir
+    ln -sf ${PWD_d}/ferropost.sh /usr/bin/ferropost
+    chmod +x ${PWD_d}/ferropost.sh
 
 }
 
@@ -1433,7 +1433,7 @@ intenal_ip=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3
 # else
 #     echo -e "Webmail address: \e[1;33mhttps://${IPV4_ADDRESS}:${HTTP_PORT}/roundcube/\e[0m"
 # fi
-# echo -e "Webmail Username(e-mail): \e[1;33m${mailbox}@${BILLIONMAIL_HOSTNAME}\e[0m Password: \e[1;33m${Generate_mailbox_password}\e[0m"
+# echo -e "Webmail Username(e-mail): \e[1;33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m Password: \e[1;33m${Generate_mailbox_password}\e[0m"
 # echo -e ""
 if [ ${HTTPS_PORT} = "443" ]; then
     echo -e "Ferropost Internet address: \e[1;33mhttps://${IPV4_ADDRESS}/${SafePath}\e[0m"
@@ -1445,4 +1445,4 @@ fi
 echo -e "Username: \e[1;33m${ADMIN_USERNAME}\e[0m"
 echo -e "Password: \e[1;33m${ADMIN_PASSWORD}\e[0m"
 echo -e ""
-echo -e "Tip: Use \e[33m bm \e[0m or \e[33mbash bm.sh\e[0m to View login info etc."
+echo -e "Tip: Use \e[33m ferropost \e[0m or \e[33mbash ferropost.sh\e[0m to View login info etc."

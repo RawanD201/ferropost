@@ -1,17 +1,17 @@
 # Default Ferropost Username password
-ADMIN_USERNAME=billion
-ADMIN_PASSWORD=billion
+ADMIN_USERNAME=ferropost
+ADMIN_PASSWORD=ferropost
 
 # Manage Safe entrance
-SafePath=billion
+SafePath=ferropost
 
-# BILLIONMAIL_HOSTNAME configuration, Postfix myhostname configuration
-BILLIONMAIL_HOSTNAME=mail.example.com
+# FERROPOST_HOSTNAME configuration, Postfix myhostname configuration
+FERROPOST_HOSTNAME=mail.example.com
 
 # pgsql NAME and USER and PASSWORD configuration
 
-DBNAME=billionmail
-DBUSER=billionmail
+DBNAME=ferropost
+DBUSER=ferropost
 DBPASS=NauF7ysRYyt9HTOiOn4JjIAL3QcRZnzj
 
 # REDIS PASSWORD configuration
@@ -34,7 +34,7 @@ HTTP_PORT=80
 HTTPS_PORT=443
 
 # Web deployment base path. Keep empty for root deployment.
-# Set to /billionmail when embedding behind aaPanel path proxy.
+# Set to /ferropost when embedding behind aaPanel path proxy.
 WEB_BASE_PATH=
 
 # Shared secret used by aaPanel to request trusted Ferropost SSO tokens.

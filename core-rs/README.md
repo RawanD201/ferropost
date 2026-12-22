@@ -118,12 +118,12 @@ without a restart. Settings of the core itself use `FERROPOST_*` process variabl
 | `FERROPOST_ACCESS_LOG_DIR` | `$FERROPOST_ROOT/logs` | fail2ban access log directory |
 | `FERROPOST_RUST_JOBS` | `all` | Background jobs to run (see above); `none` for none |
 | `TZ` | `UTC` | Time zone of dashboard chart buckets |
-| `FERROPOST_POSTFIX_CONTAINER` | `postfix-billionmail` | Container queried for the deferred queue (`none` disables) |
-| `FERROPOST_DOVECOT_CONTAINER` | `dovecot-billionmail` | Container where `doveadm` runs (`none` disables) |
+| `FERROPOST_POSTFIX_CONTAINER` | `ferropost-postfix` | Container queried for the deferred queue (`none` disables) |
+| `FERROPOST_DOVECOT_CONTAINER` | `ferropost-dovecot` | Container where `doveadm` runs (`none` disables) |
 | `FERROPOST_ACME_DIRECTORY` | Let's Encrypt | ACME directory certificates come from (e.g. its staging directory) |
 | `FERROPOST_RSPAMD_URL` | `http://rspamd:11334` (container) / `http://127.0.0.1:21334` | rspamd's controller, behind `/rspamd/` |
-| `FERROPOST_RSPAMD_CONTAINER` | `rspamd-billionmail` | Restarted when DKIM keys or signing change (`none` disables) |
-| `FERROPOST_CORE_CONTAINER` | `core-billionmail` | This container; its image runs the dedicated-IP helper on the host (`none` disables) |
+| `FERROPOST_RSPAMD_CONTAINER` | `ferropost-rspamd` | Restarted when DKIM keys or signing change (`none` disables) |
+| `FERROPOST_CORE_CONTAINER` | `ferropost-core` | This container; its image runs the dedicated-IP helper on the host (`none` disables) |
 | `FERROPOST_FETCH_PRIVATE` | off | Lets AskAI fetch private addresses (development and tests only) |
 | `FERROPOST_PHP_FPM_SOCKET` | `$FERROPOST_ROOT/../php-sock/php-fpm.sock` | PHP-FPM serving Roundcube |
 | `FERROPOST_WEBMAIL_ROOT` / `FERROPOST_WEBMAIL_SCRIPT_ROOT` | `$FERROPOST_ROOT/../webmail-data` / `/var/www/html` | Roundcube's files here and as PHP-FPM sees them |
@@ -140,10 +140,10 @@ cargo fmt --check && cargo clippy --all-targets   # must be warning-free
 cargo test                                        # unit tests, no services needed
 
 # End-to-end tests against real Postgres/Redis (schema is recreated):
-docker run -d --rm --name bmrs-test-pg -e POSTGRES_PASSWORD=test -e POSTGRES_USER=billionmail \
-  -e POSTGRES_DB=billionmail -p 127.0.0.1:55432:5432 postgres:17-alpine
+docker run -d --rm --name bmrs-test-pg -e POSTGRES_PASSWORD=test -e POSTGRES_USER=ferropost \
+  -e POSTGRES_DB=ferropost -p 127.0.0.1:55432:5432 postgres:17-alpine
 docker run -d --rm --name bmrs-test-redis -p 127.0.0.1:56379:6379 redis:7-alpine --requirepass test
-FERROPOST_TEST_DATABASE_URL=postgres://billionmail:test@127.0.0.1:55432/billionmail \
+FERROPOST_TEST_DATABASE_URL=postgres://ferropost:test@127.0.0.1:55432/ferropost \
 FERROPOST_TEST_REDIS_URL=redis://:test@127.0.0.1:56379/1 cargo test --tests
 ```
 
@@ -162,14 +162,14 @@ migration must never change.
 
 ## Build and deploy
 
-`install.sh` and `update.sh` run `core-image.sh get`, which downloads the
+`install.sh` and `update.sh` run `images.sh get`, which downloads the
 core image GitHub published for the checkout, or builds it on the server
-when there is none (`docker compose build core-billionmail`).
+when there is none (`docker compose build core`).
 
 `.github/workflows/core-image.yml` publishes
 `ghcr.io/rawand201/ferropost/core` for amd64 and arm64 on pushes to `main`,
 once the Rust tests pass. The tag is a hash of the committed files the image
-is made from (`core-image.sh key`), so a server only gets the image of its
+is made from (`images.sh key`), so a server only gets the image of its
 own code. With local changes to those files, or with `FERROPOST_BUILD=1`, it
 builds instead. Run the workflow by hand with `force` to rebuild a version
 on newer base images.
@@ -190,7 +190,7 @@ The build context is the repository root, which on a server also holds the
 mail, the databases, the keys and `.env`; `.dockerignore` is an allowlist of
 the files the image copies. Compose names the image `ferropost/core:local`
 with `pull_policy: never`: it builds the image when it is missing and never
-pulls it itself, so only `core-image.sh` can bring in a published one.
+pulls it itself, so only `images.sh` can bring in a published one.
 `update.sh` gets every new image (mail services and core) while the old
 containers keep running, so a failed download or build stops nothing, then
 restarts; it exits with an error if the stack does not start. Before
@@ -213,12 +213,12 @@ buildx plugin, Compose builds with Docker's classic builder.
 The scripts need Docker Compose v2 (the `docker compose` plugin, or a
 standalone `docker-compose` 2 or later). `install.sh` installs Docker from
 Docker's package repositories only; where that fails it stops and points to
-Docker's instructions. `.env`, `billionmail.conf` and the private keys are
+Docker's instructions. `.env`, `ferropost.conf` and the private keys are
 readable by root only; `update.sh` also applies this to older installs, so
 run `docker compose` as root.
 
-`bm fix_multi_ip` removes the dedicated IP networks from the current
-`docker-compose.yml`. `bm multi_ip` refuses a generated file made from
+`ferropost fix_multi_ip` removes the dedicated IP networks from the current
+`docker-compose.yml`. `ferropost multi_ip` refuses a generated file made from
 another version of it: apply the IPs in the console again first.
 
 The first build compiles every dependency; later ones recompile only
@@ -264,7 +264,7 @@ so mail is never lost or sent twice.
   once. If Redis is unreachable, the revocation check fails closed. Tokens of
   disabled or deleted accounts stop working within 20 seconds. Logout ends
   both tokens; a new password, set in the console or with
-  `bm.sh change-password`, ends every session opened with the old one, the
+  `ferropost.sh change-password`, ends every session opened with the old one, the
   rspamd interface included. The API token is not affected.
 - **Sign-in:** failed logins and captchas are counted in Redis per real client
   IP, before the password is checked, so parallel logins cannot get around the
@@ -379,8 +379,8 @@ so mail is never lost or sent twice.
 
 ### Settings, files and AskAI
 
-- **`.env` values** are checked against a shell-safe allow-list, since `bm.sh`
-  sources the file as root. Keys that apply only when `bm.sh` recreates the
+- **`.env` values** are checked against a shell-safe allow-list, since `ferropost.sh`
+  sources the file as root. Keys that apply only when `ferropost.sh` recreates the
   containers (ports, time zone, Docker network, fail2ban, database and Redis
   credentials) are refused. The IP whitelist refuses a change that would lock
   out the caller.
@@ -398,7 +398,7 @@ so mail is never lost or sent twice.
 - **Roundcube:** its private folders, hidden files and README/composer files
   are refused. PHP sees the visitor's own address.
 - **Start-up:** applies the schema migrations, syncs the administrator's login
-  from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (which `bm.sh change-password` relies
+  from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (which `ferropost.sh change-password` relies
   on), issues the first API token, writes rspamd's controller password and
   makes a self-signed console certificate when there is none.
 

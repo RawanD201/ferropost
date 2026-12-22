@@ -199,7 +199,7 @@ async fn ssl() {
     let r = post(&app, "/api/ssl/console_apply_cert", auth, json!({})).await;
     assert_eq!(
         r.body["msg"],
-        "Failed : BILLIONMAIL_HOSTNAME environment variable is not set"
+        "Failed : FERROPOST_HOSTNAME environment variable is not set"
     );
     let r = post(&app, "/api/ssl/get_cert_list", auth, json!({})).await;
     assert_eq!(r.body["code"], 501);

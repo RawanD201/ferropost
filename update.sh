@@ -2,11 +2,11 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
 
-CONTAINER_PROJECT_NAME=billionmail
-PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-billionmail-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-billionmail-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-billionmail-1"
-RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-billionmail-1"
+CONTAINER_PROJECT_NAME=ferropost
+PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
+DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
+POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
+RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
 TIME=$(date +%Y_%m_%d_%H_%M_%S)
 
 PWD_d=`pwd`
@@ -196,7 +196,7 @@ Image_Id(){
 # stack is down), of the image it would start with.
 Core_Image_Id(){
     local container
-    container=$(${DOCKER_COMPOSE} ps -aq core-billionmail 2>/dev/null | head -n 1)
+    container=$(${DOCKER_COMPOSE} ps -aq core 2>/dev/null | head -n 1)
     if [ -n "${container}" ]; then
         docker inspect --format '{{.Image}}' "${container}" 2>/dev/null
     else
@@ -209,7 +209,7 @@ Core_Image_Id(){
 # the self-signed key, so its folder is closed too.
 Protect_Secrets(){
     local file
-    for file in .env billionmail.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/billionmail.conf_* ssl-self-signed/key.pem; do
+    for file in .env ferropost.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/ferropost.conf_* ssl-self-signed/key.pem; do
         if [ -f "${file}" ]; then
             chmod 600 "${file}"
         fi
@@ -296,9 +296,9 @@ Update_Ferropost(){
     fi
 
     # Every image is fetched while the old containers keep serving: a failure
-    # stops nothing. The core is left out here, only core-image.sh gets it.
+    # stops nothing. The core is left out here, only images.sh gets it.
     echo -e "Getting the latest images, please wait..."
-    SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vx core-billionmail)
+    SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vx core)
     if [ -z "${SERVICES}" ] || ! ${DOCKER_COMPOSE} pull ${SERVICES}; then
         Red_Error "ERROR: Getting the mail service images failed, see the messages above. The running containers were left as they are, run the update again later."
     fi
@@ -306,7 +306,7 @@ Update_Ferropost(){
     # The core image for the code just merged is downloaded if published, else
     # built.
     OLD_CORE_IMAGE=$(Core_Image_Id)
-    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash core-image.sh get; then
+    if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
         Red_Error "ERROR: Getting the core image failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
 
@@ -339,12 +339,12 @@ Update_Ferropost(){
     fi
 
     # Only older versions kept this file up to date.
-    rm -f core-data/billionmail_hostname.txt
+    rm -f core-data/ferropost_hostname.txt
 
     [ ! -d "/opt" ] && mkdir /opt
-    echo "${PWD_d}" > /opt/PWD-Billion-Mail.txt
-    ln -sf ${PWD_d}/bm.sh /usr/bin/bm
-    chmod +x ${PWD_d}/bm.sh
+    echo "${PWD_d}" > /opt/ferropost-dir
+    ln -sf ${PWD_d}/ferropost.sh /usr/bin/ferropost
+    chmod +x ${PWD_d}/ferropost.sh
 
 }
 

@@ -133,7 +133,7 @@ pub async fn reset_console(state: &AppState) -> Result<()> {
     let host = state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com" && ferropost_domain::settings::is_valid_hostname(h))
         .unwrap_or_else(|| "localhost".to_owned());
     let generated = rcgen::generate_simple_self_signed(vec![host])
@@ -355,14 +355,14 @@ pub async fn obtain_if_due(
     obtain_for_domain(state, domain, account_id, email).await
 }
 
-/// The console's certificate for `BILLIONMAIL_HOSTNAME`.
+/// The console's certificate for `FERROPOST_HOSTNAME`.
 pub async fn obtain_for_console(state: &AppState, account_id: i64, email: &str) -> Result<()> {
     let host = state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com")
-        .ok_or_else(|| anyhow!("BILLIONMAIL_HOSTNAME environment variable is not set"))?;
+        .ok_or_else(|| anyhow!("FERROPOST_HOSTNAME environment variable is not set"))?;
     let now = chrono::Utc::now().timestamp();
     if let Some(stored) = store::valid_for(&state.store.pg, &host, now).await?
         && let Some(info) = summary(&stored.certificate)
@@ -419,7 +419,7 @@ pub async fn renew_all(state: &AppState) -> Result<()> {
         .await
         .ok()
         .and_then(|chain| summary(&chain));
-    let console_due = match (&console, state.config.env.get("BILLIONMAIL_HOSTNAME")) {
+    let console_due = match (&console, state.config.env.get("FERROPOST_HOSTNAME")) {
         (Some(info), Some(host)) if due(state, &host, info, now).await => Some(host),
         _ => None,
     };

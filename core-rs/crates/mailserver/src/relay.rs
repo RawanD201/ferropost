@@ -250,7 +250,7 @@ fn hello(state: &AppState) -> String {
     state
         .config
         .env
-        .get("BILLIONMAIL_HOSTNAME")
+        .get("FERROPOST_HOSTNAME")
         .filter(|h| rules::valid_host(h))
         .unwrap_or_else(|| "localhost".to_owned())
 }

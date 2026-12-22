@@ -13,7 +13,7 @@ pub enum Service {
 
 impl Service {
     /// From the console's service type: a container name such as
-    /// `/billionmail-postfix-billionmail-1`, matched by substring.
+    /// `/ferropost-postfix-1`, matched by substring.
     pub fn from_type(service_type: &str) -> Option<Self> {
         let lower = service_type.to_ascii_lowercase();
         if lower.contains("dovecot") {
@@ -132,11 +132,11 @@ mod tests {
     #[test]
     fn services() {
         assert_eq!(
-            Service::from_type("/billionmail-postfix-billionmail-1"),
+            Service::from_type("/ferropost-postfix-1"),
             Some(Service::Postfix)
         );
         assert_eq!(Service::from_type("Dovecot"), Some(Service::Dovecot));
-        assert_eq!(Service::from_type("core-billionmail"), None);
+        assert_eq!(Service::from_type("ferropost-core"), None);
         assert_eq!(Service::Rspamd.config_file(), "rspamd/rspamd.conf");
     }
 
