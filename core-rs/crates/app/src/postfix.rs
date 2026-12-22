@@ -211,7 +211,8 @@ async fn mail_host_name(state: &AppState) -> Result<String> {
     }
 }
 
-/// Repairs `main.cf`: header checks, the server name and a real `myhostname`;
+/// Repairs `main.cf`: header checks, the server name, a real `myhostname` and
+/// long queue IDs;
 /// reloads Postfix only when a file changed.
 pub async fn fix_main_config(state: &AppState) -> Result<bool> {
     let hostname = mail_host_name(state).await?;
@@ -229,7 +230,9 @@ pub async fn fix_main_config(state: &AppState) -> Result<bool> {
             }
             changed |= write_if_changed(&checks, &content, Some(0o644))?;
         }
-        changed |= edit_main_cf_at(&main, |c| rules::fix_main_cf(c, &hostname))?;
+        changed |= edit_main_cf_at(&main, |c| {
+            rules::ensure_long_queue_ids(&rules::fix_main_cf(c, &hostname))
+        })?;
         Ok(changed)
     })
     .await

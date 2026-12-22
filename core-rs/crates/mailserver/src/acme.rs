@@ -73,7 +73,7 @@ async fn account(state: &AppState, email: &str) -> Result<Account> {
 
 /// A new RSA-2048 key and a CSR for `host`.
 pub fn key_and_csr(host: &str) -> Result<(String, Vec<u8>)> {
-    let key = rsa::RsaPrivateKey::new(&mut rand::rngs::OsRng, 2048).context("generate key")?;
+    let key = rsa::PrivateKey::new(&mut rand::rng(), 2048).context("generate key")?;
     let der = key.to_pkcs8_der().context("encode key")?;
     let pem = key.to_pkcs8_pem(LineEnding::LF).context("encode key")?;
     let pair = rcgen::KeyPair::from_pkcs8_der_and_sign_algo(
@@ -228,7 +228,7 @@ mod tests {
         // The CSR carries the key's public half.
         use rsa::pkcs1::EncodeRsaPublicKey;
         use rsa::pkcs8::DecodePrivateKey;
-        let public = rsa::RsaPrivateKey::from_pkcs8_pem(&key)
+        let public = rsa::PrivateKey::from_pkcs8_pem(&key)
             .expect("key")
             .to_public_key()
             .to_pkcs1_der()

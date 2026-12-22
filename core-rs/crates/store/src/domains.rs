@@ -264,7 +264,9 @@ pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
     )
     .await?;
     let was_default = count(
-        "DELETE FROM bm_options WHERE name = 'default_sender_domain' AND lower(value) = lower($1)",
+        // Older installs hold the value as JSON, in quotes.
+        "DELETE FROM bm_options
+          WHERE name = 'default_sender_domain' AND lower(btrim(value, ' \"')) = lower($1)",
     )
     .await?;
     let removed = Removed {

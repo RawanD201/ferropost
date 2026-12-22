@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use ferropost_store::{abnormal, mailboxes, options, subscriptions};
+use ferropost_store::{abnormal, domains, mailboxes, options, subscriptions};
 
 async fn count(pg: &sqlx::PgPool, sql: &str) -> i64 {
     sqlx::query_scalar(sql)
@@ -38,6 +38,16 @@ async fn store() {
     options::set(pg, "secret_x", "").await.expect("empty");
     let filled = options::get_or_init(pg, "secret_x", "four").await;
     assert_eq!(filled.expect("filled"), "four");
+
+    // --- The default sending domain, which older installs hold as JSON ---
+    options::set(pg, options::DEFAULT_SENDER_DOMAIN, "\"old.test\"")
+        .await
+        .expect("default");
+    let default = subscriptions::default_sender_domain(pg).await;
+    assert_eq!(default.expect("read").as_deref(), Some("old.test"));
+    run(pg, "INSERT INTO domain (domain) VALUES ('old.test')").await;
+    let removed = domains::delete(pg, "old.test").await.expect("delete");
+    assert!(removed.expect("existed").was_default);
 
     // --- Mailboxes --------------------------------------------------------
     run(

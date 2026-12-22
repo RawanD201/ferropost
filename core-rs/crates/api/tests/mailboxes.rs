@@ -213,6 +213,19 @@ async fn mailboxes() {
         .await,
         hash
     );
+    // The base body's "Ann" stays when the name is absent; emptied, it
+    // falls back to the local part.
+    let name = "SELECT full_name FROM mailbox WHERE username = 'ann@example.test'";
+    assert_eq!(scalar_text(&h, name).await, "Ann");
+    let r = post(
+        &app,
+        "/api/mailbox/update",
+        auth,
+        json!({"domain": "example.test", "local_part": "ann", "full_name": " "}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0);
+    assert_eq!(scalar_text(&h, name).await, "ann");
     let r = post(
         &app,
         "/api/mailbox/update",

@@ -102,6 +102,16 @@ pub fn render(rows: &[ExportRow], format: Format) -> Result<Vec<u8>> {
     }
 }
 
+/// Runs work that keeps a processor busy for seconds (a million contacts)
+/// away from the threads that serve everyone else.
+pub async fn off_runtime<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .context("file work stopped")?
+}
+
 /// Bundles `(name, content)` files into a ZIP archive.
 pub fn zip(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>> {
     let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));

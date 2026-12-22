@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.98"
 license = "AGPL-3.0-only"
 publish = false
 
@@ -41,22 +41,22 @@ sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio",
 fred = { version = "10", default-features = false, features = ["i-keys", "i-scripts", "i-std"] }
 moka = { version = "0.12", features = ["future"] }
 
-jsonwebtoken = { version = "10.4", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 hickory-resolver = "0.26.4"
-hmac = "0.12"
-sha2 = "0.10"
-md-5 = "0.10"
+hmac = "0.13"
+sha2 = "0.11"
+md-5 = "0.11"
 hex = "0.4"
 ipnet = "2"
 regex = "1"
 csv = "1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
-bollard = { version = "0.19", default-features = false, features = ["pipe"] }
+bollard = { version = "0.22", default-features = false, features = ["pipe"] }
 futures-util = { version = "0.3", default-features = false }
-aes = "0.8"
-cbc = { version = "0.1", features = ["alloc"] }
-base64 = "0.22"
-rust_xlsxwriter = "0.102"
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc"] }
+base64 = "0.23"
+rust_xlsxwriter = "0.107"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
@@ -65,9 +65,9 @@ rustls-pki-types = { version = "1", features = ["std"] }
 rcgen = "0.14"
 x509-parser = "0.18"
 instant-acme = { version = "0.8", default-features = false, features = ["ring", "hyper-rustls"] }
-rsa = { version = "0.9", features = ["pem"] }
+rsa = { version = "0.10", default-features = false, features = ["std", "encoding"] }
 pwhash = "1"
-rand = "0.8"
+rand = "0.10"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 scraper = "0.29"
 flate2 = "1"
@@ -84,7 +84,10 @@ all = { level = "warn", priority = -1 }
 unwrap_used = "warn"
 
 # RSA key generation (DKIM keys, ACME) is very slow unoptimised.
-[profile.dev.package.num-bigint-dig]
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+
+[profile.dev.package.crypto-primes]
 opt-level = 3
 
 [profile.dev.package.rsa]

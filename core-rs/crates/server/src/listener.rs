@@ -23,6 +23,7 @@ use tokio::time::Sleep;
 use tokio_rustls::LazyConfigAcceptor;
 use tower::ServiceExt;
 
+use crate::clients::Clients;
 use crate::tls::CertStore;
 
 const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -54,6 +55,7 @@ pub async fn serve(
     listener: TcpListener,
     app: Router,
     certs: Option<Arc<CertStore>>,
+    clients: Clients,
     watcher: impl Fn() -> Watcher,
     mut shutdown: watch::Receiver<bool>,
 ) {
@@ -61,10 +63,17 @@ pub async fn serve(
         tokio::select! {
             accepted = listener.accept() => match accepted {
                 Ok((stream, peer)) => {
+                    let Some(place) = clients.enter(peer.ip()) else {
+                        tracing::debug!(%peer, "too many connections from this client");
+                        continue;
+                    };
                     let app = app.clone();
                     let certs = certs.clone();
                     let watcher = watcher();
-                    tokio::spawn(async move { handle(stream, peer, app, certs, watcher).await });
+                    tokio::spawn(async move {
+                        handle(stream, peer, app, certs, watcher).await;
+                        drop(place);
+                    });
                 }
                 Err(err) => {
                     // Usually EMFILE; back off instead of spinning.

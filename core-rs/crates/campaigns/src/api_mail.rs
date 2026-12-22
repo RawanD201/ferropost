@@ -21,7 +21,6 @@ use ferropost_sender::tracking::Tracker;
 use ferropost_store::PgPool;
 use ferropost_store::campaigns::SenderLock;
 use ferropost_store::send_api::{self as store, ApiKey, Queued};
-use rand::SeedableRng;
 use tokio::sync::watch;
 use tokio::task::{JoinError, JoinHandle, JoinSet};
 
@@ -94,14 +93,18 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
             _ = shutdown.changed() => return,
         }
     };
-    match store::release_claims(&pg).await {
-        Ok(0) => {}
-        Ok(released) => tracing::info!(
-            released,
-            "API mail claimed before the restart is queued again"
-        ),
-        Err(err) => tracing::warn!(error = %format!("{err:#}"), "releasing API mail claims failed"),
-    }
+    // Until the database takes it: claimed mail would never be sent.
+    record("released API mail", 0, || async {
+        let released = store::release_claims(&pg).await?;
+        if released > 0 {
+            tracing::info!(
+                released,
+                "API mail claimed before the restart is queued again"
+            );
+        }
+        Ok(())
+    })
+    .await;
     let mut health = Health::default();
     let mut wait = IDLE;
     loop {
@@ -111,7 +114,8 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
         match store::claim(&pg, BATCH, chrono::Utc::now().timestamp()).await {
             Ok(batch) if !batch.is_empty() => {
                 let mut in_flight = JoinSet::new();
-                let result = send_batch(&state, batch, &mut health, &mut in_flight).await;
+                let result =
+                    send_batch(&state, batch, &mut health, &mut in_flight, &shutdown).await;
                 // Submissions record their own outcome; wait for them before
                 // handing unsent claims back, so nothing is sent twice.
                 while let Some(joined) = in_flight.join_next().await {
@@ -139,7 +143,14 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
                 continue;
             }
             Ok(_) => {}
-            Err(err) => tracing::warn!(error = %format!("{err:#}"), "claiming API mail failed"),
+            Err(err) => {
+                tracing::warn!(error = %format!("{err:#}"), "claiming API mail failed");
+                // The claim may have been made and only its answer lost.
+                record("released API mail", 0, || async {
+                    store::release_claims(&pg).await.map(drop)
+                })
+                .await;
+            }
         }
         tokio::select! {
             () = tokio::time::sleep(IDLE) => {}
@@ -184,13 +195,14 @@ async fn submitter(state: &AppState, addresser: &str) -> Result<Result<Submitter
     Ok(made.map_err(|err| format!("{err:#}")))
 }
 
-/// Submits a batch. On an error, or when the mail server is gone, it stops
-/// early; what it did not submit stays claimed.
+/// Submits a batch. On an error, at shutdown, or when the mail server is gone,
+/// it stops early; what it did not submit stays claimed.
 async fn send_batch(
     state: &AppState,
     batch: Vec<Queued>,
     health: &mut Health,
     in_flight: &mut JoinSet<Outcome>,
+    shutdown: &watch::Receiver<bool>,
 ) -> Result<()> {
     let pg = &state.store.pg;
     let mut apis: HashMap<i32, Option<ApiContext>> = HashMap::new();
@@ -237,8 +249,11 @@ async fn send_batch(
     }
 
     let keys = state.token_keys().await?;
-    let mut rng = rand::rngs::StdRng::from_entropy();
+    let mut rng = rand::make_rng::<rand::rngs::StdRng>();
     for row in batch {
+        if *shutdown.borrow() {
+            break; // the next start releases the rest
+        }
         let now = chrono::Utc::now().timestamp();
         let failure = match (apis.get(&row.api_id), mailers.get(&row.addresser)) {
             (None | Some(None), _) => Some("Failed to get API template".to_owned()),

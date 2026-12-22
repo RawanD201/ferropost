@@ -5,6 +5,8 @@
 //! or the configured host name (`FERROPOST_HOSTNAME`), or the server IP;
 //! with the HTTPS port unless it is 443.
 
+use ferropost_store::options;
+
 use crate::state::AppState;
 
 pub async fn global(state: &AppState) -> String {
@@ -29,13 +31,18 @@ pub async fn for_sender(state: &AppState, sender: &str) -> String {
     url
 }
 
-/// The URL, and whether it can be kept: without the server's address it is
-/// only a stopgap until the lookup works again.
+/// The URL, and whether it can be kept: without the server's address or the
+/// stored settings it is only a stopgap until the lookup works again.
 async fn compute(state: &AppState, domain: &str) -> (String, bool) {
     let pg = &state.store.pg;
-    if let Ok(Some(proxy)) = ferropost_store::options::get_string(pg, "reverse_proxy_domain").await
-    {
-        return (proxy.trim_end_matches('/').to_owned(), true);
+    let mut settled = true;
+    match options::get_string(pg, options::REVERSE_PROXY).await {
+        Ok(Some(proxy)) => return (proxy.trim_end_matches('/').to_owned(), true),
+        Ok(None) => {}
+        Err(err) => {
+            tracing::warn!(error = %format!("{err:#}"), "reverse proxy URL not read");
+            settled = false;
+        }
     }
     let port = match state.config.https_port {
         443 => String::new(),
@@ -46,13 +53,16 @@ async fn compute(state: &AppState, domain: &str) -> (String, bool) {
     if !domain.is_empty() {
         let host = ferropost_store::domains::mail_hostname(pg, domain)
             .await
-            .ok()
-            .flatten()
+            .unwrap_or_else(|err| {
+                tracing::warn!(%domain, error = %format!("{err:#}"), "mail host not read");
+                settled = false;
+                None
+            })
             .unwrap_or_else(|| ferropost_domain::mail::mx_hostname_fallback(domain));
         if let Some(ip) = server_ip
             && resolves_to(&host, ip).await
         {
-            return (format!("https://{host}{port}"), true);
+            return (format!("https://{host}{port}"), settled);
         }
     }
 
@@ -63,7 +73,10 @@ async fn compute(state: &AppState, domain: &str) -> (String, bool) {
         .filter(|h| h != "mail.example.com")
         .or_else(|| server_ip.map(url_host))
         .unwrap_or_else(|| "localhost".to_owned());
-    (format!("https://{host}{port}"), server_ip.is_some())
+    (
+        format!("https://{host}{port}"),
+        settled && server_ip.is_some(),
+    )
 }
 
 /// An address as the host of a URL: IPv6 goes in brackets.

@@ -5,6 +5,9 @@ use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use axum::body::{Body, Bytes};
+use tokio::io::AsyncReadExt;
+
 /// Gives every write its own temporary file: two writers of one path must
 /// not share one.
 static WRITES: AtomicU64 = AtomicU64::new(0);
@@ -38,9 +41,53 @@ pub fn write_atomic(path: &Path, content: &[u8], mode: u32) -> io::Result<()> {
     result
 }
 
+const CHUNK: u64 = 64 * 1024;
+
+/// A file as a response body, with its length. It is read as the client
+/// takes it: one HTTP/2 connection may ask for hundreds of files and then
+/// read none of them, which must not hold them all in memory.
+pub async fn body(path: &Path) -> io::Result<(u64, Body)> {
+    let file = tokio::fs::File::open(path).await?;
+    let meta = file.metadata().await?;
+    if !meta.is_file() {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    let len = meta.len();
+    let chunks = futures_util::stream::try_unfold((file, len), |(mut file, left)| async move {
+        if left == 0 {
+            return Ok::<_, io::Error>(None);
+        }
+        let mut chunk = Vec::new();
+        let read = (&mut file)
+            .take(left.min(CHUNK))
+            .read_to_end(&mut chunk)
+            .await?;
+        if read == 0 {
+            return Err(io::ErrorKind::UnexpectedEof.into());
+        }
+        Ok(Some((Bytes::from(chunk), (file, left - read as u64))))
+    });
+    Ok((len, Body::from_stream(chunks)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn file_bodies_arrive_whole() {
+        let dir = tempfile::tempdir().expect("dir");
+        for size in [0usize, 5, 200_000] {
+            let content: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
+            let path = dir.path().join("file");
+            std::fs::write(&path, &content).expect("write");
+            let (len, body) = body(&path).await.expect("open");
+            assert_eq!(len, size as u64);
+            let read = axum::body::to_bytes(body, usize::MAX).await.expect("read");
+            assert!(read == content);
+        }
+        assert!(body(dir.path()).await.is_err(), "a folder");
+    }
 
     #[test]
     fn replaces_with_mode() {

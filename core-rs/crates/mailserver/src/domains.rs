@@ -232,22 +232,25 @@ pub async fn adopt_hostname(state: &AppState, host: &str) -> Result<bool> {
     Ok(true)
 }
 
-/// Postfix's container reads its host name from `/postfix.sh` when it
-/// starts (its environment is fixed when the container is made): writes
-/// it there and restarts Postfix.
+/// Makes Postfix announce `host`. `main.cf` is shared with its container
+/// and outlives it, so the name is set there; a file that does not exist
+/// yet gets it from `/postfix.sh` when the container starts.
 pub async fn tell_postfix_hostname(state: &AppState, host: &str) -> Result<()> {
     if !is_valid_hostname(host) {
         bail!("not a host name: {host:?}");
     }
-    let container = &state.config.postfix_container;
-    crate::docker::exec_ok(
-        container,
-        &["sed", "-i", "/^FERROPOST_HOSTNAME=/d", "/postfix.sh"],
-    )
+    if !crate::postfix::conf(state, "main.cf").exists() {
+        return Ok(());
+    }
+    let name = host.to_owned();
+    let changed = crate::postfix::edit_main_cf(state, move |current| {
+        ferropost_domain::postfix::set_main_cf(current, &[("myhostname", &name)])
+    })
     .await?;
-    let line = format!("/^#!\\/bin\\/bash/a FERROPOST_HOSTNAME={host}");
-    crate::docker::exec_ok(container, &["sed", "-i", &line, "/postfix.sh"]).await?;
-    crate::docker::restart_named(&state.config, container).await
+    if changed {
+        crate::postfix::run(state, &["postfix", "reload"]).await?;
+    }
+    Ok(())
 }
 
 /// Start-up repair, then the five-minute checks.

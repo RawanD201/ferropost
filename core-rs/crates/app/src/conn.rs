@@ -1,6 +1,6 @@
 //! Connection metadata and client IP resolution.
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
 use axum::http::HeaderMap;
 use ipnet::IpNet;
@@ -61,6 +61,25 @@ fn is_trusted(ip: IpAddr, trusted: &[IpNet]) -> bool {
     trusted.iter().any(|net| net.contains(&ip))
 }
 
+/// What limits count a client by: its address, or for IPv6 its /64
+/// network, as one client usually has all of it to choose from.
+pub fn client_key(ip: IpAddr) -> String {
+    match ip.to_canonical() {
+        IpAddr::V4(ip) => ip.to_string(),
+        IpAddr::V6(ip) => {
+            let network = u128::from(ip) & !u128::from(u64::MAX);
+            format!("{}/64", Ipv6Addr::from(network))
+        }
+    }
+}
+
+/// What a connection counts against, by its peer; `None` for a trusted
+/// proxy, which connects for many clients.
+pub fn connection_key(peer: IpAddr, trusted: &[IpNet]) -> Option<String> {
+    let peer = peer.to_canonical();
+    (!is_trusted(peer, trusted)).then(|| client_key(peer))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +131,26 @@ mod tests {
         assert_eq!(
             client_ip(ip("10.0.0.2"), &HeaderMap::new(), &trusted),
             ip("10.0.0.2")
+        );
+    }
+
+    #[test]
+    fn ipv6_clients_are_their_network() {
+        let key = |s: &str| client_key(ip(s));
+        assert_eq!(key("203.0.113.9"), "203.0.113.9");
+        assert_eq!(key("::ffff:203.0.113.9"), "203.0.113.9");
+        assert_eq!(key("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::/64");
+        assert_eq!(key("2001:db8:1:2::1"), key("2001:db8:1:2:ffff::9"));
+        assert_ne!(key("2001:db8:1:2::1"), key("2001:db8:1:3::1"));
+    }
+
+    #[test]
+    fn trusted_proxies_have_no_connection_key() {
+        let trusted = vec!["10.0.0.0/8".parse().expect("net")];
+        assert_eq!(connection_key(ip("::ffff:10.0.0.2"), &trusted), None);
+        assert_eq!(
+            connection_key(ip("203.0.113.9"), &trusted).as_deref(),
+            Some("203.0.113.9")
         );
     }
 

@@ -289,6 +289,19 @@ async fn send_api() {
     );
 
     // --- Sending -----------------------------------------------------------------
+    // Mail of a switched-off API stays in the queue.
+    sqlx::query("UPDATE api_templates SET active = 0")
+        .execute(pg)
+        .await
+        .expect("switch off");
+    let held = ferropost_store::send_api::claim(pg, 100, i64::from(i32::MAX))
+        .await
+        .expect("claim");
+    assert!(held.is_empty(), "{} claimed", held.len());
+    sqlx::query("UPDATE api_templates SET active = 1")
+        .execute(pg)
+        .await
+        .expect("switch on");
     // r3's row was claimed by a sender that then stopped.
     sqlx::query("UPDATE api_mail_logs SET status = 1 WHERE recipient = 'r3@x.test'")
         .execute(pg)

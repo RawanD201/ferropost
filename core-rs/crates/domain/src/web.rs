@@ -78,7 +78,8 @@ pub fn whitelist_exempt(path: &str) -> bool {
         || path.starts_with("/.well-known/acme-challenge")
         || path.starts_with("/pmta/")
         || path.starts_with("/media/")
-        || path.starts_with("/roundcube")
+        || path == "/roundcube"
+        || path.starts_with("/roundcube/")
 }
 
 /// Paths the safe entrance never blocks.
@@ -130,7 +131,8 @@ mod tests {
         assert!(!safe_entrance_exempt("/subscription/other"));
         assert!(!safe_entrance_exempt("/api/tags/list"));
         assert!(!safe_entrance_exempt("/roundcube/"));
-        assert!(whitelist_exempt("/roundcube/?_task=mail"));
+        assert!(whitelist_exempt("/roundcube") && whitelist_exempt("/roundcube/skins/x.css"));
+        assert!(!whitelist_exempt("/roundcubex"));
         assert!(!whitelist_exempt("/api/tags/list"));
     }
 

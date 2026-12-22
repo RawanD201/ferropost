@@ -8,7 +8,8 @@ use sqlx::PgPool;
 ///
 /// Legacy tokens can be forged (see `ferropost_domain::tracking`), so an
 /// untrusted event is only accepted when its message ID belongs to mail this
-/// server sent (Postfix logged it). Signed tokens are `trusted` and always
+/// server sent (Postfix logged it) before it signed its links, which it has
+/// since the first migration: a forged link can redirect anywhere. Signed tokens are `trusted` and always
 /// accepted, even before the mail log has caught up. Returns `false` when
 /// the event was refused; the caller then neither counts nor redirects.
 pub async fn record(
@@ -18,9 +19,14 @@ pub async fn record(
     now_millis: i64,
 ) -> Result<bool> {
     let postfix_id = sqlx::query_scalar::<_, String>(
-        "SELECT postfix_message_id FROM mailstat_message_ids WHERE message_id = $1 LIMIT 1",
+        "SELECT postfix_message_id FROM mailstat_message_ids
+          WHERE message_id = $1
+            AND ($2 OR log_time_millis <
+                (SELECT EXTRACT(EPOCH FROM MIN(installed_on)) * 1000 FROM _sqlx_migrations))
+          LIMIT 1",
     )
     .bind(&event.message_id)
+    .bind(trusted)
     .fetch_optional(pg)
     .await?;
     let postfix_id = match postfix_id {

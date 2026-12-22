@@ -398,9 +398,16 @@ async fn helper_image(config: &Config, docker: &Docker) -> Result<String> {
         return Ok(image);
     }
     // The core image's base (Dockerfiles/core); only `chroot` and `sh` are used.
-    const ALPINE_TAG: &str = "3.24";
+    const ALPINE_TAG: &str = "3.25";
     let fallback = format!("alpine:{ALPINE_TAG}");
-    if docker.inspect_image(&fallback).await.is_err() {
+    if docker
+        .inspect_image(
+            &fallback,
+            None::<bollard::query_parameters::InspectImageOptions>,
+        )
+        .await
+        .is_err()
+    {
         let mut pull = docker.create_image(
             Some(bollard::query_parameters::CreateImageOptions {
                 from_image: Some("alpine".to_owned()),

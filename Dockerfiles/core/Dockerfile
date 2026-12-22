@@ -10,12 +10,12 @@
 # with Docker's classic builder (Compose falls back to it without buildx).
 
 ARG NODE_IMAGE=node:26-slim
-ARG RUST_IMAGE=rust:1.99-alpine
-ARG RUNTIME_IMAGE=alpine:3.24
+ARG RUST_IMAGE=rust:1.100-alpine
+ARG RUNTIME_IMAGE=alpine:3.25
 
 # --- The web console ------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS console
-ARG PNPM_VERSION=12.20.0
+ARG PNPM_VERSION=12.28.0
 # pnpm's install script only puts its native binary in place of the launcher
 # (saving a Node.js start per call); the launcher runs that same binary.
 RUN npm install --global --ignore-scripts pnpm@${PNPM_VERSION}

@@ -28,6 +28,13 @@ fi
 if [[ ${FAIL2BAN_INIT} == "y" ]]; then
     ## Copy fail2ban Jail
     cp -rf /opt/ferropost/conf/core/fail2ban_init/jail.d/*-accesslimit.conf /etc/fail2ban/jail.d/
+    # A ban has to cover the ports the core listens on
+    Env_Port() {
+        local port
+        port=$(sed -n "s/^$1=//p" "${ENV_FILE}" | tail -n 1 | tr -dc 0-9)
+        echo "${port:-$2}"
+    }
+    sed -i "s/^port = .*/port = $(Env_Port HTTP_PORT 80),$(Env_Port HTTPS_PORT 443)/" /etc/fail2ban/jail.d/*-accesslimit.conf
 
     if ! grep -q "restart_fail2ban.sh" /var/spool/cron/crontabs/root; then
         chmod +x /restart_fail2ban.sh

@@ -250,7 +250,8 @@ pub async fn alert(state: &AppState, result: &CheckResult) -> Result<()> {
             headers: Vec::new(),
             message_id: ferropost_sender::smtp::message_id(&settings.sender_email),
         };
-        if mailer.send(&mail).await.is_err() {
+        if let Err(err) = mailer.send(&mail).await {
+            tracing::warn!(%to, error = %format!("{err:#}"), "blocklist alert not sent");
             failed.push(to.as_str());
         }
     }
@@ -321,7 +322,11 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
                 _ = shutdown.changed() => return,
             }
             let started = chrono::Utc::now().timestamp();
-            let _ = ferropost_store::options::set(pg, LAST_SCAN_OPTION, &started.to_string()).await;
+            if let Err(err) =
+                ferropost_store::options::set(pg, LAST_SCAN_OPTION, &started.to_string()).await
+            {
+                tracing::warn!(error = %format!("{err:#}"), "blocklist scan time not stored");
+            }
             if let Err(err) = scan_all(&state, &mut shutdown).await {
                 tracing::warn!(error = %format!("{err:#}"), "blocklist scan failed");
             }

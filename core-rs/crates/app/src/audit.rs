@@ -49,6 +49,14 @@ impl FromRequestParts<AppState> for Audit {
 }
 
 impl Audit {
+    /// The same handle for a user who has just signed in: their request came
+    /// without a token.
+    #[must_use]
+    pub fn by(mut self, user_id: i64) -> Self {
+        self.user_id = user_id;
+        self
+    }
+
     /// Records an entry with no snapshot.
     pub async fn record(&self, log_type: LogType, log: &str) {
         self.write(log_type, log, None).await;

@@ -13,6 +13,7 @@ use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use ferropost_domain::web;
 
 use crate::envelope::ApiError;
 use crate::state::AppState;
@@ -50,8 +51,8 @@ pub fn content_type(path: &Path) -> &'static str {
 }
 
 /// A request path as a file path below a folder: no traversal, no
-/// encoded or hidden names, and no second leading slash: joining an absolute
-/// path would replace the folder.
+/// encoded or hidden names, and never an absolute path (`//etc/passwd`),
+/// which `Path::join` would take instead of the folder.
 pub fn relative(path: &str) -> Option<&str> {
     let rel = path.strip_prefix('/')?;
     let safe = !rel.starts_with('/')
@@ -103,7 +104,8 @@ pub async fn file(
         }
         r
     } else {
-        tokio::fs::read(path).await.ok()?.into_response()
+        let (len, body) = crate::fsio::body(path).await.ok()?;
+        ([(header::CONTENT_LENGTH, len)], body).into_response()
     };
     let h = response.headers_mut();
     h.insert(
@@ -124,6 +126,15 @@ pub async fn file(
 fn folders(state: &AppState) -> [PathBuf; 2] {
     let public = state.config.root.join("public");
     [public.join("dist"), public.join("html")]
+}
+
+/// The console's page may be framed by the console's own address only.
+fn console_page(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        header::X_FRAME_OPTIONS,
+        HeaderValue::from_static("SAMEORIGIN"),
+    );
+    response
 }
 
 /// The router's fallback.
@@ -148,13 +159,22 @@ pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
         };
         for dir in [&dist, &html] {
             if let Some(response) = file(&dir.join(rel), &method, req.headers(), caching).await {
-                return response;
+                return if rel == "index.html" {
+                    console_page(response)
+                } else {
+                    response
+                };
             }
         }
         // A missing asset is missing, not the console's page.
         if rel.starts_with("static/") {
             return StatusCode::NOT_FOUND.into_response();
         }
+    }
+    // These paths pass the safe entrance or the IP whitelist, which hide
+    // the console's page.
+    if web::safe_entrance_exempt(&path) || web::whitelist_exempt(&path) {
+        return StatusCode::NOT_FOUND.into_response();
     }
     match file(
         &dist.join("index.html"),
@@ -164,7 +184,7 @@ pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
     )
     .await
     {
-        Some(response) => response,
+        Some(response) => console_page(response),
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
@@ -183,7 +203,7 @@ mod tests {
         assert_eq!(relative("/../.env"), None);
         assert_eq!(relative("/static/%2e%2e/x"), None);
         assert_eq!(relative("/.env"), None);
-        assert_eq!(relative("//etc/passwd"), None);
+        assert_eq!(relative("//etc/passwd"), None, "an absolute path");
         assert_eq!(relative("/a/.git/config"), None);
         assert_eq!(content_type(Path::new("x.WOFF2")), "font/woff2");
         assert_eq!(content_type(Path::new("noext")), "application/octet-stream");

@@ -28,7 +28,10 @@ async fn tracking_links() {
     };
     let app = h.app(&[]);
     for sql in [
-        "INSERT INTO mailstat_message_ids (postfix_message_id, message_id) VALUES ('PQ1', 'm1@mail.x.com')",
+        // Sent before this server signed its links, and after.
+        "INSERT INTO mailstat_message_ids (postfix_message_id, message_id, log_time_millis) VALUES
+            ('PQ1', 'm1@mail.x.com', 1700000000000),
+            ('PQ2', 'm2@mail.x.com', (EXTRACT(EPOCH FROM now()) * 1000)::BIGINT + 1000)",
         "INSERT INTO email_tasks (id, task_name, group_id, addresser, recipient_count, template_id)
             VALUES (12, 'Promo', 1, 'news@x.com', 1, 0)",
         "INSERT INTO bm_contacts (id, email, group_id, last_active_at) VALUES
@@ -98,6 +101,18 @@ async fn tracking_links() {
         (r.status, r.body.clone()),
         (StatusCode::OK, json!("Invalid -3"))
     );
+    assert_eq!(count("mailstat_clicked").await, 1);
+    let r = get(format!(
+        "/pmta/{}",
+        token(
+            EventKind::Click,
+            "m2@mail.x.com",
+            "https://evil.example",
+            12
+        )
+    ))
+    .await;
+    assert_eq!(r.body, json!("Invalid -3"), "newer mail has signed links");
     assert_eq!(count("mailstat_clicked").await, 1);
     let r = get(format!(
         "/pmta/{}",

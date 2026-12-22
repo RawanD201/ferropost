@@ -44,22 +44,6 @@ const COUNTS: &str = "COUNT(*) AS sends,
     COUNT(*) FILTER (WHERE opened) AS opened,
     COUNT(*) FILTER (WHERE clicked) AS clicked";
 
-fn scoped<'q>(
-    sql: &'q str,
-    scope: &'q Scope,
-) -> sqlx::query::QueryAs<'q, sqlx::Postgres, Counts, sqlx::postgres::PgArguments> {
-    sqlx::query_as::<_, Counts>(sql)
-        .bind(scope.start)
-        .bind(scope.end)
-        .bind(scope.campaign_id)
-        .bind(scope.domain.as_deref())
-}
-
-pub async fn totals(pg: &PgPool, scope: &Scope) -> Result<Counts> {
-    let sql = format!("{SCOPED} SELECT {COUNTS} FROM m");
-    Ok(scoped(&sql, scope).fetch_one(pg).await?)
-}
-
 /// Counts per recipient provider, most sends first.
 pub async fn by_provider(pg: &PgPool, scope: &Scope) -> Result<Vec<(String, Counts)>> {
     #[derive(sqlx::FromRow)]

@@ -1,34 +1,29 @@
-//! `/api/batch_mail/task/*` and `/api/batch_mail/tracking/*`. Pausing,
-//! resuming and the speed act on the sender through the database.
+//! `/api/batch_mail/task/*`: creating, changing, listing and steering
+//! campaigns. Pausing, resuming and the speed act on the sender through the
+//! database. Statistics are in `campaign_stats`, the test mail in
+//! `campaign_test_mail`.
 //!
 //! `update` changes only the fields it is given, and rebuilds a campaign's
 //! recipients when its tag filter changes before it starts; `speed` works
-//! on any campaign; `send_test` renders the template even for an address
-//! that is not a contact.
+//! on any campaign.
 
 use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
-use ferropost_domain::campaigns::{
-    Task, add_unsubscribe_button, emails_per_minute, list_progress, status, unsubscribe_page_url,
-};
+use ferropost_domain::campaigns::{Task, emails_per_minute, list_progress, status};
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::groups::TagLogic;
 use ferropost_domain::paging::Page;
 use ferropost_domain::warmup::{PROVIDER_GROUPS, estimated_seconds};
-use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig, decode_mailbox_password, message_id};
-use ferropost_sender::template::{RenderData, Subscriber};
-use ferropost_sender::tokens::{UnsubscribeClaims, issue_unsubscribe};
 use ferropost_store::campaigns::{
-    self as store, Audience, LogFilter, NewTask, NoRecipients, TaskChanges, UpdateRefused,
+    self as store, Audience, NewTask, NoRecipients, TaskChanges, UpdateRefused,
 };
 use serde::{Deserialize, Serialize};
 
 use super::now;
 use crate::audit::Audit;
 use crate::body::ApiBody;
-use crate::campaigns::compose::personalise;
 use crate::de::{ApiQuery, opt_i64, opt_string, some_i64_list};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
@@ -45,15 +40,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/batch_mail/task/pause", post(pause))
         .route("/api/batch_mail/task/resume", post(resume))
         .route("/api/batch_mail/task/speed", post(speed))
-        .route("/api/batch_mail/task/overview", get(overview))
-        .route("/api/batch_mail/task/send_count", get(send_count))
-        .route("/api/batch_mail/task/send_test", post(send_test))
-        .route("/api/batch_mail/task/stat_chart", get(stat_chart))
-        .route("/api/batch_mail/tracking/logs", get(logs))
-        .route("/api/batch_mail/tracking/mail_provider", get(mail_provider))
 }
 
-async fn load(state: &AppState, lang: &str, id: i32) -> Result<Task, ApiError> {
+pub(super) async fn load(state: &AppState, lang: &str, id: i32) -> Result<Task, ApiError> {
     store::get(&state.store.pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(lang, "Task not found: {}", &[&id])))
@@ -377,16 +366,28 @@ struct IdQuery {
     id: Option<i64>,
 }
 
+#[derive(Serialize)]
+struct FoundTask {
+    #[serde(flatten)]
+    task: TaskInfo,
+    /// 1 when the campaign keeps to the warmup limits of the server's IP.
+    warmup: i32,
+}
+
 async fn find(
     State(state): State<AppState>,
     Lang(lang): Lang,
     ApiQuery(q): ApiQuery<IdQuery>,
-) -> Result<ApiResponse<TaskInfo>, ApiError> {
+) -> Result<ApiResponse<FoundTask>, ApiError> {
     let id = validate::id("id", q.id)?;
     let task = load(&state, &lang, id).await?;
+    let warmup = store::warmup_campaigns(&state.store.pg, &[id]).await?;
     Ok(ApiResponse::ok(
         state.i18n.tr(&lang, "Success", &[]),
-        task.into(),
+        FoundTask {
+            task: task.into(),
+            warmup: i32::from(!warmup.is_empty()),
+        },
     ))
 }
 
@@ -439,7 +440,7 @@ fn tag_ids(values: &[i64]) -> Result<Vec<i32>, ApiError> {
     Ok(ids)
 }
 
-fn int_field(field: &str, value: i64) -> Result<i32, ApiError> {
+pub(super) fn int_field(field: &str, value: i64) -> Result<i32, ApiError> {
     i32::try_from(value)
         .map_err(|_| ApiError::Validation(format!("The {field} value `{value}` is out of range")))
 }
@@ -867,374 +868,5 @@ async fn speed(
             threads,
             emails_per_minute: emails_per_minute(threads),
         },
-    ))
-}
-
-// ---- statistics -------------------------------------------------------------
-
-#[derive(Debug, Deserialize)]
-struct RangeQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    start_time: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    end_time: Option<i64>,
-}
-
-#[derive(Serialize)]
-struct Summary {
-    sends: i64,
-    delivered: i64,
-    bounced: i64,
-    opened: i64,
-    clicked: i64,
-    delivery_rate: f64,
-    bounce_rate: f64,
-    open_rate: f64,
-    click_rate: f64,
-}
-
-/// Sending totals over all mail in a window, or over all time when no times
-/// are given.
-async fn overview(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<RangeQuery>,
-) -> Result<ApiResponse<Summary>, ApiError> {
-    use ferropost_domain::overview::rate;
-    let start = q.start_time.unwrap_or(0);
-    let mut end = q.end_time.unwrap_or(0);
-    if start > 0 && end < 0 {
-        end = chrono::Utc::now().timestamp();
-    }
-    let (sends, delivered, bounced, opened, clicked) =
-        store::sending_summary(&state.store.pg, start, end).await?;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "Success", &[]),
-        Summary {
-            sends,
-            delivered,
-            bounced,
-            opened,
-            clicked,
-            delivery_rate: rate(delivered, sends),
-            bounce_rate: rate(bounced, sends),
-            open_rate: rate(opened, sends),
-            click_rate: rate(clicked, sends),
-        },
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct SendCountQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    task_id: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    start_time: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    end_time: Option<i64>,
-}
-
-#[derive(Serialize)]
-struct MinuteCount {
-    minute: i64,
-    send_count: i64,
-    start_time: i64,
-    end_time: i64,
-}
-
-#[derive(Serialize)]
-struct SendCount {
-    task_id: i32,
-    start_time: i64,
-    end_time: i64,
-    total_sent: i64,
-    max_per_minute: i64,
-    avg_per_minute: f64,
-    minute_details: Vec<MinuteCount>,
-}
-
-async fn send_count(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<SendCountQuery>,
-) -> Result<ApiResponse<SendCount>, ApiError> {
-    let id = match q.task_id {
-        Some(id) if id > 0 => int_field("task_id", id)?,
-        _ => {
-            return Err(ApiError::Rejected(state.i18n.tr(
-                &lang,
-                "Invalid task ID",
-                &[],
-            )));
-        }
-    };
-    load(&state, &lang, id).await?;
-    let now = chrono::Utc::now().timestamp();
-    let start = q.start_time.filter(|t| *t > 0).unwrap_or(now - 86_400);
-    let end = q.end_time.filter(|t| *t > 0).unwrap_or(now);
-    let minutes = store::sends_per_minute(&state.store.pg, id, start, end).await?;
-    let total: i64 = minutes.iter().map(|(_, n)| n).sum();
-    let max = minutes.iter().map(|(_, n)| *n).max().unwrap_or(0);
-    let avg = if minutes.is_empty() {
-        0.0
-    } else {
-        total as f64 / minutes.len() as f64
-    };
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Get task send count successfully", &[]),
-        SendCount {
-            task_id: id,
-            start_time: start,
-            end_time: end,
-            total_sent: total,
-            max_per_minute: max,
-            avg_per_minute: avg,
-            minute_details: minutes
-                .into_iter()
-                .map(|(minute, send_count)| MinuteCount {
-                    minute,
-                    send_count,
-                    start_time: minute,
-                    end_time: minute + 60,
-                })
-                .collect(),
-        },
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct StatQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    task_id: Option<i64>,
-    #[serde(default, deserialize_with = "opt_string")]
-    domain: Option<String>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    start_time: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    end_time: Option<i64>,
-}
-
-/// The dashboard (`/api/overview`) for one campaign.
-async fn stat_chart(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<StatQuery>,
-) -> Result<ApiResponse<super::overview::Overview>, ApiError> {
-    let id = validate::id("task_id", q.task_id)?;
-    let scope = super::overview::scope(super::overview::OverviewQuery {
-        campaign_id: Some(id.into()),
-        domain: q.domain,
-        start_time: q.start_time,
-        end_time: q.end_time,
-    })?;
-    load(&state, &lang, id).await?;
-    let data = super::overview::build(&state, &scope).await?;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Task statistics retrieved successfully", &[]),
-        data,
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct LogsQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    task_id: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    status: Option<i64>,
-    #[serde(default, deserialize_with = "opt_string")]
-    domain: Option<String>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    page: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    page_size: Option<i64>,
-}
-
-/// Delivery attempts of a campaign's mail: `status` 1 delivered, 0 (the
-/// default) bounced, anything else all.
-async fn logs(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<LogsQuery>,
-) -> Result<ApiResponse<Page<store::DeliveryLog>>, ApiError> {
-    let id = validate::id("task_id", q.task_id)?;
-    let task = load(&state, &lang, id).await?;
-    let now = chrono::Utc::now().timestamp();
-    let start = if task.start_time > 0 {
-        i64::from(task.start_time)
-    } else {
-        now - 86_400
-    };
-    let page = q.page.filter(|p| *p > 0).unwrap_or(1);
-    let page_size = q.page_size.filter(|p| *p > 0).unwrap_or(20).min(1000);
-    let (total, list) = store::delivery_log(
-        &state.store.pg,
-        &LogFilter {
-            task_id: id,
-            outcome: q.status.unwrap_or(0),
-            domain: q.domain.as_deref(),
-            start,
-            end: now,
-        },
-        page,
-        page_size,
-    )
-    .await?;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Task mail logs retrieved successfully", &[]),
-        Page { total, list },
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct ProviderQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    task_id: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    status: Option<i64>,
-}
-
-#[derive(Serialize)]
-struct DomainCount {
-    domain: String,
-    count: i64,
-}
-
-async fn mail_provider(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<ProviderQuery>,
-) -> Result<ApiResponse<Vec<DomainCount>>, ApiError> {
-    let id = validate::id("task_id", q.task_id)?;
-    load(&state, &lang, id).await?;
-    let rows = store::deliveries_by_domain(&state.store.pg, id, q.status.unwrap_or(0)).await?;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "Success", &[]),
-        rows.into_iter()
-            .map(|(domain, count)| DomainCount { domain, count })
-            .collect(),
-    ))
-}
-
-// ---- test mail ----------------------------------------------------------------
-
-#[derive(Debug, Deserialize, Serialize)]
-struct TestBody {
-    #[serde(default, deserialize_with = "opt_string")]
-    addresser: Option<String>,
-    #[serde(default, deserialize_with = "opt_string")]
-    subject: Option<String>,
-    #[serde(default, deserialize_with = "opt_string")]
-    recipient: Option<String>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    template_id: Option<i64>,
-}
-
-async fn send_test(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(body): ApiBody<TestBody>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let addresser = validate::required("addresser", &body.addresser)?;
-    let subject = validate::required("subject", &body.subject)?;
-    let recipient = validate::required("recipient", &body.recipient)?;
-    let template_id = validate::id("template_id", body.template_id)?;
-    if !is_valid_email(recipient) {
-        return Err(ApiError::Validation(format!(
-            "The recipient value `{recipient}` is not a valid email address"
-        )));
-    }
-    let pg = &state.store.pg;
-    let sender_failed = |why: String| {
-        ApiError::Rejected(
-            state
-                .i18n
-                .tr(&lang, "create email sender failed: : {}", &[&why]),
-        )
-    };
-    let encoded = ferropost_store::mailboxes::encoded_password(pg, addresser)
-        .await?
-        .ok_or_else(|| {
-            sender_failed(format!(
-                "password not found for {addresser}, set a new password for this mailbox"
-            ))
-        })?;
-    let password = decode_mailbox_password(&encoded).map_err(|e| sender_failed(e.to_string()))?;
-    let template = ferropost_store::templates::get(pg, template_id)
-        .await?
-        .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "Template not found", &[])))?;
-
-    let content = add_unsubscribe_button(&template.content)
-        .replace("__UNSUBSCRIBE_URL__", "{{ UnsubscribeURL . }}");
-    let base = crate::base_url::global(&state).await;
-    let keys = state.token_keys().await?;
-    let jwt = issue_unsubscribe(
-        &keys,
-        UnsubscribeClaims {
-            email: recipient.to_owned(),
-            template_id: template_id.into(),
-            task_id: 0,
-            group_id: 0,
-        },
-        chrono::Utc::now().timestamp(),
-    );
-    let subscriber = match ferropost_store::subscriptions::first_contact(pg, recipient).await? {
-        Some((attribs, active, status)) => {
-            Subscriber::from_contact(recipient, &attribs, active, status)
-        }
-        None => Subscriber {
-            email: recipient.to_owned(),
-            ..Subscriber::default()
-        },
-    };
-    let data = RenderData {
-        subscriber: Some(subscriber),
-        unsubscribe_url: unsubscribe_page_url(&base, &jwt, recipient, 0),
-        ..RenderData::default()
-    };
-    let mut rng = rand::rngs::OsRng;
-    let html = personalise(&content, &data, &mut rng);
-    let rendered_subject = personalise(subject, &data, &mut rng);
-
-    let mailer = Mailer::new(&SmtpConfig {
-        host: state.config.smtp_host.clone(),
-        port: state.config.smtp_port,
-        username: addresser.to_owned(),
-        password,
-    })
-    .map_err(|e| sender_failed(format!("{e:#}")))?;
-    mailer
-        .send(&Outgoing {
-            message_id: message_id(addresser),
-            from_email: addresser.to_owned(),
-            from_name: None,
-            to: vec![recipient.to_owned()],
-            subject: rendered_subject.clone(),
-            html,
-            headers: Vec::new(),
-        })
-        .await
-        .map_err(|e| {
-            ApiError::Rejected(state.i18n.tr(
-                &lang,
-                "send email to {} failed: {}",
-                &[&recipient, &format!("{e:#}")],
-            ))
-        })?;
-    audit
-        .record(
-            LogType::Task,
-            &format!("Send test email :{rendered_subject}to{recipient} successfully"),
-        )
-        .await;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "send email successfully", &[]),
-        (),
     ))
 }

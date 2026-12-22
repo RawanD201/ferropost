@@ -305,15 +305,13 @@ async fn update(
             .map(|v| validate::one_of(field, Some(v), FLAG).map(|v| v as i32))
             .transpose()
     };
+    let new_password = new_credentials.is_some();
     let changes = MailboxChanges {
-        full_name: Some(
-            body.full_name
-                .as_deref()
-                .map(str::trim)
-                .filter(|n| !n.is_empty())
-                .unwrap_or(&local)
-                .to_owned(),
-        ),
+        // An emptied name falls back to the local part; an absent one is kept.
+        full_name: body.full_name.as_deref().map(|name| match name.trim() {
+            "" => local.clone(),
+            name => name.to_owned(),
+        }),
         credentials: new_credentials,
         is_admin: opt_flag("isAdmin", body.is_admin)?,
         quota: quota(body.quota)?,
@@ -323,6 +321,9 @@ async fn update(
     let (before, after) = store::update(&state.store.pg, &username, &changes, now())
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "Mailbox not found", &[])))?;
+    if new_password || (before.active == 1 && after.active != 1) {
+        crate::maildir::end_sessions(&state, vec![username.clone()]);
+    }
     if (before.quota, before.quota_active) != (after.quota, after.quota_active) {
         prepare_maildir(
             &state,
@@ -361,10 +362,10 @@ struct BatchBody {
 }
 
 fn random_letters(n: usize) -> String {
-    use rand::Rng;
-    let mut rng = rand::rngs::OsRng;
+    use rand::RngExt;
+    let mut rng = rand::rng();
     (0..n)
-        .map(|_| char::from(rng.gen_range(b'a'..=b'z')))
+        .map(|_| char::from(rng.random_range(b'a'..=b'z')))
         .collect()
 }
 
@@ -547,6 +548,7 @@ async fn delete(
         )));
     }
     let deleted = store::delete_many(&state.store.pg, &emails).await?;
+    crate::maildir::end_sessions(&state, deleted.clone());
     for email in &deleted {
         audit
             .record(

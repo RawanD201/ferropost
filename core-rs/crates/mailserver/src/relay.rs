@@ -41,9 +41,9 @@ pub use crate::state::RelayStatus as Status;
 /// which would make every stored password unreadable.
 async fn key(state: &AppState) -> Result<[u8; 16]> {
     let fresh = {
-        use rand::RngCore;
+        use rand::Rng;
         let mut bytes = [0u8; 16];
-        rand::rngs::OsRng.fill_bytes(&mut bytes);
+        rand::rng().fill_bytes(&mut bytes);
         hex::encode(bytes)
     };
     let stored = ferropost_store::options::get_or_init(&state.store.pg, KEY_OPTION, &fresh).await?;

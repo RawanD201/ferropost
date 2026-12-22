@@ -243,6 +243,7 @@ async fn campaigns() {
         .await,
         1
     );
+    assert_eq!(task(&app, auth, warm).await["warmup"], 1);
     // A sender without a mailbox, and one scheduled for later.
     let r = post(
         &app,

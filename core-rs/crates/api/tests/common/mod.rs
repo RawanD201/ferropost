@@ -316,7 +316,7 @@ pub fn token(account_id: i64, subject: &str, jti: &str) -> String {
             "iss": "ferropost", "sub": subject, "jti": jti,
             "exp": now + 600, "nbf": now - 5, "iat": now - 5
         }),
-        &EncodingKey::from_secret(format!("{SECRET_DB}{SECRET_REDIS}").as_bytes()),
+        &EncodingKey::from_secret(format!("{SECRET_DB}{SECRET_REDIS}").as_bytes()).expect("key"),
     )
     .expect("sign")
 }

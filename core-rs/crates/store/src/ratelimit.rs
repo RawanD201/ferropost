@@ -19,3 +19,15 @@ pub async fn first_in_window(redis: &RedisClient, key: &str, window_secs: i64) -
         .await?;
     Ok(set.is_some())
 }
+
+/// Counts one more `key` and returns how many there were within
+/// `window_secs` of the first.
+pub async fn count_in_window(redis: &RedisClient, key: &str, window_secs: i64) -> Result<i64> {
+    let key = format!("ferropost:limit:{key}");
+    let count: i64 = redis.incr(&key).await?;
+    let left: i64 = redis.ttl(&key).await?;
+    if left < 0 {
+        let _: () = redis.expire(&key, window_secs, None).await?;
+    }
+    Ok(count)
+}

@@ -12,7 +12,7 @@ use ferropost_domain::warmup::{
     ProviderWarmup, SendStats,
 };
 use fred::prelude::{KeysInterface, LuaInterface};
-use fred::types::Expiration;
+use fred::types::{Expiration, ExpireOptions};
 use sqlx::PgPool;
 
 use crate::{RedisClient, like_escape};
@@ -311,6 +311,9 @@ pub enum Admission {
     Allow,
     /// Retry after about this many seconds.
     Wait(i64),
+    /// The daily limit is reached; its counter starts over in this many
+    /// seconds.
+    DayFull(i64),
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -347,11 +350,17 @@ pub async fn admit(
 
     let daily_key = format!("warmup:vw:d:{ip}:{provider}");
     let sent_today: i64 = redis.incr(&daily_key).await?;
-    if sent_today == 1 {
-        let _: () = redis.expire(&daily_key, DAY, None).await?;
+    let full = sent_today > daily;
+    if sent_today == 1 || full {
+        // Again once it is full: a counter whose first call failed here
+        // would otherwise never start over.
+        let _: () = redis
+            .expire(&daily_key, DAY, Some(ExpireOptions::NX))
+            .await?;
     }
-    if sent_today > daily {
-        return Ok(Admission::Wait(300));
+    if full {
+        let left: i64 = redis.ttl(&daily_key).await?;
+        return Ok(Admission::DayFull(left.clamp(60, DAY)));
     }
 
     let rate = hourly as f64 / 3600.0;

@@ -119,6 +119,25 @@ async fn abnormal_recipients_languages_and_form() {
             .expect("again"),
         0
     );
+    // While the mail log lags behind, the pass ends where the log does, so
+    // bounces stored later are still counted.
+    ferropost_store::options::set(
+        pg,
+        "last_maillog_time_millis",
+        &((now - 60) * 1000).to_string(),
+    )
+    .await
+    .expect("log position");
+    assert_eq!(
+        ferropost_jobs::abnormal::pass(pg, now + 1800)
+            .await
+            .expect("behind"),
+        0
+    );
+    let ended = ferropost_store::options::get(pg, "abnormal_recipient_last_time")
+        .await
+        .expect("last run");
+    assert_eq!(ended, Some((now + 1).to_string()), "not moved on");
     // Switched off, it does nothing.
     let r = post(
         &app,

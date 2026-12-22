@@ -7,7 +7,7 @@
 //! become file names (a name like `../` would reach any `.json` file);
 //! edits are serialized.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use ferropost_domain::askai::{
@@ -18,6 +18,7 @@ use ferropost_domain::domains::is_domain_name;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use super::files::{read, read_for_edit, write};
 use crate::state::AppState;
 
 static WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -47,19 +48,6 @@ pub fn folder(state: &AppState, domain: &str) -> Result<PathBuf> {
     Ok(root(state).join(domain))
 }
 
-fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-}
-
-fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
-    }
-    let json = serde_json::to_vec_pretty(value)?;
-    crate::fsio::write_atomic(path, &json, 0o644)
-        .with_context(|| format!("write {}", path.display()))
-}
-
 /// A setting file, or its default when there is none yet.
 pub fn get<T: DeserializeOwned + Default>(state: &AppState, domain: &str, file: &str) -> Result<T> {
     Ok(read(&folder(state, domain)?.join(file)).unwrap_or_default())
@@ -77,7 +65,7 @@ where
 {
     let path = folder(state, domain)?.join(file);
     let _writes = WRITES.lock().await;
-    let mut value: T = read(&path).unwrap_or_default();
+    let mut value: T = read_for_edit(&path)?.unwrap_or_default();
     let result = change(&mut value);
     write(&path, &value)?;
     Ok(result)
@@ -112,7 +100,7 @@ pub async fn edit_project(
 ) -> Result<bool> {
     let path = folder(state, domain)?.join(PROJECT);
     let _writes = WRITES.lock().await;
-    let Some(mut project) = read::<ProjectConfig>(&path) else {
+    let Some(mut project) = read_for_edit::<ProjectConfig>(&path)? else {
         return Ok(false);
     };
     change(&mut project);
@@ -197,7 +185,7 @@ pub async fn modify_knowledge(
 ) -> Result<bool> {
     let path = knowledge_path(state, domain, kid)?;
     let _writes = WRITES.lock().await;
-    let Some(mut doc) = read::<KnowledgeInfo>(&path) else {
+    let Some(mut doc) = read_for_edit::<KnowledgeInfo>(&path)? else {
         return Ok(false);
     };
     doc.title = title.to_owned();

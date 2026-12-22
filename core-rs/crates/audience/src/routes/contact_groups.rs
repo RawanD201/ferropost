@@ -87,14 +87,27 @@ async fn create(
     State(state): State<AppState>,
     Lang(lang): Lang,
     audit: Audit,
-    ApiBody(body): ApiBody<CreateBody>,
+    ApiBody(mut body): ApiBody<CreateBody>,
 ) -> Result<ApiResponse<GroupId>, ApiError> {
     let create_type = validate::one_of("create_type", body.create_type, &[1, 2, 3])?;
     let double_optin = validate::optional_one_of("double_optin", body.double_optin, &[0, 1], 0)?;
     validate::optional_str_in("file_type", &body.file_type, FILE_TYPES)?;
-    let file = body.file_data.as_deref().unwrap_or_default();
+    let file = body
+        .file_data
+        .take()
+        .filter(|text| create_type != 1 && !text.trim().is_empty());
     let pg = &state.store.pg;
     let tr = |msg: &str| state.i18n.tr(&lang, msg, &[]);
+    // Before the transaction, which would stay open meanwhile.
+    let contacts = match file {
+        Some(text) => Some(
+            files::off_runtime(move || {
+                Ok(dedupe(parse_contacts(&text, ImportSource::File), false))
+            })
+            .await?,
+        ),
+        None => None,
+    };
 
     let mut tx = pg.begin().await.map_err(anyhow::Error::from)?;
     let (group_id, group_name) = if create_type == 3 {
@@ -118,7 +131,7 @@ async fn create(
         (id, name.to_owned())
     };
 
-    if create_type == 1 || (create_type == 2 && file.trim().is_empty()) {
+    if create_type == 1 || (create_type == 2 && contacts.is_none()) {
         tx.commit().await.map_err(anyhow::Error::from)?;
         let log = format!("Created group :{group_name} successfully");
         audit.record(LogType::ContactsGroup, &log).await;
@@ -127,11 +140,9 @@ async fn create(
             GroupId { group_id },
         ));
     }
-    if file.trim().is_empty() {
+    let Some(contacts) = contacts else {
         return Err(ApiError::Rejected(tr("File content cannot be empty")));
-    }
-
-    let contacts = dedupe(parse_contacts(file, ImportSource::File), false);
+    };
     if contacts.is_empty() {
         return Err(ApiError::Rejected(tr("No valid contacts found in file")));
     }
@@ -220,9 +231,9 @@ async fn import(
     }
 
     let (text, source) = if import_type == 1 {
-        (body.file_data.as_deref(), ImportSource::File)
+        (body.file_data, ImportSource::File)
     } else {
-        (body.contacts.as_deref(), ImportSource::Paste)
+        (body.contacts, ImportSource::Paste)
     };
     let Some(text) = text.filter(|t| !t.trim().is_empty()) else {
         return Err(ApiError::Rejected(tr(if import_type == 1 {
@@ -232,14 +243,17 @@ async fn import(
         })));
     };
 
-    let mut contacts = parse_contacts(text, source);
-    for contact in &mut contacts {
-        // Rows marked subscribed take the requested default.
-        if contact.active == 1 {
-            contact.active = default_active as i32;
+    let contacts = files::off_runtime(move || {
+        let mut contacts = parse_contacts(&text, source);
+        for contact in &mut contacts {
+            // Rows marked subscribed take the requested default.
+            if contact.active == 1 {
+                contact.active = default_active as i32;
+            }
         }
-    }
-    let contacts = dedupe(contacts, overwrite);
+        Ok(dedupe(contacts, overwrite))
+    })
+    .await?;
     if contacts.is_empty() {
         return Err(ApiError::Rejected(tr("No valid contacts found")));
     }
@@ -315,7 +329,7 @@ async fn export(
             ferropost_store::contacts::export_merged(pg, &group_ids, include_inactive).await?;
         (
             files::download_name(format.extension()),
-            files::render(&rows, format)?,
+            files::off_runtime(move || files::render(&rows, format)).await?,
         )
     } else {
         let mut entries = Vec::new();
@@ -323,7 +337,8 @@ async fn export(
             let rows = ferropost_store::contacts::export_group(pg, *id, include_inactive).await?;
             if !rows.is_empty() {
                 let entry = files::entry_name(group, format.extension(), &entries);
-                entries.push((entry, files::render(&rows, format)?));
+                let content = files::off_runtime(move || files::render(&rows, format)).await?;
+                entries.push((entry, content));
             }
         }
         if entries.is_empty() {
@@ -333,7 +348,10 @@ async fn export(
                 &[],
             )));
         }
-        (files::download_name("zip"), files::zip(&entries)?)
+        (
+            files::download_name("zip"),
+            files::off_runtime(move || files::zip(&entries)).await?,
+        )
     };
 
     let names: Vec<&str> = groups.iter().map(|(_, n)| n.as_str()).collect();

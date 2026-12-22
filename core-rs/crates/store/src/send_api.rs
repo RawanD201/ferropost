@@ -443,11 +443,15 @@ pub struct Queued {
     pub create_time: i32,
 }
 
-/// Claims up to `limit` messages that may be sent now, oldest first.
+/// Claims up to `limit` messages that may be sent now, oldest first. Mail of
+/// an API that is switched off waits: switching it off is how a leaked key is
+/// stopped, and its queue can be long.
 pub async fn claim(pg: &PgPool, limit: i64, now: i64) -> Result<Vec<Queued>> {
     let mut rows: Vec<Queued> = sqlx::query_as(
         "UPDATE api_mail_logs l SET status = 1
-           FROM (SELECT id FROM api_mail_logs WHERE status = 0 AND send_time <= $2
+           FROM (SELECT id FROM api_mail_logs q WHERE status = 0 AND send_time <= $2
+                    AND NOT EXISTS (SELECT 1 FROM api_templates a
+                                     WHERE a.id = q.api_id AND a.active = 0)
                   ORDER BY id LIMIT $1
                  FOR UPDATE SKIP LOCKED) c
           WHERE l.id = c.id

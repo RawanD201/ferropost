@@ -156,12 +156,13 @@ pub async fn first_contact(
 /// The domain system mail is sent from: the configured one, else the
 /// oldest active domain (which is then saved).
 pub async fn default_sender_domain(pg: &PgPool) -> Result<Option<String>> {
-    if let Some(domain) = crate::options::get(pg, "default_sender_domain").await? {
+    use crate::options::DEFAULT_SENDER_DOMAIN;
+    if let Some(domain) = crate::options::get_string(pg, DEFAULT_SENDER_DOMAIN).await? {
         return Ok(Some(domain));
     }
     let oldest = crate::domains::first_active(pg).await?;
     if let Some(domain) = &oldest {
-        crate::options::set(pg, "default_sender_domain", domain).await?;
+        crate::options::set_string(pg, DEFAULT_SENDER_DOMAIN, domain).await?;
     }
     Ok(oldest)
 }

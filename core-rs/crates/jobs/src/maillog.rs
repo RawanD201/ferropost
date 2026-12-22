@@ -60,7 +60,7 @@ impl Tailer {
             None => Cursor {
                 inode,
                 offset: 0,
-                skip_until: ferropost_store::maillog::old_watermark(&self.pg).await?,
+                skip_until: ferropost_store::maillog::newest_stored(&self.pg).await?,
             },
             Some(saved) if saved.inode != inode => {
                 // Rotated: finish the previous file if it is still there.
@@ -117,17 +117,19 @@ fn file_identity(path: &Path) -> Option<(u64, u64)> {
     std::fs::metadata(path).ok().map(|m| (m.ino(), m.len()))
 }
 
-/// A sibling such as `mail.log.1` that is the file the cursor points into.
+/// A sibling such as `mail-20261115.log` or `mail.log.1` that is the file the
+/// cursor points into.
 fn rotated_file(path: &Path, inode: u64) -> Option<PathBuf> {
     let dir = path.parent()?;
     let name = path.file_name()?.to_str()?;
+    let dated = format!("{}-", path.file_stem()?.to_str()?);
     std::fs::read_dir(dir)
         .ok()?
         .filter_map(Result::ok)
         .filter(|e| {
             e.file_name()
                 .to_str()
-                .is_some_and(|n| n != name && n.starts_with(name))
+                .is_some_and(|n| n != name && (n.starts_with(name) || n.starts_with(&dated)))
         })
         .find(|e| e.metadata().is_ok_and(|m| m.ino() == inode))
         .map(|e| e.path())
@@ -257,12 +259,14 @@ mod tests {
         let log = dir.path().join("mail.log");
         std::fs::write(&log, "x\n").expect("write");
         let inode = file_identity(&log).expect("file").0;
-        std::fs::rename(&log, dir.path().join("mail.log.1")).expect("rotate");
-        std::fs::write(&log, "y\n").expect("write");
-        assert_eq!(
-            rotated_file(&log, inode),
-            Some(dir.path().join("mail.log.1"))
-        );
+        let mut current = log.clone();
+        for name in ["mail.log.1", "mail-20261115.log"] {
+            let rotated = dir.path().join(name);
+            std::fs::rename(&current, &rotated).expect("rotate");
+            std::fs::write(&log, "y\n").expect("write");
+            assert_eq!(rotated_file(&log, inode), Some(rotated.clone()));
+            current = rotated;
+        }
         assert_eq!(rotated_file(&log, 1), None);
     }
 }

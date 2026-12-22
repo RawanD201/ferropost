@@ -32,7 +32,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use ferropost_common::Config;
-use fred::prelude::{Builder, ClientLike, Config as RedisClientConfig, Server, ServerConfig};
+use fred::prelude::{
+    Builder, ClientLike, Config as RedisClientConfig, ReconnectPolicy, Server, ServerConfig,
+};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 pub use fred::prelude::Client as RedisClient;
@@ -40,6 +42,8 @@ pub use sqlx::PgPool;
 
 const CONNECT_ATTEMPTS: u32 = 10;
 const RETRY_DELAY: Duration = Duration::from_secs(5);
+/// Longest wait for the answer to one Redis command.
+const REDIS_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 pub struct Store {
@@ -100,6 +104,10 @@ async fn connect_redis(cfg: &Config) -> Result<RedisClient> {
 
     let client = Builder::from_config(config)
         .with_connection_config(|c| c.connection_timeout = Duration::from_secs(5))
+        .with_performance_config(|p| p.default_command_timeout = REDIS_TIMEOUT)
+        // Without a policy the client stays disconnected after Redis restarts.
+        // 0: no limit on the attempts; 0.1 to 30 seconds apart.
+        .set_policy(ReconnectPolicy::new_exponential(0, 100, 30_000, 2))
         .build()
         .context("build redis client")?;
     client.init().await.context("connect to redis")?;

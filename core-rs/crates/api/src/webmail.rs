@@ -1,9 +1,9 @@
 //! Roundcube at `/roundcube/`: its PHP scripts through PHP-FPM's FastCGI
 //! socket, its other files from the shared `webmail-data` folder.
 //!
-//! Roundcube's private folders (`config`, `temp`, `logs`, `bin`, `SQL`,
-//! `installer`), hidden files and its README/composer files are refused, as
-//! its own web server guide does; PHP sees the visitor's address, which
+//! Only `public_html/index.php` runs, and only `plugins`, `program` and
+//! `skins` are served, without scripts, hidden files and README/composer
+//! files; PHP sees the visitor's address, which
 //! Roundcube's per-address protections need, and this server's port; a
 //! `Proxy` request header is dropped (httpoxy); the response streams
 //! instead of being buffered whole.
@@ -36,22 +36,29 @@ static UPLOADS: Semaphore = Semaphore::const_new(10);
 const CONNECT: Duration = Duration::from_secs(5);
 const READ: Duration = Duration::from_secs(300);
 
-/// Paths Roundcube's own web server configuration refuses.
-fn private(rel: &str) -> bool {
-    let first = rel.split('/').next().unwrap_or_default();
+/// The file below Roundcube's folder that a path without a script names:
+/// only from the folders with public files, never a script or a note about
+/// the software. Roundcube addresses them as `static.php/<file>`; they are
+/// read here instead of through PHP.
+fn public_file(rel: &str) -> Option<&str> {
+    let rel = rel.strip_prefix("static.php/").unwrap_or(rel);
+    let (folder, _) = rel.split_once('/')?;
     let name = rel.rsplit('/').next().unwrap_or_default();
-    ["bin", "SQL", "config", "temp", "logs", "installer"].contains(&first)
-        || rel.split('/').any(|s| s.starts_with('.'))
-        || [
+    let public = ["plugins", "program", "skins"].contains(&folder)
+        && !rel.split('/').any(|s| s.starts_with('.'))
+        && !name.to_ascii_lowercase().ends_with(".php")
+        && ![
             "README",
             "INSTALL",
             "LICENSE",
             "CHANGELOG",
             "UPGRADING",
+            "SECURITY",
             "composer.",
         ]
         .iter()
-        .any(|p| name.starts_with(p))
+        .any(|p| name.starts_with(p));
+    public.then_some(rel)
 }
 
 /// `/roundcube` and everything below it.
@@ -67,20 +74,23 @@ pub async fn handle(State(state): State<AppState>, req: Request) -> Response {
     } else {
         rel
     };
-    if static_files::relative(&format!("/{rel}")).is_none() || private(&rel) {
+    if static_files::relative(&format!("/{rel}")).is_none() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if rel.ends_with(".php") {
-        return php(&state, req, &rel).await;
+    if rel == "index.php" {
+        return php(&state, req).await;
     }
-    let file = state.config.webmail_root.join(&rel);
+    let Some(file) = public_file(&rel) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let file = state.config.webmail_root.join(file);
     match static_files::file(&file, req.method(), req.headers(), Caching::Revalidate).await {
         Some(response) => response,
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
-fn parameters(state: &AppState, req: &Request, rel: &str) -> Vec<(String, String)> {
+fn parameters(state: &AppState, req: &Request) -> Vec<(String, String)> {
     let tls = req.extensions().get::<ConnInfo>().is_some_and(|c| c.tls);
     let client = req
         .extensions()
@@ -113,10 +123,12 @@ fn parameters(state: &AppState, req: &Request, rel: &str) -> Vec<(String, String
             .to_owned()
     };
     let mut params: Vec<(String, String)> = [
-        ("SCRIPT_FILENAME", format!("{script_root}/{rel}")),
-        ("SCRIPT_NAME", format!("/{rel}")),
-        ("PATH_INFO", format!("/{rel}")),
-        ("DOCUMENT_ROOT", script_root.to_owned()),
+        (
+            "SCRIPT_FILENAME",
+            format!("{script_root}/public_html/index.php"),
+        ),
+        ("SCRIPT_NAME", "/index.php".to_owned()),
+        ("DOCUMENT_ROOT", format!("{script_root}/public_html")),
         ("REQUEST_METHOD", req.method().to_string()),
         ("REQUEST_URI", request_uri),
         ("QUERY_STRING", query.to_owned()),
@@ -168,8 +180,8 @@ fn bad_gateway(err: &dyn std::fmt::Display) -> Response {
     (StatusCode::BAD_GATEWAY, "Webmail is unavailable").into_response()
 }
 
-async fn php(state: &AppState, req: Request, rel: &str) -> Response {
-    let params = parameters(state, &req, rel);
+async fn php(state: &AppState, req: Request) -> Response {
+    let params = parameters(state, &req);
     let mut body = req.into_body().into_data_stream();
     let mut start = Vec::new();
     while start.len() <= SMALL_BODY {
@@ -307,26 +319,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn private_paths() {
+    fn public_files() {
         for path in [
             "config/config.inc.php",
             "logs/errors.log",
             "temp/x",
             "installer/index.php",
+            "installer.php",
+            "static.php",
+            "static.php/config/config.inc.php",
+            "static.php/plugins/password/config.inc.php",
+            "static.php/static.php/skins/x.css",
             ".htaccess",
             "plugins/x/.git/config",
+            "plugins/x/composer.json",
+            "plugins/x/x.php",
+            "program/include/iniset.php",
+            "public_html/index.php",
+            "vendor/bin/rst2html5",
             "composer.json",
             "README.md",
+            "SECURITY.md",
         ] {
-            assert!(private(path), "{path}");
+            assert_eq!(public_file(path), None, "{path}");
         }
         for path in [
-            "index.php",
             "skins/elastic/styles.css",
             "program/js/app.js",
             "plugins/x/x.js",
         ] {
-            assert!(!private(path), "{path}");
+            assert_eq!(public_file(path), Some(path));
+            assert_eq!(public_file(&format!("static.php/{path}")), Some(path));
         }
     }
 }

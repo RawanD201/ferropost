@@ -1,3 +1,5 @@
+# Debian 12 on purpose: Debian 13 has Dovecot 2.4, which cannot read the
+# configuration in conf/dovecot. Debian 12 gets security updates until June 2028.
 FROM debian:bookworm-slim
 
 ARG DEBIAN_FRONTEND=noninteractive

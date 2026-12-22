@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV LC_ALL=C
@@ -21,7 +21,7 @@ RUN groupadd -g 102 postfix \
 	ca-certificates \
 	curl \
 	dirmngr \
-	dnsutils \
+	bind9-dnsutils \
 	gnupg \
 	libsasl2-modules \
 	postgresql-client \

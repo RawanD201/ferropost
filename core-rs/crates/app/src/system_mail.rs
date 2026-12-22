@@ -1,12 +1,19 @@
 //! Mail the platform sends itself: subscription confirmations, welcome and
 //! unsubscribe notices. Sent from `noreply@<default sender domain>`, whose
-//! mailbox is created on first use.
+//! mailbox is created on first use. Mail the server does not take yet is tried
+//! again for a quarter of an hour.
+
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig};
+use ferropost_sender::smtp::{Outgoing, SmtpConfig, SubmitError, Submitter};
 use ferropost_sender::template::{RenderData, Subscriber, render};
 
 use crate::state::AppState;
+
+/// Waits between the tries while the mail server is down or refuses the
+/// message for now, in seconds.
+const RETRY_AFTER: [u64; 4] = [30, 120, 300, 600];
 
 pub struct SystemMail {
     pub to: String,
@@ -58,23 +65,35 @@ pub async fn send(state: &AppState, mail: SystemMail) -> Result<()> {
         .context("no active sending domain; add one first")?;
     let address = format!("noreply@{domain}");
     let password = noreply_password(state, &address, &domain).await?;
-    let mailer = Mailer::new(&SmtpConfig {
+    let config = SmtpConfig {
         host: state.config.smtp_host.clone(),
         port: state.config.smtp_port,
         username: address.clone(),
         password,
-    })?;
-    mailer
-        .send(&Outgoing {
-            message_id: ferropost_sender::smtp::message_id(&address),
-            from_email: address,
-            from_name: Some("noreply".to_owned()),
-            to: vec![mail.to],
-            subject: render(&mail.subject, &data),
-            html: render(&html, &html_data),
-            headers: Vec::new(),
-        })
-        .await
+    };
+    let submitter = Submitter::new(config, 1)?;
+    let message = Outgoing {
+        message_id: ferropost_sender::smtp::message_id(&address),
+        from_email: address,
+        from_name: Some("noreply".to_owned()),
+        to: vec![mail.to],
+        subject: render(&mail.subject, &data),
+        html: render(&html, &html_data),
+        headers: Vec::new(),
+    };
+    let mut waits = RETRY_AFTER.into_iter();
+    loop {
+        let err = match submitter.submit(&message).await {
+            Ok(()) => return Ok(()),
+            Err(SubmitError::Final(err)) => return Err(err),
+            Err(SubmitError::Unreachable(err) | SubmitError::Temporary(err)) => err,
+        };
+        let Some(secs) = waits.next() else {
+            return Err(err);
+        };
+        tracing::info!(error = %format!("{err:#}"), "system mail not taken yet; trying again in {secs} s");
+        tokio::time::sleep(Duration::from_secs(secs)).await;
+    }
 }
 
 /// The subscriber with attributes safe to put in HTML: they can come from

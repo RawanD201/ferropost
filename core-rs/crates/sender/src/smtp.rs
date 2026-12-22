@@ -36,9 +36,9 @@ pub struct Outgoing {
 
 /// `<unix-millis.32-hex@sender-domain>`.
 pub fn message_id(from_email: &str) -> String {
-    use rand::RngCore;
+    use rand::Rng;
     let mut random = [0u8; 16];
-    rand::rngs::OsRng.fill_bytes(&mut random);
+    rand::rng().fill_bytes(&mut random);
     let hex: String = random.iter().map(|b| format!("{b:02x}")).collect();
     let domain = from_email.split_once('@').map_or("ferropost", |(_, d)| d);
     format!("<{}.{hex}@{domain}>", chrono::Utc::now().timestamp_millis())
@@ -166,11 +166,11 @@ pub fn encode_mailbox_password(password: &str) -> String {
 
 /// A random 16-character password.
 pub fn random_password() -> String {
-    use rand::Rng;
+    use rand::RngExt;
     const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    let mut rng = rand::rngs::OsRng;
+    let mut rng = rand::rng();
     (0..16)
-        .map(|_| char::from(CHARS[rng.gen_range(0..CHARS.len())]))
+        .map(|_| char::from(CHARS[rng.random_range(0..CHARS.len())]))
         .collect()
 }
 

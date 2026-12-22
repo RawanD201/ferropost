@@ -62,6 +62,16 @@ pub struct Counts {
 }
 
 impl Counts {
+    pub fn sum<'a>(parts: impl Iterator<Item = &'a Self>) -> Self {
+        parts.fold(Self::default(), |all, part| Self {
+            sends: all.sends + part.sends,
+            delivered: all.delivered + part.delivered,
+            bounced: all.bounced + part.bounced,
+            opened: all.opened + part.opened,
+            clicked: all.clicked + part.clicked,
+        })
+    }
+
     pub fn failed(&self) -> i64 {
         self.sends - self.delivered
     }

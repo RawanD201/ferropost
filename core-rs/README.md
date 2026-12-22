@@ -44,9 +44,9 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 
 | Job | Notes |
 |---|---|
-| `maillog` | Follows `logs/postfix/mail.log` with a file cursor stored in the same transaction as the rows (exactly once; finishes `mail.log.1` after rotation; on an older install it starts where BillionMail stopped). Copies local deliveries every minute with a one-hour overlap. |
+| `maillog` | Follows `logs/postfix/mail.log` with a file cursor stored in the same transaction as the rows (exactly once; finishes the rotated file, `mail-<date>.log`, which stays uncompressed for a day; on an older install it starts where BillionMail stopped). Copies local deliveries every minute with a one-hour overlap. |
 | `warmup` | Hourly (and at start-up): re-scores each sending IP in warmup and each of its eight provider groups from delivery, bounce, open, click and complaint data, then moves the warmup period and progress along. One aggregate query per score; a lock keeps a pass from running twice. |
-| `campaigns` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute. Pausing and changing the speed act on this sender. |
+| `campaigns` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute, large ones less often (a second per thousand recipients, at most 15 minutes). Pausing and changing the speed act on this sender. |
 | `api_mail` | Sends mail queued through the send API (`api_mail_logs`) continuously, woken as soon as the API queues mail, with the same claim-and-settle queue as campaigns. |
 | `mailboxes` | At start-up lower-cases addresses and, once per install, enables Dovecot's maildir quota. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). |
 | `relay` | At start-up runs a one-off `main.cf` migration for older installs (their marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result. Every 5 minutes also retries a Postfix update that failed. |
@@ -57,7 +57,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `domains` | At start-up makes missing DKIM keys, rewrites rspamd's `dkim_signing.conf` only if it changed and makes existing private keys readable by rspamd only. Every 5 minutes checks every domain's DNS records (cached for the domain list) and makes keys that went missing. Every 5 minutes also retries an rspamd restart that failed. |
 | `askai` | Reads the brand site of every AskAI project not read yet, every 10 minutes (a new project is read at once). |
 | `log_maintenance` | Ten minutes after start-up and then daily, gzips the core's logs from before today, keeps the newest thirty of each kind and packs operation-log days older than a month into `.tar.gz`. fail2ban is told about each new day's access log as `ferropost` creates it. |
-| `abnormal_recipient` | Every 30 minutes counts one more failure for each address that bounced since the last pass (latest reason kept, one statement); campaigns skip an address at 3. |
+| `abnormal_recipient` | Every 30 minutes counts one more failure for each address that bounced since the last pass, as far as the mail log has been stored (latest reason kept, one statement); campaigns skip an address at 3. |
 
 ## Routes
 
@@ -90,7 +90,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/askai/chat/*` (all 9 routes) | AskAI chats designing email templates, streamed as server-sent events, in files under `conf/chat/`. |
 | Console files, `/roundcube/*` | The built console (`public/dist`), the subscription pages (`public/html`) and `index.html` for the console's own routes; Roundcube through PHP-FPM's FastCGI socket. `/swagger` and `/api.json` show the API's documentation while the switch in Settings is on; `python3 core-rs/api-docs.py` generates it from the routes' source, and CI fails when it is out of date. |
 | `/rspamd/*` | rspamd's web interface, logged in with the controller password, for admins (a cookie bound to their login session). |
-| `/api/settings/*` (all 16 routes) | System settings: the config page, `.env` keys, the IP whitelist, the console certificate, the reverse-proxy URL, the API token, the API docs switch, blacklist switches and the alert mailbox. Applied at once, without a restart. |
+| `/api/settings/*` (all 16 routes) | System settings: the config page, `.env` keys, the IP whitelist, the console certificate, the reverse-proxy URL, the API token, the API docs switch, blacklist switches and the alert mailbox. Applied at once, without a restart, except `RETENTION_DAYS`: the mail containers read it when they are created (`docker compose up -d`). |
 | `/api/docker_api/*` (all 3 routes) | The platform's containers: list, usage (as `docker stats` computes it), restart. |
 | `/api/file/download`, `/api/file/read` | Not implemented: answers 501. |
 | `/api/tags/*` (all 6 routes) | List: one query with a join instead of N+1 group lookups, literal keyword match. Writes: the unique constraint decides duplicates; bulk tagging is one all-or-nothing statement and matches addresses case-insensitively. |
@@ -112,8 +112,10 @@ without a restart. Settings of the core itself use `FERROPOST_*` process variabl
 | `FERROPOST_REDIS_URL` | `redis:6379` (container) / `127.0.0.1:26379` | Override for development |
 | `FERROPOST_HTTP_PORT` / `FERROPOST_HTTPS_PORT` | `.env` values, then 80/443 | Listener ports |
 | `FERROPOST_SSL_DIR` | `/etc/ssl/mail` | Default and per-domain certificates |
-| `FERROPOST_TRUSTED_PROXIES` | none | CIDRs allowed to set `X-Forwarded-For` (e.g. a reverse proxy in front) |
-| `FERROPOST_SERVER_IP` | looked up online (kept for an hour; a failed lookup is retried after a minute) | Public IP always allowed by the whitelist |
+| `FERROPOST_CONF_DIR` | `$FERROPOST_ROOT/../conf` | Configuration files shared with the mail services |
+| `FERROPOST_DB_MAX_CONNECTIONS` | 20 | Size of the database connection pool |
+| `FERROPOST_TRUSTED_PROXIES` | none | CIDRs allowed to set `X-Forwarded-For` (e.g. a reverse proxy in front). In `.env`, passed on by `docker-compose.yml` |
+| `FERROPOST_SERVER_IP` | looked up online (kept for an hour; a failed lookup is retried after a minute) | Public IP always allowed by the whitelist. In `.env`, as above |
 | `FERROPOST_JWT_SECRET` | `DBPASS`+`REDISPASS` | Signs the login tokens |
 | `FERROPOST_ACCESS_LOG_DIR` | `$FERROPOST_ROOT/logs` | fail2ban access log directory |
 | `FERROPOST_RUST_JOBS` | `all` | Background jobs to run (see above); `none` for none |
@@ -142,7 +144,7 @@ cargo test                                        # unit tests, no services need
 # End-to-end tests against real Postgres/Redis (schema is recreated):
 docker run -d --rm --name bmrs-test-pg -e POSTGRES_PASSWORD=test -e POSTGRES_USER=ferropost \
   -e POSTGRES_DB=ferropost -p 127.0.0.1:55432:5432 postgres:17-alpine
-docker run -d --rm --name bmrs-test-redis -p 127.0.0.1:56379:6379 redis:7-alpine --requirepass test
+docker run -d --rm --name bmrs-test-redis -p 127.0.0.1:56379:6379 redis:8.2-alpine --requirepass test
 FERROPOST_TEST_DATABASE_URL=postgres://ferropost:test@127.0.0.1:55432/ferropost \
 FERROPOST_TEST_REDIS_URL=redis://:test@127.0.0.1:56379/1 cargo test --tests
 ```
@@ -179,7 +181,7 @@ by hand with `force` to do so at once.
 `Dockerfiles/core/Dockerfile` has three stages:
 
 - **console:** `pnpm install --frozen-lockfile` and `pnpm build` (Node 26,
-  pnpm 12.20.0). Dependencies' install scripts stay off; the list is in
+  pnpm 12.28.0). Dependencies' install scripts stay off; the list is in
   `core/frontend/pnpm-workspace.yaml`, as pnpm stops an install on scripts
   nobody decided on.
 - **core:** a static musl `ferropost` (`cargo build --release --locked`). The
@@ -280,7 +282,8 @@ so mail is never lost or sent twice.
 - **Errors:** internal errors return a generic message and are logged.
   Business errors carry a code (400 rejected, 404 not found, 409 conflict).
   Empty lists are `[]`, and `page_size` is capped at 1000.
-- **Connections:** one that sends nothing for 30 seconds is closed; HTTP/2
+- **Connections:** a client may hold 512 open, a trusted proxy any number.
+  One that sends nothing for 30 seconds is closed; HTTP/2
   connections are pinged every minute. Renewed per-domain certificates are
   loaded within 5 minutes, without a restart. Without a default certificate an
   in-memory self-signed one is used.
@@ -300,7 +303,9 @@ so mail is never lost or sent twice.
 - **Subscribe form:** it is public, so it never changes an existing contact:
   attributes (50 per submission, 1000 characters each, without `<` and `>`)
   are kept only for an address new to the group. One confirmation or welcome
-  mail per address and group goes out per 10 minutes. On a double opt-in list, someone who left is re-added
+  mail per address and group goes out per 10 minutes; `+tag` addresses, and
+  Gmail ones that differ in dots, count as one. A client (an IPv6 one is its
+  /64) may submit 100 forms in 10 minutes. On a double opt-in list, someone who left is re-added
   only after confirming again. Confirmation links from older installs are
   refused, as they can be forged.
 - **Unsubscribe links** are signed with a random secret. Older installs' links
@@ -333,11 +338,13 @@ so mail is never lost or sent twice.
 - **Send API:** a key sends only as mailboxes on its own domain. Expired keys
   are refused, and people who unsubscribed from the API's group are not
   mailed. Mail queued while Postfix is down waits up to 24 hours. An empty IP
-  whitelist allows everyone. `batch_send` takes at most 50,000 recipients and
-  512 MB of `attribs` over all of them.
-- **Tracking links:** the link format carries its own key, so anyone can read
-  or forge one. A click therefore counts and redirects only when this server
-  logged its message ID, and only to `http` or `https`. Unsubscribe links are
+  whitelist allows everyone. Switching a key off also holds the mail it
+  queued; deleting the key drops it. `batch_send` takes at most 50,000
+  recipients and 512 MB of `attribs` over all of them.
+- **Tracking links** are signed, and redirect only to `http` or `https`.
+  Older installs' links carry their own key, so anyone can forge one: they
+  count and redirect only for a message ID this server logged before its
+  first migration, which is older than any signed link. Unsubscribe links are
   not click-tracked.
 - **Mail log:** each line is counted exactly once, across restarts and
   rotation. Charts use one time zone (`TZ`) and calendar months.
@@ -349,6 +356,8 @@ so mail is never lost or sent twice.
   and an export holds hashes: users keep their passwords on a new server, but
   a mailbox that sends campaigns needs a new one there. An imported mailbox
   without a password gets a random one.
+- **Mail sessions:** a new password set in the console, switching a mailbox off
+  and deleting it (or its domain) end its open IMAP and POP3 sessions.
 - **Sender addresses:** a signed-in user sends only from its own address and
   from aliases, catch-alls and alias domains that deliver to it (the envelope
   sender; Postfix does not compare the `From:` header). `main.cf` says how to
@@ -408,8 +417,10 @@ so mail is never lost or sent twice.
   runs in a sandboxed frame without scripts.
 - **Console files:** assets under `/static/` are cached for a year, everything
   else is revalidated with an ETag.
-- **Roundcube:** its private folders, hidden files and README/composer files
-  are refused. PHP sees the visitor's own address.
+- **Roundcube:** only `public_html/index.php` runs, and only `plugins`,
+  `program` and `skins` are served (Roundcube addresses them through
+  `static.php`), without scripts, hidden files and README/composer files. PHP
+  sees the visitor's own address.
 - **Start-up:** applies the schema migrations, syncs the administrator's login
   from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (which `ferropost.sh change-password` relies
   on), issues the first API token, writes rspamd's controller password and

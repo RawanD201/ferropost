@@ -3,8 +3,16 @@
 # ones built on this server. Compose itself never pulls them.
 name: ferropost
 
+# Docker keeps container output without a limit unless told otherwise.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
     pgsql:
+      logging: *logging
       image: postgres:17.12-alpine
       hostname: pgsql
       volumes:
@@ -24,7 +32,8 @@ services:
             - pgsql
 
     redis:
-      image: redis:7.4.12-alpine
+      logging: *logging
+      image: redis:8.2.13-alpine
       hostname: redis
       entrypoint: ["/bin/sh","/redis-conf.sh"]
       volumes:
@@ -44,6 +53,7 @@ services:
             - redis
 
     rspamd:
+      logging: *logging
       image: ferropost/rspamd:local
       build: Dockerfiles/rspamd
       pull_policy: never
@@ -67,6 +77,7 @@ services:
             - rspamd
 
     dovecot:
+      logging: *logging
       image: ferropost/dovecot:local
       build: Dockerfiles/dovecot
       pull_policy: never
@@ -111,6 +122,7 @@ services:
             - dovecot
 
     postfix:
+      logging: *logging
       image: ferropost/postfix:local
       build: Dockerfiles/postfix
       pull_policy: never
@@ -151,7 +163,8 @@ services:
 
 
     webmail:
-      image: roundcube/roundcubemail:1.6.22-fpm-alpine
+      logging: *logging
+      image: roundcube/roundcubemail:1.7.7-fpm-alpine
       hostname: roundcube
       depends_on:
         - pgsql
@@ -182,12 +195,15 @@ services:
             - webmail
 
     core:
+      logging: *logging
       image: ferropost/core:local
       build:
         context: .
         dockerfile: Dockerfiles/core/Dockerfile
       pull_policy: never
       hostname: core-manage
+      # The core records the mail it is submitting before it exits.
+      stop_grace_period: 1m
       depends_on:
         - pgsql
       volumes:
@@ -210,6 +226,8 @@ services:
       environment:
         - TZ=${TZ}
         - FAIL2BAN_INIT=${FAIL2BAN_INIT:-y}
+        - FERROPOST_TRUSTED_PROXIES=${FERROPOST_TRUSTED_PROXIES:-}
+        - FERROPOST_SERVER_IP=${FERROPOST_SERVER_IP:-}
       cap_add:
         - NET_BIND_SERVICE
         - NET_ADMIN
@@ -218,6 +236,10 @@ services:
         - "${HTTP_PORT:-80}:${HTTP_PORT:-80}"
         - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
       restart: always
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
       networks:
         ferropost-network:
           aliases:

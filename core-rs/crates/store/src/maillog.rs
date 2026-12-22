@@ -20,8 +20,7 @@ pub struct Cursor {
 }
 
 const CURSOR_OPTION: &str = "ferropost_maillog_cursor";
-/// The watermark of older installs, still maintained so one can be switched
-/// back.
+/// The time of the newest line stored, under the name older installs use.
 const OLD_WATERMARK: &str = "last_maillog_time_millis";
 const AGGREGATE_WATERMARK: &str = "last_maillog_aggregate_time_millis";
 
@@ -31,9 +30,9 @@ pub async fn cursor(pg: &PgPool) -> Result<Option<Cursor>> {
         .and_then(|raw| serde_json::from_str(&raw).ok()))
 }
 
-/// The last log time an older install processed, used once to start where
-/// it stopped.
-pub async fn old_watermark(pg: &PgPool) -> Result<i64> {
+/// The time (Unix ms) of the newest log line stored, 0 before the first. An
+/// older install's is used once to start where it stopped.
+pub async fn newest_stored(pg: &PgPool) -> Result<i64> {
     Ok(crate::options::get(pg, OLD_WATERMARK)
         .await?
         .and_then(|v| v.parse().ok())
@@ -119,7 +118,7 @@ pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -
         .bind(
             message_ids
                 .iter()
-                .map(|(_, _, m)| m.as_str())
+                .map(|(_, _, m)| crate::indexable(m))
                 .collect::<Vec<_>>(),
         )
         .execute(&mut *tx)
@@ -141,7 +140,7 @@ pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -
         .bind(
             senders
                 .iter()
-                .map(|(_, _, s, _)| s.as_str())
+                .map(|(_, _, s, _)| crate::indexable(s))
                 .collect::<Vec<_>>(),
         )
         .bind(
@@ -245,7 +244,7 @@ async fn upsert_deliveries(
         )
         .bind(
             rows.iter()
-                .map(|(_, d)| d.recipient.as_str())
+                .map(|(_, d)| crate::indexable(&d.recipient))
                 .collect::<Vec<_>>(),
         )
         .bind(rows.iter().map(|(_, d)| d.delay as f32).collect::<Vec<_>>())

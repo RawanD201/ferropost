@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use axum::body::{Body, Bytes};
 use axum::http::header;
 use axum::response::Response;
@@ -25,11 +25,11 @@ use ferropost_domain::askai::{
 };
 use md5::{Digest, Md5};
 use serde::Serialize;
-use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
 use super::fetch::read_body;
+use super::files::{read, read_for_edit, write};
 use super::openai::{ChatModel, MAX_ANSWER_BYTES};
 use super::projects::{self, now};
 use crate::state::AppState;
@@ -60,18 +60,6 @@ pub fn folder(state: &AppState, chat_id: &str) -> Result<PathBuf> {
         bail!("invalid chat id");
     }
     Ok(root(state).join(chat_id))
-}
-
-fn read<T: DeserializeOwned>(path: &Path) -> Option<T> {
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-}
-
-fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    crate::fsio::write_atomic(path, &serde_json::to_vec(value)?, 0o644)
-        .with_context(|| format!("write {}", path.display()))
 }
 
 pub fn temp(state: &AppState, chat_id: &str) -> Option<TempChat> {
@@ -211,7 +199,7 @@ pub async fn copy(state: &AppState, chat_id: &str, domain: &str) -> Result<(Stri
     {
         let _writes = WRITES.lock().await;
         let path = folder(state, &id)?.join("info.json");
-        let mut copied: ChatInfo = read(&path).unwrap_or_default();
+        let mut copied: ChatInfo = read_for_edit(&path)?.unwrap_or_default();
         copied.prompt = info.prompt;
         copied.supplier_name = info.supplier_name;
         copied.model_id = info.model_id;
@@ -874,7 +862,7 @@ async fn save_answer(
     let path = dir.join("message.json");
     let _writes = WRITES.lock().await;
     still_there(&dir)?;
-    let mut all: Vec<ChatMessage> = read(&path).unwrap_or_default();
+    let mut all: Vec<ChatMessage> = read_for_edit(&path)?.unwrap_or_default();
     all.push(question);
     all.push(answer);
     write(&path, &all)
@@ -884,7 +872,7 @@ async fn save_answer(
 pub async fn use_model(state: &AppState, chat_id: &str, model: &ChatModel) -> Result<()> {
     let path = folder(state, chat_id)?.join("info.json");
     let _writes = WRITES.lock().await;
-    let mut info: ChatInfo = read(&path).ok_or_else(|| anyhow!("Chat not found"))?;
+    let mut info: ChatInfo = read_for_edit(&path)?.context("Chat not found")?;
     info.supplier_name = model.supplier.clone();
     info.model_id = model.model_id.clone();
     info.update_time = now();

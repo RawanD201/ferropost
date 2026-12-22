@@ -3,6 +3,7 @@
 //! Terminates HTTP/HTTPS on the console ports and serves the API, the
 //! console's files and Roundcube.
 
+mod clients;
 mod listener;
 mod tls;
 
@@ -19,6 +20,8 @@ use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::Layer;
 
+/// For the jobs, and again for open connections. Supervisor and Docker wait
+/// longer than both together (`stopwaitsecs`, `stop_grace_period`).
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(15);
 
 fn main() -> ExitCode {
@@ -43,7 +46,10 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run(config)) {
+    let result = runtime.block_on(run(config));
+    // Dropping the runtime would wait for blocking work without a limit.
+    runtime.shutdown_timeout(Duration::from_secs(5));
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             tracing::error!(error = %format!("{err:#}"), "fatal");
@@ -132,21 +138,34 @@ async fn run(config: Config) -> Result<()> {
         let graceful = graceful.clone();
         move || graceful.watcher()
     };
+    let clients = {
+        let trusted = config.trusted_proxies.clone();
+        clients::Clients::new(move |peer| ferropost_api::conn::connection_key(peer, &trusted))
+    };
     let http_task = tokio::spawn(listener::serve(
         http,
         app.clone(),
         None,
+        clients.clone(),
         watcher.clone(),
         stop_rx.clone(),
     ));
-    let https_task = tokio::spawn(listener::serve(https, app, Some(certs), watcher, stop_rx));
+    let https_task = tokio::spawn(listener::serve(
+        https,
+        app,
+        Some(certs),
+        clients,
+        watcher,
+        stop_rx,
+    ));
 
     shutdown_signal().await;
     tracing::info!("shutting down");
     let _ = stop_tx.send(true);
     let _ = tokio::join!(http_task, https_task);
+    let deadline = tokio::time::Instant::now() + SHUTDOWN_GRACE;
     for job in jobs {
-        let _ = tokio::time::timeout(SHUTDOWN_GRACE, job).await;
+        let _ = tokio::time::timeout_at(deadline, job).await;
     }
 
     let graceful = Arc::try_unwrap(graceful).unwrap_or_else(|_| GracefulShutdown::new());

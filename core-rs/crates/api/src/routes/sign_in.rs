@@ -10,7 +10,6 @@
 //! parallel requests cannot get around the lock; a new password ends the
 //! sessions signed in with the old one.
 
-use std::net::{IpAddr, Ipv6Addr};
 use std::sync::LazyLock;
 
 use axum::Extension;
@@ -23,7 +22,7 @@ use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
 use ferropost_store::rbac::{self, LoginAccount};
 use ferropost_store::tokens;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
@@ -31,7 +30,7 @@ use super::now;
 use crate::audit::Audit;
 use crate::auth::{REFRESH_TTL_SECS, TokenPair, new_session_id, password_stamp, session_current};
 use crate::body::ApiBody;
-use crate::conn::{ClientIp, ConnInfo};
+use crate::conn::{ClientIp, ConnInfo, client_key};
 use crate::de::opt_string;
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
@@ -115,18 +114,6 @@ fn with_cookie(response: impl IntoResponse, cookie: Option<HeaderValue>) -> Resp
     response
 }
 
-/// What failed logins are counted by: the address, or for IPv6 its /64
-/// network, as one client usually has all of it to choose from.
-fn client_key(ip: IpAddr) -> String {
-    match ip.to_canonical() {
-        IpAddr::V4(ip) => ip.to_string(),
-        IpAddr::V6(ip) => {
-            let network = u128::from(ip) & !u128::from(u64::MAX);
-            format!("{}/64", Ipv6Addr::from(network))
-        }
-    }
-}
-
 fn redis_down(e: anyhow::Error) -> ApiError {
     ApiError::Unavailable(format!("redis: {e:#}"))
 }
@@ -186,6 +173,7 @@ async fn login(
     let tls = conn.is_some_and(|c| c.0.tls);
     let (signed_in, cookie) = sign_in(&state, account, tls).await?;
     audit
+        .by(signed_in.account_info.id)
         .record_with(
             LogType::Login,
             &format!("The user:{} login was successful", signed_in.account_info.username),
@@ -468,6 +456,7 @@ async fn aapanel_sso(
     }
     let (signed_in, rspamd_cookie) = sign_in(&state, account, conn.tls).await?;
     audit
+        .by(signed_in.account_info.id)
         .record(
             LogType::Login,
             &format!(
@@ -494,16 +483,6 @@ async fn aapanel_sso(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn ipv6_clients_are_their_network() {
-        let key = |ip: &str| client_key(ip.parse().expect("ip"));
-        assert_eq!(key("203.0.113.9"), "203.0.113.9");
-        assert_eq!(key("::ffff:203.0.113.9"), "203.0.113.9");
-        assert_eq!(key("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::/64");
-        assert_eq!(key("2001:db8:1:2::1"), key("2001:db8:1:2:ffff::9"));
-        assert_ne!(key("2001:db8:1:2::1"), key("2001:db8:1:3::1"));
-    }
 
     #[test]
     fn sso_signature_covers_timestamp_nonce_and_username() {

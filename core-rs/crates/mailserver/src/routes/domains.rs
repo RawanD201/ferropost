@@ -40,7 +40,7 @@ use crate::state::AppState;
 use crate::validate;
 
 const FLAG: &[i64] = &[0, 1];
-const DEFAULT_OPTION: &str = "default_sender_domain";
+const DEFAULT_OPTION: &str = ferropost_store::options::DEFAULT_SENDER_DOMAIN;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -522,6 +522,7 @@ async fn delete(
             &[&domain],
         )));
     };
+    crate::maildir::end_sessions(&state, vec![format!("*@{domain}")]);
     sync_signing_soon(&state);
     if removed.relay_bindings > 0 {
         let st = state.clone();

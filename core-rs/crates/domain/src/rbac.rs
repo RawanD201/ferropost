@@ -55,6 +55,9 @@ pub fn route_info(path: &str) -> RouteInfo {
         .unwrap_or_default();
 
     let (resource, action) = match api_segments(path) {
+        // The dashboard has no action in its path; without this only admins
+        // could open it.
+        None if path == "/api/overview" => ("overview".to_owned(), "read".to_owned()),
         Some((resource, action)) => (resource.to_owned(), crud_action(action).to_owned()),
         None => (String::new(), String::new()),
     };
@@ -164,6 +167,7 @@ mod tests {
             ("/", "", "", ""),
             ("/api/unknown/list", "", "read", "unknown"),
             ("/api/domains", "domains", "", ""),
+            ("/api/overview", "overview", "read", "overview"),
             (
                 "/api/batch_mail/something/extra",
                 "batch_mail",

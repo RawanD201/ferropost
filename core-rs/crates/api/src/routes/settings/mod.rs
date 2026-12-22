@@ -391,8 +391,16 @@ async fn apply(
         }
         None => {}
     }
-    if value_of("FERROPOST_HOSTNAME").is_some() {
+    if let Some(host) = value_of("FERROPOST_HOSTNAME") {
         state.caches.base_urls.invalidate_all();
+        let (state, host) = (state.clone(), host.to_owned());
+        tokio::spawn(async move {
+            if let Err(err) =
+                ferropost_mailserver::domains::tell_postfix_hostname(&state, &host).await
+            {
+                tracing::warn!(error = %format!("{err:#}"), "Postfix host name not updated");
+            }
+        });
     }
     for (key, value) in &changed {
         let shown = if rules::is_secret(key.env) {

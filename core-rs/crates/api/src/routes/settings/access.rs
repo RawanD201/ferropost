@@ -20,7 +20,7 @@ use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
 use crate::state::AppState;
 
-pub const REVERSE_PROXY: &str = "reverse_proxy_domain";
+pub const REVERSE_PROXY: &str = ferropost_store::options::REVERSE_PROXY;
 pub const API_DOC_ENABLED: &str = "API_DOC_ENABLED";
 
 pub fn routes() -> Router<AppState> {

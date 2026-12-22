@@ -4,6 +4,10 @@ use anyhow::Result;
 use sqlx::PgPool;
 
 pub const CURRENT_LANGUAGE: &str = "CurrentLanguage";
+/// The domain system mail is sent from.
+pub const DEFAULT_SENDER_DOMAIN: &str = "default_sender_domain";
+/// Public URL of the console behind a reverse proxy.
+pub const REVERSE_PROXY: &str = "reverse_proxy_domain";
 
 pub async fn get(pg: &PgPool, name: &str) -> Result<Option<String>> {
     let value = sqlx::query_scalar::<_, String>("SELECT value FROM bm_options WHERE name = $1")

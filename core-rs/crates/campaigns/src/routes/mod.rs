@@ -2,6 +2,8 @@
 
 pub use ferropost_app::now;
 
+pub mod campaign_stats;
+pub mod campaign_test_mail;
 pub mod campaigns;
 pub mod overview;
 pub mod send_api;

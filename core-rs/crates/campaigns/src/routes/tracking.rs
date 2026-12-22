@@ -29,7 +29,8 @@ async fn track(State(state): State<AppState>, Path(token): Path<String>) -> Resp
         Ok(known) => known,
         Err(err) => {
             tracing::warn!(error = %format!("{err:#}"), "tracking event not stored");
-            false
+            // A signed link is genuine: it works without the database too.
+            trusted
         }
     };
 

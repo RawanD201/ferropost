@@ -360,6 +360,11 @@ Update_Ferropost(){
 
     # The images for the code just merged are downloaded if published, else built.
     OLD_CORE_IMAGE=$(Core_Image_Id)
+    local name old_id
+    local -A OLD_IMAGES=()
+    for name in postfix dovecot rspamd; do
+        OLD_IMAGES[${name}]=$(Image_Id "ferropost/${name}:local")
+    done
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
         Red_Error "ERROR: Getting the Ferropost images failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
@@ -389,6 +394,13 @@ Update_Ferropost(){
         if [ -n "${KEPT_CORE_IMAGE}" ] && [ "${KEPT_CORE_IMAGE}" != "${OLD_CORE_IMAGE}" ] && [ "${KEPT_CORE_IMAGE}" != "${NEW_CORE_IMAGE}" ]; then
             docker image rm "${KEPT_CORE_IMAGE}" > /dev/null 2>&1
         fi
+        # So are the mail images replaced now.
+        for name in "${!OLD_IMAGES[@]}"; do
+            old_id=${OLD_IMAGES[${name}]}
+            if [ -n "${old_id}" ] && [ "${old_id}" != "$(Image_Id "ferropost/${name}:local")" ]; then
+                docker image rm "${old_id}" > /dev/null 2>&1
+            fi
+        done
     else
         echo -e "\033[31m❌ The code was updated, but Ferropost did not start. Check the messages above and the container logs, then run: ${DOCKER_COMPOSE} up -d\033[0m"
     fi

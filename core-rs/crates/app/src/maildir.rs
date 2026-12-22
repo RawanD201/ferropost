@@ -76,6 +76,21 @@ pub async fn recalc_now(container: &str, username: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Ends the open IMAP and POP3 sessions of `users` (addresses, or `*@domain`)
+/// in the background. Dovecot checks a login only when it is made: a session
+/// kept open would go on reading mail after the mailbox was switched off or
+/// got a new password.
+pub fn end_sessions(state: &AppState, users: Vec<String>) {
+    let container = state.config.dovecot_container.clone();
+    tokio::spawn(async move {
+        for user in users {
+            if let Err(err) = crate::docker::exec(&container, &["doveadm", "kick", &user]).await {
+                tracing::warn!(%user, error = %format!("{err:#}"), "mail sessions not ended");
+            }
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

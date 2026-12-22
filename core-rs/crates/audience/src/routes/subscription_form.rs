@@ -7,19 +7,20 @@
 //! value on the pages is HTML-escaped; the form token is signed and expires
 //! instead of living in a server session.
 
-use axum::Router;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
+use axum::{Extension, Router};
 use ferropost_domain::contacts::is_valid_email;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde_json::json;
 use sha2::Sha256;
 
-use super::subscriptions::join_group;
+use super::subscriptions::{join_group, limit_client};
+use crate::conn::ClientIp;
 use crate::envelope::ApiError;
 use crate::state::AppState;
 
@@ -129,7 +130,11 @@ fn form_fields(body: &[u8]) -> Vec<(String, String)> {
         .collect()
 }
 
-async fn submit(State(state): State<AppState>, body: Bytes) -> Result<Response, ApiError> {
+async fn submit(
+    State(state): State<AppState>,
+    Extension(ip): Extension<ClientIp>,
+    body: Bytes,
+) -> Result<Response, ApiError> {
     let fields = form_fields(&body);
     let field = |name: &str| {
         fields
@@ -150,11 +155,15 @@ async fn submit(State(state): State<AppState>, body: Bytes) -> Result<Response, 
     if !is_valid_email(&email) {
         return Ok(plain(StatusCode::BAD_REQUEST, "Invalid email format"));
     }
+    limit_client(&state, ip).await?;
     let name = field("name");
+    // Only public groups: a body can name more IDs than there are groups.
+    let public = ferropost_store::groups::public(&state.store.pg).await?;
     let mut group_ids: Vec<i32> = fields
         .iter()
         .filter(|(k, _)| k == "group_ids" || k == "group_ids[]")
         .filter_map(|(_, v)| v.trim().parse().ok())
+        .filter(|id| public.iter().any(|(group, _)| group == id))
         .collect();
     group_ids.sort_unstable();
     group_ids.dedup();

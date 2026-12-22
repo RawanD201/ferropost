@@ -15,7 +15,7 @@ use ferropost_domain::domains::{DKIM_SELECTORS, dkim_pub_file, dkim_value, dkim_
 use ferropost_domain::relay as relay_rules;
 use ferropost_domain::settings::is_valid_hostname;
 use ferropost_store::relay as relay_store;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use rsa::pkcs1::{DecodeRsaPrivateKey, EncodeRsaPrivateKey};
 use rsa::pkcs8::{DecodePrivateKey, EncodePublicKey, LineEnding};
 
@@ -40,7 +40,7 @@ fn rspamd_owner(state: &AppState) -> Option<(u32, u32)> {
         .map(|m| (m.uid(), m.gid()))
 }
 
-fn public_b64(key: &RsaPrivateKey) -> Result<String> {
+fn public_b64(key: &PrivateKey) -> Result<String> {
     let der = key
         .to_public_key()
         .to_public_key_der()
@@ -48,10 +48,10 @@ fn public_b64(key: &RsaPrivateKey) -> Result<String> {
     Ok(base64::engine::general_purpose::STANDARD.encode(der.as_bytes()))
 }
 
-fn load(pem: &str) -> Option<RsaPrivateKey> {
-    RsaPrivateKey::from_pkcs1_pem(pem)
+fn load(pem: &str) -> Option<PrivateKey> {
+    PrivateKey::from_pkcs1_pem(pem)
         .ok()
-        .or_else(|| RsaPrivateKey::from_pkcs8_pem(pem).ok())
+        .or_else(|| PrivateKey::from_pkcs8_pem(pem).ok())
 }
 
 /// Hands a new file to rspamd's user; where that is not possible (not
@@ -98,7 +98,7 @@ fn ensure_key(dir: &Path, selector: &str, bits: usize, owner: Option<(u32, u32)>
     }
     std::fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
     give_to_rspamd(dir, owner);
-    let key = RsaPrivateKey::new(&mut rand::rngs::OsRng, bits).context("generate DKIM key")?;
+    let key = PrivateKey::new(&mut rand::rng(), bits).context("generate DKIM key")?;
     let pem = key
         .to_pkcs1_pem(LineEnding::LF)
         .context("encode DKIM key")?;

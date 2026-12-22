@@ -158,4 +158,20 @@ async fn ingests_mail_log() {
             .await
             .expect("watermark");
     assert_eq!(watermark, "1763204400000", "the old watermark follows");
+
+    // A Message-ID longer than an index takes does not stop the log.
+    let long: String = (0..4000).map(|n| (n * 7919 % 10_007).to_string()).collect();
+    append(
+        &log,
+        &format!("2025-11-15T11:01:00Z mail postfix/cleanup[1]: Q7: message-id=<{long}@x>\n"),
+    );
+    drain(&tailer).await;
+    assert_eq!(
+        count(
+            &pg,
+            "SELECT COUNT(*) FROM mailstat_message_ids WHERE postfix_message_id = 'Q7'"
+        )
+        .await,
+        1
+    );
 }

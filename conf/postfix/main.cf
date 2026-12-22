@@ -21,6 +21,8 @@ readme_directory = no
 # fresh installs.
 compatibility_level = 3.7
 mail_name = Ferropost
+# Queue IDs that are never used again: the statistics are kept by them
+enable_long_queue_ids = yes
 
 smtp_header_checks = pcre:/etc/postfix/conf/header_checks
 lmtp_header_checks = pcre:/etc/postfix/conf/header_checks

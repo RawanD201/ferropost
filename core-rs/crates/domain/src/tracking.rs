@@ -14,10 +14,10 @@
 
 use aes::Aes128;
 use aes::cipher::block_padding::Pkcs7;
-use aes::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
@@ -131,7 +131,7 @@ pub fn decode_legacy(token: &str) -> Result<TrackingEvent, TokenError> {
 
     let plaintext = Decryptor::new_from_slices(&key, &iv)
         .map_err(|_| TokenError::Malformed)?
-        .decrypt_padded_vec_mut::<Pkcs7>(ciphertext)
+        .decrypt_padded_vec::<Pkcs7>(ciphertext)
         .map_err(|_| TokenError::Malformed)?;
     let event: TrackingEvent =
         serde_json::from_slice(&plaintext).map_err(|_| TokenError::Invalid)?;
@@ -157,7 +157,7 @@ fn validate(event: TrackingEvent) -> Result<TrackingEvent, TokenError> {
 /// tests; new links are signed).
 pub fn encode_legacy(event: &TrackingEvent, key: [u8; 16], iv: [u8; 16]) -> String {
     let json = serde_json::to_vec(event).unwrap_or_default();
-    let ciphertext = Encryptor::new(&key.into(), &iv.into()).encrypt_padded_vec_mut::<Pkcs7>(&json);
+    let ciphertext = Encryptor::new(&key.into(), &iv.into()).encrypt_padded_vec::<Pkcs7>(&json);
     let interleaved: Vec<u8> = key
         .iter()
         .zip(iv.iter())

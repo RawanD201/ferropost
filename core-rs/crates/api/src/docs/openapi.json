@@ -10544,7 +10544,7 @@
    },
    "post": {
     "summary": "One click",
-    "description": "RFC 8058 one-click unsubscribe: mailbox providers POST here (body `List-Unsubscribe=One-Click`, ignored) from a campaign's `List-Unsubscribe` header. Unsubscribes from the campaign's group.",
+    "description": "RFC 8058 one-click unsubscribe: mailbox providers POST here (body `List-Unsubscribe=One-Click`, ignored) from a campaign's `List-Unsubscribe` header. Unsubscribes from the campaign's group.  The provider only looks at the HTTP status, so unlike everywhere else a failure on our side is no 200: the reader would be told it worked.",
     "parameters": [
      {
       "name": "jwt",

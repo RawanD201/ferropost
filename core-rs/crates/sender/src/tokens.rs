@@ -59,12 +59,9 @@ fn issue<T: Serialize>(secret: &str, claims: T, now: i64) -> String {
         exp: now + TOKEN_TTL_SECS,
         iat: now,
     };
-    jsonwebtoken::encode(
-        &Header::new(Algorithm::HS256),
-        &envelope,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .unwrap_or_default()
+    EncodingKey::from_secret(secret.as_bytes())
+        .and_then(|key| jsonwebtoken::encode(&Header::new(Algorithm::HS256), &envelope, &key))
+        .unwrap_or_default()
 }
 
 fn verify<T: for<'de> Deserialize<'de>>(keys: &TokenKeys, token: &str) -> Option<(T, Origin)> {
@@ -74,7 +71,7 @@ fn verify<T: for<'de> Deserialize<'de>>(keys: &TokenKeys, token: &str) -> Option
     let decode = |secret: &str| {
         jsonwebtoken::decode::<Envelope<T>>(
             token,
-            &DecodingKey::from_secret(secret.as_bytes()),
+            &DecodingKey::from_secret(secret.as_bytes()).ok()?,
             &validation,
         )
         .ok()
@@ -109,9 +106,9 @@ pub fn verify_subscribe(keys: &TokenKeys, token: &str) -> Option<(SubscribeClaim
 
 /// 32 random bytes as hex, for a new secret.
 pub fn new_secret() -> String {
-    use rand::RngCore;
+    use rand::Rng;
     let mut bytes = [0u8; 32];
-    rand::rngs::OsRng.fill_bytes(&mut bytes);
+    rand::rng().fill_bytes(&mut bytes);
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -190,7 +187,7 @@ mod tests {
         let no_group = jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             &serde_json::json!({"email": "a@x.com", "exp": now() + 60}),
-            &EncodingKey::from_secret(b"new-secret"),
+            &EncodingKey::from_secret(b"new-secret").expect("key"),
         )
         .expect("sign");
         assert_eq!(verify_unsubscribe(&keys(), &no_group), None);

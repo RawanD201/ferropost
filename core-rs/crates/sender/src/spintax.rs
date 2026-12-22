@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 /// Replaces every spintax block with a random option.
 pub fn spin(content: &str, rng: &mut impl Rng) -> String {
@@ -44,17 +44,16 @@ pub fn spin(content: &str, rng: &mut impl Rng) -> String {
 /// True when the content has at least one block that would be spun.
 pub fn has_spintax(content: &str) -> bool {
     struct First;
-    impl rand::RngCore for First {
-        fn next_u32(&mut self) -> u32 {
-            0
+    impl rand::TryRng for First {
+        type Error = std::convert::Infallible;
+
+        fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+            Ok(0)
         }
-        fn next_u64(&mut self) -> u64 {
-            0
+        fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+            Ok(0)
         }
-        fn fill_bytes(&mut self, dest: &mut [u8]) {
-            dest.fill(0);
-        }
-        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand::Error> {
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
             dest.fill(0);
             Ok(())
         }
@@ -127,7 +126,7 @@ fn choose<'a>(inner: &'a str, rng: &mut impl Rng) -> Option<&'a str> {
         .map(str::trim)
         .filter(|o| !o.is_empty())
         .collect();
-    (!options.is_empty()).then(|| options[rng.gen_range(0..options.len())])
+    (!options.is_empty()).then(|| options[rng.random_range(0..options.len())])
 }
 
 #[cfg(test)]
@@ -143,7 +142,7 @@ mod tests {
     #[test]
     fn picks_one_option() {
         for _ in 0..20 {
-            let out = spin("{Hello|Hi|Hey} there", &mut rand::thread_rng());
+            let out = spin("{Hello|Hi|Hey} there", &mut rand::rng());
             assert!(["Hello there", "Hi there", "Hey there"].contains(&out.as_str()));
         }
     }

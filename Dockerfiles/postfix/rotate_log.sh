@@ -12,6 +12,10 @@ RETENTION_DAYS=${RETENTION_DAYS:-7}
 # backup log
 if [ -f "${LOG_FILE}" ]; then
   echo "Backup log: ${LOG_FILE}"
+	# A second run on the same day must not overwrite the first one's file
+	if [ -f "${BACKUP_FILE}" ]; then
+		mv "${BACKUP_FILE}" "${LOG_DIR}/mail-${DATE}-$(date +%H%M%S).log"
+	fi
 	mv "${LOG_FILE}" "${BACKUP_FILE}"
 
   # Restart rsyslog
@@ -31,12 +35,14 @@ else
 	exit 1
 fi
 
-# Compress backup files
-if [ -f "${BACKUP_FILE}.gz" ]; then
-  mv "${BACKUP_FILE}.gz" "${BACKUP_FILE}_1.gz"
-fi
-echo "Compressing: "${BACKUP_FILE}""
-gzip "${BACKUP_FILE}"
+# Compress older backup files. The newest stays as it is until the next run:
+# the core may still have to read its last lines.
+for OLD_LOG in "${LOG_DIR}"/mail-*.log; do
+  if [ -f "${OLD_LOG}" ] && [ "${OLD_LOG}" != "${BACKUP_FILE}" ]; then
+    echo "Compressing: ${OLD_LOG}"
+    gzip -f "${OLD_LOG}"
+  fi
+done
 
 # Clean up expiration logs
 echo "Cleaning up expiration logs:"

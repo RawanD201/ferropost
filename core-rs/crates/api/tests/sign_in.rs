@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use fred::prelude::KeysInterface;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
@@ -104,6 +104,14 @@ async fn sign_in_flows() {
             .is_some_and(|c| c.starts_with("ferropost_rspamd=") && c.contains("Path=/rspamd")),
         "an admin's login opens the rspamd interface"
     );
+    let logged: String = sqlx::query_scalar(
+        "SELECT a.username FROM bm_operation_logs l JOIN account a ON a.account_id = l.user_id
+          WHERE l.type = 'Login' ORDER BY l.id DESC LIMIT 1",
+    )
+    .fetch_one(pg)
+    .await
+    .expect("the log names who signed in");
+    assert_eq!(logged, "admin");
     let data = r.body["data"].clone();
     assert_eq!(
         (data["ttl"].clone(), data["accountInfo"]["username"].clone()),

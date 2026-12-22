@@ -9,6 +9,7 @@
 pub mod chat;
 pub mod crawl;
 pub mod fetch;
+mod files;
 pub mod media;
 pub mod openai;
 pub mod projects;

@@ -16,6 +16,7 @@ use ferropost_domain::askai::{
 };
 use serde::Deserialize;
 
+use super::files::{read, read_for_edit};
 use crate::state::AppState;
 
 static WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -58,14 +59,10 @@ fn sync_templates(root: &Path) {
     }
 }
 
-fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
-}
-
 /// A provider's stored configuration (key included).
 pub fn config(state: &AppState, name: &str) -> Option<Supplier> {
     let dir = folder(state, name).ok()?;
-    read_json(&dir.join("config.json"))
+    read(&dir.join("config.json"))
 }
 
 fn save_config(state: &AppState, name: &str, supplier: &Supplier) -> Result<()> {
@@ -87,7 +84,7 @@ pub fn list(state: &AppState) -> Option<Vec<Supplier>> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             rules::is_supplier_name(&name)
-                .then(|| read_json::<Supplier>(&e.path().join("config.json")))
+                .then(|| read::<Supplier>(&e.path().join("config.json")))
                 .flatten()
         })
         .map(Supplier::shown)
@@ -104,8 +101,13 @@ pub fn list(state: &AppState) -> Option<Vec<Supplier>> {
 fn raw_models(state: &AppState, name: &str) -> Vec<ModelInfo> {
     folder(state, name)
         .ok()
-        .and_then(|dir| read_json(&dir.join("models.json")))
+        .and_then(|dir| read(&dir.join("models.json")))
         .unwrap_or_default()
+}
+
+/// The same list, to change and save.
+fn models_to_edit(state: &AppState, name: &str) -> Result<Vec<ModelInfo>> {
+    Ok(read_for_edit(&folder(state, name)?.join("models.json"))?.unwrap_or_default())
 }
 
 /// A provider's models as shown: every one off while the provider is. Edits
@@ -165,7 +167,7 @@ pub async fn fetch_models(state: &AppState, name: &str) -> Result<usize> {
     let raw = super::fetch::read_body(&mut response, super::openai::MAX_ANSWER_BYTES).await?;
     let listed: ModelsResponse = serde_json::from_slice(&raw)?;
     let _writes = WRITES.lock().await;
-    let mut models = raw_models(state, name);
+    let mut models = models_to_edit(state, name)?;
     let mut added = 0;
     for remote in listed.data {
         if !rules::is_model_id(&remote.id) || models.iter().any(|m| m.model_id == remote.id) {
@@ -262,7 +264,7 @@ async fn edit_model(
     edit: impl FnOnce(&mut ModelInfo),
 ) -> Result<bool> {
     let _writes = WRITES.lock().await;
-    let mut models = raw_models(state, supplier);
+    let mut models = models_to_edit(state, supplier)?;
     let Some(model) = models.iter_mut().find(|m| m.model_id == model_id) else {
         return Ok(false);
     };
@@ -275,7 +277,7 @@ pub async fn add_model(state: &AppState, model: ModelInfo) -> Result<()> {
     let supplier = model.supplier_name.clone();
     config(state, &supplier).context("supplier configuration not found")?;
     let _writes = WRITES.lock().await;
-    let mut models = raw_models(state, &supplier);
+    let mut models = models_to_edit(state, &supplier)?;
     match models.iter_mut().find(|m| m.model_id == model.model_id) {
         Some(existing) => *existing = model,
         None => models.push(model),
@@ -285,7 +287,7 @@ pub async fn add_model(state: &AppState, model: ModelInfo) -> Result<()> {
 
 pub async fn remove_model(state: &AppState, supplier: &str, model_id: &str) -> Result<bool> {
     let _writes = WRITES.lock().await;
-    let mut models = raw_models(state, supplier);
+    let mut models = models_to_edit(state, supplier)?;
     let before = models.len();
     models.retain(|m| m.model_id != model_id);
     if models.len() == before {

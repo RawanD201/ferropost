@@ -162,6 +162,7 @@ async fn web() {
         "/settings/ai-model",
         "/../.env",
         "/%2e%2e/.env",
+        "//etc/passwd",
     ] {
         let (status, _, body) = raw(&app, "GET", route, &[], "").await;
         assert_eq!(
@@ -170,9 +171,16 @@ async fn web() {
             "{route}"
         );
     }
+    // The page itself stays hidden on paths the safe entrance lets through.
+    for path in ["/robots.txt", "/media/a/b", "/pmta/", "/roundcubex"] {
+        let hidden = h.app(&[("SafePath", "secret")]);
+        let (status, _, _) = raw(&hidden, "GET", path, &[], "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
     let (status, headers, body) = raw(&app, "HEAD", "/", &[], "").await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, ""));
     assert_eq!(headers["content-length"], "33");
+    assert_eq!(headers["x-frame-options"], "SAMEORIGIN");
     let (status, _, _) = raw(&app, "POST", "/dashboard", &[], "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let r = call(&app, "/api/no/such/route", &[], false).await;
@@ -241,8 +249,10 @@ async fn web() {
     };
     assert_eq!(
         param("SCRIPT_FILENAME").as_deref(),
-        Some("/var/www/html/index.php")
+        Some("/var/www/html/public_html/index.php")
     );
+    // Roundcube 1.7 builds the addresses of its files from this one.
+    assert_eq!(param("PATH_INFO"), None);
     assert_eq!(
         param("REQUEST_URI").as_deref(),
         Some("/roundcube/?_task=login")
@@ -337,11 +347,17 @@ async fn web() {
 
     let (status, _, body) = raw(&app, "GET", "/roundcube/skins/app.css", &[], "").await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, "body{}"));
+    let css = "/roundcube/static.php/skins/app.css?s=1";
+    let (status, _, body) = raw(&app, "GET", css, &[], "").await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, "body{}"));
     for private in [
+        "/roundcube/static.php/logs/errors.log",
+        "/roundcube/installer.php",
         "/roundcube/logs/errors.log",
         "/roundcube/config/config.inc.php",
         "/roundcube/.htaccess",
         "/roundcube/../.env",
+        "/roundcube/plugins/x.php",
     ] {
         let (status, _, body) = raw(&app, "GET", private, &[], "").await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{private}");

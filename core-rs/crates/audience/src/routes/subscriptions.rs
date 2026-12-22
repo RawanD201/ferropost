@@ -1,12 +1,12 @@
 //! Public subscribe and unsubscribe endpoints. Reached by recipients from
 //! links and forms, so no login.
 
-use axum::Router;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::http::header::LOCATION;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
+use axum::{Extension, Router};
 use ferropost_domain::contacts::{is_valid_email, limit_attributes};
 use ferropost_domain::groups::ContactGroup;
 use ferropost_sender::tokens::{
@@ -17,6 +17,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::now;
 use crate::body::ApiBody;
+use crate::conn::{ClientIp, client_key};
 use crate::de::{i64_list, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
@@ -41,6 +42,9 @@ const UNSUBSCRIBED: &str = "You have been successfully unsubscribed";
 /// One confirmation and one welcome mail per address and group in this
 /// window; without a limit, the public form could flood any inbox.
 const FORM_MAIL_WINDOW_SECS: i64 = 600;
+/// Form submissions one client may make in that window. Each can mail an
+/// address the client chose, from this server's domain.
+const FORM_CLIENT_MAX: i64 = 100;
 
 /// Verifies an unsubscribe token. Tokens in older links are forgeable, so
 /// they also need evidence that the address received that mail.
@@ -252,7 +256,23 @@ struct OneClickQuery {
 /// RFC 8058 one-click unsubscribe: mailbox providers POST here (body
 /// `List-Unsubscribe=One-Click`, ignored) from a campaign's
 /// `List-Unsubscribe` header. Unsubscribes from the campaign's group.
-async fn one_click(
+///
+/// The provider only looks at the HTTP status, so unlike everywhere else a
+/// failure on our side is no 200: the reader would be told it worked.
+async fn one_click(state: State<AppState>, lang: Lang, query: Query<OneClickQuery>) -> Response {
+    let result = one_click_unsubscribe(state, lang, query).await;
+    let failed = matches!(
+        result,
+        Err(ApiError::Internal(_) | ApiError::Unavailable(_))
+    );
+    let mut response = result.into_response();
+    if failed {
+        *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
+    }
+    response
+}
+
+async fn one_click_unsubscribe(
     State(state): State<AppState>,
     Lang(lang): Lang,
     Query(q): Query<OneClickQuery>,
@@ -352,10 +372,32 @@ fn attributes<'de, D: Deserializer<'de>>(
     })
 }
 
+/// Refuses a client that submits subscribe forms too fast.
+pub(crate) async fn limit_client(state: &AppState, ip: ClientIp) -> Result<(), ApiError> {
+    let key = format!("subscribe-client:{}", client_key(ip.0));
+    let count = ferropost_store::ratelimit::count_in_window(
+        &state.store.redis,
+        &key,
+        FORM_MAIL_WINDOW_SECS,
+    )
+    .await
+    .map_err(|e| ApiError::Unavailable(format!("redis: {e:#}")))?;
+    if count > FORM_CLIENT_MAX {
+        if count == FORM_CLIENT_MAX + 1 {
+            tracing::warn!(ip = %ip.0, "too many subscribe forms from this client");
+        }
+        return Err(ApiError::Rejected(
+            "Too many requests, please try again later".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 /// Form submission from an embedded or hosted subscribe form. Values may
 /// come in the query string or the body.
 async fn subscribe(
     State(state): State<AppState>,
+    Extension(ip): Extension<ClientIp>,
     Query(query): Query<SubscribeParams>,
     ApiBody(body): ApiBody<SubscribeParams>,
 ) -> Result<Response, ApiError> {
@@ -379,6 +421,7 @@ async fn subscribe(
     if !is_valid_email(&email) {
         return Ok(invalid_page());
     }
+    limit_client(&state, ip).await?;
     // Mailbox providers ignore letter case: without this, `VICTIM@x.com`,
     // `Victim@x.com`... would each become a contact and get the group's
     // mails. A contact stored with capitals is still found as typed.
@@ -471,6 +514,24 @@ pub(crate) async fn join_group(
     Ok(Joined::Subscribed)
 }
 
+/// The inbox an address most likely belongs to: without its `+tag`, and
+/// for Gmail without dots, or `victim+1@`, `victim+2@`... would each get
+/// the mails.
+fn inbox(email: &str) -> String {
+    let email = email.to_ascii_lowercase();
+    let Some((local, domain)) = email.rsplit_once('@') else {
+        return email;
+    };
+    let name = local.split('+').next().unwrap_or_default();
+    // A name that is only a tag, such as `+x@`.
+    let name = if name.is_empty() { local } else { name };
+    if matches!(domain, "gmail.com" | "googlemail.com") {
+        format!("{}@gmail.com", name.replace('.', ""))
+    } else {
+        format!("{name}@{domain}")
+    }
+}
+
 /// Whether this kind of mail has not been sent to the address recently.
 async fn may_mail(
     state: &AppState,
@@ -478,7 +539,7 @@ async fn may_mail(
     group: &ContactGroup,
     email: &str,
 ) -> anyhow::Result<bool> {
-    let key = format!("{kind}:{}:{}", group.id, email.to_ascii_lowercase());
+    let key = format!("{kind}:{}:{}", group.id, inbox(email));
     ferropost_store::ratelimit::first_in_window(&state.store.redis, &key, FORM_MAIL_WINDOW_SECS)
         .await
 }
@@ -591,6 +652,15 @@ async fn confirm(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn tagged_addresses_share_an_inbox() {
+        assert_eq!(inbox("Ann@x.test"), "ann@x.test");
+        assert_eq!(inbox("ann+1@x.test"), "ann@x.test");
+        assert_eq!(inbox("a.nn@x.test"), "a.nn@x.test");
+        assert_eq!(inbox("a.n.n+shop@googlemail.com"), "ann@gmail.com");
+        assert_eq!(inbox("+x@x.test"), "+x@x.test");
+    }
 
     #[test]
     fn form_attributes_carry_no_markup() {

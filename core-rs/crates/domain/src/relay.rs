@@ -9,7 +9,7 @@ use std::net::IpAddr;
 
 use aes::Aes128;
 use aes::cipher::block_padding::Pkcs7;
-use aes::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use ipnet::IpNet;
 use sha2::{Digest, Sha256};
 
@@ -468,7 +468,7 @@ const PASSWORD_IV: &[u8; 16] = b"I Love Go Frame!";
 /// of older installs.
 pub fn encrypt_password(key: &[u8; 16], password: &str) -> String {
     let encrypted = cbc::Encryptor::<Aes128>::new(key.into(), PASSWORD_IV.into())
-        .encrypt_padded_vec_mut::<Pkcs7>(password.as_bytes());
+        .encrypt_padded_vec::<Pkcs7>(password.as_bytes());
     hex::encode(encrypted)
 }
 
@@ -478,7 +478,7 @@ pub fn decrypt_password(key: &[u8; 16], stored: &str) -> Option<String> {
     }
     let bytes = hex::decode(stored.trim()).ok()?;
     let plain = cbc::Decryptor::<Aes128>::new(key.into(), PASSWORD_IV.into())
-        .decrypt_padded_vec_mut::<Pkcs7>(&bytes)
+        .decrypt_padded_vec::<Pkcs7>(&bytes)
         .ok()?;
     String::from_utf8(plain).ok()
 }

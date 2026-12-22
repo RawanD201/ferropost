@@ -206,8 +206,13 @@ Make_DKIM_Key() {
 }
 
 Domain_record() {
-    local record ip url
+    local record ip url mail_host
     Domain_Exists || Red_Error "Domain ${FERROPOST_HOSTNAME} does not exist."
+    mail_host=$(Psql -tA -v domain="${FERROPOST_HOSTNAME}" <<'SQL'
+SELECT COALESCE(NULLIF(a_record, ''), 'mail.' || regexp_replace(domain, '^mail\.', '')) FROM domain WHERE domain = :'domain';
+SQL
+    )
+    [ -n "${mail_host}" ] || Red_Error "The mail host of ${FERROPOST_HOSTNAME} could not be read."
 
     for url in https://ifconfig.me/ip https://api.ipify.org; do
         ip=$(curl -sSf -4 --connect-timeout 10 -m 20 "${url}")
@@ -218,10 +223,10 @@ Domain_record() {
     echo -e "\e[31mPlease add the following record to your domain name\e[0m"
     echo -e "==========================================================="
     echo -e " Type | Host record    |    IPv4 address   |"
-    echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${ip}\e[0m |"
+    echo -e "  \e[1;33mA\e[0m   | \e[1;33m${mail_host}\e[0m | \e[1;33m${ip}\e[0m |"
     echo -e "==========================================================="
     echo -e " Type | Host record | MX priority |  Record value    "
-    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
+    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33m${mail_host}\e[0m "
     echo -e "==========================================================="
     echo -e " Type | Host record |    Record value   |"
     echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx +ip4:${ip} -all\e[0m |"
@@ -256,7 +261,7 @@ Add_Domain() {
     fi
     Psql -v domain="${FERROPOST_HOSTNAME}" -v now="${create_time}" <<'SQL' || Red_Error "Domain creation failed!"
 INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
-VALUES (:'domain', 'mail.' || :'domain', 500, 5368709120, 5368709120, 12, :'now', 1);
+VALUES (:'domain', 'mail.' || regexp_replace(:'domain', '^mail\.', ''), 500, 5368709120, 5368709120, 12, :'now', 1);
 SQL
     echo "${FERROPOST_HOSTNAME} Domain creation was successful!"
     Domain_record
@@ -268,8 +273,18 @@ Del_Domain() {
         echo "Domain '${FERROPOST_HOSTNAME}' does not exist!"
         return
     fi
-    Psql -v domain="${FERROPOST_HOSTNAME}" <<< "DELETE FROM domain WHERE domain = :'domain';" ||
-        Red_Error "Failed to delete domain '${FERROPOST_HOSTNAME}'!"
+    # The same rows the console deletes with a domain (delete in
+    # core-rs/crates/store/src/domains.rs).
+    Psql -q -1 -v domain="${FERROPOST_HOSTNAME}" <<'SQL' || Red_Error "Failed to delete domain '${FERROPOST_HOSTNAME}'!"
+DELETE FROM domain WHERE domain = :'domain';
+DELETE FROM mailbox WHERE lower(domain) = lower(:'domain');
+DELETE FROM alias WHERE lower(domain) = lower(:'domain');
+DELETE FROM bm_bcc WHERE lower(domain) = lower(:'domain');
+DELETE FROM bm_relay_domain_mapping WHERE lower(ltrim(sender_domain, '@')) = lower(:'domain');
+DELETE FROM bm_multi_ip_domain WHERE lower(domain) = lower(:'domain');
+DELETE FROM bm_domain_smtp_transport WHERE lower(domain) IN (lower(:'domain'), '@' || lower(:'domain'));
+DELETE FROM bm_options WHERE name = 'default_sender_domain' AND lower(btrim(value, ' "')) = lower(:'domain');
+SQL
     echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully!"
 }
 
@@ -834,8 +849,9 @@ CLEAR_OLD_IMAGE() {
         for local_image in ${local_images}; do
             local_tag=$(echo "${local_image}" | awk -F: '{print $2}')
             
-            # If local tag differs from compose tag, add to removal list
-            if [ "${local_tag}" != "${compose_tag}" ]; then
+            # If local tag differs from compose tag, add to removal list.
+            # update.sh keeps the replaced core as "previous", to go back to.
+            if [ "${local_tag}" != "${compose_tag}" ] && [ "${local_tag}" != "previous" ]; then
                 IMAGES_TO_REMOVE="${IMAGES_TO_REMOVE} ${local_image}"
             fi
         done

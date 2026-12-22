@@ -155,10 +155,22 @@ async fn associate_warmup(conn: &mut PgConnection, task_id: i32, warmup_id: i32)
 }
 
 async fn dissociate_warmup(conn: &mut PgConnection, task_id: i32) -> Result<()> {
-    sqlx::query("DELETE FROM bm_campaign_warmup WHERE task_id = $1")
+    let ended = sqlx::query("DELETE FROM bm_campaign_warmup WHERE task_id = $1")
         .bind(i64::from(task_id))
-        .execute(conn)
-        .await?;
+        .execute(&mut *conn)
+        .await?
+        .rows_affected();
+    if ended == 0 {
+        return Ok(());
+    }
+    // Whom the limits postponed, up to a day, may be mailed now.
+    sqlx::query(
+        "UPDATE recipient_info SET sent_time = 0
+          WHERE task_id = $1 AND is_sent = 0 AND sent_time > 0",
+    )
+    .bind(task_id)
+    .execute(conn)
+    .await?;
     Ok(())
 }
 
@@ -826,7 +838,7 @@ pub async fn remaining(pg: &PgPool, task_id: i32, now: i64) -> Result<Remaining>
         "SELECT COUNT(*) FILTER (WHERE is_sent = 0 AND sent_time <= $2) AS due,
                 MIN(sent_time) FILTER (WHERE is_sent = 0 AND sent_time > $2) AS next_at,
                 COUNT(*) FILTER (WHERE is_sent = 2) AS claimed
-           FROM recipient_info WHERE task_id = $1",
+           FROM recipient_info WHERE task_id = $1 AND is_sent IN (0, 2)",
     )
     .bind(task_id)
     .bind(now)
@@ -874,16 +886,19 @@ pub async fn contacts_for(
 /// Refreshes the delivery counts shown in the campaign list from the
 /// mail log: campaigns sending or paused, never counted, or completed
 /// within 36 hours (and up to a week while deliveries are still being
-/// logged). The deferred count is of messages still deferred. Returns how
-/// many campaigns were updated.
+/// logged). Large ones are counted less often: a second later per thousand
+/// recipients, at most every 15 minutes. The deferred count is of messages
+/// still deferred. Returns how many campaigns were updated.
 pub async fn refresh_stats(pg: &PgPool, now: i64) -> Result<u64> {
     Ok(sqlx::query(
         "WITH due AS (
              SELECT id FROM email_tasks
-              WHERE task_process IN (1, 3) OR stats_update_time = 0
-                 OR (task_process = 2 AND update_time > $1 - 36 * 3600)
-                 OR (task_process = 2 AND sends_count < recipient_count * 0.99
-                     AND update_time > $1 - 7 * 86400)
+              WHERE stats_update_time = 0
+                 OR ($1 - stats_update_time >= LEAST(recipient_count / 1000, 900)
+                     AND (task_process IN (1, 3)
+                          OR (task_process = 2 AND update_time > $1 - 36 * 3600)
+                          OR (task_process = 2 AND sends_count < recipient_count * 0.99
+                              AND update_time > $1 - 7 * 86400)))
          ), counts AS (
              SELECT ri.task_id, COUNT(*) AS sends,
                     COUNT(*) FILTER (WHERE sm.status = 'sent' AND sm.dsn LIKE '2.%') AS delivered,

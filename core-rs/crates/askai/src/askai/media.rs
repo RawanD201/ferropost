@@ -142,15 +142,16 @@ pub async fn serve(State(state): State<AppState>, Path(file): Path<String>) -> R
     let Some((_, mime)) = parse_name(&file) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    match tokio::fs::read(dir(&state).join(&file)).await {
-        Ok(bytes) => (
+    match crate::fsio::body(&dir(&state).join(&file)).await {
+        Ok((len, body)) => (
+            [(header::CONTENT_LENGTH, len)],
             [
                 (header::CONTENT_TYPE, mime),
                 (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
                 (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
                 (header::CONTENT_SECURITY_POLICY, "default-src 'none'"),
             ],
-            bytes,
+            body,
         )
             .into_response(),
         Err(_) => StatusCode::NOT_FOUND.into_response(),

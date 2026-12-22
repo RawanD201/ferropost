@@ -9,7 +9,7 @@ use axum::http::request::Parts;
 use axum::middleware::Next;
 use axum::response::Response;
 use ferropost_domain::rbac::ADMIN_ROLE;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -71,9 +71,9 @@ pub struct TokenPair {
 }
 
 fn random_hex(bytes: usize) -> String {
-    use rand::RngCore;
+    use rand::Rng;
     let mut buf = vec![0u8; bytes];
-    rand::rngs::OsRng.fill_bytes(&mut buf);
+    rand::rng().fill_bytes(&mut buf);
     hex::encode(buf)
 }
 
@@ -112,8 +112,8 @@ impl JwtVerifier {
         validation.validate_nbf = true;
         validation.leeway = 0;
         Self {
-            key: DecodingKey::from_secret(secret.as_bytes()),
-            signing: EncodingKey::from_secret(secret.as_bytes()),
+            key: DecodingKey::from_secret(secret.as_bytes()).expect("the secret is not empty"),
+            signing: EncodingKey::from_secret(secret.as_bytes()).expect("the secret is not empty"),
             validation,
         }
     }
@@ -375,7 +375,7 @@ pub(crate) mod tests {
         jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             &claims,
-            &EncodingKey::from_secret(secret.as_bytes()),
+            &EncodingKey::from_secret(secret.as_bytes()).expect("key"),
         )
         .expect("sign")
     }

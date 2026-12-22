@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 # A newer minor version makes the build fail, so that it is looked at first.
@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	ca-certificates \
 	cron \
 	curl \
-	dnsutils \
+	bind9-dnsutils \
 	gnupg \
 	lua-cjson \
 	netcat-traditional \
@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	supervisor \
 	tzdata \
 	&& curl -fsSL https://rspamd.com/apt-stable/gpg.key | gpg --dearmor -o /usr/share/keyrings/rspamd.gpg \
-	&& echo "deb [signed-by=/usr/share/keyrings/rspamd.gpg] https://rspamd.com/apt-stable/ bookworm main" > /etc/apt/sources.list.d/rspamd.list \
+	&& echo "deb [signed-by=/usr/share/keyrings/rspamd.gpg] https://rspamd.com/apt-stable/ trixie main" > /etc/apt/sources.list.d/rspamd.list \
 	&& apt-get update \
 	&& apt-get install -y --no-install-recommends "rspamd=${RSPAMD_VERSION}.*" \
 	&& rm -rf /var/lib/apt/lists/* /tmp/* \

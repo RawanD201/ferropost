@@ -30,7 +30,6 @@ use ferropost_sender::smtp::{SmtpConfig, SubmitError, Submitter, decode_mailbox_
 use ferropost_store::PgPool;
 use ferropost_store::campaigns as store;
 use ferropost_store::warmup::Admission;
-use rand::SeedableRng;
 use tokio::sync::watch;
 use tokio::task::{JoinError, JoinHandle, JoinSet};
 use tokio::time::Instant;
@@ -80,14 +79,18 @@ async fn supervise(state: AppState, mut shutdown: watch::Receiver<bool>) {
             _ = shutdown.changed() => return,
         }
     };
-    match store::release_all_claims(&pg).await {
-        Ok(0) => {}
-        Ok(released) => tracing::info!(
-            released,
-            "recipients claimed before the restart are queued again"
-        ),
-        Err(err) => tracing::warn!(error = %format!("{err:#}"), "releasing old claims failed"),
-    }
+    // Until the database takes it: nothing else releases these claims.
+    record("released recipients", 0, || async {
+        let released = store::release_all_claims(&pg).await?;
+        if released > 0 {
+            tracing::info!(
+                released,
+                "recipients claimed before the restart are queued again"
+            );
+        }
+        Ok(())
+    })
+    .await;
 
     let running = Arc::new(Mutex::new(HashSet::new()));
     let mut workers = JoinSet::new();
@@ -128,9 +131,13 @@ async fn worker(
     if let Err(err) = &result {
         tracing::warn!(task_id, error = %format!("{err:#}"), "campaign sending stopped");
     }
-    if let Err(err) = store::release_task(&state.store.pg, task_id).await {
-        tracing::warn!(task_id, error = %format!("{err:#}"), "releasing claims failed");
-    }
+    // Claims left behind would never be sent, nor the campaign completed.
+    record("released recipients", task_id, || async {
+        store::release_task(&state.store.pg, task_id)
+            .await
+            .map(drop)
+    })
+    .await;
     running.lock().expect("running set").remove(&task_id);
 }
 
@@ -228,7 +235,7 @@ async fn run(
     let mut mailer: Option<(String, usize, Submitter)> = None;
     let mut pace = Pace::default();
     let mut health = Health::default();
-    let mut rng = rand::rngs::StdRng::from_entropy();
+    let mut rng = rand::make_rng::<rand::rngs::StdRng>();
 
     loop {
         if *shutdown.borrow() {
@@ -384,6 +391,7 @@ async fn run(
                     Ok(Admission::Allow) => None,
                     // Spread the retries.
                     Ok(Admission::Wait(secs)) => Some(secs * 2 * (1 + n as i64 % 10)),
+                    Ok(Admission::DayFull(secs)) => Some(secs),
                     Err(err) => {
                         tracing::warn!(task_id, error = %format!("{err:#}"), "warmup check failed");
                         Some(300)

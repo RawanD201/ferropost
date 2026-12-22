@@ -14,7 +14,9 @@ use ferropost_audience::routes::{
     abnormal_recipient, contact_groups, contacts, email_template, subscription_form, subscriptions,
     tags,
 };
-use ferropost_campaigns::routes::{campaigns, overview, send_api, tracking};
+use ferropost_campaigns::routes::{
+    campaign_stats, campaign_test_mail, campaigns, overview, send_api, tracking,
+};
 use ferropost_mailserver::routes::{
     blocklist, docker_api, domains, mail_bcc, mail_forward, mail_services, mailboxes, multi_ip,
     postfix_queue, relay, ssl,
@@ -41,6 +43,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(contacts::routes())
         .merge(overview::routes())
         .merge(campaigns::routes())
+        .merge(campaign_stats::routes())
+        .merge(campaign_test_mail::routes())
         .merge(mailboxes::routes())
         .merge(abnormal_recipient::routes())
         .merge(send_api::routes())

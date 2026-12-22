@@ -5,7 +5,9 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::get;
 use ferropost_domain::mail::is_safe_hostname;
-use ferropost_domain::overview::{Bucket, Charts, Dashboard, ProviderRow, charts, clamp_window};
+use ferropost_domain::overview::{
+    Bucket, Charts, Counts, Dashboard, ProviderRow, charts, clamp_window,
+};
 use ferropost_store::overview::{FailedDelivery, Scope};
 use serde::{Deserialize, Serialize};
 
@@ -91,12 +93,12 @@ pub(crate) async fn build(state: &AppState, scope: &Scope) -> Result<Overview, A
     let bucket = Bucket::for_window(scope.start, scope.end);
     let tz = ferropost_store::overview::chart_timezone(pg, &state.config.timezone).await?;
 
-    // Three queries cover every tile and chart.
-    let (totals, providers, series) = tokio::try_join!(
-        ferropost_store::overview::totals(pg, scope),
+    // Two queries cover every tile and chart.
+    let (providers, series) = tokio::try_join!(
         ferropost_store::overview::by_provider(pg, scope),
         ferropost_store::overview::series(pg, scope, bucket, &tz),
     )?;
+    let totals = Counts::sum(providers.iter().map(|(_, counts)| counts));
 
     let container = state.config.postfix_container.clone();
     let delayed_queue = if container == "none" {

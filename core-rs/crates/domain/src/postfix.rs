@@ -273,6 +273,17 @@ pub fn fix_main_cf(content: &str, hostname: &str) -> String {
     out
 }
 
+/// `main.cf` with queue IDs that are never used again, unless it says
+/// otherwise: the mail statistics are keyed by queue ID, and Postfix gives
+/// a short one to other mail later.
+pub fn ensure_long_queue_ids(main_cf: &str) -> String {
+    if main_cf_defines(main_cf, "enable_long_queue_ids") {
+        main_cf.to_owned()
+    } else {
+        set_main_cf(main_cf, &[("enable_long_queue_ids", "yes")])
+    }
+}
+
 // ---- BCC maps -----------------------------------------------------------------------
 
 /// The lookup key of a BCC rule: `@domain` for a whole domain.
@@ -388,6 +399,9 @@ not json"#;
         assert_eq!(fix_main_cf(&fixed, "other"), fixed, "idempotent");
         let kept = "myhostname = real.host\n";
         assert_eq!(fix_main_cf(kept, "x"), kept);
+        let long = ensure_long_queue_ids(kept);
+        assert_eq!(long, format!("{kept}enable_long_queue_ids = yes\n"));
+        assert_eq!(ensure_long_queue_ids(&long), long);
         assert_eq!(fix_header_checks(None).as_deref(), Some(HEADER_CHECKS));
         assert_eq!(fix_header_checks(Some(HEADER_CHECKS)), None);
         let old = HEADER_CHECKS.replace(BOTH_NAMES, OLD_NAME);
