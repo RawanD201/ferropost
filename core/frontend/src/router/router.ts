@@ -8,15 +8,11 @@ const routesReflectList = [
 	'template',
 	'Send API',
 	'Contacts',
-	'Sequences',
-	'Leads',
-	'Enrichment',
 	'MailDomain',
 	'MailBoxes',
 	'SMTP',
 	'Logs',
 	'Settings',
-	'Automation',
 ]
 
 // Import routes from modules

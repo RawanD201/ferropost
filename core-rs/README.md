@@ -49,7 +49,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `campaigns` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute. Pausing and changing the speed act on this sender. |
 | `api_mail` | Sends mail queued through the send API (`api_mail_logs`) continuously, woken as soon as the API queues mail, with the same claim-and-settle queue as campaigns. |
 | `mailboxes` | At start-up lower-cases addresses and, once per install, enables Dovecot's maildir quota. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). |
-| `relay` | At start-up runs a one-off `main.cf` migration for older installs (BillionMail's marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result. Every 5 minutes also retries a Postfix update that failed. |
+| `relay` | At start-up runs a one-off `main.cf` migration for older installs (their marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result. Every 5 minutes also retries a Postfix update that failed. |
 | `mail_services` | Five seconds after start-up checks `main.cf` (server name, header checks that hide authenticated senders' IPs, a real `myhostname`) and reloads Postfix only if it changed. Every 5 minutes retries a BCC map update that failed. |
 | `ssl` | Every 12 hours renews certificates this server obtained with a third of their lifetime left (uploaded ones in their last week), obtains missing mail host certificates (a failed host is retried after a day), and at start-up moves Dovecot's per-host SSL blocks after the global settings. |
 | `multi_ip` | Three seconds after start-up replaces the host's SNAT rules (dedicated network → sending IP) in one privileged helper run, removing stale ones even when no dedicated IP is left. |
@@ -74,9 +74,9 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/mailbox/*` (all 9 routes) | Create, batch create, update, delete, list, all, export, import. Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. |
 | `/api/batch_mail/api/*` (all 7 routes) | Send-API keys (list, create, update, delete, stats) and queueing mail with one (`send`, `batch_send`: public, `x-api-key` header, error codes 1001–1005). |
 | `/api/unsubscribe/one_click` (public) | RFC 8058 target of the `List-Unsubscribe` header campaign mail now carries: a POST unsubscribes from the campaign's group, a GET shows the usual page. |
-| `/api/unsubscribe`, `/api/unsubscribe/user_group`, `/api/unsubscribe_new` (public) | Also accept BillionMail's links in people's inboxes, with extra checks. Listing an address's groups needs that address's unsubscribe link. The one-click route sends the group's "you're unsubscribed" mail with a resubscribe link. |
+| `/api/unsubscribe`, `/api/unsubscribe/user_group`, `/api/unsubscribe_new` (public) | Also accept older installs' links in people's inboxes, with extra checks. Listing an address's groups needs that address's unsubscribe link. The one-click route sends the group's "you're unsubscribed" mail with a resubscribe link. |
 | `/api/subscribe/submit`, `/api/subscribe/confirm` (public) | Forms post as before (form or JSON, values in the query or body). Addresses are validated, attributes are limited and never change an existing contact, double opt-in always goes through confirmation, and one confirmation mail per address and group goes out per 10 minutes. Mail is sent as `noreply@<default domain>`, creating that mailbox on first use. |
-| `/pmta/<token>` (open pixel, click redirect) | Also accepts BillionMail's existing links. Counts an event and redirects only for mail this server sent, and only to `http`/`https`; stores the clicked URL; activity updates are immediate. |
+| `/pmta/<token>` (open pixel, click redirect) | Also accepts older installs' links. Counts an event and redirects only for mail this server sent, and only to `http`/`https`; stores the clicked URL; activity updates are immediate. |
 | `/api/overview`, `/api/overview/failed` | Three queries instead of one per tile and chart; buckets generated in the server time zone (`TZ`) with calendar months; campaign filter counts each message once. |
 | `/api/operation_log/*` (all 4 routes) | Usernames by join. Output logs are read backwards from the end, so a page costs only the lines returned and long lines no longer drop a whole file. |
 | `/api/relay/*` (all 6 routes) | SMTP relays: list, add, edit, delete, unbound domains, connection test. Writes `master.cf`, `main.cf`, `sasl_passwd` and the pgsql maps, reloading Postfix only when they change, and rspamd's DKIM signing (relayed domains are signed by the provider). |
@@ -99,7 +99,7 @@ Nothing else is served: an unknown `/api/` route gets the 404 envelope.
 
 ## Configuration
 
-Shared settings come from the BillionMail `.env` (`DBPASS`, `REDISPASS`,
+Shared settings come from the `.env` at the repository root (`DBPASS`, `REDISPASS`,
 `REDISDB`, `HTTP_PORT`, `HTTPS_PORT`, `SafePath`, `IP_WHITELIST_ENABLE`,
 `WEB_BASE_PATH`). Changes to `.env` take effect within about 2 seconds,
 without a restart. Settings of the core itself use `FERROPOST_*` process variables:
@@ -156,23 +156,25 @@ same ones the server applies.
 
 `crates/store/migrations/` holds the schema; `ferropost` applies it at
 start-up (`ferropost_store::migrate`). The first migration applies
-to a new database and to one BillionMail made, including the move of relays
+to a new database and to an older install's, including the move of relays
 from before `bm_relay_config`. Later changes go in new files: an applied
 migration must never change.
 
 ## Build and deploy
 
 `install.sh` and `update.sh` run `images.sh get`, which downloads the
-core image GitHub published for the checkout, or builds it on the server
-when there is none (`docker compose build core`).
+images GitHub published for the checkout (`core`, `postfix`, `dovecot` and
+`rspamd`), or builds them on the server when there are none
+(`docker compose build <name>`).
 
-`.github/workflows/core-image.yml` publishes
-`ghcr.io/rawand201/ferropost/core` for amd64 and arm64 on pushes to `main`,
-once the Rust tests pass. The tag is a hash of the committed files the image
-is made from (`images.sh key`), so a server only gets the image of its
-own code. With local changes to those files, or with `FERROPOST_BUILD=1`, it
-builds instead. Run the workflow by hand with `force` to rebuild a version
-on newer base images.
+`.github/workflows/images.yml` publishes them as
+`ghcr.io/rawand201/ferropost/<name>` for amd64 and arm64 on pushes to `main`,
+the core once the Rust tests pass. The tag is a hash of the committed files
+the image is made from (`images.sh key <name>`), so a server only gets images
+of its own code. With local changes to those files, or with
+`FERROPOST_BUILD=1`, it builds instead. The workflow rebuilds every image
+weekly under the same tags, for security updates in the base images; run it
+by hand with `force` to do so at once.
 
 `Dockerfiles/core/Dockerfile` has three stages:
 
@@ -188,8 +190,8 @@ on newer base images.
 
 The build context is the repository root, which on a server also holds the
 mail, the databases, the keys and `.env`; `.dockerignore` is an allowlist of
-the files the image copies. Compose names the image `ferropost/core:local`
-with `pull_policy: never`: it builds the image when it is missing and never
+the files the image copies. Compose names the images `ferropost/<name>:local`
+with `pull_policy: never`: it builds one when it is missing and never
 pulls it itself, so only `images.sh` can bring in a published one.
 `update.sh` gets every new image (mail services and core) while the old
 containers keep running, so a failed download or build stops nothing, then
@@ -267,8 +269,8 @@ so mail is never lost or sent twice.
   `ferropost.sh change-password`, ends every session opened with the old one, the
   rspamd interface included. The API token is not affected.
 - **Sign-in:** failed logins and captchas are counted in Redis per real client
-  IP, before the password is checked, so parallel logins cannot get around the
-  lock of five. An unknown username takes as long to reject as a wrong
+  IP (an IPv6 client is its /64), before the password is checked, so parallel
+  logins cannot get around the lock of five. An unknown username takes as long to reject as a wrong
   password. A captcha works once.
 - **API token:** only the token issued last works. Only admins regenerate it.
 - **rspamd interface:** needs an admin's signed cookie bound to the login
@@ -293,12 +295,12 @@ so mail is never lost or sent twice.
   import leaves no empty group. **Merging** keeps each contact's confirmed
   status and newest attributes.
 - **Subscribe form:** it is public, so it never changes an existing contact:
-  attributes (50 per submission, 1000 characters each) are kept only for an
-  address new to the group. One confirmation mail per address and group goes
-  out per 10 minutes. On a double opt-in list, someone who left is re-added
-  only after confirming again. Confirmation links from BillionMail are
+  attributes (50 per submission, 1000 characters each, without `<` and `>`)
+  are kept only for an address new to the group. One confirmation or welcome
+  mail per address and group goes out per 10 minutes. On a double opt-in list, someone who left is re-added
+  only after confirming again. Confirmation links from older installs are
   refused, as they can be forged.
-- **Unsubscribe links** are signed with a random secret. BillionMail's links
+- **Unsubscribe links** are signed with a random secret. Older installs' links
   used a secret derived from fixed defaults, so they are accepted only for an
   address that received that campaign or is in that group. Listing an
   address's groups needs a valid link for it.
@@ -308,9 +310,11 @@ so mail is never lost or sent twice.
 
 ### Sending
 
-- **Templates** use the Go template language (`gtmpl`), as BillionMail's do, so
+- **Templates** use the Go template language (`gtmpl`), as they always did, so
   existing templates render the same. A message is rendered once: template
-  syntax inside a contact's own attributes is never run.
+  syntax inside a contact's own attributes is never run. Templates have
+  limits (100 levels of nesting, 3 nested `range`s, 32 MiB of output); one
+  that exceeds them counts as failed to render.
 - **Outgoing mail** has encoded headers that cannot be injected, a plain-text
   part next to the HTML, and a TLS session to Postfix. The core submits as each
   sender, so mailbox passwords are also stored reversibly (hex of base64);
@@ -326,7 +330,8 @@ so mail is never lost or sent twice.
 - **Send API:** a key sends only as mailboxes on its own domain. Expired keys
   are refused, and people who unsubscribed from the API's group are not
   mailed. Mail queued while Postfix is down waits up to 24 hours. An empty IP
-  whitelist allows everyone. `batch_send` takes at most 50,000 recipients.
+  whitelist allows everyone. `batch_send` takes at most 50,000 recipients and
+  512 MB of `attribs` over all of them.
 - **Tracking links:** the link format carries its own key, so anyone can read
   or forge one. A click therefore counts and redirects only when this server
   logged its message ID, and only to `http` or `https`. Unsubscribe links are
@@ -362,8 +367,9 @@ so mail is never lost or sent twice.
   without one uses the stored password only for the same server, port and user,
   so it never goes to another server. Two relays on one server each use their
   own login, chosen by sender domain. Port 25 relays use TLS when offered.
-- **Failed reloads:** when Postfix or rspamd cannot be reloaded, the change is
-  noted in `data/ferropost_reload_*.pending` and retried every five minutes.
+- **Failed reloads:** when Postfix, Dovecot or rspamd cannot be reloaded, the
+  change (a renewed certificate too) is noted in
+  `data/ferropost_reload_*.pending` and retried every five minutes.
 - **Dedicated IPs:** host commands run as argument lists in one helper
   container started from the core's own image. SNAT rules are deleted by
   specification, since line numbers move when Docker edits the chain. Postfix

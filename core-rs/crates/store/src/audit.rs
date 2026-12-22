@@ -22,7 +22,8 @@ pub async fn insert(pg: &PgPool, entry: &NewEntry<'_>) -> Result<()> {
     )
     .bind(entry.user_id)
     .bind(entry.log_type)
-    .bind(entry.log)
+    // `log` is indexed: a longer text would lose the whole entry.
+    .bind(crate::indexable(entry.log))
     .bind(entry.ip)
     .bind(entry.info)
     .bind(i32::try_from(entry.addtime).unwrap_or(i32::MAX))

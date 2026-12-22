@@ -251,11 +251,19 @@ async fn fetch_public_ip() -> Option<IpAddr> {
     None
 }
 
+/// A published file, reachable without the safe entrance. The console's own
+/// page is not one: it is what the safe entrance hides.
 async fn is_static_file(root: &Path, path: &str) -> bool {
     let Some(rel) = path.strip_prefix('/') else {
         return false;
     };
-    if rel.is_empty() || rel.ends_with('/') || rel.contains("..") || rel.contains(['\\', '%', '\0'])
+    if rel.is_empty()
+        || rel == "index.html"
+        || rel.ends_with('/')
+        || rel.contains("..")
+        || rel.contains(['\\', '%', '\0'])
+        // `//index.html` and `/./index.html` name the same file.
+        || rel.split('/').any(|part| part.is_empty() || part == ".")
     {
         return false;
     }
@@ -330,23 +338,22 @@ pub fn entrance_set_cookie(state: &AppState, tls: bool) -> Option<String> {
         .get("SafePath")
         .map(|v| web::normalize_safe_path(&v).to_owned())
         .filter(|v| !v.is_empty())?;
-    let value = entrance_cookie_value(&state.entrance_key, &safe_path, now() + ENTRANCE_TTL_SECS);
+    Some(set_cookie(&state.entrance_key, &safe_path, tls))
+}
+
+fn set_cookie(key: &[u8; 32], safe_path: &str, tls: bool) -> String {
+    let value = entrance_cookie_value(key, safe_path, now() + ENTRANCE_TTL_SECS);
     let secure = if tls { "; Secure" } else { "" };
-    Some(format!(
+    format!(
         "{ENTRANCE_COOKIE}={value}; Path=/; Max-Age={ENTRANCE_TTL_SECS}; HttpOnly; SameSite=Lax{secure}"
-    ))
+    )
 }
 
 fn enter(key: &[u8; 32], safe_path: &str, tls: bool, base: &str) -> Response {
-    let value = entrance_cookie_value(key, safe_path, now() + ENTRANCE_TTL_SECS);
-    let secure = if tls { "; Secure" } else { "" };
-    let cookie = format!(
-        "{ENTRANCE_COOKIE}={value}; Path=/; Max-Age={ENTRANCE_TTL_SECS}; HttpOnly; SameSite=Lax{secure}"
-    );
     Response::builder()
         .status(StatusCode::FOUND)
         .header(LOCATION, web::base_root(base))
-        .header(SET_COOKIE, cookie)
+        .header(SET_COOKIE, set_cookie(key, safe_path, tls))
         .body(Body::empty())
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
@@ -417,7 +424,11 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir_all(dir.path().join("public/dist/assets")).expect("mkdir");
         std::fs::write(dir.path().join("public/dist/assets/app.js"), "x").expect("write");
+        std::fs::write(dir.path().join("public/dist/index.html"), "x").expect("write");
         assert!(is_static_file(dir.path(), "/assets/app.js").await);
+        for page in ["/index.html", "//index.html", "/./index.html"] {
+            assert!(!is_static_file(dir.path(), page).await, "{page}");
+        }
         assert!(!is_static_file(dir.path(), "/assets").await);
         assert!(!is_static_file(dir.path(), "/").await);
         assert!(!is_static_file(dir.path(), "/assets/../assets/app.js").await);

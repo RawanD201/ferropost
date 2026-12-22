@@ -2,7 +2,7 @@
     "supplierTitle": "Grok",
     "supplierName": "Grok",
     "baseUrl": "",
-    "baseUrlExample": "https://api.moonshot.cn/v1",
+    "baseUrlExample": "https://api.x.ai/v1",
     "isUseUrlExample": true,
     "apiKey": "",
     "home": "https://www.x.ai",

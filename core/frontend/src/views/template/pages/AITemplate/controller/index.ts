@@ -77,18 +77,6 @@ export async function getModelList(store: TemplateStore) {
 }
 
 /**
- * @description Get chat list
- */
-export async function getChatList() {
-	// const { } = store
-	try {
-		await instance.post('/askai/chat/get_chat_list')
-	} catch (error) {
-		console.warn(error)
-	}
-}
-
-/**
  * @description Get chat info
  */
 export async function getChatInfo(store: TemplateStore) {
@@ -223,8 +211,10 @@ export async function sendChat(store: TemplateStore, e?: KeyboardEvent) {
 						const xhr = (progressEvent.event as ProgressEvent).target as XMLHttpRequest
 						const resText = xhr.responseText
 						// Get the incremental characters and record the latest character pointer position.
-						const newContent = resText.slice(strPos)
-						strPos = resText.length
+						// The last line can still be incomplete: leave it for the next event.
+						const end = resText.lastIndexOf('\n') + 1
+						const newContent = resText.slice(strPos, end)
+						strPos = end
 						resultArray = parseSSEToObjects(newContent) as string[]
 						answerTextDeal(resultArray)
 						chatRecord.value.set(chatRecordKey, sliceContentToArray(answerText))
@@ -246,13 +236,13 @@ export async function sendChat(store: TemplateStore, e?: KeyboardEvent) {
 		)
 		scrollable.value = true
 		chatScrollRef.value.scrollTo({ left: 0, top: scrollWrapperRef.value.offsetHeight })
-		isChat.value = false
 		getHtmlTemplateContent(store, (usage: UsageInfo) => {
 			usageRecord.value.set(chatRecordKey, usage)
 		})
 	} catch (error) {
 		console.warn(error)
 	} finally {
+		isChat.value = false
 		generateShow.value = false
 		resultArray = []
 		answerText = ''
@@ -372,8 +362,3 @@ export async function saveCodeChange(store: TemplateStore) {
 		console.warn(error)
 	}
 }
-
-/**
- * @description Duplicate template
- */
-export async function duplicateTemplate() {}

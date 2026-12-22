@@ -255,7 +255,7 @@ export const useHtml = () => {
 			setElementStyle(linkDom, config.style)
 			linkDom.href = item.href
 			linkDom.target = config.attr.target ?? ''
-			linkDom.innerHTML = item.label
+			linkDom.textContent = item.label
 			elDom.appendChild(linkDom)
 		})
 		return elDom

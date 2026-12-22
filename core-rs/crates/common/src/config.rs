@@ -1,8 +1,8 @@
 //! Process configuration.
 //!
 //! Values shared with the rest of the stack (passwords, ports, SafePath, ...)
-//! come from the BillionMail `.env` file. Settings specific to the Rust service
-//! use `FERROPOST_*` process environment variables so they never clash with it.
+//! come from the shared `.env` file. Settings of the core itself use
+//! `FERROPOST_*` process environment variables so they never clash with it.
 
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
@@ -147,8 +147,8 @@ impl Config {
 
         let jwt_secret = match var("FERROPOST_JWT_SECRET") {
             Some(secret) => secret,
-            // Same derivation as BillionMail, so tokens issued by older
-            // installs stay valid.
+            // Derived as it always was, so tokens issued by older installs
+            // stay valid.
             None => format!(
                 "{db_password}{}",
                 redis_password.as_deref().unwrap_or_default()
@@ -168,8 +168,8 @@ impl Config {
             database: DatabaseConfig {
                 url: var("FERROPOST_DATABASE_URL"),
                 socket_dir: root.join("../postgresql-socket"),
-                user: "ferropost".to_owned(),
-                name: "ferropost".to_owned(),
+                user: env.get("DBUSER").unwrap_or_else(|| "ferropost".to_owned()),
+                name: env.get("DBNAME").unwrap_or_else(|| "ferropost".to_owned()),
                 password: db_password,
                 max_connections: parse_or(var("FERROPOST_DB_MAX_CONNECTIONS"), 20)?,
             },
@@ -327,6 +327,19 @@ mod tests {
         assert!(cfg.trusted_proxies.is_empty());
         assert!(cfg.runs_job("maillog"), "every job unless told otherwise");
         assert!(cfg.maillog_path.ends_with("logs/postfix/mail.log"));
+    }
+
+    #[test]
+    fn database_login_from_env() {
+        let database = |pairs| {
+            let cfg = Config::from_sources(PathBuf::from("/x"), env(pairs), |_| None);
+            cfg.expect("config").database
+        };
+        let default = database(&[("DBPASS", "p")]);
+        assert_eq!((&*default.user, &*default.name), ("ferropost", "ferropost"));
+        // Older installs keep the database they were made with.
+        let older = database(&[("DBPASS", "p"), ("DBUSER", "u"), ("DBNAME", "n")]);
+        assert_eq!((&*older.user, &*older.name), ("u", "n"));
     }
 
     #[test]

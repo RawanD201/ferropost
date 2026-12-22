@@ -6,8 +6,7 @@ use fred::types::Expiration;
 
 use crate::RedisClient;
 
-/// Key prefix shared with BillionMail, so a token revoked by either is refused
-/// by both.
+/// Key prefix of older installs, so tokens they revoked stay refused.
 pub const REVOKED_PREFIX: &str = "JWT_BLACK_LIST:";
 const SESSION_PREFIX: &str = "ferropost:session-revoked:";
 const LOGIN_FAILURES_PREFIX: &str = "ferropost:login-failures:";

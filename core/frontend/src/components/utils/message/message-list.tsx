@@ -43,7 +43,6 @@ export default defineComponent({
 								key={item.id}
 								type={item.type}
 								close={item.close}
-								isHtml={item.isHtml}
 								content={item.content}
 								duration={item.duration}
 								maxWidth={item.maxWidth}

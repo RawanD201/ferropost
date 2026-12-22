@@ -10,7 +10,12 @@
 			</n-form-item>
 			<n-form-item
 				:label="$t('settings.common.notifySettings.blacklist.alarmSettings.smtpPassword')">
-				<n-input v-model:value="form.smtp_password"></n-input>
+				<n-input
+					v-model:value="form.smtp_password"
+					type="password"
+					show-password-on="click"
+					:input-props="{ autocomplete: 'new-password' }">
+				</n-input>
 			</n-form-item>
 			<n-form-item :label="$t('settings.common.notifySettings.blacklist.alarmSettings.smtpServer')">
 				<n-input v-model:value="form.smtp_server"></n-input>

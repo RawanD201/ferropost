@@ -31,6 +31,13 @@ const MAX_PAGE_BYTES: usize = 3 * 1024 * 1024;
 const MAX_MARKDOWN: usize = 20_000;
 const MAX_IMAGES: usize = 30;
 const MAX_LINKS: usize = 30;
+/// Email addresses and phone numbers kept of a page.
+const MAX_CONTACTS: usize = 10;
+const MAX_FONTS: usize = 6;
+const MAX_URL: usize = 4096;
+/// Text read of one element. Each of thousands of nested elements holds all
+/// the text inside it, so reading it whole every time could take minutes.
+const MAX_ELEMENT_TEXT: usize = 64 * 1024;
 const ATTEMPTS: u32 = 3;
 /// Tags (opening and closing) read of a page; the rest is cut off. The
 /// parser's work grows with the square of the nesting depth, so megabytes
@@ -79,7 +86,25 @@ fn selector(css: &str) -> Selector {
 }
 
 fn text_of(element: ElementRef<'_>) -> String {
-    collapse(&element.text().collect::<String>())
+    let mut text = String::new();
+    for part in element.text() {
+        let room = MAX_ELEMENT_TEXT - text.len();
+        if part.len() > room {
+            text.extend(
+                part.char_indices()
+                    .take_while(|(at, c)| at + c.len_utf8() <= room)
+                    .map(|(_, c)| c),
+            );
+            break;
+        }
+        text.push_str(part);
+    }
+    collapse(&text)
+}
+
+/// The first `max` characters.
+fn cut(text: &str, max: usize) -> String {
+    text.chars().take(max).collect()
 }
 
 fn absolute(base: &Url, href: &str) -> Option<Url> {
@@ -89,7 +114,7 @@ fn absolute(base: &Url, href: &str) -> Option<Url> {
     }
     base.join(href)
         .ok()
-        .filter(|u| matches!(u.scheme(), "http" | "https"))
+        .filter(|u| matches!(u.scheme(), "http" | "https") && u.as_str().len() <= MAX_URL)
 }
 
 fn inside(element: ElementRef<'_>, names: &[&str]) -> bool {
@@ -194,16 +219,17 @@ fn extract(html: &str, base: &Url) -> BrandPage {
         title: doc
             .select(&selector("title"))
             .next()
-            .map(text_of)
+            .map(|t| cut(&text_of(t), 300))
             .unwrap_or_default(),
-        site_name: meta(&doc, "property", "og:site_name"),
+        site_name: cut(&meta(&doc, "property", "og:site_name"), 300),
         description: {
             let d = meta(&doc, "name", "description");
-            if d.is_empty() {
+            let d = if d.is_empty() {
                 meta(&doc, "property", "og:description")
             } else {
                 d
-            }
+            };
+            cut(&d, 2000)
         },
         theme_color: normalize_color(&meta(&doc, "name", "theme-color")).unwrap_or_default(),
         ..BrandPage::default()
@@ -260,7 +286,7 @@ fn extract(html: &str, base: &Url) -> BrandPage {
         if page.images.len() < MAX_IMAGES {
             page.images.push(ImageInfo {
                 image_url: url.to_string(),
-                alt_text: alt,
+                alt_text: cut(&alt, 300),
                 image_tag: tag.to_owned(),
                 ..ImageInfo::default()
             });
@@ -273,14 +299,22 @@ fn extract(html: &str, base: &Url) -> BrandPage {
         let lower = href.to_ascii_lowercase();
         if let Some(address) = lower.strip_prefix("mailto:") {
             let address = address.split('?').next().unwrap_or_default().to_owned();
-            if address.contains('@') && !page.emails.contains(&address) {
+            if page.emails.len() < MAX_CONTACTS
+                && address.contains('@')
+                && address.len() <= 254
+                && !page.emails.contains(&address)
+            {
                 page.emails.push(address);
             }
             continue;
         }
         if lower.starts_with("tel:") {
             let number = collapse(&href[4..]);
-            if !number.is_empty() && !page.phones.contains(&number) {
+            if page.phones.len() < MAX_CONTACTS
+                && !number.is_empty()
+                && number.len() <= 100
+                && !page.phones.contains(&number)
+            {
                 page.phones.push(number);
             }
             continue;
@@ -327,6 +361,7 @@ fn extract(html: &str, base: &Url) -> BrandPage {
         .collect();
     let footer_lines: Vec<String> = doc
         .select(&selector("footer"))
+        .take(20)
         .flat_map(|f| f.text().map(collapse).collect::<Vec<_>>())
         .collect();
     let all_lines: Vec<String> = doc
@@ -387,8 +422,15 @@ fn extract(html: &str, base: &Url) -> BrandPage {
 
     let font = regex::Regex::new(r#"font-family\s*:\s*([^;}{"]+)"#).expect("regex");
     for found in font.captures_iter(&css) {
+        if page.fonts.len() >= MAX_FONTS {
+            break;
+        }
         let family = collapse(found[1].trim().trim_end_matches("!important"));
-        if !family.is_empty() && !family.contains("inherit") && !page.fonts.contains(&family) {
+        if !family.is_empty()
+            && family.len() <= 200
+            && !family.contains("inherit")
+            && !page.fonts.contains(&family)
+        {
             page.fonts.push(family);
         }
     }
@@ -406,14 +448,17 @@ fn extract(html: &str, base: &Url) -> BrandPage {
                         .unwrap_or_default()
                         .replace('+', " ");
                     let family = format!("'{name}', sans-serif");
-                    if !name.is_empty() && !page.fonts.contains(&family) {
+                    if page.fonts.len() < 2 * MAX_FONTS
+                        && !name.is_empty()
+                        && !page.fonts.contains(&family)
+                    {
                         page.fonts.insert(0, family);
                     }
                 }
             }
         }
     }
-    page.fonts.truncate(6);
+    page.fonts.truncate(MAX_FONTS);
     page
 }
 
@@ -735,7 +780,13 @@ pub async fn crawl(state: &AppState, domain: &str) -> Result<()> {
             }
         }
     }
-    projects::edit_project(state, domain, |p| p.update_time = now()).await?;
+    // A project started again meanwhile with other URLs is still to be read.
+    projects::edit_project(state, domain, |p| {
+        if p.urls == project.urls {
+            p.update_time = now();
+        }
+    })
+    .await?;
     match last_error {
         Some(err) => Err(err),
         None => Ok(()),
@@ -836,6 +887,20 @@ mod tests {
         let doc = Html::parse_document(&bounded(&html));
         assert!(doc.select(&selector("*")).count() < 1000);
         assert!(extract(&html, &base).markdown.starts_with("x\n\nx"));
+
+        let long = "é".repeat(MAX_ELEMENT_TEXT);
+        let page = extract(
+            &format!(
+                "<title>{long}</title><a href='mailto:{long}@x.test'>a</a>\
+                 <img src='/{long}.png'><img src='/ok.png' alt='{long}'>\
+                 <style>b{{font-family:{long}}}</style>"
+            ),
+            &base,
+        );
+        assert_eq!(page.title.chars().count(), 300);
+        assert!(page.emails.is_empty() && page.fonts.is_empty());
+        assert_eq!(page.images.len(), 1);
+        assert_eq!(page.images[0].alt_text.chars().count(), 300);
     }
 
     #[test]

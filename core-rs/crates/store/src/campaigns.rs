@@ -10,7 +10,10 @@ use std::collections::{HashMap, HashSet};
 use anyhow::Result;
 use ferropost_domain::campaigns::{Task, format_tag_ids, recipient, status};
 use ferropost_domain::groups::TagLogic;
+use ferropost_domain::paging::PageRequest;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
+
+use crate::{like_contains, like_escape};
 
 /// `recipient_info.is_sent` of a recipient left out at the last moment:
 /// unsubscribed, blocked or removed since the campaign was created.
@@ -24,12 +27,6 @@ const COLUMNS: &str = "id, task_name, addresser, COALESCE(subject, '') AS subjec
     COALESCE(remark, '') AS remark, active::int AS active, add_type::int AS add_type,
     sends_count, delivered_count, bounced_count, deferred_count, stats_update_time, group_id,
     COALESCE(tag_ids, '') AS tag_ids, COALESCE(tag_logic, '') AS tag_logic";
-
-fn like_escape(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
-}
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Task>> {
     Ok(
@@ -49,7 +46,7 @@ pub async fn list(
     page: i64,
     page_size: i64,
 ) -> Result<(i64, Vec<Task>)> {
-    let pattern = keyword.map(|k| format!("%{}%", like_escape(k)));
+    let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR task_name LIKE $1 OR subject LIKE $1)
         AND ($2::int IS NULL OR task_process = $2)";
     let total: i64 =
@@ -65,7 +62,7 @@ pub async fn list(
     .bind(&pattern)
     .bind(status)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, tasks))
@@ -581,7 +578,7 @@ pub async fn delivery_log(
     .bind(f.end)
     .bind(&domain)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))

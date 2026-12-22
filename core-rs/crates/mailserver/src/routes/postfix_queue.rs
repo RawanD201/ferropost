@@ -8,7 +8,7 @@
 //! definition of the setting, as Postfix uses the last one; one `docker exec`
 //! serves a whole batch of IDs.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use axum::Router;
 use axum::extract::State;
@@ -166,9 +166,10 @@ fn queue_ids(
         return Err(ApiError::Validation(state.i18n.tr(lang, empty, &[])));
     }
     let mut ids: Vec<String> = Vec::with_capacity(raw.len());
+    let mut seen = HashSet::with_capacity(raw.len());
     for id in raw {
         let id = queue_id(state, lang, id)?;
-        if !ids.contains(&id) {
+        if seen.insert(id.clone()) {
             ids.push(id);
         }
     }
@@ -306,12 +307,13 @@ async fn flush(
     };
     let output = queue_json(&state, &lang).await?;
     let mut ids: Vec<String> = Vec::new();
+    let mut seen = HashSet::new();
     for entry in deferred_entries(&output, None) {
         let from_domain = entry
             .sender
             .rsplit_once('@')
             .is_some_and(|(_, d)| d.eq_ignore_ascii_case(&domain));
-        if from_domain && valid_queue_id(&entry.queue_id) && !ids.contains(&entry.queue_id) {
+        if from_domain && valid_queue_id(&entry.queue_id) && seen.insert(entry.queue_id.clone()) {
             ids.push(entry.queue_id);
         }
     }

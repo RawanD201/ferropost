@@ -2,8 +2,6 @@ import { isNumber } from './is'
 
 export const isDev = import.meta.env.DEV
 
-export const apiUrl: string = import.meta.env.SERVER.address
-
 // Server prefix
 export const apiUrlPrefix: string = import.meta.env.API_URL_PREFIX
 
@@ -49,18 +47,6 @@ export const getByteUnit = (
 }
 
 /**
- * @description 首字母大写
- * @param val
- * @returns
- */
-export const capitalizeFirstLetter = (val: string) => {
-	return val
-		.split(' ')
-		.map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-		.join(' ')
-}
-
-/**
  * @description Validate a URL
  */
 export function isUrl(url: string): boolean {
@@ -82,21 +68,19 @@ export function getRandomPassword(len = 16) {
 	const numbers = '0123456789'
 	const allChars = lowerChars + upperChars + numbers
 
-	// Ensure at least one lowercase letter, one uppercase letter and one number
-	let pwd = ''
-	pwd += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length))
-	pwd += upperChars.charAt(Math.floor(Math.random() * upperChars.length))
-	pwd += numbers.charAt(Math.floor(Math.random() * numbers.length))
+	// These are mailbox passwords: Math.random() could be predicted
+	const randomInt = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0] % max
+	const pick = (chars: string) => chars[randomInt(chars.length)]
 
-	// Generate remaining random characters
-	for (let i = 3; i < len; i++) {
-		const index = Math.floor(Math.random() * allChars.length)
-		pwd += allChars[index]
+	const pwd = [pick(lowerChars), pick(upperChars), pick(numbers)]
+	while (pwd.length < len) {
+		pwd.push(pick(allChars))
 	}
 
-	// Shuffle password characters to avoid fixed patterns
-	return pwd
-		.split('')
-		.sort(() => Math.random() - 0.5)
-		.join('')
+	// Shuffle, so the required characters are not always first
+	for (let i = pwd.length - 1; i > 0; i--) {
+		const j = randomInt(i + 1)
+		;[pwd[i], pwd[j]] = [pwd[j], pwd[i]]
+	}
+	return pwd.join('')
 }

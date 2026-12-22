@@ -43,6 +43,16 @@ pub fn write_if_changed(path: &Path, content: &str, mode: Option<u32>) -> Result
     Ok(true)
 }
 
+/// The file's text; `None` when there is no such file. Any other failure is
+/// an error: an unreadable file must not be replaced as if it were empty.
+fn read_existing(path: &Path) -> Result<Option<String>> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err).with_context(|| format!("read {}", path.display())),
+    }
+}
+
 pub fn create_if_missing(path: &Path, content: &str, mode: u32) -> Result<bool> {
     if path.exists() {
         return Ok(false);
@@ -112,7 +122,7 @@ pub fn conf(state: &AppState, name: &str) -> PathBuf {
 /// place when it changed. Blocking: call it from blocking code.
 pub fn edit_main_cf_at(path: &Path, edit: impl FnOnce(&str) -> String) -> Result<bool> {
     let _one = MAIN_CF.lock().unwrap_or_else(|e| e.into_inner());
-    let current = std::fs::read_to_string(path).unwrap_or_default();
+    let current = read_existing(path)?.unwrap_or_default();
     let next = edit(&current);
     write_if_changed(path, &next, None)
 }
@@ -212,7 +222,7 @@ pub async fn fix_main_config(state: &AppState) -> Result<bool> {
             return Ok(false);
         }
         let mut changed = false;
-        let existing = std::fs::read_to_string(&checks).ok();
+        let existing = read_existing(&checks)?;
         if let Some(content) = rules::fix_header_checks(existing.as_deref()) {
             if let Some(dir) = checks.parent() {
                 std::fs::create_dir_all(dir)?;
@@ -301,6 +311,9 @@ mod tests {
         assert!(edit_main_cf_at(&path, |c| format!("{c}x = 1\n")).expect("edit"));
         assert_eq!(std::fs::read_to_string(&path).expect("read"), "b\nx = 1\n");
         assert!(!edit_main_cf_at(&path, str::to_owned).expect("same"));
+        std::fs::write(&path, b"b\n# caf\xe9\n").expect("not UTF-8");
+        assert!(edit_main_cf_at(&path, |c| format!("{c}x = 1\n")).is_err());
+        assert_eq!(std::fs::read(&path).expect("kept"), b"b\n# caf\xe9\n");
     }
 
     #[test]

@@ -413,7 +413,7 @@ async fn send_api() {
     .await;
     assert_eq!(r.body["data"]["total_send"], 4, "{}", r.body);
 
-    // --- Unsubscribe links in API mail sent by BillionMail -----------------------
+    // --- Unsubscribe links in API mail of older installs --------------------------
     let legacy = ferropost_sender::tokens::issue_unsubscribe(
         &ferropost_sender::tokens::TokenKeys {
             current: "go-secret".into(),

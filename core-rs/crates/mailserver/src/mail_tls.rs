@@ -26,7 +26,9 @@ use serde::Serialize;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use crate::postfix::{conf, protect_map, write_if_changed};
+use crate::postfix::{
+    RETRY_EVERY, conf, owe_reload, protect_map, reload_done, reload_owed, write_if_changed,
+};
 use crate::state::AppState;
 
 /// The job's name in the configuration.
@@ -34,6 +36,8 @@ pub const JOB: &str = "ssl";
 const RENEW_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A failed host is tried again after this long.
 const RETRY_AFTER_SECS: i64 = 24 * 3600;
+/// The certificates' name for [`owe_reload`].
+const RELOAD: &str = "certificates";
 
 static CONFIG_FILES: Mutex<()> = Mutex::new(());
 
@@ -96,8 +100,20 @@ pub async fn current(state: &AppState, host: &str) -> Result<Option<CertSummary>
 }
 
 /// Reloads Postfix and Dovecot so they read new certificates; one that
-/// fails does not keep the other from it.
+/// fails does not keep the other from it, and the job tries again: until
+/// then they present the old certificate, which may be about to expire.
 async fn reload_mail_services(state: &AppState) -> Result<()> {
+    let outcome = tell_mail_services(state).await;
+    if outcome.is_ok() {
+        reload_done(state, RELOAD);
+    } else if let Err(err) = owe_reload(state, RELOAD) {
+        // Noted again, as another install may have cleared the note.
+        tracing::warn!(error = %format!("{err:#}"), "certificate reload not noted");
+    }
+    outcome
+}
+
+async fn tell_mail_services(state: &AppState) -> Result<()> {
     let postfix = async {
         crate::postfix::run(
             state,
@@ -115,6 +131,7 @@ async fn reload_mail_services(state: &AppState) -> Result<()> {
 /// Postfix and Dovecot.
 pub async fn install_console(state: &AppState, chain: &str, key: &str) -> Result<()> {
     crate::certs::check_pair(chain.as_bytes(), key.as_bytes())?;
+    owe_reload(state, RELOAD)?;
     let dir = state.config.ssl_dir.clone();
     let (chain, key) = (chain.to_owned(), key.to_owned());
     tokio::task::spawn_blocking(move || -> Result<()> {
@@ -173,6 +190,7 @@ pub async fn install(state: &AppState, host: &str, chain: &str, key: &str) -> Re
 /// reached under the same name.
 async fn place(state: &AppState, host: &str, chain: &str, key: &str, uploaded: bool) -> Result<()> {
     crate::certs::check_pair(chain.as_bytes(), key.as_bytes())?;
+    owe_reload(state, RELOAD)?;
     let dir = host_dir(state, host);
     let cert_path = dir.join("fullchain.pem");
     let key_path = dir.join("privkey.pem");
@@ -189,7 +207,11 @@ async fn place(state: &AppState, host: &str, chain: &str, key: &str, uploaded: b
         if let Some(conf) = sni_map.parent() {
             std::fs::create_dir_all(conf)?;
         }
-        let map = std::fs::read_to_string(&sni_map).unwrap_or_default();
+        let map = match std::fs::read_to_string(&sni_map) {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
+            // Not taken for empty: that would drop every other host.
+            read => read.with_context(|| format!("read {}", sni_map.display()))?,
+        };
         write_if_changed(
             &sni_map,
             &rules::sni_map_put(&map, &host_owned, &key_text, &cert_text),
@@ -496,16 +518,25 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
         if let Err(err) = protect_map(&conf(&state, "conf/vmail_ssl.map")) {
             tracing::warn!(error = %format!("{err:#}"), "Postfix's SNI map not protected");
         }
-        let mut wait = Duration::from_secs(55);
+        let mut next_pass = tokio::time::Instant::now() + Duration::from_secs(55);
         loop {
+            let wake = next_pass.min(tokio::time::Instant::now() + RETRY_EVERY);
             tokio::select! {
-                () = tokio::time::sleep(wait) => {}
+                () = tokio::time::sleep_until(wake) => {}
                 _ = shutdown.changed() => return,
+            }
+            if reload_owed(&state, RELOAD)
+                && let Err(err) = reload_mail_services(&state).await
+            {
+                tracing::warn!(error = %format!("{err:#}"), "certificates still not taken over");
+            }
+            if tokio::time::Instant::now() < next_pass {
+                continue;
             }
             if let Err(err) = renew_all(&state).await {
                 tracing::warn!(error = %format!("{err:#}"), "certificate renewal pass failed");
             }
-            wait = RENEW_EVERY;
+            next_pass = tokio::time::Instant::now() + RENEW_EVERY;
         }
     })]
 }

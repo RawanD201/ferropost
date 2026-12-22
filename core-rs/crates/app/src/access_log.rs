@@ -166,6 +166,8 @@ async fn write_lines(dir: PathBuf, mut rx: mpsc::Receiver<Line>) {
             current = match tokio::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
+                // Request URIs hold the safe entrance and signed links.
+                .mode(0o600)
                 .open(&path)
                 .await
             {

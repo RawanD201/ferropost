@@ -8,26 +8,6 @@ import i18n from '@/i18n'
 import { MailDomain } from '@/views/domain/interface'
 
 /**
- * @description Check if this domain has brand info
- */
-// export async function checkDomainBrandInfo(domain: string) {
-// 	try {
-// 		const res = (await instance.post('/askai/project/get_project_status', { domain })) as {
-// 			create_status: boolean
-// 			status: boolean
-// 		}
-// 		if (res.update_time != 0) {
-// 			return true
-// 		} else {
-// 			return false
-// 		}
-// 	} catch (error) {
-// 		console.warn(error)
-// 		return false
-// 	}
-// }
-
-/**
  * @description Get domain detail
  */
 export async function getDomainDetail(domain: string) {

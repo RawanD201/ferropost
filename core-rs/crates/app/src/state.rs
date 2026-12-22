@@ -187,8 +187,8 @@ impl Deref for AppState {
 
 impl AppState {
     /// Secrets for unsubscribe/subscribe links: a random current secret
-    /// (created on first use) and BillionMail's stored secrets, so links in
-    /// mail sent by older installs keep working.
+    /// (created on first use) and the secrets older installs stored, so
+    /// links in mail they sent keep working.
     pub async fn token_keys(&self) -> Result<ferropost_sender::tokens::TokenKeys> {
         let pg = self.store.pg.clone();
         self.caches

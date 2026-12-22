@@ -9,7 +9,7 @@ use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
-use ferropost_domain::askai::is_item_id;
+use ferropost_domain::askai::{ImageInfo, is_item_id};
 
 use crate::state::AppState;
 
@@ -119,13 +119,21 @@ fn parse_name(name: &str) -> Option<(&str, &'static str)> {
     is_item_id(id).then_some((id, mime))
 }
 
-/// Deletes the stored image an address points to, if it is one of ours.
-pub async fn remove_url(state: &AppState, url: &str) {
-    let Some(name) = url.rsplit_once("/media/").map(|(_, name)| name) else {
-        return;
-    };
-    if parse_name(name).is_some() {
-        let _ = tokio::fs::remove_file(dir(state).join(name)).await;
+/// The file of a brand image stored here. An image found on a brand's site
+/// has an address that site chose, which may name another brand's file:
+/// only an uploaded image has its file's id.
+fn stored_name(image: &ImageInfo) -> Option<&str> {
+    let (_, name) = image.image_url.rsplit_once("/media/")?;
+    let (id, _) = parse_name(name)?;
+    (id == image.image_id).then_some(name)
+}
+
+/// Deletes the file of a brand image, if it is stored here.
+pub async fn remove(state: &AppState, image: &ImageInfo) {
+    if let Some(name) = stored_name(image)
+        && let Err(err) = tokio::fs::remove_file(dir(state).join(name)).await
+    {
+        tracing::warn!(image = %name, %err, "stored image not deleted");
     }
 }
 
@@ -168,5 +176,19 @@ mod tests {
         );
         assert_eq!(parse_name("../x.png"), None);
         assert_eq!(parse_name("x.svg"), None);
+    }
+
+    #[test]
+    fn only_uploaded_images_have_a_file() {
+        let id = "0190f2c4-7d9c-7c3e-9a3f-1c2d3e4f5a6b";
+        let image = |image_id: &str, url: String| ImageInfo {
+            image_id: image_id.to_owned(),
+            image_url: url,
+            ..ImageInfo::default()
+        };
+        let uploaded = image(id, format!("https://mail.x.test/media/{id}.png"));
+        assert_eq!(stored_name(&uploaded), Some(format!("{id}.png").as_str()));
+        let crawled = image("another-id", format!("https://evil.test/media/{id}.png"));
+        assert_eq!(stored_name(&crawled), None, "another brand's file");
     }
 }

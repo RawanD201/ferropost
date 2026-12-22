@@ -10,8 +10,8 @@ use crate::envelope::ApiError;
 use crate::state::AppState;
 
 /// Route layer that runs after [`crate::auth::require_auth`]. The required
-/// permission is derived from the path exactly as in BillionMail, so
-/// permissions stored in the database keep their meaning.
+/// permission is derived from the path as it always was, so
+/// permissions stored by older installs keep their meaning.
 pub async fn require_permission(
     State(state): State<AppState>,
     req: Request,

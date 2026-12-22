@@ -1,6 +1,6 @@
 //! Fetching pages for users (brand sites; the chat's `http_request`
-//! tool, whose URLs a model chooses): public addresses only, never this
-//! server or its containers, with size and time limits.
+//! tool, whose URLs a model chooses): public addresses only, never
+//! private ones or this server's containers, with size and time limits.
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -119,6 +119,22 @@ impl Page {
     }
 }
 
+/// The start of an answer's body, at most `max_bytes` of it.
+pub async fn read_body(
+    response: &mut reqwest::Response,
+    max_bytes: usize,
+) -> reqwest::Result<Vec<u8>> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        let room = max_bytes.saturating_sub(body.len());
+        body.extend_from_slice(&chunk[..chunk.len().min(room)]);
+        if body.len() >= max_bytes {
+            break;
+        }
+    }
+    Ok(body)
+}
+
 /// Fetches `url` for a user, keeping at most `max_bytes` of the body.
 pub async fn get(state: &AppState, url: &str, max_bytes: usize) -> Result<Page> {
     let guard = Arc::new(Guard::new(state));
@@ -166,18 +182,10 @@ pub async fn get(state: &AppState, url: &str, max_bytes: usize) -> Result<Page> 
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
-        let room = max_bytes.saturating_sub(body.len());
-        body.extend_from_slice(&chunk[..chunk.len().min(room)]);
-        if body.len() >= max_bytes {
-            break;
-        }
-    }
     Ok(Page {
         url: final_url,
         content_type,
-        body,
+        body: read_body(&mut response, max_bytes).await?,
     })
 }
 

@@ -98,6 +98,22 @@ fn credentials(password: &str) -> Result<(String, String), ApiError> {
     Ok(mailbox_credentials(password)?)
 }
 
+/// Prepares the maildir; returns whether Dovecot must recount its usage.
+fn maildir_needs_recount(
+    state: &AppState,
+    username: &str,
+    domain: &str,
+    local: &str,
+    quota: i64,
+    quota_active: bool,
+) -> bool {
+    let dir = crate::maildir::dir(state, domain, local);
+    crate::maildir::ensure(&dir, quota, quota_active).unwrap_or_else(|err| {
+        tracing::warn!(%username, path = %dir.display(), %err, "maildir not prepared");
+        false
+    })
+}
+
 /// Prepares the maildir and has Dovecot recount usage.
 fn prepare_maildir(
     state: &AppState,
@@ -107,12 +123,22 @@ fn prepare_maildir(
     quota: i64,
     quota_active: bool,
 ) {
-    let dir = crate::maildir::dir(state, domain, local);
-    match crate::maildir::ensure(&dir, quota, quota_active) {
-        Ok(true) => crate::maildir::recalc(state, username),
-        Ok(false) => {}
-        Err(err) => tracing::warn!(%username, path = %dir.display(), %err, "maildir not prepared"),
+    if maildir_needs_recount(state, username, domain, local, quota, quota_active) {
+        crate::maildir::recalc(state, username);
     }
+}
+
+/// Has Dovecot recount many mailboxes in the background, one by one: a
+/// command per mailbox at once would be thousands of processes.
+fn recount_all(state: &AppState, usernames: Vec<String>) {
+    let container = state.config.dovecot_container.clone();
+    tokio::spawn(async move {
+        for username in usernames {
+            if let Err(err) = crate::maildir::recalc_now(&container, &username).await {
+                tracing::debug!(%username, error = %format!("{err:#}"), "doveadm quota recalc failed");
+            }
+        }
+    });
 }
 
 /// What the audit log records of a mailbox: never its passwords.
@@ -458,10 +484,12 @@ async fn batch_create(
     if quota_active == 1 && quota > 0 {
         let (state, created, domain) = (state.clone(), created.clone(), domain.clone());
         tokio::spawn(async move {
-            for username in created {
-                let local = username.split('@').next().unwrap_or_default().to_owned();
-                prepare_maildir(&state, &username, &domain, &local, quota, true);
-            }
+            let mut recount = created;
+            recount.retain(|username| {
+                let local = username.split('@').next().unwrap_or_default();
+                maildir_needs_recount(&state, username, &domain, local, quota, true)
+            });
+            recount_all(&state, recount);
         });
     }
     audit
@@ -684,7 +712,7 @@ struct ImportBody {
 }
 
 /// Credentials of an imported mailbox: the hash of an export (with the
-/// reversible copy when BillionMail wrote it; without it the server cannot
+/// reversible copy when an older install wrote it; without it the server cannot
 /// send as this mailbox until it gets a new password), a plaintext
 /// password, or a random one.
 fn import_credentials(e: &ImportEntry) -> anyhow::Result<(String, String)> {
@@ -723,6 +751,7 @@ async fn import(
     let total = entries.len();
     let mut failed = Vec::new();
     let mut imported = 0usize;
+    let mut recount = Vec::new();
     for entry in entries.into_iter().map(ImportEntry::normalise) {
         let valid = is_valid_email(&entry.username)
             && local_part_valid(&entry.local_part)
@@ -759,18 +788,21 @@ async fn import(
         .await?;
         if inserted {
             imported += 1;
-            prepare_maildir(
+            if maildir_needs_recount(
                 &state,
                 &entry.username,
                 &entry.domain,
                 &entry.local_part,
                 quota,
                 quota_active == 1,
-            );
+            ) {
+                recount.push(entry.username);
+            }
         } else {
             failed.push(entry.username);
         }
     }
+    recount_all(&state, recount);
     audit
         .record_with(
             LogType::Mailboxes,

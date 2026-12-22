@@ -197,6 +197,8 @@ Image_Id(){
 Core_Image_Id(){
     local container
     container=$(${DOCKER_COMPOSE} ps -aq core 2>/dev/null | head -n 1)
+    # Its name in installs made while the platform was called BillionMail.
+    [ -n "${container}" ] || container=$(docker ps -aq --filter label=com.docker.compose.service=core-billionmail | head -n 1)
     if [ -n "${container}" ]; then
         docker inspect --format '{{.Image}}' "${container}" 2>/dev/null
     else
@@ -209,7 +211,7 @@ Core_Image_Id(){
 # the self-signed key, so its folder is closed too.
 Protect_Secrets(){
     local file
-    for file in .env ferropost.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/ferropost.conf_* ssl-self-signed/key.pem; do
+    for file in .env ferropost.conf billionmail.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/*.conf_* ssl-self-signed/key.pem; do
         if [ -f "${file}" ]; then
             chmod 600 "${file}"
         fi
@@ -218,6 +220,56 @@ Protect_Secrets(){
         find ssl -type f -name '*key*.pem' -exec chmod 600 {} +
     fi
     chmod go-rwx .git
+    # Mail, and logs with visitors' and contacts' data: closing the folder
+    # closes everything in it.
+    for file in vmail-data logs/core; do
+        [ ! -d "${file}" ] || chmod o-rwx "${file}"
+    done
+}
+
+# Installs made while the platform was still called BillionMail: the new
+# compose file reads the host name under its new key. The old key stays until
+# the old containers are gone, they still read it.
+Rename_Settings(){
+    local value
+    if ! grep -q '^FERROPOST_HOSTNAME=' .env && value=$(grep '^BILLIONMAIL_HOSTNAME=' .env); then
+        [ -z "$(tail -c 1 .env)" ] || echo >> .env
+        echo "FERROPOST_HOSTNAME=${value#*=}" >> .env
+    fi
+}
+
+# Removes the containers and networks of such an install and renames what the
+# new ones look for. Data folders, the database and its login stay as they are.
+Rename_Install(){
+    local containers networks rule
+    containers=$(docker ps -aq --filter label=com.docker.compose.project=billionmail)
+    [ -n "${containers}" ] || grep -q '^BILLIONMAIL_HOSTNAME=' .env || return 0
+    echo -e "Renaming the containers to Ferropost..."
+    if [ -n "${containers}" ]; then
+        docker stop -t 30 ${containers} > /dev/null
+        docker rm ${containers} > /dev/null
+    fi
+    networks=$(docker network ls -q --filter label=com.docker.compose.project=billionmail)
+    [ -z "${networks}" ] || docker network rm ${networks} > /dev/null
+
+    sed -i '/^BILLIONMAIL_HOSTNAME=/d; s/^# BILLIONMAIL_HOSTNAME/# FERROPOST_HOSTNAME/' .env
+    [ ! -f billionmail.conf ] || mv billionmail.conf ferropost.conf
+    # The core finds its own blocks in master.cf by these markers.
+    sed -i -E 's/^(# (BEGIN|END)) BILLIONMAIL /\1 FERROPOST /' conf/postfix/master.cf
+    if [ -d conf/core/fail2ban ]; then
+        find conf/core/fail2ban -type f -exec sed -i 's#/opt/billionmail/#/opt/ferropost/#g' {} +
+    fi
+    # The core adds its own again, under the new name.
+    if Command_Exists iptables; then
+        iptables -t nat -S POSTROUTING 2>/dev/null | grep -- '--comment billionmail-outbound' | sed 's/^-A /-D /' |
+        while read -r rule; do
+            iptables -t nat ${rule}
+        done
+    fi
+    if [ "$(readlink /usr/bin/bm)" = "${PWD_d}/bm.sh" ]; then
+        rm -f /usr/bin/bm
+    fi
+    rm -f /opt/PWD-Billion-Mail.txt core-data/billionmail_hostname.txt
 }
 
 Update_Ferropost(){
@@ -295,19 +347,21 @@ Update_Ferropost(){
         Red_Error "docker-compose.yml not found."
     fi
 
+    Rename_Settings
+
     # Every image is fetched while the old containers keep serving: a failure
-    # stops nothing. The core is left out here, only images.sh gets it.
+    # stops nothing. Those made from this code are left out here, images.sh
+    # gets them.
     echo -e "Getting the latest images, please wait..."
-    SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vx core)
+    SERVICES=$(${DOCKER_COMPOSE} config --services | grep -vxF "$(bash images.sh names)")
     if [ -z "${SERVICES}" ] || ! ${DOCKER_COMPOSE} pull ${SERVICES}; then
-        Red_Error "ERROR: Getting the mail service images failed, see the messages above. The running containers were left as they are, run the update again later."
+        Red_Error "ERROR: Getting the database and webmail images failed, see the messages above. The running containers were left as they are, run the update again later."
     fi
 
-    # The core image for the code just merged is downloaded if published, else
-    # built.
+    # The images for the code just merged are downloaded if published, else built.
     OLD_CORE_IMAGE=$(Core_Image_Id)
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
-        Red_Error "ERROR: Getting the core image failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+        Red_Error "ERROR: Getting the Ferropost images failed, see the messages above. The running version was left as it is. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
 
     # The core image this update replaces stays as ferropost/core:previous, so
@@ -324,6 +378,7 @@ Update_Ferropost(){
     echo -e "Stop Ferropost, please wait..."
     sleep 3
     ${DOCKER_COMPOSE} down
+    Rename_Install
 
     echo -e "Starting Ferropost, please wait..."
     ${DOCKER_COMPOSE} up -d
@@ -337,9 +392,6 @@ Update_Ferropost(){
     else
         echo -e "\033[31m❌ The code was updated, but Ferropost did not start. Check the messages above and the container logs, then run: ${DOCKER_COMPOSE} up -d\033[0m"
     fi
-
-    # Only older versions kept this file up to date.
-    rm -f core-data/ferropost_hostname.txt
 
     [ ! -d "/opt" ] && mkdir /opt
     echo "${PWD_d}" > /opt/ferropost-dir

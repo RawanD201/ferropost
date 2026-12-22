@@ -66,7 +66,7 @@ pub enum MailDomain {
 /// record: a DNS hiccup must not get a whole domain's contacts blocked or
 /// deleted.
 pub async fn mail_domain(domain: &str) -> MailDomain {
-    let name = format!("{}.", domain.trim_end_matches('.'));
+    let name = fqdn(domain);
     match RESOLVER.mx_lookup(name.as_str()).await {
         Ok(found) => {
             let hosts = records(&found, |data| match data {
@@ -99,7 +99,7 @@ pub async fn mail_domain(domain: &str) -> MailDomain {
 /// The domain's published SPF record (`v=spf1 ...`), if any. A failed
 /// lookup counts as none; callers only use it for advice.
 pub async fn spf_record(domain: &str) -> Option<String> {
-    let name = format!("{}.", domain.trim_end_matches('.'));
+    let name = fqdn(domain);
     let lookup = tokio::time::timeout(
         std::time::Duration::from_secs(4),
         RESOLVER.txt_lookup(name.as_str()),
@@ -116,10 +116,10 @@ pub async fn spf_record(domain: &str) -> Option<String> {
 /// (Spamhaus refuses queries from Google's).
 pub async fn dnsbl(name: &str) -> ferropost_domain::blocklist::Answer {
     use ferropost_domain::blocklist::Answer;
-    let fqdn = format!("{}.", name.trim_end_matches('.'));
+    let name = fqdn(name);
     match tokio::time::timeout(
         std::time::Duration::from_secs(8),
-        RESOLVER.ipv4_lookup(fqdn.as_str()),
+        RESOLVER.ipv4_lookup(name.as_str()),
     )
     .await
     {
@@ -127,17 +127,16 @@ pub async fn dnsbl(name: &str) -> ferropost_domain::blocklist::Answer {
             .first()
             .map_or(Answer::NotListed, |a| Answer::Address(*a)),
         Ok(Err(err)) if err.is_no_records_found() => Answer::NotListed,
-        Ok(Err(_)) => Answer::Failed,
-        Err(_) => Answer::Failed,
+        _ => Answer::Failed,
     }
 }
 
 /// A host's first IPv4 address.
 pub async fn first_ipv4(host: &str) -> Option<std::net::Ipv4Addr> {
-    let fqdn = format!("{}.", host.trim_end_matches('.'));
+    let name = fqdn(host);
     let found = tokio::time::timeout(
         std::time::Duration::from_secs(8),
-        RESOLVER.ipv4_lookup(fqdn.as_str()),
+        RESOLVER.ipv4_lookup(name.as_str()),
     )
     .await
     .ok()?
@@ -185,13 +184,19 @@ pub async fn addresses(
             _ => None,
         }),
     );
-    match (v4, v6) {
-        (Err(err), Err(_)) => Err(err),
-        (v4, v6) => Ok(v4
-            .unwrap_or_default()
-            .into_iter()
-            .chain(v6.unwrap_or_default())
-            .collect()),
+    either(v4, v6)
+}
+
+/// Both answers together. One that failed may be missing next to addresses
+/// of the other kind, but "no address" needs both.
+fn either<T, E>(a: Result<Vec<T>, E>, b: Result<Vec<T>, E>) -> Result<Vec<T>, E> {
+    match (a, b) {
+        (Ok(mut a), Ok(b)) => {
+            a.extend(b);
+            Ok(a)
+        }
+        (Ok(found), Err(_)) | (Err(_), Ok(found)) if !found.is_empty() => Ok(found),
+        (Err(err), _) | (_, Err(err)) => Err(err),
     }
 }
 
@@ -232,5 +237,20 @@ impl ferropost_domain::spf::Resolver for Dns {
 
     async fn mx(&self, name: &str) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
         mx_hosts(name).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::either;
+
+    #[test]
+    fn a_failed_half_is_not_a_missing_address() {
+        assert_eq!(either::<_, ()>(Ok(vec![1]), Ok(vec![2])), Ok(vec![1, 2]));
+        assert_eq!(either(Ok(vec![1]), Err(())), Ok(vec![1]));
+        assert_eq!(either(Err(()), Ok(vec![2])), Ok(vec![2]));
+        assert_eq!(either::<i32, _>(Err(()), Ok(vec![])), Err(()));
+        assert_eq!(either::<i32, _>(Ok(vec![]), Err(())), Err(()));
+        assert_eq!(either::<i32, ()>(Ok(vec![]), Ok(vec![])), Ok(vec![]));
     }
 }

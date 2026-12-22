@@ -1,6 +1,5 @@
 //! Server-side message translation.
 //!
-//! Compatible with BillionMail's language packs:
 //! `languages/<lang>/server.json` maps the MD5 hex digest of an English
 //! message to its translation, and `{}` placeholders are filled in order.
 
@@ -55,6 +54,11 @@ impl Translator {
             return Some(pack.clone());
         }
 
+        // Not remembered: `lang` may come from a visitor, who could fill the
+        // memory with codes nobody has a pack for.
+        if !self.supports(lang) {
+            return None;
+        }
         let path = self.dir.join(lang).join("server.json");
         let pack: Pack = match std::fs::read_to_string(&path)
             .map_err(|e| e.to_string())
@@ -91,12 +95,17 @@ pub fn normalize_language(raw: &str) -> Option<String> {
 }
 
 fn fill(template: &str, args: &[&dyn Display]) -> String {
-    let mut out = template.to_owned();
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
     for arg in args {
-        if let Some(pos) = out.find("{}") {
-            out.replace_range(pos..pos + 2, &arg.to_string());
-        }
+        let Some((before, after)) = rest.split_once("{}") else {
+            break;
+        };
+        out.push_str(before);
+        out.push_str(&arg.to_string());
+        rest = after;
     }
+    out.push_str(rest);
     out
 }
 
@@ -134,6 +143,8 @@ mod tests {
         );
         assert!(tr.supports("zh"));
         assert!(!tr.supports("ja"));
+        let packs = tr.packs.read().expect("lock");
+        assert_eq!(packs.len(), 1, "only packs that exist are kept");
     }
 
     #[test]
@@ -156,5 +167,6 @@ mod tests {
     fn fill_extra_args_are_ignored() {
         assert_eq!(fill("a {} b", &[&1, &2]), "a 1 b");
         assert_eq!(fill("no slots", &[&1]), "no slots");
+        assert_eq!(fill("{} and {}", &[&"{}", &2]), "{} and 2");
     }
 }

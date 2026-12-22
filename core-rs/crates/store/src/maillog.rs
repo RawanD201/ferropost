@@ -13,15 +13,15 @@ pub struct Cursor {
     pub inode: u64,
     pub offset: u64,
     /// Lines at or before this time (Unix ms) are skipped. Set to
-    /// BillionMail's watermark on the first pass so history it already
+    /// an older install's watermark on the first pass, so history it already
     /// stored is not stored again; reset when the log rotates.
     #[serde(default)]
     pub skip_until: i64,
 }
 
 const CURSOR_OPTION: &str = "ferropost_maillog_cursor";
-/// BillionMail's watermark, still maintained so it can resume if an install
-/// is switched back.
+/// The watermark of older installs, still maintained so one can be switched
+/// back.
 const OLD_WATERMARK: &str = "last_maillog_time_millis";
 const AGGREGATE_WATERMARK: &str = "last_maillog_aggregate_time_millis";
 
@@ -31,8 +31,8 @@ pub async fn cursor(pg: &PgPool) -> Result<Option<Cursor>> {
         .and_then(|raw| serde_json::from_str(&raw).ok()))
 }
 
-/// The last log time BillionMail processed, used once to start where it
-/// stopped.
+/// The last log time an older install processed, used once to start where
+/// it stopped.
 pub async fn old_watermark(pg: &PgPool) -> Result<i64> {
     Ok(crate::options::get(pg, OLD_WATERMARK)
         .await?

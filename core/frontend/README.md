@@ -1,4 +1,4 @@
-# Rsbuild project
+# Ferropost console
 
 ## Setup
 
@@ -10,7 +10,8 @@ pnpm install
 
 ## Get started
 
-Start the dev server:
+Start the dev server. It sends API requests to `https://127.0.0.1`; for another
+core, set `SERVER_ADDRESS=https://host:port` in `.env.local`:
 
 ```bash
 pnpm dev

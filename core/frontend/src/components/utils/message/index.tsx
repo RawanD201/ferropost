@@ -28,10 +28,6 @@ export default defineComponent({
 			type: Boolean,
 			default: false,
 		},
-		isHtml: {
-			type: Boolean,
-			default: false,
-		},
 		maxWidth: {
 			type: [String, Number],
 			default: 360,
@@ -159,8 +155,7 @@ export default defineComponent({
 					</NIcon>
 				</div>
 				<div class="flex-1 ml-10px max-h-600px leading-20px text-14px overflow-auto">
-					{!this.isHtml && <div>{render(this.content)}</div>}
-					{this.isHtml && <div v-html={this.content}></div>}
+					<div>{render(this.content)}</div>
 				</div>
 			</div>,
 			[[zindexable, { zIndex: this.zIndex, enabled: true }]]

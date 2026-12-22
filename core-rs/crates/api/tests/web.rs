@@ -316,6 +316,25 @@ async fn web() {
     assert_eq!(sent("HTTP_HOST"), ["webmail.example.com:8443"]);
     assert_eq!(sent("REQUEST_URI"), ["/roundcube/?_task=login"]);
 
+    // A large upload arrives whole and in order.
+    php.lock().expect("lock").stdin.clear();
+    let chunks: Vec<Vec<u8>> = (0..5u8).map(|i| vec![i; 700_000]).collect();
+    let mut upload = Request::builder()
+        .method("POST")
+        .uri("/roundcube/?_task=mail&_action=upload")
+        .header("host", "console.example.com:8443")
+        .body(Body::from_stream(futures_util::stream::iter(
+            chunks.clone().into_iter().map(Ok::<_, std::io::Error>),
+        )))
+        .expect("request");
+    upload.extensions_mut().insert(ConnInfo {
+        peer: CLIENT.parse().expect("addr"),
+        tls: true,
+    });
+    let response = app.clone().oneshot(upload).await.expect("infallible");
+    assert_eq!(response.status(), StatusCode::FOUND);
+    assert!(php.lock().expect("lock").stdin == chunks.concat());
+
     let (status, _, body) = raw(&app, "GET", "/roundcube/skins/app.css", &[], "").await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, "body{}"));
     for private in [

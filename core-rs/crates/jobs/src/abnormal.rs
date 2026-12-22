@@ -12,6 +12,8 @@ use tokio::sync::watch;
 const EVERY: Duration = Duration::from_secs(30 * 60);
 /// Console switch; on unless set to something else than `1`.
 pub const SWITCH: &str = "abnormal_mail_check_switch";
+/// The size of `abnormal_recipient.recipient`.
+const MAX_RECIPIENT: usize = 320;
 const LAST_RUN: &str = "abnormal_recipient_last_time";
 
 pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
@@ -42,7 +44,9 @@ pub async fn pass(pg: &PgPool, now: i64) -> Result<u64> {
         .await?
         .and_then(|v| v.trim().parse::<i64>().ok())
         .unwrap_or(now - 30 * 60);
-    let bounced = abnormal::bounced_between(pg, since, now).await?;
+    let mut bounced = abnormal::bounced_between(pg, since, now).await?;
+    // One the table cannot hold would fail this pass and every later one.
+    bounced.retain(|(recipient, _)| recipient.chars().count() <= MAX_RECIPIENT);
     let counted = abnormal::record_failures(
         pg,
         &bounced,

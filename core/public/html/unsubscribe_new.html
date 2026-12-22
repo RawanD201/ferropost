@@ -131,10 +131,6 @@
             <button class="button button-cancel" onclick="window.close()">Cancel</button>
         </div>
     </div>
-    <div class="email-info" id="email-info" style="display: none">
-        <strong>Email:</strong> <span id="user-email"></span><br />
-        <strong>Group:</strong> <span id="group-name"></span>
-    </div>
     <div class="footer">
         <div>
             <span>Powered by </span>
@@ -143,140 +139,61 @@
     </div>
 </div>
 <script>
-    let params = {};
-    let jwtClaims = null;
+    const jwt = new URLSearchParams(window.location.search).get('jwt');
 
-    // 显示成功消息
-    function showSuccess(message, data) {
-        // 构建成功页面的URL参数
-        const successPageUrl = new URL('/unsubscribe_success.html', window.location.origin);
-
-        // 添加基本参数
-        if (data) {
-            if (data.email) {
-                successPageUrl.searchParams.set('email', data.email);
-            }
-            if (data.group_name) {
-                successPageUrl.searchParams.set('group_name', data.group_name);
-            }
-            if (data.redirect_url) {
-                successPageUrl.searchParams.set('redirect_url', data.redirect_url);
-                successPageUrl.searchParams.set('redirect_delay', '3'); // 3秒后跳转
-            }
-        }
-
-        // 添加成功消息
-        if (message) {
-            successPageUrl.searchParams.set('message', message);
-        }
-
-        // 生成重新订阅链接（如果有组token）
-        if (jwtClaims && jwtClaims.group_id) {
-            const resubscribeUrl = `/subscribe_form.html?token=group_${jwtClaims.group_id}`;
-            successPageUrl.searchParams.set('resubscribe_url', resubscribeUrl);
-        }
-
-        // 直接跳转到成功页面
-        window.location.href = successPageUrl.toString();
-    }
-
-    // 显示错误消息
     function showError(message) {
         window.alert(message);
     }
 
-    // 显示加载状态
-    function showLoading(show = true) {
-        document.getElementById('loading').style.display = show ? 'flex' : 'none';
-    }
-
-    // 获取URL参数
-    function getQueryParams() {
-        const urlParams = {};
-        const queryString = window.location.search.substring(1);
-        const regex = /([^&=]+)=([^&]*)/g;
-        let m;
-        while ((m = regex.exec(queryString))) {
-            urlParams[decodeURIComponent(m[1])] = decodeURIComponent(m[2]);
-        }
-        return urlParams;
-    }
-
-    // 解析JWT令牌（客户端简单解析，仅用于显示）
-    function parseJWTPayload(token) {
+    // The group's own page, if its settings name one. Only the server's answer
+    // is trusted for this, never this page's address.
+    function nextPage(redirectUrl) {
         try {
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            const jsonPayload = decodeURIComponent(
-                atob(base64)
-                    .split('')
-                    .map(function (c) {
-                        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                    })
-                    .join('')
-            );
-            return JSON.parse(jsonPayload);
+            const url = new URL(redirectUrl);
+            if (url.protocol === 'https:' || url.protocol === 'http:') {
+                return url.href;
+            }
         } catch (e) {
-            return null;
+            // Not set, or not a full URL
         }
+        return 'unsubscribe_success.html';
     }
 
-    // 初始化页面
     window.onload = function () {
-        params = getQueryParams();
-
-        if (!params.jwt) {
+        if (!jwt) {
             showError('Invalid or missing authentication token');
-            return;
-        }
-
-        // 尝试解析JWT显示用户信息
-        jwtClaims = parseJWTPayload(params.jwt);
-        if (jwtClaims && jwtClaims.email) {
-            document.getElementById('user-email').textContent = jwtClaims.email;
-            // document.getElementById('email-info').style.display = 'block';
-
-            // 如果能解析到组信息，可以显示组名（需要后端提供或从JWT中获取）
-            if (jwtClaims.group_id) {
-                document.getElementById('group-name').textContent = `Group ID: ${jwtClaims.group_id}`;
-            }
         }
     };
 
-    // 确认退订
     function confirmUnsubscribe() {
-        if (!params.jwt) {
+        if (!jwt) {
             showError('Invalid authentication token');
             return;
         }
 
-        // showLoading(true);
+        const button = document.getElementById('unsubscribe-btn');
+        button.disabled = true;
 
-        const requestData = {
-            jwt: params.jwt,
-        };
-
-        // 发送退订请求
-        fetch('/api/unsubscribe_new', {
+        fetch('api/unsubscribe_new', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(requestData),
+            body: JSON.stringify({ jwt: jwt }),
         })
             .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showSuccess(data.msg || 'You have been successfully unsubscribed', data.data);
+            .then(res => {
+                if (res.success) {
+                    window.location.href = nextPage(res.data && res.data.redirect_url);
                 } else {
-                    showError(data.msg || 'Failed to unsubscribe. Please try again.');
+                    showError(res.msg || 'Failed to unsubscribe. Please try again.');
                 }
             })
             .catch(err => {
                 showError('Error processing unsubscribe request: ' + err.message);
             })
             .finally(() => {
-                // showLoading(false);
+                button.disabled = false;
             });
     }
 </script>

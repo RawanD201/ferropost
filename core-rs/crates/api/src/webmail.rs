@@ -8,7 +8,7 @@
 //! `Proxy` request header is dropped (httpoxy); the response streams
 //! instead of being buffered whole.
 
-use std::convert::Infallible;
+use std::io;
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
@@ -18,7 +18,7 @@ use axum::response::{IntoResponse, Response};
 use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc};
 
 use crate::fastcgi::{self, END_REQUEST, STDERR, STDOUT};
 use crate::state::AppState;
@@ -27,6 +27,12 @@ use crate::{ClientIp, ConnInfo};
 
 /// Largest request body passed to PHP (attachments).
 const MAX_BODY: usize = 64 * 1024 * 1024;
+/// Bodies up to this size are read before PHP is contacted, so slow senders
+/// do not occupy its workers.
+const SMALL_BODY: usize = 1024 * 1024;
+/// Larger ones stream to PHP, only this many at a time: slow uploads can
+/// hold up other uploads, never the rest of the webmail.
+static UPLOADS: Semaphore = Semaphore::const_new(10);
 const CONNECT: Duration = Duration::from_secs(5);
 const READ: Duration = Duration::from_secs(300);
 
@@ -164,6 +170,23 @@ fn bad_gateway(err: &dyn std::fmt::Display) -> Response {
 
 async fn php(state: &AppState, req: Request, rel: &str) -> Response {
     let params = parameters(state, &req, rel);
+    let mut body = req.into_body().into_data_stream();
+    let mut start = Vec::new();
+    while start.len() <= SMALL_BODY {
+        match body.next().await {
+            Some(Ok(chunk)) => start.extend_from_slice(&chunk),
+            Some(Err(_)) => return StatusCode::BAD_REQUEST.into_response(),
+            None => break,
+        }
+    }
+    let upload = if start.len() > SMALL_BODY {
+        match tokio::time::timeout(READ, UPLOADS.acquire()).await {
+            Ok(Ok(permit)) => Some(permit),
+            _ => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        }
+    } else {
+        None
+    };
     let socket = state.config.php_fpm_socket.clone();
     let stream = match tokio::time::timeout(CONNECT, UnixStream::connect(&socket)).await {
         Ok(Ok(stream)) => stream,
@@ -176,9 +199,18 @@ async fn php(state: &AppState, req: Request, rel: &str) -> Response {
     if let Err(err) = writer.write_all(&head).await {
         return bad_gateway(&err);
     }
-    let mut body = req.into_body().into_data_stream();
-    let mut sent = 0usize;
-    while let Some(chunk) = body.next().await {
+    let mut sent = start.len();
+    if sent > 0
+        && let Err(err) = writer.write_all(&fastcgi::stdin(&start)).await
+    {
+        return bad_gateway(&err);
+    }
+    drop(start);
+    while let Some(chunk) = if upload.is_some() {
+        body.next().await
+    } else {
+        None
+    } {
         let Ok(chunk) = chunk else {
             return StatusCode::BAD_REQUEST.into_response();
         };
@@ -196,6 +228,8 @@ async fn php(state: &AppState, req: Request, rel: &str) -> Response {
     {
         return bad_gateway(&err);
     }
+
+    drop(upload);
 
     // The CGI headers first; then the rest of the output streams.
     let mut output = Vec::new();
@@ -222,16 +256,16 @@ async fn php(state: &AppState, req: Request, rel: &str) -> Response {
         }
     };
     let first = Bytes::copy_from_slice(&output[head.body_start..]);
-    let (tx, mut rx) = mpsc::channel::<Bytes>(32);
+    let (tx, mut rx) = mpsc::channel::<io::Result<Bytes>>(32);
     tokio::spawn(async move {
-        if !first.is_empty() && tx.send(first).await.is_err() {
+        if !first.is_empty() && tx.send(Ok(first)).await.is_err() {
             return;
         }
         loop {
             match tokio::time::timeout(READ, fastcgi::read_record(&mut reader)).await {
                 Ok(Ok(Some(record))) => match record.kind {
                     STDOUT if !record.content.is_empty() => {
-                        if tx.send(Bytes::from(record.content)).await.is_err() {
+                        if tx.send(Ok(Bytes::from(record.content))).await.is_err() {
                             return;
                         }
                     }
@@ -242,12 +276,18 @@ async fn php(state: &AppState, req: Request, rel: &str) -> Response {
                     END_REQUEST => return,
                     _ => {}
                 },
-                _ => return,
+                // Cut the connection: the visitor must not take this for a
+                // complete page or download.
+                _ => {
+                    let cut = io::Error::from(io::ErrorKind::UnexpectedEof);
+                    let _ = tx.send(Err(cut)).await;
+                    return;
+                }
             }
         }
     });
     let mut response = Response::new(Body::from_stream(futures_util::stream::poll_fn(
-        move |cx| rx.poll_recv(cx).map(|item| item.map(Ok::<_, Infallible>)),
+        move |cx| rx.poll_recv(cx),
     )));
     *response.status_mut() = head.status;
     for (name, value) in head.headers {

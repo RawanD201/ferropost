@@ -17,14 +17,10 @@ vi.mock('@/i18n', () => ({
 }))
 
 import {
-  getSubscriberList,
   getSubscriberListNdp,
   getSubscriberTrend,
   importSubscribers,
-  updateSubscriberGroup,
-  editContact,
   editContactNdp,
-  deleteSubscriber,
   deleteSubscriberNdp,
   batchSetTag,
 } from './subscribers'
@@ -32,12 +28,6 @@ import {
 describe('contacts/subscribers API', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('getSubscriberList calls GET /contact/list', () => {
-    const params = { page: 1, page_size: 20 }
-    getSubscriberList(params as any)
-    expect(mockGet).toHaveBeenCalledWith('/contact/list', { params })
   })
 
   it('getSubscriberListNdp calls GET /contact/list_ndp', () => {
@@ -75,38 +65,10 @@ describe('contacts/subscribers API', () => {
     }))
   })
 
-  it('updateSubscriberGroup calls POST /contact/update_group', () => {
-    const data = {
-      emails: ['a@test.com'],
-      active: 1,
-      attribs: '{}',
-      group_ids: [1, 2],
-    }
-    updateSubscriberGroup(data)
-    expect(mockPost).toHaveBeenCalledWith('/contact/update_group', data, expect.any(Object))
-  })
-
-  it('editContact calls POST /contact/edit', () => {
-    const data = {
-      emails: 'a@test.com',
-      active: 1,
-      status: 1,
-      attribs: '{}',
-      group_ids: [1],
-    }
-    editContact(data)
-    expect(mockPost).toHaveBeenCalledWith('/contact/edit', data, expect.any(Object))
-  })
-
   it('editContactNdp calls POST /contact/edit_ndp', () => {
     const data = { id: 1, active: 1, status: 1, attribs: '{}' }
     editContactNdp(data)
     expect(mockPost).toHaveBeenCalledWith('/contact/edit_ndp', data, expect.any(Object))
-  })
-
-  it('deleteSubscriber calls POST /contact/delete', () => {
-    deleteSubscriber({ emails: ['a@test.com'], status: 1 })
-    expect(mockPost).toHaveBeenCalledWith('/contact/delete', { emails: ['a@test.com'], status: 1 }, expect.any(Object))
   })
 
   it('deleteSubscriberNdp calls POST /contact/delete_ndp', () => {

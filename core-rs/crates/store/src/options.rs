@@ -25,13 +25,15 @@ pub async fn set(pg: &PgPool, name: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
-/// Sets `name` only if absent, then returns the stored value (so concurrent
-/// callers agree on one value).
+/// Sets `name` only if absent or empty, then returns the stored value (so
+/// concurrent callers agree on one value). The options kept this way are
+/// secrets: an empty one would let anyone sign.
 pub async fn get_or_init(pg: &PgPool, name: &str, value: &str) -> Result<String> {
     Ok(sqlx::query_scalar::<_, String>(
-        "WITH ins AS (INSERT INTO bm_options (name, value) VALUES ($1, $2)
-                      ON CONFLICT (name) DO NOTHING RETURNING value)
-         SELECT value FROM ins UNION ALL SELECT value FROM bm_options WHERE name = $1 LIMIT 1",
+        "INSERT INTO bm_options (name, value) VALUES ($1, $2)
+         ON CONFLICT (name) DO UPDATE
+            SET value = COALESCE(NULLIF(bm_options.value, ''), EXCLUDED.value)
+         RETURNING value",
     )
     .bind(name)
     .bind(value)

@@ -71,7 +71,7 @@ infra/[change]  # e.g., infra/redis-cluster
 - [ ] Manual steps:  
 ~~~bash
 # Example: Test bulk send
-bm send --campaign test --list 1000
+ferropost send --campaign test --list 1000
 ~~~
 - [ ] Impact analysis (e.g., template compatibility/sending rate)
 

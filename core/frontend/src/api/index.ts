@@ -138,6 +138,8 @@ instance.interceptors.response.use(
 		return Promise.reject(response.data)
 	},
 	error => {
+		// No answer reaches the handler above, so close the loading message here
+		error.config?.fetchOptions?.loadFn?.()
 		if (!axios.isCancel(error)) {
 			removeController(error.config || {})
 		}

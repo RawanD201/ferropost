@@ -16,6 +16,7 @@ pub mod dkim;
 pub mod domains;
 pub mod mail_tls;
 pub mod mailbox_jobs;
+mod master_cf;
 pub mod multi_ip;
 pub mod relay;
 pub mod routes;

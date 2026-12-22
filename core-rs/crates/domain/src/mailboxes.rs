@@ -164,7 +164,7 @@ pub struct ImportEntry {
     pub domain: String,
     pub active: Option<i32>,
     /// A hash ([`is_password_hash`], or any value when `password_encode` is
-    /// also given, as in BillionMail's exports), else the plaintext.
+    /// also given, as in older exports), else the plaintext.
     pub password: String,
     pub password_encode: String,
 }
@@ -244,16 +244,14 @@ pub fn parse_import(file_type: &str, content: &str) -> Result<Vec<ImportEntry>, 
 }
 
 impl ImportEntry {
-    /// Fills in what the file left out: the address parts and the name.
+    /// Fills in what the file left out. The address decides its parts: the
+    /// mail folder is named after them, so other parts in the file would
+    /// open somebody else's mail.
     pub fn normalise(mut self) -> Self {
         self.username = self.username.trim().to_ascii_lowercase();
         if let Some((local, domain)) = self.username.split_once('@') {
-            if self.local_part.is_empty() {
-                self.local_part = local.to_owned();
-            }
-            if self.domain.is_empty() {
-                self.domain = domain.to_owned();
-            }
+            self.local_part = local.to_owned();
+            self.domain = domain.to_owned();
         }
         self.local_part = self.local_part.trim().to_ascii_lowercase();
         self.domain = self.domain.trim().to_ascii_lowercase();
@@ -404,6 +402,18 @@ mod tests {
         assert_eq!(
             (entries[1].full_name.as_str(), entries[1].quota),
             ("Bee", None)
+        );
+        let other = ImportEntry {
+            username: "Me@x.com".to_owned(),
+            local_part: "boss".to_owned(),
+            domain: "y.com".to_owned(),
+            ..ImportEntry::default()
+        }
+        .normalise();
+        assert_eq!(
+            (other.local_part.as_str(), other.domain.as_str()),
+            ("me", "x.com"),
+            "the folder is the address's own"
         );
         let off = "username,quota,quota_active,active\nd@x.com,0,0,0\ne@x.com,,,\n";
         let off: Vec<_> = parse_import("csv", off)

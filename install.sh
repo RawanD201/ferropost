@@ -2,12 +2,6 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
 
-CONTAINER_PROJECT_NAME=ferropost
-PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
-RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
-create_time=$(date +%s)
 DBNAME=ferropost
 DBUSER=ferropost
 SMTP_PORT=25
@@ -21,16 +15,19 @@ REDIS_PORT=127.0.0.1:26379
 SQL_PORT=127.0.0.1:25432
 HTTP_PORT=80
 HTTPS_PORT=443
-SafePath=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 8)
-REDISPASS=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 32)
-ADMIN_USERNAME=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 8)
-ADMIN_PASSWORD=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 8)
+# $1 random letters and digits
+Random_String() {
+    LC_ALL=C tr -dc A-Za-z0-9 < /dev/urandom 2> /dev/null | head -c "$1"
+}
+SafePath=$(Random_String 8)
+REDISPASS=$(Random_String 32)
+ADMIN_USERNAME=$(Random_String 8)
+ADMIN_PASSWORD=$(Random_String 16)
 time=$(date +%Y_%m_%d_%H_%M_%S)
 
-PWD_d=`pwd`
-download_Url=https://node.aapanel.com
-mirror=''
-Default_Download_Url=""
+# Everything below is relative to the checkout
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+PWD_d=$(pwd)
 
 CPU_architecture=$(uname -m)
 
@@ -50,7 +47,7 @@ if [ "${is64bit}" != '64' ];then
 fi
 
 
-if [ $(whoami) != "root" ];then
+if [ "$(whoami)" != "root" ];then
     echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $@"
     exit 1
 fi
@@ -63,7 +60,7 @@ while [ ${#} -gt 0 ]; do
             echo "  -d, --domain          Set Mail Server domain. eg: example.com"
             echo "  -t, --TZ              Set Time Zone. eg: CST"
             echo "   Time Zone See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
-            echo "   Use a column named "TZ identifier" + note the column named "Notes""
+            echo "   Use a column named \"TZ identifier\" + note the column named \"Notes\""
             echo "eg: bash install.sh --domain example.com --TZ CST"
             exit 0
             ;;
@@ -100,26 +97,14 @@ case $gogo in
 esac
 fi
 
-# while [ -z "${FERROPOST_HOSTNAME}" ]; do
-# echo "Press Enter to confirm the detected value '[value]', or enter a custom value."
-# echo -e ""
-#     echo -e "Mail Server hostname (FQDN), \e[0;33mAs: example.com\e[0m"
-#     echo -e ""
-#     read -p "Please enter the Mail Server hostname (FQDN: e.g. example.com): " -e FERROPOST_HOSTNAME
-#     #if [[ ! "${FERROPOST_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
-#     if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
-#         echo -e "\e[31m(${FERROPOST_HOSTNAME}) is not a FQDN!\e[0m"
-#         echo "Please change it to a FQDN"
-#         exit 1
-#     elif [[ "${FERROPOST_HOSTNAME: -1}" == "." ]]; then
-#         echo "(${FERROPOST_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
-#         exit 1
-
-#     fi
-# done
-
 if [ -z "${FERROPOST_HOSTNAME}" ]; then
     FERROPOST_HOSTNAME="example.com"
+fi
+FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME,,}
+# Both values go into .env, which root's shell reads
+if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])$ ]]; then
+    echo "Not a domain name: ${FERROPOST_HOSTNAME}"
+    exit 1
 fi
 
 # Count number of dots in the domain
@@ -143,30 +128,16 @@ elif [ -a /etc/localtime ]; then
     SYSTEM_TIME_ZONE=$(readlink /etc/localtime|sed -n 's|^.*zoneinfo/||p')
 fi
 
-# while [ -z "${FERROPOST_TIME_ZONE}" ]; do
-#     echo -e ""
-#     echo -e "See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
-#     echo -e "Use a column named "TZ identifier" + note the column named "Notes""
-#     echo -e "Please enter your time zone"
-#     echo -e ""
-#     if [ -z "${SYSTEM_TIME_ZONE}" ]; then
-#         read -p "Timezone: " -e FERROPOST_TIME_ZONE
-#     else
-#         read -p "Timezone [${SYSTEM_TIME_ZONE}]: " -e FERROPOST_TIME_ZONE
-#         [ -z "${FERROPOST_TIME_ZONE}" ] && FERROPOST_TIME_ZONE=${SYSTEM_TIME_ZONE}
-#     fi
-# done
-
-FERROPOST_TIME_ZONE=${SYSTEM_TIME_ZONE}
-if [ -z "${FERROPOST_TIME_ZONE}" ]; then
-    FERROPOST_TIME_ZONE="America/New_York"
+FERROPOST_TIME_ZONE=${FERROPOST_TIME_ZONE:-${SYSTEM_TIME_ZONE:-America/New_York}}
+if [[ ! "${FERROPOST_TIME_ZONE}" =~ ^[A-Za-z0-9_+/-]+$ ]]; then
+    echo "Not a time zone: ${FERROPOST_TIME_ZONE}"
+    exit 1
 fi
 
 DBPASS_file=DBPASS_file.pl
 if [ ! -s "${DBPASS_file}" ]; then
-    DBPASS=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 32)
-    echo "${DBPASS}" > ${DBPASS_file}
-    chmod 600 ${DBPASS_file}
+    DBPASS=$(Random_String 32)
+    (umask 077; echo "${DBPASS}" > ${DBPASS_file})
 else
     DBPASS=$(cat ${DBPASS_file})
 fi
@@ -200,42 +171,24 @@ Red_Error(){
 
 
 
-PORT(){
-
-    if Command_Exists ss ; then
-        command_port="ss"
-        
-    elif Command_Exists netstat ; then
-        command_port="netstat"
-    else
-        echo -e "Command does not exist and cannot check whether the port is used"
-        command_port=""
-    fi
-
-    if [[ ! -z $command_port ]]; then
-        
-        
-        #check_command=$($command_port -ltnp | grep -E ':(25|465|587|110|143|993|995)\s')
-        check_command=$($command_port -ltnp | grep -E ":(${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT})\s")
-        if [[ ! -z "$check_command" ]]; then
-            echo "Checking the port is used:"
-            echo "$check_command"|grep -v "docker-proxy"
-            echo -e "\033[1;31m Ferropost need use port ${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}.\033[0m There are already services ports in the system. "
-            # exit 1
-        fi
-    fi
-}
-
+# Says which of the mail ports another program uses.
 Check_Port(){
-    # if ! Command_Exists docker; then
-    #     PORT
-    # else
-    #     check=$(docker ps |grep -wE "${POSTFIX_CONTAINER_NAME}|${DOVECOT_CONTAINER_NAME}")
-    #     if [[ -z "$check" ]]; then
-    #         PORT
-    #     fi
-    # fi
-    PORT
+    local list used ports
+    if Command_Exists ss ; then
+        list="ss"
+    elif Command_Exists netstat ; then
+        list="netstat"
+    else
+        echo -e "Neither ss nor netstat is installed, cannot check whether the ports are used"
+        return
+    fi
+    ports="${SMTP_PORT}|${SMTPS_PORT}|${SUBMISSION_PORT}|${POP_PORT}|${IMAP_PORT}|${IMAPS_PORT}|${POPS_PORT}"
+    used=$(${list} -ltnp | grep -E ":(${ports})\s" | grep -v "docker-proxy")
+    if [ -n "${used}" ]; then
+        echo "Checking the port is used:"
+        echo "${used}"
+        echo -e "\033[1;31m Ferropost need use port ${ports}.\033[0m There are already services ports in the system. "
+    fi
 }
 
 
@@ -243,7 +196,6 @@ LXC_install_tips (){
     # Check if it is in the lxc container
     System_Info=$(hostnamectl)
     check_container=$(echo "$System_Info" |grep "Chassis"|awk -F":" '{print $2}')
-    #echo $check_container
     if [[ "$check_container" =~ "container" ]];then
         echo -e "\033[33mInstalling in an LXC container,May not install properly. \nDocker may not be able to correctly obtain the number of CPU cores, \nwhich may cause the system to crash and cause high load when nginx is running. \nRecommended use VPS or physical machine for install.\033[0m"
         echo -e ""
@@ -307,67 +259,19 @@ Command_Exists() {
     command -v "$@" >/dev/null 2>&1
 }
 
+# Docker's own server, else (it is blocked in some networks) the first mirror
+# that answers. The packages and their signing key come from it.
 Docker_Download_Url_Check() {
+    local host
     echo -e "Selecting download docker address source, please wait..."
-    ser_names=(download.docker.com mirrors.ustc.edu.cn/docker-ce mirrors.tuna.tsinghua.edu.cn/docker-ce mirrors.aliyun.com/docker-ce mirror.azure.cn/docker-ce)
-    tmp_file1=/dev/shm/net_test1.pl
-	tmp_file2=/dev/shm/net_test2.pl
-    [ -f "${tmp_file1}" ] && rm -f ${tmp_file1}
-    [ -f "${tmp_file2}" ] && rm -f ${tmp_file2}
-    touch $tmp_file1
-    touch $tmp_file2
-
-    for ser_name in ${ser_names[@]};
-    do
-        NODE_CHECK=$(curl -k -s 2>/dev/null --connect-timeout 5 -w "%{http_code} %{time_total}" https://${ser_name} -o c${ser_name}.txt|xargs)
-        rm -rf c${ser_name}.txt
-        NODE_STATUS=$(echo ${NODE_CHECK}|awk '{print $1}')
-        TIME_TOTAL=$(echo ${NODE_CHECK}|awk '{print $2 * 1000 - 500 }'|cut -d '.' -f 1)
-        if [ "${NODE_STATUS}" == "200" ] || [ "${NODE_STATUS}" == "301" ] || [ "${NODE_STATUS}" == "403" ];then
-            if [ $TIME_TOTAL -lt 100 ]; then
-                echo "$ser_name" >> $tmp_file1
-            elif [ $TIME_TOTAL -gt 1500 ] && [ $TIME_TOTAL -lt 2500 ]; then
-                echo "$ser_name" >> $tmp_file2
-            fi
+    Default_Download_Url="https://download.docker.com"
+    for host in download.docker.com mirrors.aliyun.com/docker-ce mirrors.tuna.tsinghua.edu.cn/docker-ce mirrors.ustc.edu.cn/docker-ce; do
+        if curl -fsS --connect-timeout 5 -m 15 -o /dev/null "https://${host}/linux/ubuntu/gpg"; then
+            Default_Download_Url="https://${host}"
+            break
         fi
     done
-    Docker_NODE_URL=$(cat $tmp_file1|head -n 1|awk '{print $1}')
-        if [ -z "$Docker_NODE_URL" ];then
-            Docker_NODE_URL=$(cat $tmp_file2|head -n 1|awk '{print $1}')
-        fi
-
-    rm -f $tmp_file1
-    rm -f $tmp_file2
-    mirror="$Docker_NODE_URL"
-    echo $mirror
-    case "$mirror" in
-    mirrors.aliyun.com/docker-ce)
-        Default_Download_Url="https://mirrors.aliyun.com/docker-ce"
-        mirror="Aliyun"
-        ;;
-    mirror.azure.cn/docker-ce)
-        Default_Download_Url="https://mirror.azure.cn/docker-ce"
-        mirror="AzureChinaCloud"
-        ;;
-    mirrors.ustc.edu.cn/docker-ce)
-        Default_Download_Url="https://mirrors.ustc.edu.cn/docker-ce"
-        mirror="USTC"
-        ;;
-    mirrors.tuna.tsinghua.edu.cn/docker-ce)
-        Default_Download_Url="https://mirrors.tuna.tsinghua.edu.cn/docker-ce"
-        mirror="tsinghua"
-        ;;
-    *)
-        Default_Download_Url="https://download.docker.com"
-        mirror=""
-        ;;
-    esac
-
-    DEFAULT_REPO_FILE="docker-ce.repo"
-
-    if [ -z "$REPO_FILE" ]; then
-        REPO_FILE="$DEFAULT_REPO_FILE"
-    fi
+    echo "${Default_Download_Url}"
 }
 
 Get_Distribution() {
@@ -398,13 +302,11 @@ Bored_waiting(){
         fi
     done
     printf "$msg %-10s %d\r" ".........." "$w_time"
-    #echo ""
 }
 
 Docker_Start() {
     if Command_Exists docker || [ -f /lib/systemd/system/docker.service ]; then
         if Command_Exists systemctl; then
-            # systemctl mask getty@tty1.service
             grep docker /etc/group >/dev/null 2>&1 || groupadd docker
             systemctl enable docker
             systemctl reset-failed docker.service
@@ -447,9 +349,6 @@ Docker_Start() {
     else
         
         Red_Error "Docker is not installed"
-    
-    
-    
     fi
 }
 
@@ -530,10 +429,8 @@ EOF
 
 Docker_Check(){
 
-    # Default value is: 0 Not installed
     is_docker="0"
-    docker_version="docker version"
-    if Command_Exists $docker_version ; then
+    if Command_Exists docker ; then
         is_docker="1"
     fi
     echo "docker command: $is_docker"
@@ -628,8 +525,6 @@ Docker_Install() {
                 rm -rf $apt_repo_file
             fi
 
-            #curl -fsSL --connect-time 10 --retry 5 $Default_Download_Url/linux/$lsb_dist/gpg | gpg --dearmor --yes -o $docker_gpg
-            #wget --no-check-certificate -qO - -t 5 -T 20 $Default_Download_Url/linux/$lsb_dist/gpg | gpg --dearmor --yes -o $docker_gpg
             wget -qO - -t 5 -T 10 $Default_Download_Url/linux/$lsb_dist/gpg | gpg --dearmor --yes -o $docker_gpg
             chmod a+r $docker_gpg
 
@@ -637,9 +532,6 @@ Docker_Install() {
             apt-get update -y
         )
         pkg_version=""
-
-        #First check whether apt-get is used. It cannot be put into the subshell, that is, () to execute, otherwise it will not exit.
-        # Check_apt_status
 
         (
             pkgs="$pkgs docker-ce${pkg_version%=}"
@@ -649,12 +541,12 @@ Docker_Install() {
     centos | fedora | rhel | ol | tencentos | alinux | anolis | rocky | almalinux | opencloudos |openeuler |hce |uos |amzn )
         pkg_version=""
 
-        yum_repo="$Default_Download_Url/linux/$lsb_dist/$REPO_FILE"
+        yum_repo="$Default_Download_Url/linux/$lsb_dist/docker-ce.repo"
         if [ "$lsb_dist" == "ol" ] || [ "$lsb_dist" == "tencentos" ] || [ "$lsb_dist" == "alinux" ] || [ "$lsb_dist" == "anolis" ] || [ "$lsb_dist" == "opencloudos" ] || [ "$lsb_dist" == "openeuler" ] || [ "$lsb_dist" == "hce" ] || [ "$lsb_dist" == "uos" ] || [ "$lsb_dist" == "amzn" ] ; then
-            yum_repo="$Default_Download_Url/linux/centos/$REPO_FILE"
+            yum_repo="$Default_Download_Url/linux/centos/docker-ce.repo"
         fi
         if [ "$lsb_dist" == "rocky" ] || [ "$lsb_dist" == "almalinux" ]; then
-            yum_repo="$Default_Download_Url/linux/centos/$REPO_FILE"
+            yum_repo="$Default_Download_Url/linux/centos/docker-ce.repo"
         fi
         if [ "$lsb_dist" = "fedora" ]; then
             pkg_manager="dnf"
@@ -672,7 +564,6 @@ Docker_Install() {
             pkg_suffix="el"
         fi
     
-        #wget --no-check-certificate -O /etc/yum.repos.d/docker-ce.repo $yum_repo -t 5 -T 10
         wget -O /etc/yum.repos.d/docker-ce.repo $yum_repo -t 5 -T 10
         if [ $? -ne "0" ]; then
             create_docker_yum_repo
@@ -683,13 +574,10 @@ Docker_Install() {
         fi
 
         sed -i "s|https://download.docker.com|$Default_Download_Url|g" /etc/yum.repos.d/docker-ce.repo
-        # cat /etc/yum.repos.d/docker-ce.repo
        
         lsb_name=$(Get_Distribution|awk -F " " '{print $3}')
         echo $lsb_name
         echo $lsb_dist
-        #if [ "$lsb_name" = "Stream" ] || [ "$lsb_dist" = "alinux" ] || [ "$lsb_dist" = "anolis" ];then
-        #if [ "$lsb_name" = "Stream" ] || [ "$lsb_dist" = "anolis" ];then
         if [ "$lsb_name" = "Stream" ]; then
             conflicting="--allowerasing"
         fi
@@ -717,8 +605,6 @@ Docker_Install() {
 
         # Amazon Linux
         if [ "$lsb_dist" = "amzn" ];then
-            #amzn_v=$(. /etc/os-release && echo "$VERSION_ID")
-
             sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
             $pkg_manager makecache
         fi
@@ -744,17 +630,7 @@ Docker_Install() {
             if [[ $opencloudos_v =~ "9.0" ]]; then
 
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
-                # centos 8
-                download_container_selinux="$download_Url/cloudwaf/package/container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm"
-                wget -O container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm ${download_container_selinux} -t 5 -T 10
-
-                install_docker="1"
                 $pkg_manager makecache
-                
-                $pkg_manager install -y docker-ce$pkg_version docker-ce-cli docker-buildx-plugin docker-compose-plugin container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm
-
-                rm -f container-selinux-2.224.0-1.module_el8+712+4cd1bd69.noarch.rpm
-
             fi
         fi
 
@@ -854,370 +730,61 @@ Docker_Compose_Install() {
 }
 
 
+# The ports sshd listens on: with the firewall up and one of them closed,
+# nobody could log in any more.
+Ssh_Ports() {
+    local ports
+    ports=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }')
+    if [ -z "${ports}" ]; then
+        ports=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | awk 'tolower($1) == "port" { print $2 }')
+    fi
+    echo 22 ${ports}
+}
+
 Set_Firewall() {
-    sshPort=$(cat /etc/ssh/sshd_config | grep 'Port ' | awk '{print $2}')
+    local port ports
+    ports=$(printf '%s\n' $(Ssh_Ports) 80 443 "${SMTP_PORT}" "${SMTPS_PORT}" "${SUBMISSION_PORT}" "${IMAP_PORT}" "${IMAPS_PORT}" \
+        "${POP_PORT}" "${POPS_PORT}" "${HTTP_PORT}" "${HTTPS_PORT}" | sort -nu)
     if [ "${PM}" = "apt-get" ]; then
-        if [ ! -f "/usr/bin/ufw" ] && [ ! -f "/bin/ufw" ] && ! Command_Exists "ufw"; then
+        if ! Command_Exists "ufw"; then
             apt-get install -y ufw
         fi
         if [ -f "/usr/sbin/ufw" ]; then
-            ufw allow 22/tcp >/dev/null 2>&1
-            ufw allow 80/tcp >/dev/null 2>&1
-            ufw allow 443/tcp >/dev/null 2>&1
-            ufw allow ${SMTP_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${SMTPS_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${SUBMISSION_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${IMAP_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${IMAPS_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${POP_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${POPS_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${HTTP_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${HTTPS_PORT}/tcp >/dev/null 2>&1
-            ufw allow ${sshPort}/tcp >/dev/null 2>&1
-            # ufw_status=$(ufw status)
+            for port in ${ports}; do
+                ufw allow "${port}/tcp" >/dev/null 2>&1
+            done
             echo y | ufw enable >/dev/null 2>&1
             ufw default deny >/dev/null 2>&1
             ufw reload
         fi
+    elif [ -f "/etc/init.d/iptables" ]; then
+        for port in ${ports}; do
+            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport "${port}" -j ACCEPT
+        done
+        iptables -A INPUT -p icmp --icmp-type any -j ACCEPT
+        iptables -A INPUT -s localhost -d localhost -j ACCEPT
+        iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+        iptables -P INPUT DROP
+        service iptables save
+        sed -i "s#IPTABLES_MODULES=\"\"#IPTABLES_MODULES=\"ip_conntrack_netbios_ns ip_conntrack_ftp ip_nat_ftp\"#" /etc/sysconfig/iptables-config
+        iptables_status=$(service iptables status | grep 'not running')
+        if [ "${iptables_status}" == '' ]; then
+            service iptables restart
+        fi
     else
-        if [ -f "/etc/init.d/iptables" ]; then
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport 22 -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport 443 -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${SMTP_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${SMTPS_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${SUBMISSION_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${IMAP_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${IMAPS_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${POP_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${POPS_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${HTTP_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${HTTPS_PORT} -j ACCEPT
-            iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${sshPort} -j ACCEPT
-            iptables -A INPUT -p icmp --icmp-type any -j ACCEPT
-            iptables -A INPUT -s localhost -d localhost -j ACCEPT
-            iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-            iptables -P INPUT DROP
-            service iptables save
-            sed -i "s#IPTABLES_MODULES=\"\"#IPTABLES_MODULES=\"ip_conntrack_netbios_ns ip_conntrack_ftp ip_nat_ftp\"#" /etc/sysconfig/iptables-config
-            iptables_status=$(service iptables status | grep 'not running')
-            if [ "${iptables_status}" == '' ]; then
-                service iptables restart
-            fi
-        else
-            AliyunCheck=$(cat /etc/redhat-release | grep "Aliyun Linux")
-            [ "${AliyunCheck}" ] && return
-            if [ ! -f "/usr/bin/firewall-cmd" ] && [ ! -f "/bin/firewall-cmd" ] && ! Command_Exists "firewall-cmd"; then
-                yum install firewalld -y
-            fi
-            [ "${Centos8Check}" ] && yum reinstall python3-six -y
-            systemctl enable firewalld
-            systemctl start firewalld
-            firewall-cmd --set-default-zone=public >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=22/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=80/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=443/tcp > /dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${SMTP_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${SMTPS_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${SUBMISSION_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${IMAP_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${IMAPS_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${POP_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${POPS_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${HTTP_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${HTTPS_PORT}/tcp >/dev/null 2>&1
-            firewall-cmd --permanent --zone=public --add-port=${sshPort}/tcp >/dev/null 2>&1
-            firewall-cmd --reload
+        AliyunCheck=$(grep "Aliyun Linux" /etc/redhat-release)
+        [ "${AliyunCheck}" ] && return
+        if ! Command_Exists "firewall-cmd"; then
+            yum install firewalld -y
         fi
+        systemctl enable firewalld
+        systemctl start firewalld
+        firewall-cmd --set-default-zone=public >/dev/null 2>&1
+        for port in ${ports}; do
+            firewall-cmd --permanent --zone=public --add-port="${port}/tcp" >/dev/null 2>&1
+        done
+        firewall-cmd --reload
     fi
-}
-
-
-Check_apt_status(){
-
-    MAX_RETRIES=30
-    retries=0
-
-    while [ $retries -lt $MAX_RETRIES ]; do
-        output=$(ps aux| grep -E '(apt|apt-get)\s' 2>&1)
-        check_output=$(echo "$output" | grep -E '(apt|apt-get)\s')
-        
-        # If check_output is empty, terminate the loop
-        if [ -z "$check_output" ]; then
-            break
-        fi
-
-        retries=$((retries + 1))
-
-        echo "apt-get is in use, it will automatically exit after ${retries}/${MAX_RETRIES} times, try again after 10 seconds..."
-        echo "$check_output"
-        wait_msg="Please wait "
-        wait_time="10"
-        Bored_waiting
-        
-    done
-
-    if [ $retries -ge $MAX_RETRIES ]; then
-        echo "$output" > /tmp/waf_install_log.txt
-        Red_Error "ERROR: apt-get command exceeds the maximum wait times: ${MAX_RETRIES}. Do not use the apt/apt-get command or install software during installation, please try to reinstall!"
-    fi
-
-}
-
-
-Check_Connect_PgSql(){
-
-    MAX_RETRIES=10
-    retries=0
-
-    while [ $retries -lt $MAX_RETRIES ]; do
-        output=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT 1;" 2>&1)
-        if [ $? -eq 0 ]; then
-            PgSql_run="1"
-            break
-            # When equal to 0, exit the loop
-        fi
-
-        retries=$((retries + 1))
-
-        echo "PgSql failed to connect, try again after 10 seconds, ${retries}/${MAX_RETRIES}..."
-
-        if [[ "${retries}" == "1" ]] || [[ "${retries}" == "${MAX_RETRIES}" ]]; then
-        # Only the first and last print information
-            echo "$connect_PgSql"
-        fi
-        wait_msg="Please wait.."
-        wait_time="10"
-        Bored_waiting
-        
-    done
-
-    if [ $retries -ge $MAX_RETRIES ]; then
-        Red_Error "ERROR: The maximum number of retrys exceeded, and the connection to PgSql cannot be connected. Please try reinstalling!"
-    fi
-
-}
-
-
-Domain_DKIM_record(){
-    ## DKIM key generation
-    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
-#!/bin/bash
-if [ ! -d "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/" ]; then
-    mkdir -p "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
-fi
-if [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub" ]; then
-    #echo "DKIM key already exists, skipping generation."
-    exit 0
-fi
-
-rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub"
-if [ $? -eq 0 ]; then
-    # Define the root directory for private keys
-    DKIM_KEYS_DIR="/var/lib/rspamd/dkim"
-    # Configuration file path
-    CONFIG_FILE="/etc/rspamd/local.d/dkim_signing.conf"
-    # Check if the configuration file exists, if not, create it
-    if [ ! -f "${CONFIG_FILE}" ]; then
-        touch "${CONFIG_FILE}"
-        echo "${CONFIG_FILE}"
-        echo "domain {" > "${CONFIG_FILE}"
-        echo "#BT_DOMAIN_DKIM_BEGIN" >> "${CONFIG_FILE}"
-        echo "#BT_DOMAIN_DKIM_END" >> "${CONFIG_FILE}"
-        echo "}" >> "${CONFIG_FILE}"
-    fi
-    # Scan the DKIM_KEYS_DIR directory to get all domains
-    DOMAINS=()
-    for DOMAIN_DIR in "${DKIM_KEYS_DIR}"/*; do
-        if [ -d "${DOMAIN_DIR}" ]; then
-            DOMAIN_NAME=$(basename "${DOMAIN_DIR}")
-            PRIVATE_KEY_PATH="${DOMAIN_DIR}/default.private"
-            if [ -f "${PRIVATE_KEY_PATH}" ]; then
-                DOMAINS+=("${DOMAIN_NAME}:${PRIVATE_KEY_PATH}")
-            else
-                echo "Warning: Private key file ${PRIVATE_KEY_PATH} for domain ${DOMAIN_NAME} does not exist, skipping configuration."
-            fi
-        fi
-    done
-    # Add domain configurations
-    for DOMAIN in "${DOMAINS[@]}"; do
-        DOMAIN_NAME=$(echo "${DOMAIN}" | cut -d':' -f1)
-        PRIVATE_KEY_PATH=$(echo "${DOMAIN}" | cut -d':' -f2)
-        # Check if the domain already exists
-        if grep -wq "${DOMAIN_NAME}" "${CONFIG_FILE}"; then
-            # echo "Domain ${DOMAIN_NAME} already exists, skipping configuration."
-            continue
-        fi
-        # Insert domain configuration between #BT_DOMAIN_DKIM_BEGIN and #BT_DOMAIN_DKIM_END
-        sed -i "/^#BT_DOMAIN_DKIM_BEGIN$/a #${DOMAIN_NAME}_DKIM_BEGIN\n  ${DOMAIN_NAME} {\n    selectors [\n     {\n       path: \"${PRIVATE_KEY_PATH}\";\n       selector: \"default\"\n     }\n   ]\n }\n#${DOMAIN_NAME}_DKIM_END" "${CONFIG_FILE}"
-        # echo "Domain ${DOMAIN_NAME} has been successfully added to the configuration file."
-    done
-    # echo "DKIM configuration update completed."
-else
-    echo -e "DKIM key generation failed!"
-    exit 1
-fi
-chmod 755 -R "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
-EOF'
-    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
-    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub")
-    # echo "DKIM RECORD: ${DKIM_RECORD}"
-}
-
-
-Domain_record() {
-
-    IPV4_ADDRESS=$(curl -sS -4 --connect-timeout 10 -m 20 https://ifconfig.me)
-    if [ -z "${IPV4_ADDRESS}" ]; then
-        IPV4_ADDRESS=$(curl -sSk --connect-timeout 10 -m 20 https://www.aapanel.com/api/common/getClientIP)
-    fi
-    ipv4_regex="^([0-9]{1,3}\.){3}[0-9]{1,3}$"
-    if [[ ${IPV4_ADDRESS} =~ ${ipv4_regex} ]]; then        
-        echo "${IPV4_ADDRESS}" >/dev/null 2>&1
-    elif [ -z "${IPV4_ADDRESS}" ]; then
-        IPV4_ADDRESS="YOUR_SERVER_IPV4_ADDRESS"
-    fi
-    echo -e ""
-    echo -e "\e[31mPlease add the following record to your domain name\e[0m"
-    echo -e "==========================================================="
-    echo -e " Type | Host record    |    IPv4 address   |"
-    echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
-    echo -e "==========================================================="
-    echo -e " Type | Host record | MX priority |  Record value    "
-    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
-    echo -e "==========================================================="
-    if [ "${IPV4_ADDRESS}" ]; then
-        echo -e " Type | Host record |    Record value   |"
-        echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx +ip4:${IPV4_ADDRESS} -all\e[0m |"
-    else
-        echo -e " Type | Host record |    Record value   |"
-        echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx -all\e[0m |"
-    fi
-    echo -e "==========================================================="
-    echo -e " Type | Host record |    Record value     |"
-    echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${FERROPOST_HOSTNAME}\e[0m |"
-    echo -e "==========================================================="
-
-    Domain_DKIM_record
-
-    if [ "${DKIM_RECORD}" ]; then
-        DKIM_RECORD=$(echo "${DKIM_RECORD}" | awk -F'"' '{print $2 $4}' | tr -d '[:space:]')
-        #echo "DKIM RECORD: ${DKIM_RECORD}"
-        echo -e " Type |  Host record       |    Record value     |"
-        echo -e "  \e[1;33mTXT\e[0m | \e[1;33mdefault._domainkey\e[0m | \e[1;33m${DKIM_RECORD}\e[0m |<-- Start from \"v=DKIM1\" end, A single line."
-        echo -e "==========================================================="
-    else
-        echo -e "${FERROPOST_HOSTNAME} DKIM key generation failed!"
-    fi
-}
-
-Init_Ferropost()
-{
-    # SQL file path
-    SQL_FILE="./init.sql"
-    if [ ! -f "${SQL_FILE}" ]; then
-        Red_Error "SQL The file does not exist: ${SQL_FILE}"
-    fi
-
-    if docker ps --format '{{.Names}}' | grep -q "^${PGSQL_CONTAINER_NAME}$"; then
-        
-        # Test whether it is possible to connect
-        Check_Connect_PgSql
-
-        echo "Importing database..."
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} < ${SQL_FILE}
-        if [ $? -eq 0 ]; then
-            echo "Database import was successful!"
-        else
-            Red_Error "Database import failed!"
-        fi
-        echo "Creating domain..."
-        FERROPOST_HOSTNAME=$(echo "${FERROPOST_HOSTNAME}" | tr '[:upper:]' '[:lower:]')
-        Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-        if [ -z "${Check_domain}" ]; then
-            # Create a domain
-            docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
-            VALUES ('${FERROPOST_HOSTNAME}', 'mail.${FERROPOST_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
-            if [ $? -eq 0 ]; then
-                echo "Domain creation was successful!"
-                Domain_DKIM_record
-            else
-                Red_Error "Domain creation failed!"
-            fi
-        else
-            echo ""${Check_domain}" Domain already exists!"
-        fi
-
-        # Create a mailbox
-        if [ -z "${mailbox}" ]; then
-            mailbox=$(LC_ALL=C </dev/urandom tr -dc a-z0-9 2> /dev/null | head -c 6)
-            echo "Generate mailbox: ${mailbox}"
-        else
-            mailbox=$(echo "${mailbox}" | tr '[:upper:]' '[:lower:]')
-        fi
-        Generate_mailbox_password=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 16)
-        #echo "Generate_mailbox_password: ${Generate_mailbox_password}"
-        Encrypt_mailbox_password=$(docker exec -i ${DOVECOT_CONTAINER_NAME} doveadm pw -s MD5-CRYPT -p "${Generate_mailbox_password}" | sed 's/{MD5-CRYPT}//')
-        if [ $? -eq 0 ]; then
-            echo "Generate_mailbox_password: ${Generate_mailbox_password}"
-            echo "mailbox_password: ${Encrypt_mailbox_password}"
-        else
-            # Generate the default password after failure: FERROPOST
-            Generate_mailbox_password="FERROPOST"
-            Encrypt_mailbox_password='$1$ELBUCcYE$TbdGKBvLkFbjQguDbi3s01'
-            echo "Generate_mailbox_password--default: ${Generate_mailbox_password}"
-            Default_password=1
-        fi
-
-        if [ "${Default_password}" != 1 ]; then
-            # password_encode 
-            # Base64 encoding of strings
-            b64_data=$(echo -n "${Generate_mailbox_password}" | base64)
-            # Convert characters to hexadecimal
-            password_encode=$(echo -n "${b64_data}" | while IFS= read -r -n1 char; do printf "%02x" "'$char"; done)
-            echo "password_encode: ${password_encode}"
-            if [ -z ${password_encode} ]; then
-                b64_data=$(echo -n "${Generate_mailbox_password}" | base64)
-                password_encode=$(echo -n "${b64_data}" | od -A n -t x1 | tr -d ' \n')
-                echo "password_encode: ${password_encode}"
-            fi
-        else
-            password_encode="516b6c4d54456c50546b31425355773d"
-        fi
-
-        Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
-        if [ -z "${Check_mailbox}" ]; then
-            INSERT_mailbox='INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
-            VALUES (
-                '\'${mailbox}@${FERROPOST_HOSTNAME}\'',
-                '\'${Encrypt_mailbox_password}\'',
-                '\'${password_encode}\'',
-                '\'${mailbox}\'',
-                0,
-                '\'${mailbox}@${FERROPOST_HOSTNAME}/\'',
-                5368709120,
-                '\'${mailbox}\'',
-                '\'${FERROPOST_HOSTNAME}\'',
-                '${create_time}',
-                '${create_time}',
-                1
-            );'
-            # echo "$INSERT_mailbox"
-            docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "$INSERT_mailbox"
-            if [ $? -eq 0 ]; then
-                echo "Mailbox creation was successful!"
-            else
-                Red_Error "Mailbox creation failed!"
-            fi
-            #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
-        else
-            echo ""${Check_mailbox}" Mailbox already exists!"
-        fi
-
-    else
-        Red_Error "PgSql container does not exist!"
-    fi
-
 }
 
 
@@ -1301,9 +868,8 @@ WEB_BASE_PATH=
 # Keep empty to disable aaPanel SSO.
 AAPANEL_SSO_SECRET=
 
-# You can use this script to set the time zone for your container.
-# See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones for a list of timezones"
-# echo -e "Use a column named "TZ identifier" + note the column named "Notes""
+# Time zone, a "TZ identifier" of
+# https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 
 TZ=${FERROPOST_TIME_ZONE}
 
@@ -1317,11 +883,7 @@ FAIL2BAN_INIT=y
 RETENTION_DAYS=7
 
 EOF
-    \cp -rf ferropost.conf .env
-    if [ ! -f ".env" ]; then
-        echo -e "Error: Failed to create .env file"
-        exit 1
-    fi
+    \cp -f ferropost.conf .env || Red_Error "ERROR: Failed to create the .env file"
 
     SSL_path=ssl-self-signed
     if [ ! -d "ssl-self-signed" ]; then
@@ -1335,7 +897,7 @@ EOF
     openssl genrsa -out ${SSL_path}/key.pem 2048
     openssl req -x509 -new -nodes -key ${SSL_path}/key.pem -sha256 -days 3650 -out ${SSL_path}/cert.pem \
     -subj "/C=US/ST=State/L=City/O=${FERROPOST_HOSTNAME}/OU=${FERROPOST_HOSTNAME}/CN=*.${FERROPOST_HOSTNAME}" -nodes
-    mkdir ssl
+    mkdir -p ssl
     cp -d -n ${SSL_path}/* ssl/
     chmod 600 ssl/key.pem
 
@@ -1344,10 +906,12 @@ EOF
         ls -al
         Red_Error "docker-compose.yml not found."
     fi
-    ${DOCKER_COMPOSE} pull
-    # The core image for this checkout: downloaded if published, else built.
+    # Ferropost's own images are on no registry Compose knows: images.sh gets them.
+    if ! ${DOCKER_COMPOSE} pull pgsql redis webmail; then
+        Red_Error "ERROR: Downloading the PostgreSQL, Redis and Roundcube images from Docker Hub failed, see the messages above. Run install.sh again later."
+    fi
     if ! DOCKER_COMPOSE="${DOCKER_COMPOSE}" bash images.sh get; then
-        Red_Error "ERROR: Getting the core image failed, see the messages above. A build downloads from Docker Hub, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
+        Red_Error "ERROR: Getting the Ferropost images (core, postfix, dovecot, rspamd) failed, see the messages above. Building them downloads from Docker Hub, Debian, rspamd.com, npm and crates.io, and needs a few GB of free disk and about 2.5 GB of free memory (add swap on a small server)."
     fi
     ${DOCKER_COMPOSE} up -d
     if [ $? -eq 0 ]; then
@@ -1363,20 +927,15 @@ EOF
         echo ""
     fi
 
-    # echo -e "Initialize the data..."
-    # sleep 5
-    # Init_Ferropost
-
     [ ! -d "/opt" ] && mkdir /opt
     echo "${PWD_d}" > /opt/ferropost-dir
-    ln -sf ${PWD_d}/ferropost.sh /usr/bin/ferropost
-    chmod +x ${PWD_d}/ferropost.sh
+    ln -sf "${PWD_d}/ferropost.sh" /usr/bin/ferropost
+    chmod +x "${PWD_d}/ferropost.sh"
 
 }
 
 
 Install_Main(){
-    # Check_Port
     LXC_install_tips
 
     Get_Pack_Manager
@@ -1414,33 +973,22 @@ Install_Main(){
 
 
 Install_Main
-# Domain_record
 
-IPV4_ADDRESS=$(curl -sSf -4 --connect-timeout 10 -m 20 https://ifconfig.me)
-if [ -z "${IPV4_ADDRESS}" ]; then
-    IPV4_ADDRESS=$(curl -sSfk --connect-timeout 10 -m 20 https://www.aapanel.com/api/common/getClientIP)
-fi
-ipv4_regex="^([0-9]{1,3}\.){3}[0-9]{1,3}$"
-if [[ ${IPV4_ADDRESS} =~ ${ipv4_regex} ]]; then        
-    echo "${IPV4_ADDRESS}" >/dev/null 2>&1
-elif [ -z "${IPV4_ADDRESS}" ]; then
-    IPV4_ADDRESS="YOUR_SERVER_IPV4_ADDRESS"
-fi
-intenal_ip=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' | grep -E -v "^127\.|^255\.|^0\." | head -n 1)
-# echo -e "\e[31mPlease save the following information:\e[0m"
-# if [ ${HTTPS_PORT} = "443" ]; then
-#     echo -e "Webmail address: \e[1;33mhttps://${IPV4_ADDRESS}/roundcube/\e[0m"
-# else
-#     echo -e "Webmail address: \e[1;33mhttps://${IPV4_ADDRESS}:${HTTP_PORT}/roundcube/\e[0m"
-# fi
-# echo -e "Webmail Username(e-mail): \e[1;33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m Password: \e[1;33m${Generate_mailbox_password}\e[0m"
-# echo -e ""
+IPV4_ADDRESS="YOUR_SERVER_IPV4_ADDRESS"
+for url in https://ifconfig.me/ip https://api.ipify.org; do
+    answer=$(curl -sSf -4 --connect-timeout 10 -m 20 "${url}")
+    if [[ ${answer} =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        IPV4_ADDRESS=${answer}
+        break
+    fi
+done
+internal_ip=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' | grep -E -v "^127\.|^255\.|^0\." | head -n 1)
 if [ ${HTTPS_PORT} = "443" ]; then
     echo -e "Ferropost Internet address: \e[1;33mhttps://${IPV4_ADDRESS}/${SafePath}\e[0m"
-    echo -e "Ferropost Internal address: \e[1;33mhttps://${intenal_ip}/${SafePath}\e[0m"
+    echo -e "Ferropost Internal address: \e[1;33mhttps://${internal_ip}/${SafePath}\e[0m"
 else
     echo -e "Ferropost Internet address: \e[1;33mhttps://${IPV4_ADDRESS}:${HTTPS_PORT}/${SafePath}\e[0m"
-    echo -e "Ferropost Internal address: \e[1;33mhttps://${intenal_ip}:${HTTPS_PORT}/${SafePath}\e[0m"
+    echo -e "Ferropost Internal address: \e[1;33mhttps://${internal_ip}:${HTTPS_PORT}/${SafePath}\e[0m"
 fi
 echo -e "Username: \e[1;33m${ADMIN_USERNAME}\e[0m"
 echo -e "Password: \e[1;33m${ADMIN_PASSWORD}\e[0m"

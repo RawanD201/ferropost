@@ -107,9 +107,6 @@ const iconMap: Record<string, VNodeChild> = {
 	market: <i class="i-mdi-email-fast-outline"></i>,
 	api: <i class="i-mdi-chart-line"></i>,
 	contacts: <i class="i-mdi-user-multiple-outline"></i>,
-	sequences: <i class="i-mdi-email-sync-outline"></i>,
-	leads: <i class="i-mdi-account-search-outline"></i>,
-	enrichment: <i class="i-mdi-database-search-outline"></i>,
 	domain: <i class="i-mdi-web"></i>,
 	mailbox: <i class="i-custom:mailbox"></i>,
 	smtp: <i class="i-custom:smtp"></i>,
@@ -124,15 +121,8 @@ const renderIcon = (key: string) => {
 }
 
 const handleUpdateMenu = (key: string) => {
-	if (key === 'logout') {        
+	if (key === 'logout') {
 		userStore.logout()
-	}
-	if (key === 'webmail') {
-		const route = routerMenus.value.find(item => item.meta?.key === 'webmail')
-		if (route) {
-			const href = String(route.meta?.href)
-			window.open(href)
-		}
 	}
 }
 

@@ -8,7 +8,6 @@ BACKUP_FILE="${LOG_DIR}/rspamd-${DATE}.log"
 
 # Retention days
 RETENTION_DAYS=${RETENTION_DAYS:-7}
-# echo "Retention days: ${RETENTION_DAYS}"
 
 # backup log
 if [ -f "${LOG_FILE}" ]; then

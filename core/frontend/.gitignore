@@ -15,8 +15,6 @@ dist/
 
 deploy.js
 
-# build/config.ts
-
 yarn.lock
 
 # Written by the unit tests

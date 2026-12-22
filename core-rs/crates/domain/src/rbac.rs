@@ -1,7 +1,7 @@
 //! Mapping from API paths to the `(module, action, resource)` triple stored in
 //! the `permission` table.
 //!
-//! The mapping is BillionMail's: permissions already granted in the database
+//! The mapping must not change: permissions already granted in the database
 //! of older installs must keep meaning the same thing.
 
 /// Modules known to RBAC. Order matters: the first module whose name appears

@@ -196,7 +196,7 @@ async fn subscribe_and_unsubscribe_flows() {
         "POST",
         "/api/subscribe/submit",
         &[],
-        Some(json!({"email": "ann@x.test", "token": "tok-customers"})),
+        Some(json!({"email": "ANN@x.test", "token": "tok-customers"})),
         false,
     )
     .await;
@@ -364,6 +364,9 @@ async fn subscribe_and_unsubscribe_flows() {
     );
     assert_eq!(contact(&h, "bob@x.test", 2).await.map(|c| c.0), Some(0));
     let notice = wait_for(&h, "bob@x.test", "You're unsubscribed", 1).await;
+    // Using the link again sends no second notice.
+    let r = post(&app, "/api/unsubscribe_new", "", json!({"jwt": bob})).await;
+    assert_eq!(r.body["success"], true, "{}", r.body);
     let resubscribe = link(
         &notice[0].html,
         &format!("{HOST}/api/subscribe/confirm?token="),
@@ -378,8 +381,10 @@ async fn subscribe_and_unsubscribe_flows() {
     assert_eq!(location(&r), format!("{HOST}/subscribe_success.html"));
     assert_eq!(contact(&h, "bob@x.test", 2).await.map(|c| c.0), Some(1));
     wait_for(&h, "bob@x.test", "Welcome Aboard!", 2).await;
+    let notices = wait_for(&h, "bob@x.test", "You're unsubscribed", 1).await;
+    assert_eq!(notices.len(), 1);
 
-    // --- Links BillionMail signed ------------------------------------
+    // --- Older links -------------------------------------------------
     // Forgeable, so only accepted with evidence the address got the mail.
     let forged = unsubscribe_token("go-secret", "stranger@x.test", 0, 2);
     let r = post(
@@ -406,7 +411,7 @@ async fn subscribe_and_unsubscribe_flows() {
     .await;
     assert_eq!(groups(&r), ["Leads"], "{}", r.body);
 
-    // BillionMail's confirmation links are refused: anyone can ask to
+    // Older confirmation links are refused: anyone can ask to
     // subscribe an address and forge its link.
     let r = post_form(
         &app,
@@ -475,14 +480,13 @@ async fn subscribe_and_unsubscribe_flows() {
     }
     let mails = wait_for(&h, "mal@x.test", "Confirm Your Subscription", 1).await;
     assert!(
-        mails[0].html.contains("Hi &lt;a href=")
-            && !mails[0].html.contains("<a href=\"https://evil"),
+        mails[0].html.contains("Hi a href=") && !mails[0].html.contains("<a href=\"https://evil"),
         "{}",
         mails[0].html
     );
     let (_, _, kept) = contact(&h, "mal@x.test", 2).await.expect("pending");
     assert_eq!(kept.as_object().map(serde_json::Map::len), Some(50));
-    assert_eq!(kept["name"], "<a href=\"https://evil.test\">Win</a>");
+    assert_eq!(kept["name"], "a href=\"https://evil.test\"Win/a");
     assert_eq!(kept["x0"].as_str().map(str::len), Some(1000));
 
     // --- Group subscription settings ----------------------------------

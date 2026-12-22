@@ -213,6 +213,29 @@ async fn sign_in_flows() {
         r.body["msg"], "Invalid or expired refresh token",
         "a refresh token works once"
     );
+    // Also when it is sent several times at once.
+    let r = login(&app, json!({"username": "admin", "password": PASSWORD})).await;
+    let once = r.body["data"]["refreshToken"]
+        .as_str()
+        .expect("refresh")
+        .to_owned();
+    let mut burst = tokio::task::JoinSet::new();
+    for _ in 0..10 {
+        let (app, once) = (app.clone(), once.clone());
+        burst.spawn(async move {
+            let body = Some(json!({"refreshToken": once}));
+            send(&app, "POST", "/api/refresh-token", &[], body, false)
+                .await
+                .body
+        });
+    }
+    let mut refreshed = 0;
+    while let Some(body) = burst.join_next().await {
+        if body.expect("refresh")["msg"] == "Token refreshed successfully" {
+            refreshed += 1;
+        }
+    }
+    assert_eq!(refreshed, 1, "one of ten");
     // One without a password stamp (from an older install) cannot be tied to
     // the current password: its session ends with its access token.
     let unstamped_refresh = token(1, "refresh_token", "go-refresh-1");

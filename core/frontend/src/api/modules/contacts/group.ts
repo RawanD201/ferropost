@@ -50,10 +50,6 @@ export const deleteGroup = (data: { group_ids: number[] }) => {
 	})
 }
 
-export const getContactCount = (data: { group_ids: number[] }) => {
-	return instance.post('/contact/group/contact_count', data)
-}
-
 export const getContactTagCount = (data: {
 	group_id: number
 	tag_ids: number[]

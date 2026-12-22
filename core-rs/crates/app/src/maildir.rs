@@ -2,6 +2,7 @@
 //! `maildirsize` file whose first line is the quota.
 
 use std::io;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use ferropost_domain::mailboxes::{new_maildirsize, used_bytes, with_quota};
@@ -31,7 +32,11 @@ fn write_atomically(path: &Path, content: &str) -> io::Result<()> {
 /// Creates the maildir and `maildirsize` with the quota, or updates the
 /// quota line of an existing file. Returns whether usage needs counting.
 pub fn ensure(dir: &Path, quota: i64, quota_active: bool) -> io::Result<bool> {
-    std::fs::create_dir_all(dir)?;
+    if !dir.is_dir() {
+        std::fs::create_dir_all(dir)?;
+        // Dovecot gives the mail inside the mode of this directory.
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
     chown(dir);
     let file = dir.join("maildirsize");
     match std::fs::read_to_string(&file) {
@@ -80,6 +85,8 @@ mod tests {
         let root = tempfile::tempdir().expect("tempdir");
         let dir = root.path().join("x.com").join("a");
         assert!(ensure(&dir, 100, true).expect("create"));
+        let mode = std::fs::metadata(&dir).expect("meta").permissions().mode();
+        assert_eq!(mode & 0o777, 0o700, "mail is private");
         assert_eq!(
             std::fs::read_to_string(dir.join("maildirsize")).expect("read"),
             "100S\n0 0\n"

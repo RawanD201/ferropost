@@ -61,9 +61,17 @@ async fn compute(state: &AppState, domain: &str) -> (String, bool) {
         .env
         .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com")
-        .or_else(|| server_ip.map(|ip| ip.to_string()))
+        .or_else(|| server_ip.map(url_host))
         .unwrap_or_else(|| "localhost".to_owned());
     (format!("https://{host}{port}"), server_ip.is_some())
+}
+
+/// An address as the host of a URL: IPv6 goes in brackets.
+fn url_host(ip: std::net::IpAddr) -> String {
+    match ip {
+        std::net::IpAddr::V4(ip) => ip.to_string(),
+        std::net::IpAddr::V6(ip) => format!("[{ip}]"),
+    }
 }
 
 async fn resolves_to(host: &str, ip: std::net::IpAddr) -> bool {
@@ -75,5 +83,19 @@ async fn resolves_to(host: &str, ip: std::net::IpAddr) -> bool {
     {
         Ok(Ok(mut addrs)) => addrs.any(|a| a.ip().to_canonical() == ip),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::url_host;
+
+    #[test]
+    fn addresses_in_urls() {
+        assert_eq!(url_host("192.0.2.1".parse().expect("ip")), "192.0.2.1");
+        assert_eq!(
+            url_host("2001:db8::1".parse().expect("ip")),
+            "[2001:db8::1]"
+        );
     }
 }

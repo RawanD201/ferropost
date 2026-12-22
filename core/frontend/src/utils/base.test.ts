@@ -6,7 +6,7 @@ vi.mock('./is', async () => {
   return actual
 })
 
-import { getByteUnit, capitalizeFirstLetter, isUrl, getRandomPassword } from './base'
+import { getByteUnit, isUrl, getRandomPassword } from './base'
 
 describe('getByteUnit', () => {
   it('formats 0 bytes', () => {
@@ -62,32 +62,6 @@ describe('getByteUnit', () => {
 
   it('handles string numbers', () => {
     expect(getByteUnit('1024' as any)).toBe('1.00 KB')
-  })
-})
-
-describe('capitalizeFirstLetter', () => {
-  it('capitalizes single word', () => {
-    expect(capitalizeFirstLetter('hello')).toBe('Hello')
-  })
-
-  it('capitalizes multiple words', () => {
-    expect(capitalizeFirstLetter('hello world')).toBe('Hello World')
-  })
-
-  it('lowercases rest of word', () => {
-    expect(capitalizeFirstLetter('HELLO WORLD')).toBe('Hello World')
-  })
-
-  it('handles empty string', () => {
-    expect(capitalizeFirstLetter('')).toBe('')
-  })
-
-  it('handles single character', () => {
-    expect(capitalizeFirstLetter('a')).toBe('A')
-  })
-
-  it('handles mixed case', () => {
-    expect(capitalizeFirstLetter('hELLo wORLd')).toBe('Hello World')
   })
 })
 

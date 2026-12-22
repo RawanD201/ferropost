@@ -45,7 +45,6 @@ import { confirm, formatTime } from '@/utils'
 import { deleteTemplate, duplicateTemplate, getTemplateList } from '@/api/modules/market/template'
 import type { Template, TemplateParams } from './interface'
 
-// import TemplateAdd from './components/TemplateAdd.vue'
 import TemplateForm from './components/TemplateForm.vue'
 import TemplatePreview from './components/TemplatePreview.vue'
 

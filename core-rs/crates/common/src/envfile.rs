@@ -1,4 +1,4 @@
-//! Reader for the shared BillionMail `.env` file.
+//! Reader for the shared `.env` file.
 //!
 //! docker-compose, `ferropost.sh` and the settings UI all read and write this
 //! file, so it stays the source of truth for runtime settings such as
@@ -33,10 +33,13 @@ impl EnvFile {
     /// still start outside the container.
     pub fn load(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        let (values, mtime) = read(&path);
-        if mtime.is_none() {
-            tracing::warn!(path = %path.display(), "env file not found; using empty settings");
-        }
+        let (values, mtime) = match read(&path) {
+            Ok((values, mtime)) => (values, Some(mtime)),
+            Err(err) => {
+                tracing::warn!(path = %path.display(), %err, "env file not read; using empty settings");
+                (HashMap::new(), None)
+            }
+        };
         Self {
             path,
             state: RwLock::new(State {
@@ -100,12 +103,18 @@ impl EnvFile {
             state.values = Arc::new(values);
             return Ok(());
         }
-        let content = std::fs::read_to_string(&self.path).unwrap_or_default();
-        std::fs::write(&self.path, rewrite(&content, changes))?;
+        // An unreadable file must not be replaced by the changes alone.
+        let content = match std::fs::read_to_string(&self.path) {
+            Ok(content) => content,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(err) => return Err(err),
+        };
+        // Held while writing, so no reload sees the file half written.
         let mut state = self.state.write().unwrap_or_else(|e| e.into_inner());
-        let (values, mtime) = read(&self.path);
+        std::fs::write(&self.path, rewrite(&content, changes))?;
+        let (values, mtime) = read(&self.path)?;
         state.values = Arc::new(values);
-        state.mtime = mtime;
+        state.mtime = Some(mtime);
         state.checked_at = Instant::now();
         Ok(())
     }
@@ -130,19 +139,27 @@ impl EnvFile {
             .and_then(|m| m.modified())
             .ok();
         if mtime != state.mtime {
-            let (values, mtime) = read(&self.path);
-            state.values = Arc::new(values);
-            state.mtime = mtime;
-            tracing::debug!(path = %self.path.display(), "env file reloaded");
+            match read(&self.path) {
+                Ok((values, mtime)) => {
+                    state.values = Arc::new(values);
+                    state.mtime = Some(mtime);
+                    tracing::debug!(path = %self.path.display(), "env file reloaded");
+                }
+                // The last settings stay: empty ones would switch the IP
+                // whitelist and the safe entrance off.
+                Err(err) => {
+                    tracing::warn!(path = %self.path.display(), %err, "env file not read; keeping the last settings");
+                }
+            }
         }
         state.values.clone()
     }
 }
 
-fn read(path: &Path) -> (HashMap<String, String>, Option<SystemTime>) {
-    let mtime = std::fs::metadata(path).and_then(|m| m.modified()).ok();
-    let content = std::fs::read_to_string(path).unwrap_or_default();
-    (parse(&content), mtime)
+fn read(path: &Path) -> std::io::Result<(HashMap<String, String>, SystemTime)> {
+    // The time first: a change made while reading is then read again.
+    let mtime = std::fs::metadata(path)?.modified()?;
+    Ok((parse(&std::fs::read_to_string(path)?), mtime))
 }
 
 /// The file with `changes` applied (see [`EnvFile::update`]).
@@ -228,6 +245,28 @@ mod tests {
         assert!(!env.flag("D"));
         assert!(!env.flag("MISSING"));
         assert_eq!(env.get("D"), None);
+    }
+
+    #[test]
+    fn unreadable_file_changes_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join(".env");
+        std::fs::write(&path, "IP_WHITELIST_ENABLE=true\n").expect("write");
+        let env = EnvFile::load(&path);
+        let expire = || {
+            env.state.write().expect("lock").checked_at = Instant::now() - RECHECK_INTERVAL;
+        };
+
+        std::fs::remove_file(&path).expect("remove");
+        expire();
+        assert!(env.flag("IP_WHITELIST_ENABLE"), "missing");
+
+        let broken = b"IP_WHITELIST_ENABLE=true\n# caf\xe9\n";
+        std::fs::write(&path, broken).expect("write");
+        expire();
+        assert!(env.flag("IP_WHITELIST_ENABLE"), "not UTF-8");
+        assert!(env.update(&[("A", "1")]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read"), broken);
     }
 
     #[test]

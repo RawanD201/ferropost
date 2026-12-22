@@ -13,7 +13,12 @@ fi
 chmod 755 /var/lib/rspamd
 chown -R _rspamd:_rspamd /var/lib/rspamd
 
-cat <<EOF > /etc/rspamd/local.d/redis.conf
+# The Redis password: for root only, rspamd's main process reads its
+# configuration before the workers change to _rspamd.
+REDIS_CONF=/etc/rspamd/local.d/redis.conf
+touch "${REDIS_CONF}"
+chmod 600 "${REDIS_CONF}"
+cat <<EOF > "${REDIS_CONF}"
 servers = "redis:6379"; # Read servers (unless write_servers are unspecified)
 write_servers = "redis:6379"; # Servers to write data
 disabled_modules = ["ratelimit"]; # List of modules that should not use redis from this section

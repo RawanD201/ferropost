@@ -1,5 +1,7 @@
 import { storeToRefs } from 'pinia'
 import { useEmailEditorStore } from '../store'
+import { BaseConfig } from '../types/base'
+import { sanitizeContent } from '../utils/sanitize'
 import { useVersion } from './useVersion'
 
 export const useSetData = () => {
@@ -22,6 +24,9 @@ export const useSetData = () => {
 	const setData = (data: string) => {
 		const { parsedData } = useVersion(data)
 		if (parsedData) {
+			Object.values<BaseConfig>(parsedData.blockConfigMap ?? {}).forEach(({ attr }) => {
+				if (attr?.content) attr.content = sanitizeContent(attr.content)
+			})
 			pageConfig.value = parsedData.pageConfig
 			blockMap.value = parsedData.blockMap
 			blockConfigMap.value = parsedData.blockConfigMap

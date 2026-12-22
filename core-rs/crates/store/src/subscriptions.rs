@@ -73,7 +73,9 @@ pub async fn confirm(pg: &PgPool, email: &str, group_id: i32, now: i32) -> Resul
     Ok(())
 }
 
-/// Unsubscribes an address from groups and records it, atomically.
+/// Unsubscribes an address from groups and records it for each group it was
+/// subscribed to, in one statement. The link can be posted again and again
+/// with any group IDs, which must not add records.
 pub async fn unsubscribe(
     pg: &PgPool,
     email: &str,
@@ -82,27 +84,22 @@ pub async fn unsubscribe(
     task_id: i64,
     now: i32,
 ) -> Result<()> {
-    let mut tx = pg.begin().await?;
     sqlx::query(
-        "UPDATE bm_contacts SET active = 0, last_active_at = $3 WHERE email = $1 AND group_id = ANY($2)",
-    )
-    .bind(email)
-    .bind(group_ids)
-    .bind(now)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "INSERT INTO unsubscribe_records (email, group_id, template_id, task_id, unsubscribe_time)
-         SELECT $1, g, $3, $4, $5 FROM unnest($2::int[]) AS g",
+        "WITH gone AS (
+             UPDATE bm_contacts SET active = 0, last_active_at = $5
+              WHERE email = $1 AND group_id = ANY($2) AND active IS DISTINCT FROM 0
+             RETURNING email, group_id
+         )
+         INSERT INTO unsubscribe_records (email, group_id, template_id, task_id, unsubscribe_time)
+         SELECT email, group_id, $3, $4, $5 FROM gone",
     )
     .bind(email)
     .bind(group_ids)
     .bind(i32::try_from(template_id).unwrap_or(0))
     .bind(i32::try_from(task_id).unwrap_or(0))
     .bind(now)
-    .execute(&mut *tx)
+    .execute(pg)
     .await?;
-    tx.commit().await?;
     Ok(())
 }
 
@@ -162,11 +159,7 @@ pub async fn default_sender_domain(pg: &PgPool) -> Result<Option<String>> {
     if let Some(domain) = crate::options::get(pg, "default_sender_domain").await? {
         return Ok(Some(domain));
     }
-    let oldest = sqlx::query_scalar::<_, String>(
-        "SELECT domain FROM domain WHERE active = 1 ORDER BY create_time, domain LIMIT 1",
-    )
-    .fetch_optional(pg)
-    .await?;
+    let oldest = crate::domains::first_active(pg).await?;
     if let Some(domain) = &oldest {
         crate::options::set(pg, "default_sender_domain", domain).await?;
     }

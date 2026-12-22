@@ -25,26 +25,19 @@
 			"delete": "Delete",
 			"add": "Add",
 			"create": "Create",
-			"update": "Update",
 			"save": "Save",
 			"cancel": "Cancel",
 			"confirm": "Confirm",
 			"back": "Back",
 			"search": "Search",
-			"reset": "Reset",
-			"more": "More",
 			"refresh": "Refresh",
 			"copy": "Copy",
 			"restart": "Restart",
 			"import": "Import",
 			"export": "Export",
 			"download": "Download",
-			"upload": "Upload",
-			"apply": "Apply",
 			"test": "Test",
-			"rename": "Rename",
 			"preview": "Preview",
-			"modify": "Modify",
 			"config": "Config",
 			"help": "Help",
 			"settings": "Settings",
@@ -77,12 +70,9 @@
 			"submit": "Submit a Request"
 		},
 		"instances": {
-			"title": "Instances",
 			"manage": "Manage Instances",
 			"add": "Add Instance",
-			"name": "Name",
 			"namePlaceholder": "e.g. Production",
-			"url": "URL",
 			"urlPlaceholder": "e.g. https://mail.acme.com",
 			"current": "Current",
 			"noInstances": "No saved instances",
@@ -106,21 +96,14 @@
 			"forward": "Mail Forward",
 			"logout": "Logout",
 			"service": "Service",
-			"logs": "Logs",
-			"operation_logs": "Operation Logs",
-			"error_logs": "Error Logs",
-			"sequences": "Sequences",
-			"leads": "Leads",
-			"enrichment": "Enrichment"
+			"logs": "Logs"
 		}
 	},
 	"login": {
-		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "Username",
 			"passwordPlaceholder": "Password",
 			"loginButton": "Login",
-			"captchaPlaceholder": "Verification code",
 			"changeCaptcha": "Click to change",
 			"captcha": "Verification code"
 		},
@@ -128,11 +111,6 @@
 			"usernameRequired": "Username cannot be empty!",
 			"passwordRequired": "Password cannot be empty!",
 			"captchaRequired": "Please enter the verification code"
-		},
-		"messages": {
-			"loginSuccess": "Login successful",
-			"loginFailed": "Login failed",
-			"networkError": "Network error, please try again later"
 		}
 	},
 	"user": {
@@ -186,8 +164,6 @@
 			}
 		},
 		"sendQueue": {
-			"title": "Send Queue",
-			"breadcrumb": "Send Queue",
 			"buttons": {
 				"refresh": "Refresh Queue",
 				"quickClear": "Quick Clear",
@@ -258,7 +234,6 @@
 			"actions": {
 				"add": "Add Task",
 				"detail": "View",
-				"export": "Export",
 				"send": "Send",
 				"pause": "Pause",
 				"analytics": "Analytics"
@@ -273,9 +248,7 @@
 				"status": "Status",
 				"remark": "Remark",
 				"estimatedTime": "Estimated Complet Time",
-				"progress": "Progress",
-				"email": "Email",
-				"errorMsg": "Error Message"
+				"progress": "Progress"
 			},
 			"status": {
 				"pending": "Pending",
@@ -333,13 +306,11 @@
 				"threadsCustom": "Custom",
 				"sendTime": "Send time",
 				"sendTimeNow": "Send now",
-				"sendTimeSchedule": "Schedule",
 				"remark": "Remark",
 				"remarkPlaceholder": "Please enter remark",
 				"testEmail": "Test email",
 				"testEmailPlaceholder": "Please enter test email",
 				"sendTest": "Send test mail",
-				"viewCase": "View case",
 				"tags": "Tags",
 				"tagLogic": "Tag Logic",
 				"preview": {
@@ -377,17 +348,10 @@
 			}
 		},
 		"template": {
-			"title": "Template",
-			"name": "Template Name",
-			"content": "Template Content",
 			"uploadHtml": "Upload HTML File",
-			"file": "Template File",
 			"actions": {
 				"add": "Add Template",
-				"preview": "Preview",
-				"duplicate": "Duplicate",
-				"export": "Export",
-				"import": "Import"
+				"duplicate": "Duplicate"
 			},
 			"columns": {
 				"name": "Template Name",
@@ -410,18 +374,8 @@
 				"title": "Delete Template",
 				"confirm": "Are you sure to delete template {name}?"
 			},
-			"form": {
-				"name": "Template Name",
-				"type": "Template Type",
-				"content": "Template Content"
-			},
 			"add": {
-				"title": "Add Template",
-				"namePlaceholder": "Please enter template name",
-				"validation": {
-					"nameRequired": "Please enter template name",
-					"uploadRequired": "Please upload HTML file"
-				}
+				"namePlaceholder": "Please enter template name"
 			},
 			"preview": {
 				"title": "Template Preview"
@@ -490,8 +444,6 @@
 			},
 			"columns": {
 				"email": "Email",
-				"name": "Group Name",
-				"createdAt": "Created Time",
 				"lastActiveAt": "Last Active Time"
 			},
 			"status": {
@@ -519,7 +471,6 @@
 				}
 			},
 			"actions": {
-				"changeGroup": "Change Group",
 				"setTag": "Set Tag"
 			},
 			"delete": {
@@ -537,14 +488,12 @@
 				"title": "Change Group",
 				"email": "Email",
 				"group": "Group",
-				"status": "Status",
 				"attributes": "Attributes",
 				"statusOptions": {
 					"subscribe": "Subscribe",
 					"unsubscribe": "Unsubscribe"
 				},
 				"validation": {
-					"emailRequired": "Please enter email",
 					"groupRequired": "Please select group"
 				}
 			},
@@ -639,8 +588,7 @@
 				"confirm": "Are you sure to delete group {name}?"
 			},
 			"fileUpload": {
-				"hint": "File type: csv, not exceeding 10 MB",
-				"emptyHint": "An empty group will be created when no file is uploaded"
+				"hint": "File type: csv, not exceeding 10 MB"
 			},
 			"loading": {
 				"createGroup": "Creating group, please wait...",
@@ -654,8 +602,7 @@
 			"title": "Settings",
 			"tabs": {
 				"subscribeForm": "Subscribe Form",
-				"subscribeSettings": "Subscribe Settings",
-				"unsubscribeSettings": "Unsubscribe Settings"
+				"subscribeSettings": "Subscribe Settings"
 			},
 			"subscribeForm": {
 				"separateSubscriptionPage": {
@@ -706,7 +653,6 @@
 			}
 		},
 		"suspend": {
-			"title": "Suspended Emails",
 			"buttons": {
 				"scanInvalidDomains": "Scan Invalid Domains",
 				"scanLogs": "Scan Logs",
@@ -737,10 +683,7 @@
 			},
 			"scan": {
 				"title": "Scan Invalid Domains",
-				"confirmText": "Scan",
 				"form": {
-					"group": "Group",
-					"method": "Method",
 					"groupRequired": "Please select group"
 				},
 				"methods": {
@@ -763,7 +706,6 @@
 			}
 		},
 		"tags": {
-			"title": "Tag Management",
 			"addTag": "Add Tag",
 			"bulkTag": "Bulk Tag",
 			"searchPlaceholder": "Search tags",
@@ -814,7 +756,6 @@
 		}
 	},
 	"domain": {
-		"title": "MailDomain",
 		"addDomain": "Add Domain",
 		"help": "Add the domain you want to use to send emails",
 		"columns": {
@@ -857,7 +798,6 @@
 		},
 		"blacklistDetection": {
 			"title": "Black List Check",
-			"checking": "Checking {results} which resolves to {ip} against {tested} known blacklists...",
 			"listed": "Listed: {count}",
 			"success": "Your IP is not on any known blacklist",
 			"columns": {
@@ -885,8 +825,6 @@
 			"domain": "Domain",
 			"domainPlaceholder": "Please enter domain, e.g.: example.com",
 			"urlsPlacement": "Please enter url, e.g.: https://example.com",
-			"aRecord": "A Record",
-			"aRecordPlaceholder": "Please enter A record, e.g.: mail.example.com",
 			"quota": "Domain Quota",
 			"mailboxCount": "Mailbox Count",
 			"globalCatch": "Catch All",
@@ -988,7 +926,6 @@
 			}
 		},
 		"edit": {
-			"pageTitle": "Domain / Edit domain",
 			"save": "Save",
 			"breadcrumb": {
 				"domain": "Domain",
@@ -1016,7 +953,6 @@
 				"catchAllDesc": "After you fill in the email here, all unknown emails under this domain will be forwarded to this email",
 				"domainQuotaDesc": "Set the available space for this domain",
 				"mailboxCountDesc": "Set how many mailboxes can be created for this domain",
-				"autoCreateBrand": "Automatically create brand information",
 				"aiIntegrationWarning": "To use this feature, you need to integrate an AI model first.",
 				"integrateImmediately": "Integrate immediately",
 				"aiDescription": "AI-driven information import automatically analyzes and creates brand information from email domains. After creation, you can modify it at your discretion.",
@@ -1115,7 +1051,6 @@
 				"instructionsDescription": "These instructions will be used as default guidelines when generating new emails. You can override these instructions for individual emails as needed."
 			},
 			"common": {
-				"daysAgo": "days ago",
 				"noBrandInfo": "There is no brand information for the current domain."
 			}
 		},
@@ -1140,7 +1075,6 @@
 			"once": "Save these passwords now: they are not shown again. A forgotten password can only be replaced, under Edit.",
 			"download": "Download"
 		},
-		"title": "Mailbox Management",
 		"actions": {
 			"add": "Add Mailbox",
 			"batchAdd": "Batch Add",
@@ -1211,12 +1145,7 @@
 	"smtp": {
 		"title": "SMTP Relay Service Management",
 		"description": "Manage your SMTP relay services with support for multiple service providers",
-		"empty": "No SMTP relay services available",
 		"providers": {
-			"gmail": "Gmail",
-			"mailgun": "Mailgun",
-			"aws": "AWS SES",
-			"sendgrid": "SendGrid",
 			"custom": "Custom SMTP"
 		},
 		"delete": {
@@ -1250,11 +1179,8 @@
 			},
 			"validation": {
 				"nameRequired": "Please enter a relay name",
-				"domainRequired": "Please select a bound domain",
 				"serverRequired": "Please enter an SMTP server",
-				"portRequired": "Please enter an SMTP port",
-				"usernameRequired": "Please enter a username",
-				"passwordRequired": "Please enter a password"
+				"portRequired": "Please enter an SMTP port"
 			}
 		},
 		"status": {
@@ -1271,9 +1197,7 @@
 		}
 	},
 	"settings": {
-		"title": "Settings",
 		"service": {
-			"title": "Service Status",
 			"tips": "Tips: Ctrl+F Search keywords, Ctrl+S Save, Ctrl+H Search and replace",
 			"editTitle": "Online Edit {name}",
 			"columns": {
@@ -1284,16 +1208,12 @@
 				"running": "Running",
 				"stopped": "Stopped"
 			},
-			"actions": {
-				"restart": "Restart"
-			},
 			"restart": {
 				"title": "Restart Service",
 				"confirm": "Are you sure you want to restart [{name}]?"
 			}
 		},
 		"bcc": {
-			"title": "BCC Management",
 			"add": "Add BCC",
 			"edit": "Edit BCC",
 			"needCopy": "Need Copy",
@@ -1301,7 +1221,6 @@
 			"domain": "Domain",
 			"type": "BCC Type",
 			"status": "Status",
-			"active": "Active",
 			"types": {
 				"sender": "When sending",
 				"recipient": "When receiving"
@@ -1358,9 +1277,7 @@
 				"currentUsername": "Current Username",
 				"newUsernamePlaceholder": "Enter new username",
 				"usernameRule": "4-20 characters, letters and numbers",
-				"usernameExists": "Username already exists",
 				"changePassword": "Change Password",
-				"currentPassword": "Current Password",
 				"newPassword": "New Password",
 				"confirmPassword": "Confirm New Password",
 				"passwordStrength": "Password Strength",
@@ -1394,7 +1311,6 @@
 				"sslKey": "Private Key (PEM format)",
 				"certPlaceholder": "-----BEGIN CERTIFICATE-----\nMIIFazCCA1OgAwIBAgIURv...\n-----END CERTIFICATE-----",
 				"keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG...\n-----END PRIVATE KEY-----",
-				"updateSSL": "Update SSL Certificate",
 				"certValidStatus": "Certificate Valid",
 				"certExpiredStatus": "Certificate Expired",
 				"certExpireTime": "Certificate expires: {time}"
@@ -1405,7 +1321,6 @@
 				"currentPort": "Current Port",
 				"terminalRequired": "This setting requires terminal operation",
 				"copyCommand": "Copy the above command and execute it in the server terminal",
-				"commandCopied": "Command copied to clipboard",
 				"timezone": "Timezone Settings",
 				"currentTime": "Current System Timezone"
 			},
@@ -1506,8 +1421,6 @@
 			"contentLength": "Maximum Context Length",
 			"supplierTitle": "Supplier Title",
 			"supplierName": "Supplier Name",
-			"cancel": "Cancel",
-			"confirm": "Confirm",
 			"aPIKey": "API Key",
 			"apiPath": "Base Url",
 			"check": "Check",
@@ -1520,7 +1433,6 @@
 		}
 	},
 	"logs": {
-		"title": "Logs",
 		"table": {
 			"columns": {
 				"username": "Username",
@@ -1599,65 +1511,7 @@
 		"loading": {
 			"creating": "Creating, please wait...",
 			"updating": "Updating, please wait...",
-			"deleting": "Deleting, please wait...",
-			"testing": "Testing, please wait..."
-		}
-	},
-	"sequences": {
-		"search": {
-			"placeholder": "Search sequences..."
-		},
-		"empty": "No sequences yet",
-		"columns": {
-			"name": "Name",
-			"status": "Status",
-			"steps": "Steps",
-			"sent": "Sent",
-			"opens": "Opens",
-			"replies": "Replies",
-			"created": "Created"
-		},
-		"detail": {
-			"steps": "Sequence Steps",
-			"stats": "Statistics",
-			"stepNumber": "Step",
-			"subject": "Subject",
-			"status": "Status",
-			"sentAt": "Sent At",
-			"opened": "Opened",
-			"clicked": "Clicked",
-			"replied": "Replied"
-		}
-	},
-	"leads": {
-		"search": {
-			"placeholder": "Search leads..."
-		},
-		"empty": "No leads yet",
-		"columns": {
-			"businessName": "Business Name",
-			"ownerName": "Owner Name",
-			"ownerEmail": "Owner Email",
-			"status": "Status",
-			"category": "Category",
-			"city": "City"
-		}
-	},
-	"enrichment": {
-		"scraper": {
-			"title": "Scraper Configuration",
-			"query": "Search Query",
-			"queryPlaceholder": "e.g. dentist, plumber, restaurant",
-			"location": "Location",
-			"maxResults": "Max Results",
-			"start": "Start Scraping"
-		},
-		"pipeline": {
-			"title": "Pipeline Status",
-			"scraped": "Scraped",
-			"enriching": "Enriching",
-			"personalized": "Personalized",
-			"queued": "Queued"
+			"deleting": "Deleting, please wait..."
 		}
 	}
 }

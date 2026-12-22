@@ -8,6 +8,9 @@ use serde_json::{Value, json};
 
 use crate::state::AppState;
 
+/// Most read of a provider's answer.
+pub const MAX_ANSWER_BYTES: usize = 8 * 1024 * 1024;
+
 /// A model ready to be called: its provider's address and key.
 #[derive(Debug, Clone)]
 pub struct ChatModel {
@@ -63,7 +66,7 @@ pub async fn complete(model: &ChatModel, messages: &[Value], max_tokens: i64) ->
         "temperature": 0.2,
         "stream": false,
     });
-    let response = reqwest::Client::builder()
+    let mut response = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .build()?
         .post(model.endpoint())
@@ -74,7 +77,7 @@ pub async fn complete(model: &ChatModel, messages: &[Value], max_tokens: i64) ->
         .await
         .context("the AI provider did not answer")?;
     let status = response.status();
-    let raw = response.bytes().await?;
+    let raw = super::fetch::read_body(&mut response, MAX_ANSWER_BYTES).await?;
     if !status.is_success() {
         bail!(
             "the AI provider answered {status}: {}",

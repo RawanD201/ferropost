@@ -16,7 +16,11 @@ if ! grep -q "rotate_log.sh" /var/spool/cron/crontabs/root; then
     /usr/bin/supervisorctl restart cron
 fi
 
-cat <<EOF > /etc/dovecot/conf.d/dovecot-sql.conf.ext
+# The database password: for root only, which is how Dovecot opens this file.
+SQL_CONF=/etc/dovecot/conf.d/dovecot-sql.conf.ext
+touch "${SQL_CONF}"
+chmod 600 "${SQL_CONF}"
+cat <<EOF > "${SQL_CONF}"
 driver = pgsql
 connect = host=pgsql dbname=${DBNAME} user=${DBUSER} password=${DBPASS}
 

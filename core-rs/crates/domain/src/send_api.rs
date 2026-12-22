@@ -12,8 +12,8 @@ pub mod status {
     pub const FAILED: i32 = 3;
 }
 
-/// Error codes of `/batch_mail/api/send` and `batch_send`. They are
-/// BillionMail's, which existing API clients check.
+/// Error codes of `/batch_mail/api/send` and `batch_send`. Existing
+/// API clients check them.
 pub mod code {
     pub const INVALID_KEY: i32 = 1001;
     pub const IP_NOT_ALLOWED: i32 = 1002;

@@ -16,7 +16,7 @@ vi.mock('@/i18n', () => ({
   },
 }))
 
-import { getApiList, getOverviewStats, createApi, updateApi, deleteApi, testApi } from './api'
+import { getApiList, getOverviewStats, createApi, updateApi, deleteApi } from './api'
 
 describe('api (Send API) module', () => {
   beforeEach(() => {
@@ -78,17 +78,5 @@ describe('api (Send API) module', () => {
   it('deleteApi calls POST /batch_mail/api/delete', () => {
     deleteApi({ id: 3 })
     expect(mockPost).toHaveBeenCalledWith('/batch_mail/api/delete', { id: 3 }, expect.any(Object))
-  })
-
-  it('testApi calls POST /batch_mail/api/send with x-api-key header', () => {
-    testApi('my-api-key', { recipient: 'user@test.com' })
-    expect(mockPost).toHaveBeenCalledWith(
-      '/batch_mail/api/send',
-      { recipient: 'user@test.com' },
-      expect.objectContaining({
-        headers: { 'x-api-key': 'my-api-key' },
-        fetchOptions: expect.objectContaining({ successMessage: true }),
-      })
-    )
   })
 })

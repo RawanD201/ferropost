@@ -23,7 +23,6 @@ import {
   createGroup,
   updateGroup,
   deleteGroup,
-  getContactCount,
   getContactTagCount,
   exportGroup,
   saveSubscribeSetting,
@@ -74,12 +73,6 @@ describe('contacts/group API', () => {
     const data = { group_ids: [1, 2, 3] }
     deleteGroup(data)
     expect(mockPost).toHaveBeenCalledWith('/contact/group/delete', data, expect.any(Object))
-  })
-
-  it('getContactCount calls POST /contact/group/contact_count', () => {
-    const data = { group_ids: [1] }
-    getContactCount(data)
-    expect(mockPost).toHaveBeenCalledWith('/contact/group/contact_count', data)
   })
 
   it('getContactTagCount calls POST /contact/group/tag_contact_count', () => {

@@ -4,10 +4,6 @@ import { SubscriberParams } from '@/views/contacts/subscribers/interface'
 
 const { t } = i18n.global
 
-export const getSubscriberList = (params: SubscriberParams) => {
-	return instance.get('/contact/list', { params })
-}
-
 export const getSubscriberListNdp = (params: SubscriberParams) => {
 	return instance.get('/contact/list_ndp', { params })
 }
@@ -40,35 +36,6 @@ export const importSubscribers = (data: {
 	})
 }
 
-export const updateSubscriberGroup = (data: {
-	emails: string[]
-	active: number
-	attribs: string
-	group_ids: number[]
-}) => {
-	return instance.post('/contact/update_group', data, {
-		fetchOptions: {
-			loading: t('contacts.subscribers.loading.updateSubscriberGroup'),
-			successMessage: true,
-		},
-	})
-}
-
-export const editContact = (data: {
-	emails: string
-	active: number
-	status: number
-	attribs: string
-	group_ids: number[]
-}) => {
-	return instance.post('/contact/edit', data, {
-		fetchOptions: {
-			loading: t('contacts.subscribers.loading.updateSubscriberGroup'),
-			successMessage: true,
-		},
-	})
-}
-
 export const editContactNdp = (data: {
 	id: number
 	active: number
@@ -78,15 +45,6 @@ export const editContactNdp = (data: {
 	return instance.post('/contact/edit_ndp', data, {
 		fetchOptions: {
 			loading: t('contacts.subscribers.loading.updateSubscriberGroup'),
-			successMessage: true,
-		},
-	})
-}
-
-export const deleteSubscriber = (data: { emails: string[]; status: number }) => {
-	return instance.post('/contact/delete', data, {
-		fetchOptions: {
-			loading: t('contacts.subscribers.loading.deleteSubscriber'),
 			successMessage: true,
 		},
 	})

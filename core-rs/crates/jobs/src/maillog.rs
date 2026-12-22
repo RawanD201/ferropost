@@ -41,7 +41,7 @@ impl Tailer {
                     false
                 }
             };
-            if more {
+            if more && !*shutdown.borrow() {
                 continue;
             }
             tokio::select! {

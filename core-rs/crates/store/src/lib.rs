@@ -1,8 +1,7 @@
 //! PostgreSQL and Redis access.
 //!
-//! The schema is the one BillionMail created, brought up to date by
-//! `migrations/` (see [`migrate`]), so databases of older installs keep
-//! working.
+//! The schema is brought up to date by `migrations/` (see [`migrate`]),
+//! databases of older installs included.
 
 pub mod abnormal;
 pub mod audit;
@@ -141,21 +140,37 @@ pub enum Write {
 }
 
 /// Escapes `%`, `_` and `\` so user input matches literally inside `LIKE`.
-pub(crate) fn like_contains(input: &str) -> String {
-    let mut escaped = String::with_capacity(input.len() + 2);
-    escaped.push('%');
+pub(crate) fn like_escape(input: &str) -> String {
+    let mut escaped = String::with_capacity(input.len());
     for c in input.chars() {
         if matches!(c, '%' | '_' | '\\') {
             escaped.push('\\');
         }
         escaped.push(c);
     }
-    escaped.push('%');
     escaped
 }
 
+/// A `LIKE` pattern for text containing `input` literally.
+pub(crate) fn like_contains(input: &str) -> String {
+    format!("%{}%", like_escape(input))
+}
+
+/// Longest text kept in an indexed column: a B-tree refuses rows over about
+/// 2700 bytes, which would fail the whole insert.
+const MAX_INDEXED_BYTES: usize = 2000;
+
+/// The start of `text` that fits an indexed column.
+pub(crate) fn indexable(text: &str) -> &str {
+    let mut end = text.len().min(MAX_INDEXED_BYTES);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
 /// Brings the database schema up to date (`migrations/`; the first one is
-/// BillionMail's schema, so it also applies to databases of older installs).
+/// written so that it also applies to databases of older installs).
 ///
 /// Migrations a newer core applied are left alone instead of refusing to
 /// start, so an update can be rolled back to the previous image; the ones
@@ -172,11 +187,20 @@ pub async fn migrate(pg: &PgPool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::like_contains;
+    use super::{MAX_INDEXED_BYTES, indexable, like_contains};
 
     #[test]
     fn like_patterns_are_escaped() {
         assert_eq!(like_contains("vip"), "%vip%");
         assert_eq!(like_contains("50%_off\\"), "%50\\%\\_off\\\\%");
+    }
+
+    #[test]
+    fn long_text_is_cut_for_indexed_columns() {
+        assert_eq!(indexable("short"), "short");
+        let long = format!("a{}", "é".repeat(MAX_INDEXED_BYTES));
+        let kept = indexable(&long);
+        assert_eq!(kept.len(), MAX_INDEXED_BYTES - 1, "whole characters only");
+        assert!(long.starts_with(kept));
     }
 }

@@ -16,8 +16,8 @@ use serde::Serialize;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The platform's services; Compose names the containers
-/// `<project>-<service>-<n>`.
+/// The platform's services as `<project>-<service>`; Compose names their
+/// containers `<project>-<service>-<n>`.
 pub const PLATFORM: [&str; 7] = [
     "ferropost-pgsql",
     "ferropost-redis",
@@ -27,6 +27,40 @@ pub const PLATFORM: [&str; 7] = [
     "ferropost-webmail",
     "ferropost-core",
 ];
+
+/// Whether one of a container's names is `service`'s: the name itself or
+/// with Compose's number (`ferropost-postfix-1`).
+fn runs_service(names: &[String], service: &str) -> bool {
+    names.iter().any(|name| {
+        name.trim_start_matches('/')
+            .strip_prefix(service)
+            .is_some_and(|rest| {
+                rest.is_empty()
+                    || rest
+                        .strip_prefix('-')
+                        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            })
+    })
+}
+
+/// The ID of the running container of `service`: Docker itself knows a
+/// container only by its full name. Without a match `service` is returned,
+/// which may be an ID.
+async fn running_container(docker: &Docker, service: &str) -> Result<String> {
+    let filters = std::collections::HashMap::from([("name".to_owned(), vec![service.to_owned()])]);
+    let list = docker
+        .list_containers(Some(ListContainersOptions {
+            filters: Some(filters),
+            ..Default::default()
+        }))
+        .await
+        .context("list containers")?;
+    Ok(list
+        .into_iter()
+        .find(|c| runs_service(c.names.as_deref().unwrap_or_default(), service))
+        .and_then(|c| c.id)
+        .unwrap_or_else(|| service.to_owned()))
+}
 
 /// Runs `cmd` as root in `container` and returns its standard output.
 /// `none` as the container name (development, tests) does nothing.
@@ -87,7 +121,7 @@ async fn run_full(container: &str, cmd: &[&str]) -> Result<(String, String, Opti
     let docker = Docker::connect_with_unix_defaults().context("connect to docker")?;
     let exec = docker
         .create_exec(
-            container,
+            &running_container(&docker, container).await?,
             CreateExecOptions {
                 cmd: Some(cmd.to_vec()),
                 user: Some("root"),
@@ -141,11 +175,9 @@ pub struct Container {
 impl Container {
     /// The platform service this container runs, if it is one of ours.
     pub fn service(&self) -> Option<&'static str> {
-        PLATFORM.into_iter().find(|service| {
-            self.names
-                .iter()
-                .any(|n| n.trim_start_matches('/').contains(service))
-        })
+        PLATFORM
+            .into_iter()
+            .find(|service| runs_service(&self.names, service))
     }
 }
 
@@ -186,10 +218,12 @@ pub async fn platform_container(config: &Config, id: &str) -> Result<Option<Cont
     if id.len() < 4 {
         return Ok(None);
     }
-    Ok(platform_containers(config)
+    let mut found = platform_containers(config)
         .await?
         .into_iter()
-        .find(|c| c.id.starts_with(id)))
+        .filter(|c| c.id.starts_with(id));
+    let first = found.next();
+    Ok(first.filter(|_| found.next().is_none()))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -340,11 +374,7 @@ pub async fn restart_named(config: &Config, name: &str) -> Result<()> {
     let container = platform_containers(config)
         .await?
         .into_iter()
-        .find(|c| {
-            c.names
-                .iter()
-                .any(|n| n.trim_start_matches('/').contains(name))
-        })
+        .find(|c| runs_service(&c.names, name))
         .with_context(|| format!("container {name} not found"))?;
     restart(config, &container.id).await
 }
@@ -354,11 +384,9 @@ pub async fn restart_named(config: &Config, name: &str) -> Result<()> {
 async fn helper_image(config: &Config, docker: &Docker) -> Result<String> {
     if config.core_container != "none"
         && let Ok(list) = platform_containers(config).await
-        && let Some(core) = list.into_iter().find(|c| {
-            c.names
-                .iter()
-                .any(|n| n.trim_start_matches('/').contains(&config.core_container))
-        })
+        && let Some(core) = list
+            .into_iter()
+            .find(|c| runs_service(&c.names, &config.core_container))
         && let Ok(inspected) = docker
             .inspect_container(
                 &core.id,
@@ -490,6 +518,12 @@ pub async fn compose_dir(config: &Config) -> Option<String> {
     .ok()?
     .ok()?;
     list.into_iter()
+        .filter(|c| {
+            runs_service(
+                c.names.as_deref().unwrap_or_default(),
+                &config.core_container,
+            )
+        })
         .filter_map(|c| c.labels)
         .find_map(|labels| {
             labels
@@ -554,6 +588,14 @@ mod tests {
             created: 0,
         };
         assert_eq!(c("ferropost-core-1").service(), Some("ferropost-core"));
-        assert_eq!(c("someone-elses-db").service(), None);
+        assert_eq!(c("ferropost-core").service(), Some("ferropost-core"));
+        for other in [
+            "someone-elses-db",
+            "my-ferropost-core-1",
+            "ferropost-core-backup",
+            "ferropost-core-",
+        ] {
+            assert_eq!(c(other).service(), None, "{other}");
+        }
     }
 }

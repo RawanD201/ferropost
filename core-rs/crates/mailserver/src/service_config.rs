@@ -13,7 +13,12 @@ use anyhow::{Context, Result};
 use ferropost_domain::mail_services::{KEEP_BACKUPS, MAX_CONFIG_BYTES, Service};
 use serde::Serialize;
 
+use crate::postfix::edit_main_cf_at;
 use crate::state::AppState;
+
+/// One save at a time, its check included: undoing a rejected file would
+/// also undo what someone else saved during the check.
+static SAVING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The file behind a service, under the shared `conf/` directory.
 pub fn path(state: &AppState, service: Service) -> PathBuf {
@@ -116,16 +121,24 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = Check>,
 {
-    let previous = std::fs::read(path).ok();
+    let _one = SAVING.lock().await;
+    let previous = match std::fs::read(path) {
+        Ok(previous) => Some(previous),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+        Err(err) => {
+            let err = anyhow::Error::from(err).context(format!("read {}", path.display()));
+            return Err(SaveError::Failed(err));
+        }
+    };
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)
             .with_context(|| format!("create {}", dir.display()))
             .map_err(SaveError::Failed)?;
     }
-    if let Some(previous) = &previous {
+    if previous.is_some() {
         let stamp = chrono::Local::now().format("%Y%m%d%H%M%S");
         let backup = PathBuf::from(format!("{}.bak.{stamp}", path.display()));
-        std::fs::write(&backup, previous)
+        std::fs::copy(path, &backup)
             .with_context(|| format!("back up {}", path.display()))
             .map_err(SaveError::Failed)?;
         let all = backups(path);
@@ -150,7 +163,14 @@ where
     }
 }
 
+/// Writes in place, under the lock every other edit of `main.cf` takes.
 fn write(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Ok(text) = std::str::from_utf8(bytes)
+        && edit_main_cf_at(path, |_| text.to_owned()).is_ok()
+    {
+        return Ok(());
+    }
+    // A file that is not UTF-8 cannot be edited, but it can be replaced.
     std::fs::write(path, bytes).with_context(|| format!("write {}", path.display()))
 }
 
@@ -210,6 +230,22 @@ mod tests {
             result.is_err() && !fresh.exists(),
             "a new rejected file is removed"
         );
+    }
+
+    #[tokio::test]
+    async fn undoing_a_save_keeps_a_later_one() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("main.cf");
+        std::fs::write(&path, b"old = caf\xe9\n").expect("not UTF-8");
+        let (bad, good) = tokio::join!(
+            save_checked(&path, "bad", || async {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                Check::Failed("no".into())
+            }),
+            save_checked(&path, "good = 1\n", || async { Check::Passed }),
+        );
+        assert!(bad.is_err() && good.is_ok());
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "good = 1\n");
     }
 
     #[test]

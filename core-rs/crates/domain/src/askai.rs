@@ -354,7 +354,7 @@ pub struct ImageInfo {
 /// Brand URLs a project may have.
 pub const MAX_PROJECT_URLS: usize = 3;
 
-/// An id made here (UUIDs) or by BillionMail, safe as a file name.
+/// An id safe as a file name: a UUID, or what older installs made.
 pub fn is_item_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
@@ -402,14 +402,16 @@ pub fn project_urls(domain: &str, urls: &[String]) -> Result<Vec<String>, String
 }
 
 /// Whether an address is public (not loopback, private, link-local,
-/// shared, reserved or documentation space). The containers' own network
+/// shared, reserved or documentation space). An IPv4-mapped address is
+/// judged by its IPv4 address; the other forms that carry one (NAT64, 6to4,
+/// Teredo) are refused, as it can be a private one. The containers' own network
 /// (`IPV4_NETWORK`, `172.66.0.0/16` by default) is public space and must be
 /// refused separately.
 pub fn is_public_ip(ip: std::net::IpAddr) -> bool {
     use std::net::IpAddr;
     match ip.to_canonical() {
         IpAddr::V4(v4) => {
-            let [a, b, ..] = v4.octets();
+            let [a, b, c, _] = v4.octets();
             !(v4.is_loopback()
                 || v4.is_private()
                 || v4.is_link_local()
@@ -419,20 +421,20 @@ pub fn is_public_ip(ip: std::net::IpAddr) -> bool {
                 || v4.is_documentation()
                 || a == 0
                 || (a == 100 && (64..128).contains(&b))
+                || (a == 192 && b == 0 && c == 0)
                 || (a == 198 && (b == 18 || b == 19))
                 || a >= 240)
         }
         IpAddr::V6(v6) => {
-            let first = v6.segments()[0];
-            !(v6.is_loopback()
-                || v6.is_unspecified()
-                || v6.is_multicast()
-                || (first & 0xfe00) == 0xfc00
-                || (first & 0xffc0) == 0xfe80
-                || first == 0x2001 && v6.segments()[1] == 0x0db8
-                // NAT64 and 6to4 carry an IPv4 address, private ones too.
-                || first == 0x0064 && v6.segments()[1] == 0xff9b
-                || first == 0x2002)
+            let [first, second, ..] = v6.segments();
+            // Only 2000::/3 is handed out as public space.
+            (first & 0xe000) == 0x2000
+                // IETF protocols (2001::/23), Teredo among them.
+                && !(first == 0x2001 && second < 0x0200)
+                && !(first == 0x2001 && second == 0x0db8)
+                && !(first == 0x3fff && second < 0x1000)
+                // 6to4.
+                && first != 0x2002
         }
     }
 }
@@ -471,7 +473,13 @@ mod project_tests {
     #[test]
     fn public_addresses() {
         let public = |s: &str| is_public_ip(s.parse().expect("ip"));
-        for ip in ["93.184.216.34", "2606:4700::1111", "1.1.1.1"] {
+        for ip in [
+            "93.184.216.34",
+            "2606:4700::1111",
+            "2a00:1450:4001::1",
+            "::ffff:1.1.1.1",
+            "1.1.1.1",
+        ] {
             assert!(public(ip), "{ip}");
         }
         for ip in [
@@ -490,6 +498,20 @@ mod project_tests {
             "64:ff9b::10.0.0.1",
             "2002:7f00:1::1",
             "198.18.0.1",
+            "192.0.0.192",
+            "::",
+            "::127.0.0.1",
+            "::10.0.0.1",
+            "::1.1.1.1",
+            "fec0::1",
+            "ff02::1",
+            "100::1",
+            "4000::1",
+            "64:ff9b:1::10.0.0.1",
+            "2002:a00:1::1",
+            "2001:0:4136:e378:8000:63bf:3fff:fdd2",
+            "2001:db8::1",
+            "3fff::1",
         ] {
             assert!(!public(ip), "{ip}");
         }

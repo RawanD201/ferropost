@@ -169,8 +169,12 @@ pub struct FailedDelivery {
     pub log_time: String,
 }
 
-/// Mail in scope whose status is not `sent`, newest first, with details of
-/// the latest deferral when there was one.
+/// Most rows [`failed`] returns: a year of a busy server would not fit in
+/// memory.
+const MAX_FAILED: i64 = 10_000;
+
+/// Mail in scope whose status is not `sent`, newest first (at most
+/// `MAX_FAILED`), with details of the latest deferral when there was one.
 pub async fn failed(pg: &PgPool, scope: &Scope) -> Result<Vec<FailedDelivery>> {
     let sql = format!(
         "{SCOPED}
@@ -185,7 +189,7 @@ pub async fn failed(pg: &PgPool, scope: &Scope) -> Result<Vec<FailedDelivery>> {
                  WHERE postfix_message_id = m.postfix_message_id ORDER BY id DESC LIMIT 1
            ) d ON true
           WHERE m.status <> 'sent'
-          ORDER BY m.log_time_millis DESC"
+          ORDER BY m.log_time_millis DESC LIMIT {MAX_FAILED}"
     );
     Ok(sqlx::query_as::<_, FailedDelivery>(&sql)
         .bind(scope.start)

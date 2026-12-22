@@ -2,9 +2,9 @@
 //! (`projects`, read from the brand's site by `crawl`, with images kept by
 //! `media`) and chats designing email templates (`chat`).
 //!
-//! Everything is kept in files under `conf/`, in BillionMail's format, so
-//! older installs keep their data. Nothing is sent to BillionMail's own
-//! service (`cdn.billionmail.com`).
+//! Everything is kept in files under `conf/`, in the format older installs
+//! use, so they keep their data. Only the configured AI provider and the
+//! sites read are contacted.
 
 pub mod chat;
 pub mod crawl;

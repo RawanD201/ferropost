@@ -154,7 +154,7 @@ pub async fn record(state: &AppState, domain: &str, selector: &str) -> Option<St
 }
 
 /// Makes existing private keys readable by rspamd only, where they already
-/// belong to it (BillionMail left them readable by everyone).
+/// belong to it (older installs left them readable by everyone).
 pub async fn tighten_keys(state: &AppState) -> Result<usize> {
     let root = state.config.rspamd_data_dir.join("dkim");
     let Some((uid, _)) = rspamd_owner(state) else {
@@ -221,9 +221,8 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
     let dir = state.config.rspamd_local_d.clone();
     if dir.is_dir() {
         let path = dir.join("dkim_signing.conf");
-        // The same domains in another order is no change (BillionMail wrote
-        // the file in its own order; rewriting would restart rspamd for
-        // nothing).
+        // The same domains in another order is no change (older installs
+        // have their own; rewriting would restart rspamd for nothing).
         let mut wanted = domains.clone();
         wanted.sort();
         let current = std::fs::read_to_string(&path).unwrap_or_default();

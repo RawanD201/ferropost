@@ -1,7 +1,7 @@
 //! The hourly warmup pass against a real PostgreSQL. Runs only when
 //! `FERROPOST_TEST_DATABASE_URL` is set; empties the database and applies
 //! the store's migrations, so the tables are the real ones.
-//! Expected scores and limits are the ones BillionMail computed.
+//! Expected scores and limits are the ones older installs computed.
 
 use ferropost_domain::warmup::DAY;
 use ferropost_jobs::warmup::pass;

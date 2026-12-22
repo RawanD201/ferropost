@@ -47,21 +47,6 @@ export interface TaskParams {
 	keyword: string
 }
 
-export interface TaskDetailItem {
-	id: number
-	email: string
-	status: number
-	error_msg: string
-	create_time: number
-}
-
-export interface TaskDetailParams {
-	task_id: number
-	page: number
-	page_size: number
-	status?: number
-}
-
 export interface TaskStatus {
 	count: number
 	domain: string

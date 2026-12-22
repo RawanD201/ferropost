@@ -154,7 +154,7 @@ pub async fn fetch_models(state: &AppState, name: &str) -> Result<usize> {
     if supplier.api_key.is_empty() || supplier.base_url.is_empty() {
         return Ok(0);
     }
-    let response = client(Duration::from_secs(15))?
+    let mut response = client(Duration::from_secs(15))?
         .get(rules::endpoint(&supplier.base_url, "models"))
         .bearer_auth(&supplier.api_key)
         .send()
@@ -162,7 +162,8 @@ pub async fn fetch_models(state: &AppState, name: &str) -> Result<usize> {
     if !response.status().is_success() {
         bail!("listing models failed: {}", response.status());
     }
-    let listed: ModelsResponse = serde_json::from_slice(&response.bytes().await?)?;
+    let raw = super::fetch::read_body(&mut response, super::openai::MAX_ANSWER_BYTES).await?;
+    let listed: ModelsResponse = serde_json::from_slice(&raw)?;
     let _writes = WRITES.lock().await;
     let mut models = raw_models(state, name);
     let mut added = 0;

@@ -15,7 +15,7 @@ use fred::prelude::{KeysInterface, LuaInterface};
 use fred::types::Expiration;
 use sqlx::PgPool;
 
-use crate::RedisClient;
+use crate::{RedisClient, like_escape};
 
 const IP_COLUMNS: &str = "id, sender_ip, period, score, last_evaluate_time, progress, re_warmups,
     begin_time, end_time, COALESCE(create_time, 0) AS create_time,
@@ -123,12 +123,6 @@ pub async fn active_domains(pg: &PgPool) -> Result<Vec<String>> {
             .fetch_all(pg)
             .await?,
     )
-}
-
-fn like_escape(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
 }
 
 /// Results of mail sent from `domains` since `since_ms`, optionally only to
@@ -269,8 +263,8 @@ pub async fn limits(pg: &PgPool, ip: &str, provider: &str, now: i64) -> Result<(
     Ok(warmup::adjusted_limits(base, group.score))
 }
 
-/// The hourly token bucket. Its Redis fields are BillionMail's, so counters
-/// of older installs carry over.
+/// The hourly token bucket. Its Redis fields never change, so counters of
+/// older installs carry over.
 const TOKEN_BUCKET: &str = r#"
 local key = KEYS[1]
 local capacity = tonumber(ARGV[1])
@@ -326,8 +320,7 @@ struct CachedLimits {
 }
 
 /// One send from `ip` to `provider` against its warmup limits: a 24-hour
-/// counter for the daily limit and a token bucket for the hourly one, under
-/// BillionMail's Redis keys.
+/// counter for the daily limit and a token bucket for the hourly one.
 pub async fn admit(
     pg: &PgPool,
     redis: &RedisClient,

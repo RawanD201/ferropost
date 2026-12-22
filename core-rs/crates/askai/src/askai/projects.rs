@@ -1,6 +1,6 @@
 //! Brand projects: what AskAI knows of a domain's brand, in files under
-//! `conf/askai/<domain>/` (BillionMail's format, so older installs keep
-//! theirs).
+//! `conf/askai/<domain>/` (the format older installs use, so they
+//! keep theirs).
 //!
 //! Reading a setting never writes its default file (and fails when the
 //! project folder is missing); ids and domains are checked before they

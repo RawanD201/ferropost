@@ -19,26 +19,19 @@
 			"delete": "削除",
 			"add": "追加",
 			"create": "作成",
-			"update": "更新",
 			"save": "保存",
 			"cancel": "キャンセル",
 			"confirm": "確認",
 			"back": "戻る",
 			"search": "検索",
-			"reset": "リセット",
-			"more": "その他",
 			"refresh": "再読み込み",
 			"copy": "コピー",
 			"restart": "再起動",
 			"import": "インポート",
 			"export": "エクスポート",
 			"download": "ダウンロード",
-			"upload": "アップロード",
-			"apply": "適用",
 			"test": "テスト",
-			"rename": "名前変更",
 			"preview": "プレビュー",
-			"modify": "修正",
 			"config": "設定",
 			"help": "ヘルプ"
 		},
@@ -69,12 +62,9 @@
 			"submit": "リクエストを送信"
 		},
 		"instances": {
-			"title": "インスタンス",
 			"manage": "インスタンス管理",
 			"add": "インスタンス追加",
-			"name": "名前",
 			"namePlaceholder": "例：本番環境",
-			"url": "URL",
 			"urlPlaceholder": "例：https://mail.acme.com",
 			"current": "現在",
 			"noInstances": "保存されたインスタンスはありません",
@@ -97,21 +87,14 @@
 			"forward": "メール転送",
 			"logout": "ログアウト",
 			"service": "Service",
-			"logs": "Logs",
-			"operation_logs": "Operation Logs",
-			"error_logs": "Error Logs",
-			"sequences": "Sequences",
-			"leads": "Leads",
-			"enrichment": "Enrichment"
+			"logs": "Logs"
 		}
 	},
 	"login": {
-		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "ユーザー名",
 			"passwordPlaceholder": "パスワード",
 			"loginButton": "ログイン",
-			"captchaPlaceholder": "認証コード",
 			"changeCaptcha": "クリックして変更",
 			"captcha": "認証コード"
 		},
@@ -119,11 +102,6 @@
 			"usernameRequired": "ユーザー名を入力してください！",
 			"passwordRequired": "パスワードを入力してください！",
 			"captchaRequired": "認証コードを入力してください"
-		},
-		"messages": {
-			"loginSuccess": "ログインに成功しました",
-			"loginFailed": "ログインに失敗しました",
-			"networkError": "ネットワークエラーです。後で再試行してください"
 		}
 	},
 	"user": {
@@ -177,8 +155,6 @@
 			}
 		},
 		"sendQueue": {
-			"title": "送信キュー",
-			"breadcrumb": "送信キュー",
 			"buttons": {
 				"refresh": "キューを更新",
 				"quickClear": "クイッククリア",
@@ -249,7 +225,6 @@
 			"actions": {
 				"add": "タスク追加",
 				"detail": "表示",
-				"export": "エクスポート",
 				"send": "送信",
 				"pause": "一時停止"
 			},
@@ -262,9 +237,7 @@
 				"failed": "失敗",
 				"status": "ステータス",
 				"remark": "備考",
-				"progress": "進捗",
-				"email": "メール",
-				"errorMsg": "エラーメッセージ"
+				"progress": "進捗"
 			},
 			"status": {
 				"pending": "保留中",
@@ -317,13 +290,11 @@
 				"threadsCustom": "カスタム",
 				"sendTime": "送信時間",
 				"sendTimeNow": "今すぐ送信",
-				"sendTimeSchedule": "スケジュール",
 				"remark": "備考",
 				"remarkPlaceholder": "備考を入力してください",
 				"testEmail": "テストメール",
 				"testEmailPlaceholder": "テストメールを入力してください",
 				"sendTest": "テストメール送信",
-				"viewCase": "ケースを見る",
 				"tags": "タグ",
 				"tagLogic": "タグロジック",
 				"ipWarmup": "IPウォームアップシステムを関連付け",
@@ -357,17 +328,10 @@
 			}
 		},
 		"template": {
-			"title": "テンプレート",
-			"name": "テンプレート名",
-			"content": "テンプレート内容",
 			"uploadHtml": "HTML ファイルをアップロード",
-			"file": "テンプレートファイル",
 			"actions": {
 				"add": "テンプレート追加",
-				"preview": "プレビュー",
-				"duplicate": "複製",
-				"export": "エクスポート",
-				"import": "インポート"
+				"duplicate": "複製"
 			},
 			"columns": {
 				"name": "テンプレート名",
@@ -390,18 +354,8 @@
 				"title": "テンプレート削除",
 				"confirm": "テンプレート {name} を削除してもよろしいですか？"
 			},
-			"form": {
-				"name": "テンプレート名",
-				"type": "テンプレートタイプ",
-				"content": "テンプレート内容"
-			},
 			"add": {
-				"title": "テンプレート追加",
-				"namePlaceholder": "テンプレート名を入力してください",
-				"validation": {
-					"nameRequired": "テンプレート名を入力してください",
-					"uploadRequired": "HTML ファイルをアップロードしてください"
-				}
+				"namePlaceholder": "テンプレート名を入力してください"
 			},
 			"preview": {
 				"title": "テンプレートプレビュー"
@@ -415,8 +369,6 @@
 		}
 	},
 	"template": {
-		"title": "テンプレート",
-		"name": "テンプレート名",
 		"template": "テンプレート",
 		"createTpl": {
 			"sourceUrl": "ソースURL",
@@ -472,8 +424,6 @@
 			},
 			"columns": {
 				"email": "メール",
-				"name": "グループ名",
-				"createdAt": "作成時間",
 				"lastActiveAt": "最終アクティブ時間"
 			},
 			"status": {
@@ -501,7 +451,6 @@
 				}
 			},
 			"actions": {
-				"changeGroup": "グループ変更",
 				"setTag": "タグ設定"
 			},
 			"delete": {
@@ -519,14 +468,12 @@
 				"title": "グループ変更",
 				"email": "メール",
 				"group": "グループ",
-				"status": "ステータス",
 				"attributes": "属性",
 				"statusOptions": {
 					"subscribe": "購読",
 					"unsubscribe": "購読解除"
 				},
 				"validation": {
-					"emailRequired": "メールを入力してください",
 					"groupRequired": "グループを選択してください"
 				}
 			},
@@ -598,8 +545,7 @@
 				"confirm": "グループ {name} を削除してもよろしいですか？"
 			},
 			"fileUpload": {
-				"hint": "ファイル形式: txt、1行につき1メール、10MB以内",
-				"emptyHint": "ファイルをアップロードしない場合は空のグループが作成されます"
+				"hint": "ファイル形式: txt、1行につき1メール、10MB以内"
 			},
 			"loading": {
 				"createGroup": "グループ作成中... お待ちください",
@@ -611,8 +557,7 @@
 			"title": "設定",
 			"tabs": {
 				"subscribeForm": "購読フォーム",
-				"subscribeSettings": "購読設定",
-				"unsubscribeSettings": "購読解除設定"
+				"subscribeSettings": "購読設定"
 			},
 			"subscribeForm": {
 				"separateSubscriptionPage": {
@@ -653,17 +598,10 @@
 				},
 				"alreadySubscribed": {
 					"redirectLink": "Already Subscribed Redirect Link"
-				},
-				"unsubscribeSettings": {
-					"subject": "購読解除件名",
-					"redirectLink": "購読解除リダイレクトリンク",
-					"emailPage": "購読解除メールページ",
-					"enabledDescription": "有効にすると、ユーザーが購読解除またはAPI購読解除を行った際に、購読解除メールが送信されます。手動で追加されたユーザーはこの機能をトリガーしません。"
 				}
 			}
 		},
 		"suspend": {
-			"title": "異常メールボックス",
 			"buttons": {
 				"scanInvalidDomains": "無効ドメインをスキャン",
 				"scanLogs": "スキャンログ",
@@ -694,10 +632,7 @@
 			},
 			"scan": {
 				"title": "無効ドメインをスキャン",
-				"confirmText": "スキャン",
 				"form": {
-					"group": "グループ",
-					"method": "方法",
 					"groupRequired": "グループを選択してください"
 				},
 				"methods": {
@@ -720,7 +655,6 @@
 			}
 		},
 		"tags": {
-			"title": "タグ管理",
 			"addTag": "タグを追加",
 			"bulkTag": "一括タグ",
 			"searchPlaceholder": "タグを検索",
@@ -770,9 +704,7 @@
 			}
 		}
 	},
-
 	"domain": {
-		"title": "MailDomain",
 		"addDomain": "ドメインを追加",
 		"help": "メール送信に使用するドメインを追加してください",
 		"columns": {
@@ -781,12 +713,6 @@
 			"mailboxes": "メールボックス",
 			"defaultMailboxSize": "デフォルトメールボックスサイズ",
 			"dedicatedIp": "専用IP",
-			"notSet": "未設定",
-			"testConnection": "接続テスト",
-			"validation": {
-				"domainInputRequired": "まずドメインを入力してください",
-				"dedicatedIpRequired": "まず専用IPを入力してください"
-			},
 			"actions": "操作"
 		},
 		"status": {
@@ -815,8 +741,6 @@
 			"domain": "ドメイン",
 			"domainPlaceholder": "例: example.com",
 			"urlsPlacement": "例: https://example.com",
-			"aRecord": "A レコード",
-			"aRecordPlaceholder": "例: mail.example.com",
 			"quota": "ドメインクォータ",
 			"mailboxCount": "メールボックス数",
 			"globalCatch": "Catch All",
@@ -923,7 +847,6 @@
 		},
 		"blacklistDetection": {
 			"title": "ブラックリストチェック",
-			"checking": "{results} は {ip} に解決され、既知のブラックリスト {tested} 件に対してチェックしています...",
 			"listed": "リスト件数: {count}",
 			"success": "IP は既知のブラックリストに登録されていません",
 			"columns": {
@@ -986,63 +909,7 @@
 					"testingConnection": "接続をテスト中です、しばらくお待ちください..."
 				}
 			},
-			"save": "保存",
-			"from": "送信元",
-			"to": "宛先",
-			"displayName": "表示名",
-			"displayNamePlaceholder": "表示名を入力してください",
-			"subject": "件名",
-			"subjectPlaceholder": "メール件名を入力してください",
-			"recipients": "受信者",
-			"recipientsPlaceholder": "受信者グループを選択してください",
-			"recipientsCount": "メール送信（{count} 件）",
-			"template": "メールテンプレート",
-			"saveOutbox": "送信済みに保存",
-			"unsubscribeLink": "購読解除リンク",
-			"threads": "スレッド数",
-			"threadsAuto": "自動",
-			"threadsCustom": "カスタム",
-			"sendTime": "送信時間",
-			"sendTimeNow": "今すぐ送信",
-			"sendTimeSchedule": "スケジュール",
-			"remark": "備考",
-			"remarkPlaceholder": "備考を入力してください",
-			"testEmail": "テストメール",
-			"testEmailPlaceholder": "テストメールを入力してください",
-			"sendTest": "テストメール送信",
-			"viewCase": "ケースを見る",
-			"preview": {
-				"empty": "プレビューするメールテンプレートを選択してください"
-			},
-			"validation": {
-				"displayNameRequired": "表示名を入力してください",
-				"subjectRequired": "メール件名を入力してください",
-				"recipientsRequired": "連絡先を選択してください",
-				"sendTimeRequired": "送信時間を選択してください",
-				"testEmailRequired": "テストメールを入力してください",
-				"templateRequired": "メールテンプレートを選択してください"
-			},
-			"discard": {
-				"title": "確認",
-				"content": "現在の編集を破棄しますか？"
-			}
-		},
-		"createGroup": {
-			"title": "グループ作成",
-			"groupName": "グループ名",
-			"email": "メール",
-			"groupNamePlaceholder": "グループ名を入力してください",
-			"validation": {
-				"groupNameRequired": "グループ名を入力してください"
-			}
-		},
-		"loading": {
-			"creating": "タスクを作成中... お待ちください",
-			"updating": "タスクを編集中... お待ちください",
-			"deleting": "タスクを削除中... お待ちください",
-			"pausing": "タスクを一時停止中... お待ちください",
-			"resuming": "タスクを再開中... お待ちください",
-			"sendingTest": "テストメールを送信中... お待ちください"
+			"save": "保存"
 		}
 	},
 	"mailbox": {
@@ -1051,7 +918,6 @@
 			"once": "これらのパスワードは再表示されません。今すぐ保存してください。忘れた場合は「編集」で新しいパスワードを設定してください。",
 			"download": "ダウンロード"
 		},
-		"title": "メールボックス管理",
 		"actions": {
 			"add": "メールボックス追加",
 			"batchAdd": "一括追加",
@@ -1121,12 +987,7 @@
 	"smtp": {
 		"title": "SMTP リレーサービス管理",
 		"description": "複数のサービスプロバイダーに対応した SMTP リレーサービスを管理",
-		"empty": "SMTP リレーサービスがありません",
 		"providers": {
-			"gmail": "Gmail",
-			"mailgun": "Mailgun",
-			"aws": "AWS SES",
-			"sendgrid": "SendGrid",
 			"custom": "カスタム SMTP"
 		},
 		"delete": {
@@ -1160,11 +1021,8 @@
 			},
 			"validation": {
 				"nameRequired": "リレー名を入力してください",
-				"domainRequired": "紐付けドメインを選択してください",
 				"serverRequired": "SMTP サーバーを入力してください",
-				"portRequired": "SMTP ポートを入力してください",
-				"usernameRequired": "ユーザー名を入力してください",
-				"passwordRequired": "パスワードを入力してください"
+				"portRequired": "SMTP ポートを入力してください"
 			}
 		},
 		"status": {
@@ -1181,9 +1039,7 @@
 		}
 	},
 	"settings": {
-		"title": "Settings",
 		"service": {
-			"title": "Service Status",
 			"tips": "Tips: Ctrl+F Search keywords, Ctrl+S Save, Ctrl+H Search and replace",
 			"editTitle": "Online Edit {name}",
 			"columns": {
@@ -1194,16 +1050,12 @@
 				"running": "Running",
 				"stopped": "Stopped"
 			},
-			"actions": {
-				"restart": "Restart"
-			},
 			"restart": {
 				"title": "Restart Service",
 				"confirm": "Are you sure you want to restart [{name}]?"
 			}
 		},
 		"bcc": {
-			"title": "BCC Management",
 			"add": "Add BCC",
 			"edit": "Edit BCC",
 			"needCopy": "Need Copy",
@@ -1211,7 +1063,6 @@
 			"domain": "Domain",
 			"type": "BCC Type",
 			"status": "Status",
-			"active": "Active",
 			"types": {
 				"sender": "When sending",
 				"recipient": "When receiving"
@@ -1268,9 +1119,7 @@
 				"currentUsername": "Current Username",
 				"newUsernamePlaceholder": "Enter new username",
 				"usernameRule": "4-20 characters, letters and numbers",
-				"usernameExists": "Username already exists",
 				"changePassword": "Change Password",
-				"currentPassword": "Current Password",
 				"newPassword": "New Password",
 				"confirmPassword": "Confirm New Password",
 				"passwordStrength": "Password Strength",
@@ -1304,7 +1153,6 @@
 				"sslKey": "Private Key (PEM format)",
 				"certPlaceholder": "-----BEGIN CERTIFICATE-----\nMIIFazCCA1OgAwIBAgIURv...\n-----END CERTIFICATE-----",
 				"keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG...\n-----END PRIVATE KEY-----",
-				"updateSSL": "Update SSL Certificate",
 				"certValidStatus": "Certificate Valid",
 				"certExpiredStatus": "Certificate Expired",
 				"certExpireTime": "Certificate expires: {time}"
@@ -1315,7 +1163,6 @@
 				"currentPort": "Current Port",
 				"terminalRequired": "This setting requires terminal operation",
 				"copyCommand": "Copy the above command and execute it in the server terminal",
-				"commandCopied": "Command copied to clipboard",
 				"timezone": "Timezone Settings",
 				"currentTime": "Current System Timezone"
 			},
@@ -1416,8 +1263,6 @@
 			"contentLength": "Maximum Context Length",
 			"supplierTitle": "Supplier Title",
 			"supplierName": "Supplier Name",
-			"cancel": "Cancel",
-			"confirm": "Confirm",
 			"aPIKey": "API Key",
 			"apiPath": "Base Url",
 			"check": "Check",
@@ -1492,27 +1337,10 @@
 		"loading": {
 			"creating": "Creating, please wait...",
 			"updating": "Updating, please wait...",
-			"deleting": "Deleting, please wait...",
-			"testing": "Testing, please wait..."
+			"deleting": "Deleting, please wait..."
 		}
 	},
-	"sequences": {
-		"search": { "placeholder": "Search sequences..." },
-		"empty": "No sequences yet",
-		"columns": { "name": "Name", "status": "Status", "steps": "Steps", "sent": "Sent", "opens": "Opens", "replies": "Replies", "created": "Created" },
-		"detail": { "steps": "Sequence Steps", "stats": "Statistics", "stepNumber": "Step", "subject": "Subject", "status": "Status", "sentAt": "Sent At", "opened": "Opened", "clicked": "Clicked", "replied": "Replied" }
-	},
-	"leads": {
-		"search": { "placeholder": "Search leads..." },
-		"empty": "No leads yet",
-		"columns": { "businessName": "Business Name", "ownerName": "Owner Name", "ownerEmail": "Owner Email", "status": "Status", "category": "Category", "city": "City" }
-	},
-	"enrichment": {
-		"scraper": { "title": "Scraper Configuration", "query": "Search Query", "queryPlaceholder": "e.g. dentist, plumber", "location": "Location", "maxResults": "Max Results", "start": "Start Scraping" },
-		"pipeline": { "title": "Pipeline Status", "scraped": "Scraped", "enriching": "Enriching", "personalized": "Personalized", "queued": "Queued" }
-	},
 	"logs": {
-		"title": "ログ",
 		"table": {
 			"columns": {
 				"username": "ユーザー名",

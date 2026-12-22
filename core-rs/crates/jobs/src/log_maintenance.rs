@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -27,7 +28,9 @@ pub struct Tidied {
     pub archived: usize,
 }
 
+/// The kind of a log, compressed or not.
 fn kind(name: &str) -> Option<&'static str> {
+    let name = name.strip_suffix(".gz").unwrap_or(name);
     if !name.ends_with(".log") {
         return None;
     }
@@ -42,14 +45,30 @@ fn kind(name: &str) -> Option<&'static str> {
     }
 }
 
+/// Logs and request payloads hold personal data: their copies are for the
+/// owner only.
+fn create_private(path: &Path) -> io::Result<File> {
+    File::options()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)
+}
+
+/// Replaces a log by its compressed copy, which keeps the log's time: the
+/// newest are told by it.
 fn gzip(path: &Path) -> io::Result<()> {
     let target = PathBuf::from(format!("{}.gz", path.display()));
     let result = (|| {
         let mut source = File::open(path)?;
+        let modified = source.metadata()?.modified()?;
         let mut encoder =
-            flate2::write::GzEncoder::new(File::create(&target)?, flate2::Compression::default());
+            flate2::write::GzEncoder::new(create_private(&target)?, flate2::Compression::default());
         io::copy(&mut source, &mut encoder)?;
-        encoder.finish()?.sync_all()
+        let copy = encoder.finish()?;
+        copy.set_modified(modified)?;
+        copy.sync_all()
     })();
     match result {
         Ok(()) => std::fs::remove_file(path),
@@ -63,7 +82,7 @@ fn gzip(path: &Path) -> io::Result<()> {
 fn tar_gz(dir: &Path, target: &Path) -> io::Result<()> {
     let result = (|| {
         let encoder =
-            flate2::write::GzEncoder::new(File::create(target)?, flate2::Compression::default());
+            flate2::write::GzEncoder::new(create_private(target)?, flate2::Compression::default());
         let mut archive = tar::Builder::new(encoder);
         let name = dir.file_name().unwrap_or_default();
         archive.append_dir_all(name, dir)?;
@@ -76,7 +95,7 @@ fn tar_gz(dir: &Path, target: &Path) -> io::Result<()> {
 }
 
 /// Gzips a folder's logs from before `today` and keeps the newest thirty
-/// of each kind.
+/// of each kind, compressed ones included.
 fn standard_logs(dir: &Path, today: SystemTime, done: &mut Tidied) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -106,7 +125,7 @@ fn standard_logs(dir: &Path, today: SystemTime, done: &mut Tidied) {
                 if std::fs::remove_file(path).is_ok() {
                     done.removed += 1;
                 }
-            } else if *modified < today {
+            } else if *modified < today && path.extension().is_none_or(|e| e != "gz") {
                 match gzip(path) {
                     Ok(()) => done.compressed += 1,
                     Err(err) => tracing::warn!(path = %path.display(), %err, "log not compressed"),
@@ -249,5 +268,20 @@ mod tests {
             Tidied::default(),
             "nothing left to do"
         );
+
+        // Compressed logs count too, or they would pile up forever.
+        let next = logs.join("access-tomorrow.log");
+        std::fs::write(&next, "new\n").expect("write");
+        assert_eq!(tidy(logs, Local::now()).removed, 1);
+        assert!(!logs.join("access-20260004.log.gz").exists(), "the oldest");
+        assert!(logs.join("access-20260005.log.gz").exists() && next.exists());
+        for private in ["out/2026-01-01.log.gz", "operation_log/2020-01-01.tar.gz"] {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(logs.join(private))
+                .expect("meta")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o077, 0, "{private}");
+        }
     }
 }

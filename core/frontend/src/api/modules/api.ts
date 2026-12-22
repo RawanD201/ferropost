@@ -55,15 +55,3 @@ export const deleteApi = (params: { id: number }) => {
 		},
 	})
 }
-
-export const testApi = (key: string, params: { recipient: string }) => {
-	return instance.post('/batch_mail/api/send', params, {
-		headers: {
-			'x-api-key': key,
-		},
-		fetchOptions: {
-			loading: t('api.loading.testing'),
-			successMessage: true,
-		},
-	})
-}

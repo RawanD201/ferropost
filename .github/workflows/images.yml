@@ -1,11 +1,15 @@
-# Publishes the core image servers download (images.sh): built for amd64
-# and arm64, tagged with a hash of the sources it is made from, and only when
-# the Rust tests pass.
-name: Core image
+# Publishes the images servers download (images.sh): the core and the mail
+# services, for amd64 and arm64, each tagged with a hash of the sources it is
+# made from. The core is only published when the Rust tests pass. Every week
+# all are rebuilt under the same tags, for Debian's and Alpine's security
+# updates.
+name: Images
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       force:
@@ -17,45 +21,52 @@ permissions:
   contents: read
 
 concurrency:
-  group: core-image-${{ github.sha }}
+  group: images-${{ github.sha }}
 
 env:
-  IMAGE: ghcr.io/rawand201/ferropost/core
+  REGISTRY: ghcr.io/rawand201/ferropost
 
 jobs:
-  key:
+  keys:
     if: github.repository == 'RawanD201/ferropost'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
     outputs:
-      key: ${{ steps.key.outputs.key }}
-      needed: ${{ steps.key.outputs.needed }}
+      # [{"name": "core", "key": "<tag>"}, ...]: the images to build.
+      images: ${{ steps.keys.outputs.images }}
+      core: ${{ steps.keys.outputs.core }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Compute the tag and see whether it is published
-        id: key
+      - name: Compute the tags and see which are published
+        id: keys
         env:
           TOKEN: ${{ github.token }}
-          FORCE: ${{ inputs.force }}
+          FORCE: ${{ inputs.force || github.event_name == 'schedule' }}
         run: |
-          key=$(bash images.sh key)
-          test -n "$key"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          needed=true
-          if [ "$FORCE" != true ] && docker manifest inspect "$IMAGE:$key" > /dev/null 2>&1; then
-            needed=false
-          fi
-          echo "key=$key" >> "$GITHUB_OUTPUT"
-          echo "needed=$needed" >> "$GITHUB_OUTPUT"
-          echo "$IMAGE:$key, build needed: $needed"
+          images='[]'
+          core=false
+          for name in $(bash images.sh names); do
+            key=$(bash images.sh key "$name")
+            test -n "$key"
+            if [ "$FORCE" != true ] && docker manifest inspect "$REGISTRY/$name:$key" > /dev/null 2>&1; then
+              echo "$name:$key is published"
+              continue
+            fi
+            echo "$name:$key will be built"
+            images=$(jq -c --arg name "$name" --arg key "$key" '. + [{name: $name, key: $key}]' <<< "$images")
+            if [ "$name" = core ]; then core=true; fi
+          done
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          echo "core=$core" >> "$GITHUB_OUTPUT"
 
   test:
-    needs: key
-    if: needs.key.outputs.needed == 'true'
+    needs: keys
+    if: needs.keys.outputs.core == 'true'
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -89,47 +100,58 @@ jobs:
         run: cargo test --locked --no-fail-fast
 
   build:
-    needs: key
-    if: needs.key.outputs.needed == 'true'
+    needs: keys
+    if: needs.keys.outputs.images != '[]'
     strategy:
       matrix:
-        include:
-          - { arch: amd64, runner: ubuntu-24.04 }
-          - { arch: arm64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
+        image: ${{ fromJSON(needs.keys.outputs.images) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     permissions:
       contents: read
       packages: write
     env:
-      TAG: ${{ needs.key.outputs.key }}-${{ matrix.arch }}
+      NAME: ${{ matrix.image.name }}
+      IMAGE: ghcr.io/rawand201/ferropost/${{ matrix.image.name }}:${{ matrix.image.key }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build
         run: |
-          docker build --pull -f Dockerfiles/core/Dockerfile -t "$IMAGE:$TAG" \
+          context="Dockerfiles/$NAME"
+          if [ "$NAME" = core ]; then context=.; fi
+          docker build --pull -f "Dockerfiles/$NAME/Dockerfile" -t "$IMAGE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" "$context"
       - name: Push
         env:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:$TAG"
+          # The registry sometimes refuses a push that works a moment later.
+          for try in 1 2 3; do
+            docker push "$IMAGE" && exit 0
+            sleep $((try * 15))
+          done
+          exit 1
 
-  # The tag servers ask for appears only here, after the tests.
+  # The tags servers ask for appear only here, after the tests.
   publish:
-    needs: [key, test, build]
+    needs: [keys, test, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-24.04
     permissions:
       packages: write
+    strategy:
+      matrix:
+        image: ${{ fromJSON(needs.keys.outputs.images) }}
     env:
-      KEY: ${{ needs.key.outputs.key }}
+      IMAGE: ghcr.io/rawand201/ferropost/${{ matrix.image.name }}:${{ matrix.image.key }}
     steps:
       - name: Publish for both architectures
         env:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:$KEY" "$IMAGE:$KEY-amd64" "$IMAGE:$KEY-arm64"
+          docker buildx imagetools create -t "$IMAGE" "$IMAGE-amd64" "$IMAGE-arm64"

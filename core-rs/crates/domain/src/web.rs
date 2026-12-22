@@ -59,6 +59,9 @@ pub const PUBLIC_EXACT_PATHS: &[&str] = &[
     "/subscribe_success.html",
     "/unsubscribe_success.html",
     "/subscribe_form_code.html",
+    // Where a broken or expired confirmation link leads.
+    "/invalid.html",
+    "/subscription/form",
 ];
 
 /// Prefixes that recipients and certificate authorities hit directly.
@@ -118,6 +121,13 @@ mod tests {
     fn public_paths() {
         assert!(safe_entrance_exempt("/pmta/open/abc"));
         assert!(safe_entrance_exempt("/api/unsubscribe"));
+        for page in ["/invalid.html", "/subscription/form"] {
+            assert!(
+                safe_entrance_exempt(page) && whitelist_exempt(page),
+                "{page}"
+            );
+        }
+        assert!(!safe_entrance_exempt("/subscription/other"));
         assert!(!safe_entrance_exempt("/api/tags/list"));
         assert!(!safe_entrance_exempt("/roundcube/"));
         assert!(whitelist_exempt("/roundcube/?_task=mail"));

@@ -2,19 +2,11 @@
 //! directly; it also holds each domain's catch-all, `@domain`).
 
 use anyhow::Result;
+use ferropost_domain::paging::PageRequest;
 use serde::Serialize;
 use sqlx::PgPool;
 
-fn like(keyword: Option<&str>) -> Option<String> {
-    keyword.map(|k| {
-        format!(
-            "%{}%",
-            k.replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_")
-        )
-    })
-}
+use crate::like_contains;
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct BccRule {
@@ -44,7 +36,7 @@ pub async fn bcc_list(
 ) -> Result<(i64, Vec<BccRule>)> {
     let filter = "($1::text IS NULL OR type = $1) AND ($2::text IS NULL OR domain = $2)
                   AND ($3::text IS NULL OR address ILIKE $3 OR goto ILIKE $3)";
-    let pattern = like(keyword);
+    let pattern = keyword.map(like_contains);
     let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM bm_bcc WHERE {filter}"))
         .bind(kind)
         .bind(domain)
@@ -58,7 +50,7 @@ pub async fn bcc_list(
     .bind(domain)
     .bind(&pattern)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))
@@ -169,7 +161,7 @@ pub async fn forward_list(
 ) -> Result<(i64, Vec<Forward>)> {
     let filter = "($1::text IS NULL OR domain = $1)
                   AND ($2::text IS NULL OR address ILIKE $2 OR goto ILIKE $2)";
-    let pattern = like(keyword);
+    let pattern = keyword.map(like_contains);
     let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM alias WHERE {filter}"))
         .bind(domain)
         .bind(&pattern)
@@ -182,7 +174,7 @@ pub async fn forward_list(
     .bind(domain)
     .bind(&pattern)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))

@@ -1,15 +1,18 @@
 <?php
-    # Product name
     $config['product_name'] = 'Ferropost';
-
     $config['mime_types'] = '/var/roundcube/config/mime.types';
-       
-    # Plugins
     $config['plugins'] = array('password','userinfo','newmail_notifier','emoticons','zipdownload');
 
-    # Password
-    $config['password_query'] = 'update mailbox set password = %P where username = %u';
-    $config['password_algorithm'] = 'md5-crypt';
+    // Dovecot and Postfix take passwords only over TLS. Their certificate is
+    // for the public host name, never for the names on the Docker network.
+    $internal_tls = array('ssl' => array('verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true));
+    $config['imap_host'] = 'tls://dovecot:143';
+    $config['imap_conn_options'] = $internal_tls;
+    $config['smtp_host'] = 'tls://postfix:25';
+    $config['smtp_conn_options'] = $internal_tls;
 
-
-# Please create an extra file: extra.php. Used to persist overrides Configuration
+    // The hash format of the core ({SHA512-CRYPT}$6$...), and its reversible
+    // copy (hex of base64), which it signs in to Postfix with.
+    $config['password_algorithm'] = 'sha512-crypt';
+    $config['password_algorithm_prefix'] = '{SHA512-CRYPT}';
+    $config['password_query'] = "update mailbox set password = %P, password_encode = encode(convert_to(replace(encode(convert_to(%p, 'UTF8'), 'base64'), chr(10), ''), 'UTF8'), 'hex') where username = %u";

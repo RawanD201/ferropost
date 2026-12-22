@@ -1,4 +1,4 @@
-//! JWT authentication, compatible with tokens issued by BillionMail.
+//! JWT authentication, compatible with tokens issued by older installs.
 
 use std::sync::Arc;
 
@@ -17,7 +17,7 @@ use sha2::Sha256;
 use crate::envelope::ApiError;
 use crate::state::{Access, AppState};
 
-/// Claims of a token, named as in BillionMail's tokens.
+/// Claims of a token; the names are those of already issued tokens.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Claims {
     #[serde(rename = "accountId")]
@@ -29,7 +29,7 @@ pub struct Claims {
     pub sub: Option<String>,
     pub jti: Option<String>,
     /// Login session shared by an access and refresh token pair (missing in
-    /// BillionMail's tokens), so logout can end both.
+    /// tokens of older installs), so logout can end both.
     #[serde(default)]
     pub sid: Option<String>,
 }
@@ -361,10 +361,8 @@ pub async fn account_access(
                 })
         })
         .await
-        .map_err(|e| {
-            tracing::error!(error = %format!("{e:#}"), "load account roles");
-            ApiError::Unauthorized("failed to get account roles".to_owned())
-        })
+        // Not `Unauthorized`: the console would sign the user out.
+        .map_err(|e| ApiError::Unavailable(format!("load account roles: {e:#}")))
 }
 
 #[cfg(test)]

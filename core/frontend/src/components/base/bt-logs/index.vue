@@ -317,10 +317,14 @@ const optimizedDisplayLines = computed(() => {
 // 兼容旧版本的 displayLines
 const displayLines = computed(() => optimizedDisplayLines.value)
 
+// Prism escapes the text, so log lines are safe in v-html
+const highlight = (text: string) =>
+	Prism.highlight(text, Prism.languages[props.language], props.language)
+
 // 优化的代码高亮（使用缓存）
 const highlightedCode = computed(() => {
 	if (shouldUseVirtualScroll.value) {
-		return processedCode.value // 虚拟滚动模式下不在这里高亮
+		return '' // 虚拟滚动模式下不在这里高亮
 	}
 
 	const cacheKey = `${processedCode.value}_${props.language}`
@@ -328,19 +332,9 @@ const highlightedCode = computed(() => {
 		return highlightCache.value.get(cacheKey)!
 	}
 
-	try {
-		const highlighted = Prism.highlight(
-			processedCode.value,
-			Prism.languages[props.language] || Prism.languages.log,
-			props.language
-		)
-		highlightCache.value.set(cacheKey, highlighted)
-		return highlighted
-	} catch (error) {
-		console.warn('代码高亮失败:', error)
-		highlightCache.value.set(cacheKey, processedCode.value)
-		return processedCode.value
-	}
+	const highlighted = highlight(processedCode.value)
+	highlightCache.value.set(cacheKey, highlighted)
+	return highlighted
 })
 
 // 虚拟滚动相关计算 - 优化版本
@@ -406,19 +400,9 @@ const highlightLine = (line: string): string => {
 		return highlightCache.value.get(cacheKey)!
 	}
 
-	try {
-		const highlighted = Prism.highlight(
-			line,
-			Prism.languages[props.language] || Prism.languages.log,
-			props.language
-		)
-		highlightCache.value.set(cacheKey, highlighted)
-		return highlighted
-	} catch (error) {
-		console.warn('代码高亮失败:', error)
-		highlightCache.value.set(cacheKey, line)
-		return line
-	}
+	const highlighted = highlight(line)
+	highlightCache.value.set(cacheKey, highlighted)
+	return highlighted
 }
 
 // 获取原始行号
@@ -585,9 +569,6 @@ onMounted(() => {
 		updateContainerHeight()
 		getActualLineHeight()
 
-		// 监听窗口大小变化
-		window.addEventListener('resize', debounce(updateContainerHeight, 100))
-
 		// 使用 ResizeObserver 监听容器大小变化
 		if (codeContainer.value && ResizeObserver) {
 			resizeObserver.value = new ResizeObserver(
@@ -670,7 +651,6 @@ onUnmounted(() => {
 	if (resizeObserver.value) {
 		resizeObserver.value.disconnect()
 	}
-	window.removeEventListener('resize', updateContainerHeight)
 	if (scrollTimer) {
 		cancelAnimationFrame(scrollTimer)
 	}

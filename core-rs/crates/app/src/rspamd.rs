@@ -36,7 +36,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// The login session a cookie belongs to: the token's session ID, else the
-/// token's own ID (tokens issued by BillionMail have no session ID).
+/// token's own ID (tokens of older installs have no session ID).
 fn session_of(claims: &Claims) -> Option<String> {
     let session = match (&claims.sid, &claims.jti) {
         (Some(sid), _) => sid.clone(),
@@ -201,8 +201,10 @@ async fn proxy(State(state): State<AppState>, req: Request) -> Response {
     }
     let password = ferropost_store::options::get_string(&state.store.pg, PASSWORD_OPTION)
         .await
-        .ok()
-        .flatten();
+        .unwrap_or_else(|err| {
+            tracing::warn!(error = %format!("{err:#}"), "rspamd controller password not read");
+            None
+        });
     let tls = req.extensions().get::<ConnInfo>().is_some_and(|c| c.tls);
     let ip = req
         .extensions()

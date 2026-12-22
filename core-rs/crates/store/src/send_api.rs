@@ -9,6 +9,7 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
+use ferropost_domain::paging::PageRequest;
 use ferropost_domain::send_api::{api_group_name, campaign_id, status};
 use ferropost_domain::tracking::API_CAMPAIGN_FLOOR;
 use sqlx::PgPool;
@@ -95,7 +96,7 @@ pub async fn list(
     .bind(&pattern)
     .bind(active)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))
@@ -395,7 +396,9 @@ pub async fn accept_recipients(
     Ok(accepted)
 }
 
-/// Queues messages: `(recipient, message ID without brackets)`.
+/// Queues messages, all or none: `(recipient, message ID without brackets)`.
+/// A part left queued after an error would go out twice when the client
+/// tries again.
 pub async fn enqueue(
     pg: &PgPool,
     api_id: i32,
@@ -404,6 +407,7 @@ pub async fn enqueue(
     attribs: &serde_json::Value,
     now: i32,
 ) -> Result<u64> {
+    let mut tx = pg.begin().await?;
     let mut queued = 0;
     for chunk in messages.chunks(5000) {
         let recipients: Vec<&str> = chunk.iter().map(|(r, _)| r.as_str()).collect();
@@ -419,10 +423,11 @@ pub async fn enqueue(
         .bind(attribs)
         .bind(&recipients)
         .bind(&ids)
-        .execute(pg)
+        .execute(&mut *tx)
         .await?
         .rows_affected();
     }
+    tx.commit().await?;
     Ok(queued)
 }
 

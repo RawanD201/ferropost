@@ -185,7 +185,7 @@ async fn relays() {
     assert_eq!(
         ferropost_domain::relay::decrypt_password(&key, &stored).as_deref(),
         Some("pw:1"),
-        "stored encrypted, in BillionMail's format"
+        "stored encrypted, in the format older installs use"
     );
     let dkim = read(&local_d.join("dkim_signing.conf"));
     assert!(

@@ -150,8 +150,10 @@ async fn end_to_end() {
         r.body,
         json!({"success": false, "code": 404, "msg": "access denied", "data": null})
     );
-    let r = call(&gated, "/", &[], false).await;
-    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    for path in ["/", "/index.html", "//index.html", "//etc/hostname"] {
+        let r = call(&gated, path, &[], false).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{path}");
+    }
     let r = call(&gated, "/pmta/not-a-token", &[], false).await;
     assert_eq!(
         (r.status, r.body.clone()),

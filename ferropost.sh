@@ -2,49 +2,31 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
 
-# Add domain name and email
+# The admin command (/usr/bin/ferropost)
 
 CONTAINER_PROJECT_NAME=ferropost
 PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
 RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
 create_time=$(date +%s)
 time=$(date +%Y_%m_%d_%H_%M_%S)
 
-if [ $(whoami) != "root" ];then
+if [ "$(whoami)" != "root" ];then
     echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $@"
     exit 1
 fi
 
-PWD_d=`pwd`
-
-SWITCH_TO_FERROPOST_DIR(){
-    if [ -f "/opt/ferropost-dir" ]; then
-        DIR=$(cat /opt/ferropost-dir)
-        if [ -d "${DIR}" ]; then
-            cd "${DIR}"
-            echo "Enter the Ferropost project directory: ${DIR}"
-        fi
-    fi
-}
-
-if [ -s ".env" ]; then
-   CHECK_FERROPOST=$(grep "FERROPOST_HOSTNAME" .env)
-   if [ -z "${CHECK_FERROPOST}" ]; then
-        SWITCH_TO_FERROPOST_DIR
-   fi
-else
-    SWITCH_TO_FERROPOST_DIR
-fi
+# Always this script's own checkout (/usr/bin/ferropost links here): .env is
+# run as root below, so never one that happens to lie in the current folder.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+PWD_d=$(pwd)
 
 if [ ! -s ".env" ]; then
     ls -al
-    echo " The .env file does not exist. Cannot continue operation, please operate in the Ferropost project directory"
+    echo " There is no .env file in ${PWD_d}: run install.sh first."
     exit 1
 fi
 
-source .env
+source ./.env
 if [ -z "${DBUSER}" ] || [ -z "${DBNAME}" ] || [ -z "${DBPASS}" ]; then
     echo "The obtained .env configuration exception is empty."   
     exit 1
@@ -80,78 +62,90 @@ Docker_Compose_Check(){
 }
 Docker_Compose_Check
 
+# The Compose service of a name the commands accept.
 GET_SERVICE_NAME() {
-
-    # ALL_SERVICE_NAME=$(${DOCKER_COMPOSE} config --services |grep "${SERVICE}")
-    # echo "${ALL_SERVICE_NAME}"
-
-    if [[ "${SERVICE}" == "core" ]] || [[ "${SERVICE}" == "manage" ]]; then
-        #echo "Getting the "${SERVICE}" service..."
-        SERVICE_NAME=$(${DOCKER_COMPOSE} ps -a --format " {{.Service}} {{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    
-    elif [[ "${SERVICE}" == "postfix" ]] || [[ "${SERVICE}" == "postfix" ]]; then
-        SERVICE_NAME="postfix"
-    
-    elif [[ "${SERVICE}" == "dovecot" ]] || [[ "${SERVICE}" == "dovecot" ]]; then
-        SERVICE_NAME="dovecot"
-    
-    elif [[ "${SERVICE}" == "rspamd" ]] || [[ "${SERVICE}" == "rspamd" ]]; then
-        SERVICE_NAME="rspamd"
-    
-    elif [[ "${SERVICE}" == "pgsql" ]] || [[ "${SERVICE}" == "postgres" ]] || [[ "${SERVICE}" == "pgsql" ]]; then
-        SERVICE_NAME="pgsql"
-    
-    elif [[ "${SERVICE}" == "redis" ]] || [[ "${SERVICE}" == "redis" ]]; then
-        SERVICE_NAME="redis"
-
-    elif [[ "${SERVICE}" == "webmail" ]] || [[ "${SERVICE}" == "roundcube" ]] || [[ "${SERVICE}" == "webmail" ]]; then
-        SERVICE_NAME="webmail"
-    
-    else
-        echo "Please use: core|postfix|dovecot|rspamd|pgsql|redis|webmail"
-        Red_Error "ERROR: The "${SERVICE}" service does not exist"
-
-    fi
-
-    if [ -z "${SERVICE_NAME}" ]; then
-        Red_Error "ERROR: The "${SERVICE}" service does not exist"
-    fi
-
+    case "$1" in
+        core|manage) SERVICE_NAME="core" ;;
+        pgsql|postgres) SERVICE_NAME="pgsql" ;;
+        webmail|roundcube) SERVICE_NAME="webmail" ;;
+        postfix|dovecot|rspamd|redis) SERVICE_NAME="$1" ;;
+        *)
+            echo "Please use: core|postfix|dovecot|rspamd|pgsql|redis|webmail"
+            Red_Error "ERROR: The $1 service does not exist"
+            ;;
+    esac
 }
 
-
+# Empty when the service has no container.
 GET_CONTAINER_ID() {
+    GET_SERVICE_NAME "$1"
+    CONTAINER_ID=$(${DOCKER_COMPOSE} ps -aq "${SERVICE_NAME}" | head -n 1)
+}
 
-    if [ -z "${CONTAINER}" ]; then
-        CONTAINER="$1"
-    fi
+# psql in the database container, reading statements from stdin. Values go in
+# with -v name=value and are used as :'name', which quotes them. The password
+# travels in the environment, not in arguments every user can list.
+Psql() {
+    PGPASSWORD="${DBPASS}" docker exec -i -e PGPASSWORD "${PGSQL_CONTAINER_NAME}" \
+        psql -v ON_ERROR_STOP=1 -U "${DBUSER}" -d "${DBNAME}" "$@"
+}
 
-    if [[ "${CONTAINER}" == "core" ]] || [[ "${CONTAINER}" == "manage" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    
-    elif [[ ""${CONTAINER}"" == "postfix" ]] || [[ ""${CONTAINER}"" == "postfix" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/postfix:" | awk '{print $1}' )
-    
-    elif [[ ""${CONTAINER}"" == "dovecot" ]] || [[ ""${CONTAINER}"" == "dovecot" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/dovecot:" | awk '{print $1}' )
-    
-    elif [[ ""${CONTAINER}"" == "rspamd" ]] || [[ ""${CONTAINER}"" == "rspamd" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/rspamd:" | awk '{print $1}' )
-    
-    elif [[ ""${CONTAINER}"" == "pgsql" ]] || [[ ""${CONTAINER}"" == "postgres" ]] || [[ ""${CONTAINER}"" == "pgsql" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "postgres:" | awk '{print $1}' )
-    
-    elif [[ ""${CONTAINER}"" == "redis" ]] || [[ ""${CONTAINER}"" == "redis" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "redis:" | awk '{print $1}' )
-
-    elif [[ ""${CONTAINER}"" == "webmail" ]] || [[ ""${CONTAINER}"" == "roundcube" ]] || [[ ""${CONTAINER}"" == "webmail" ]]; then
-        CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "roundcubemail:" | awk '{print $1}' )
-    
+# Sets a key of .env.
+Set_Env() {
+    if grep -q "^$1=" .env; then
+        sed -i "s|^$1=.*|$1=$2|" .env
     else
-        echo "Please use: core|postfix|dovecot|rspamd|pgsql|redis|webmail"
-        Red_Error "ERROR: The ""${CONTAINER}"" container does not exist"
-    fi
+        printf '\n%s=%s\n' "$1" "$2" >> .env
+    fi || Red_Error "ERROR: $1 could not be changed in .env"
+}
 
+# After a change the running core reads at its start.
+Restart_Core() {
+    GET_CONTAINER_ID core
+    if [ -n "${CONTAINER_ID}" ]; then
+        echo "Restarting Manage Container..."
+        docker restart "${CONTAINER_ID}"
+    else
+        echo "The core container does not exist"
+        echo "Starting Ferropost..."
+        ${DOCKER_COMPOSE} up -d
+    fi
+}
+
+# After a change of the ports docker-compose.yml publishes.
+Recreate_Core() {
+    GET_CONTAINER_ID core
+    if [ -n "${CONTAINER_ID}" ]; then
+        echo "Rebuilding Manage Container..."
+        docker stop "${CONTAINER_ID}"
+        docker rm -f "${CONTAINER_ID}"
+    fi
+    ${DOCKER_COMPOSE} up -d
+}
+
+# Exits unless $1 is a free port.
+Check_New_Port() {
+    if [[ ! "$1" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$1" -gt 65535 ]; then
+        echo -e "\033[31m Error: The port number must be a number between 1-65535 \033[0m"
+        exit 1
+    fi
+    if ss -tlnp | grep -E ":$1\b"; then
+        echo -e "\033[31m Error: The $1 port is already in use. \033[0m"
+        exit 1
+    fi
+}
+
+Open_Port() {
+    if [ -f "/usr/sbin/ufw" ]; then
+        /usr/sbin/ufw allow "$1/tcp" >/dev/null 2>&1
+        /usr/sbin/ufw reload
+    elif [ -f "/usr/sbin/firewall-cmd" ]; then
+        /usr/sbin/firewall-cmd --permanent --zone=public --add-port="$1/tcp" >/dev/null 2>&1
+        /usr/sbin/firewall-cmd --reload
+    elif [ -f "/etc/sysconfig/iptables" ]; then
+        iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport "$1" -j ACCEPT
+        service iptables save
+    fi
 }
 
 
@@ -175,15 +169,10 @@ Init_Domain() {
     FERROPOST_HOSTNAME="$2"
 
     # Regular expression check domain name format
-    # if [[ ! "${FERROPOST_HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])*$ ]]; then
     if [[ ! "${FERROPOST_HOSTNAME}" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$ ]]; then
         echo -e "\e[31m(${FERROPOST_HOSTNAME}) is not a FQDN!\e[0m"
         echo "Please change it to a FQDN"
         exit 1
-    elif [[ "${FERROPOST_HOSTNAME: -1}" == "." ]]; then
-        echo "(${FERROPOST_HOSTNAME}) is ending with a dot. This is not a valid FQDN!"
-        exit 1
-
     fi
 
     # Convert to lowercase
@@ -191,308 +180,146 @@ Init_Domain() {
 
 }
 
-Domain_DKIM_record(){
-    if [ -z "${FERROPOST_HOSTNAME}" ]; then
-        echo "Please enter the domain name"
-        exit 1
-    fi
-
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-    if [ -z "${Check_domain}" ]; then
-        echo "Error: ${FERROPOST_HOSTNAME} Domain does not exist."
-        exit 1
-    fi
-
-    ## DKIM key generation
-    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash -c 'cat << "EOF" > /tmp/1.sh
-#!/bin/bash
-if [ ! -d "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/" ]; then
-    mkdir -p "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
-fi
-if [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" ] && [ -f "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub" ]; then
-    #echo "DKIM key already exists, skipping generation."
-    exit 0
-fi
-
-rspamadm dkim_keygen -s 'default' -b 1024 -d {domain} -k "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.private" > "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub"
-if [ $? -eq 0 ]; then
-    # Define the root directory for private keys
-    DKIM_KEYS_DIR="/var/lib/rspamd/dkim"
-    # Configuration file path
-    CONFIG_FILE="/etc/rspamd/local.d/dkim_signing.conf"
-    # Check if the configuration file exists, if not, create it
-    if [ ! -f "${CONFIG_FILE}" ]; then
-        touch "${CONFIG_FILE}"
-        echo "${CONFIG_FILE}"
-        echo "domain {" > "${CONFIG_FILE}"
-        echo "#BT_DOMAIN_DKIM_BEGIN" >> "${CONFIG_FILE}"
-        echo "#BT_DOMAIN_DKIM_END" >> "${CONFIG_FILE}"
-        echo "}" >> "${CONFIG_FILE}"
-    fi
-    # Scan the DKIM_KEYS_DIR directory to get all domains
-    DOMAINS=()
-    for DOMAIN_DIR in "${DKIM_KEYS_DIR}"/*; do
-        if [ -d "${DOMAIN_DIR}" ]; then
-            DOMAIN_NAME=$(basename "${DOMAIN_DIR}")
-            PRIVATE_KEY_PATH="${DOMAIN_DIR}/default.private"
-            if [ -f "${PRIVATE_KEY_PATH}" ]; then
-                DOMAINS+=("${DOMAIN_NAME}:${PRIVATE_KEY_PATH}")
-            else
-                echo "Warning: Private key file ${PRIVATE_KEY_PATH} for domain ${DOMAIN_NAME} does not exist, skipping configuration."
-            fi
-        fi
-    done
-    # Add domain configurations
-    for DOMAIN in "${DOMAINS[@]}"; do
-        DOMAIN_NAME=$(echo "${DOMAIN}" | cut -d':' -f1)
-        PRIVATE_KEY_PATH=$(echo "${DOMAIN}" | cut -d':' -f2)
-        # Check if the domain already exists
-        if grep -wq "${DOMAIN_NAME}" "${CONFIG_FILE}"; then
-            # echo "Domain ${DOMAIN_NAME} already exists, skipping configuration."
-            continue
-        fi
-        # Insert domain configuration between #BT_DOMAIN_DKIM_BEGIN and #BT_DOMAIN_DKIM_END
-        sed -i "/^#BT_DOMAIN_DKIM_BEGIN$/a #${DOMAIN_NAME}_DKIM_BEGIN\n  ${DOMAIN_NAME} {\n    selectors [\n     {\n       path: \"${PRIVATE_KEY_PATH}\";\n       selector: \"default\"\n     }\n   ]\n }\n#${DOMAIN_NAME}_DKIM_END" "${CONFIG_FILE}"
-        # echo "Domain ${DOMAIN_NAME} has been successfully added to the configuration file."
-    done
-    # echo "DKIM configuration update completed."
-else
-    echo -e "DKIM key generation failed!"
-    exit 1
-fi
-chmod 755 -R "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/"
-EOF'
-    docker exec -i -e FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME} ${RSPAMD_CONTAINER_NAME} bash /tmp/1.sh && rm -f /tmp/1.sh
-    DKIM_RECORD=$(docker exec ${RSPAMD_CONTAINER_NAME} cat "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub")
-    # echo "DKIM RECORD: ${DKIM_RECORD}"
-    
+Domain_Exists() {
+    [ "$(Psql -tA -v domain="${FERROPOST_HOSTNAME}" <<< "SELECT count(*) FROM domain WHERE domain = :'domain';")" = "1" ]
 }
 
+Mailbox_Exists() {
+    [ "$(Psql -tA -v username="${mailbox}@${FERROPOST_HOSTNAME}" <<< "SELECT count(*) FROM mailbox WHERE username = :'username';")" = "1" ]
+}
+
+# The value of the domain's DKIM record: the quoted parts of its .pub file.
+DKIM_Record() {
+    docker exec "${RSPAMD_CONTAINER_NAME}" cat "/var/lib/rspamd/dkim/${FERROPOST_HOSTNAME}/default.pub" 2>/dev/null |
+        awk -F'"' '{ for (i = 2; i <= NF; i += 2) printf "%s", $i }'
+}
+
+# The core makes missing DKIM keys, and has rspamd sign with them, when it starts.
+Make_DKIM_Key() {
+    [ -n "$(DKIM_Record)" ] && return
+    Restart_Core
+    echo "Waiting for the DKIM key..."
+    for _ in {1..30}; do
+        sleep 2
+        [ -n "$(DKIM_Record)" ] && return
+    done
+}
 
 Domain_record() {
+    local record ip url
+    Domain_Exists || Red_Error "Domain ${FERROPOST_HOSTNAME} does not exist."
 
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-    if [ "${Check_domain}" ]; then
+    for url in https://ifconfig.me/ip https://api.ipify.org; do
+        ip=$(curl -sSf -4 --connect-timeout 10 -m 20 "${url}")
+        [[ ${ip} =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && break
+        ip="YOUR_SERVER_IPV4_ADDRESS"
+    done
+    echo -e ""
+    echo -e "\e[31mPlease add the following record to your domain name\e[0m"
+    echo -e "==========================================================="
+    echo -e " Type | Host record    |    IPv4 address   |"
+    echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${ip}\e[0m |"
+    echo -e "==========================================================="
+    echo -e " Type | Host record | MX priority |  Record value    "
+    echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
+    echo -e "==========================================================="
+    echo -e " Type | Host record |    Record value   |"
+    echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx +ip4:${ip} -all\e[0m |"
+    echo -e "==========================================================="
+    echo -e " Type | Host record |    Record value     |"
+    echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${FERROPOST_HOSTNAME}\e[0m |"
+    echo -e "==========================================================="
 
-        IPV4_ADDRESS=$(curl -sS -4 --connect-timeout 10 -m 20 https://ifconfig.me)
-        if [ -z "${IPV4_ADDRESS}" ]; then
-            IPV4_ADDRESS=$(curl -sSk --connect-timeout 10 -m 20 https://www.aapanel.com/api/common/getClientIP)
-        fi
-        ipv4_regex="^([0-9]{1,3}\.){3}[0-9]{1,3}$"
-        if [[ ${IPV4_ADDRESS} =~ ${ipv4_regex} ]]; then        
-            echo "${IPV4_ADDRESS}" >/dev/null 2>&1
-        elif [ -z "${IPV4_ADDRESS}" ]; then
-            IPV4_ADDRESS="YOUR_SERVER_IPV4_ADDRESS"
-        fi
-        echo -e ""
-        echo -e "\e[31mPlease add the following record to your domain name\e[0m"
-        echo -e "==========================================================="
-        echo -e " Type | Host record    |    IPv4 address   |"
-        echo -e "  \e[1;33mA\e[0m   | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m | \e[1;33m${IPV4_ADDRESS}\e[0m |"
-        echo -e "==========================================================="
-        echo -e " Type | Host record | MX priority |  Record value    "
-        echo -e "  \e[1;33mMX\e[0m  |     \e[1;33m@\e[0m       |      \e[1;33m10\e[0m     | \e[1;33mmail.${FERROPOST_HOSTNAME}\e[0m "
-        echo -e "==========================================================="
-        if [ "${IPV4_ADDRESS}" ]; then
-            echo -e " Type | Host record |    Record value   |"
-            echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx +ip4:${IPV4_ADDRESS} -all\e[0m |"
-        else
-            echo -e " Type | Host record |    Record value   |"
-            echo -e "  \e[1;33mTXT\e[0m |     \e[1;33m@\e[0m       | \e[1;33mv=spf1 +a +mx -all\e[0m |"
-        fi
-        echo -e "==========================================================="
-        echo -e " Type | Host record |    Record value     |"
-        echo -e "  \e[1;33mTXT\e[0m |   \e[1;33m_dmarc\e[0m    | \e[1;33mv=DMARC1;p=quarantine;rua=mailto:admin@${FERROPOST_HOSTNAME}\e[0m |"
-        echo -e "==========================================================="
-
-        Domain_DKIM_record
-
-        if [ "${DKIM_RECORD}" ]; then
-            DKIM_RECORD=$(echo "${DKIM_RECORD}" | awk -F'"' '{print $2 $4}' | tr -d '[:space:]')
-            #echo "DKIM RECORD: ${DKIM_RECORD}"
-            echo -e " Type |  Host record       |    Record value     |"
-            echo -e "  \e[1;33mTXT\e[0m | \e[1;33mdefault._domainkey\e[0m | \e[1;33m${DKIM_RECORD}\e[0m |<-- Start from \"v=DKIM1\" end, A single line."
-            echo -e "==========================================================="
-        else
-            echo -e "${FERROPOST_HOSTNAME} DKIM key generation failed!"
-        fi
-    else
-        echo -e "Domain ${FERROPOST_HOSTNAME} does not exist."
+    Make_DKIM_Key
+    record=$(DKIM_Record)
+    if [ -z "${record}" ]; then
+        Red_Error "There is no DKIM key for ${FERROPOST_HOSTNAME} yet, see: bash ferropost.sh log-container core"
     fi
+    echo -e " Type |  Host record       |    Record value     |"
+    echo -e "  \e[1;33mTXT\e[0m | \e[1;33mdefault._domainkey\e[0m | \e[1;33m${record}\e[0m |<-- Start from \"v=DKIM1\" end, A single line."
+    echo -e "==========================================================="
 }
 
-
 Select_Domain_data(){
-
-    # Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain;")
-    # echo "${Check_domain}"
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT domain FROM domain;")
-    echo "${Check_domain}"
+    Psql <<< "SELECT domain FROM domain;"
 }
 
 Select_Email_data(){
-
-    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT username FROM mailbox;")
-    echo "${Check_mailbox}"
+    Psql <<< "SELECT username FROM mailbox;"
 }
 
 Add_Domain() {
-
     echo "Creating domain..."
-    
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-    if [ -z "${Check_domain}" ]; then
-        # Create a domain
-        
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
-        VALUES ('${FERROPOST_HOSTNAME}', 'mail.${FERROPOST_HOSTNAME}', 500, 5368709120, 5368709120, 12, ${create_time}, 1);"
-        if [ $? -eq 0 ]; then
-            echo "${FERROPOST_HOSTNAME} Domain creation was successful!"
-            Domain_record
-        else
-            Red_Error "Domain creation failed!"
-        fi
-    else
-        echo ""${Check_domain}" Domain already exists!"
+    if Domain_Exists; then
+        echo "${FERROPOST_HOSTNAME} Domain already exists!"
+        return
     fi
+    Psql -v domain="${FERROPOST_HOSTNAME}" -v now="${create_time}" <<'SQL' || Red_Error "Domain creation failed!"
+INSERT INTO domain (domain, a_record, mailboxes, mailbox_quota, quota, rate_limit, create_time, active)
+VALUES (:'domain', 'mail.' || :'domain', 500, 5368709120, 5368709120, 12, :'now', 1);
+SQL
+    echo "${FERROPOST_HOSTNAME} Domain creation was successful!"
+    Domain_record
 }
 
 Del_Domain() {
     echo "Deleting domain..."
-
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-    
-    if [ -z "${Check_domain}" ]; then
+    if ! Domain_Exists; then
         echo "Domain '${FERROPOST_HOSTNAME}' does not exist!"
-    else
-        # Delete the domain
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';"
-        if [ $? -eq 0 ]; then
-            echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully!"
-        else
-            Red_Error "Failed to delete domain '${FERROPOST_HOSTNAME}'!"
-        fi
+        return
     fi
+    Psql -v domain="${FERROPOST_HOSTNAME}" <<< "DELETE FROM domain WHERE domain = :'domain';" ||
+        Red_Error "Failed to delete domain '${FERROPOST_HOSTNAME}'!"
+    echo "Domain '${FERROPOST_HOSTNAME}' deleted successfully!"
 }
 
+# 16 random letters and digits in PASSWORD, and as the core stores a password:
+# its hash, and the reversible copy (hex of base64) it signs in to Postfix with.
+Make_Password() {
+    PASSWORD=$(LC_ALL=C tr -dc A-Za-z0-9 < /dev/urandom 2> /dev/null | head -c 16)
+    PASSWORD_HASH=$(openssl passwd -6 -stdin <<< "${PASSWORD}")
+    PASSWORD_ENCODED=$(printf '%s' "${PASSWORD}" | base64 | tr -d '\n' | od -A n -v -t x1 | tr -d ' \n')
+    if [ "${#PASSWORD}" -ne 16 ] || [[ "${PASSWORD_HASH}" != '$6$'* ]] || [ -z "${PASSWORD_ENCODED}" ]; then
+        Red_Error "No password could be made for the mailbox, is openssl installed?"
+    fi
+}
 
 Add_Email() {
     echo "Creating mailbox..."
-
-    Check_domain=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM domain WHERE domain = '${FERROPOST_HOSTNAME}';" | grep -w "^ ${FERROPOST_HOSTNAME}")
-    if [ -z "${Check_domain}" ]; then
-        Red_Error "Domain '${FERROPOST_HOSTNAME}' does not exist, please create it first!"
+    Domain_Exists || Red_Error "Domain '${FERROPOST_HOSTNAME}' does not exist, please create it first!"
+    if Mailbox_Exists; then
+        echo "${mailbox}@${FERROPOST_HOSTNAME} Mailbox already exists!"
+        return
     fi
-
-    # Create a mailbox
-    if [ -z "${mailbox}" ]; then
-        mailbox=$(LC_ALL=C </dev/urandom tr -dc a-z0-9 2> /dev/null | head -c 6)
-        echo "Generate mailbox: ${mailbox}"
-    else
-        mailbox=$(echo "${mailbox}" | tr '[:upper:]' '[:lower:]')
-    fi
-    Generate_mailbox_password=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 16)
-    #echo "Generate_mailbox_password: ${Generate_mailbox_password}"
-    Encrypt_mailbox_password=$(docker exec -i ${DOVECOT_CONTAINER_NAME} doveadm pw -s MD5-CRYPT -p "${Generate_mailbox_password}" | sed 's/{MD5-CRYPT}//')
-    if [ $? -eq 0 ]; then
-        echo "Generate_mailbox_password: ${Generate_mailbox_password}"
-        echo "mailbox_password: ${Encrypt_mailbox_password}"
-    else
-        # Generate the default password after failure: FERROPOST
-        Generate_mailbox_password="FERROPOST"
-        Encrypt_mailbox_password='$1$ELBUCcYE$TbdGKBvLkFbjQguDbi3s01'
-        echo "Generate_mailbox_password--default: ${Generate_mailbox_password}"
-        Default_password=1
-    fi
-
-    if [ "${Default_password}" != 1 ]; then
-        # password_encode 
-        # Base64 encoding of strings
-        b64_data=$(echo -n "${Generate_mailbox_password}" | base64)
-        # Convert characters to hexadecimal
-        password_encode=$(echo -n "${b64_data}" | while IFS= read -r -n1 char; do printf "%02x" "'$char"; done)
-        echo "password_encode: ${password_encode}"
-        if [ -z ${password_encode} ]; then
-            b64_data=$(echo -n "${Generate_mailbox_password}" | base64)
-            password_encode=$(echo -n "${b64_data}" | od -A n -t x1 | tr -d ' \n')
-            echo "password_encode: ${password_encode}"
-        fi
-    else
-        password_encode="516b6c4d54456c50546b31425355773d"
-    fi
-
-    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
-    if [ -z "${Check_mailbox}" ]; then
-        INSERT_mailbox='INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
-        VALUES (
-            '\'${mailbox}@${FERROPOST_HOSTNAME}\'',
-            '\'${Encrypt_mailbox_password}\'',
-            '\'${password_encode}\'',
-            '\'${mailbox}\'',
-            0,
-            '\'${mailbox}@${FERROPOST_HOSTNAME}/\'',
-            5368709120,
-            '\'${mailbox}\'',
-            '\'${FERROPOST_HOSTNAME}\'',
-            '${create_time}',
-            '${create_time}',
-            1
-        );'
-        echo "$INSERT_mailbox"
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "$INSERT_mailbox"
-        if [ $? -eq 0 ]; then
-            echo "Mailbox creation was successful!"
-        else
-            Red_Error "Mailbox creation failed!"
-        fi
-        #docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
-    else
-        echo ""${Check_mailbox}" Mailbox already exists!"
-    fi
-    
+    Make_Password
+    Psql -v name="${mailbox}" -v domain="${FERROPOST_HOSTNAME}" -v hash="{SHA512-CRYPT}${PASSWORD_HASH}" \
+        -v encoded="${PASSWORD_ENCODED}" -v now="${create_time}" <<'SQL' || Red_Error "Mailbox creation failed!"
+INSERT INTO mailbox (username, password, password_encode, full_name, is_admin, maildir, quota, local_part, domain, create_time, update_time, active)
+VALUES (:'name' || '@' || :'domain', :'hash', :'encoded', :'name', 0, :'name' || '@' || :'domain' || '/',
+        5368709120, :'name', :'domain', :'now', :'now', 1);
+SQL
+    echo "Mailbox creation was successful!"
     echo -e "\e[31mPlease save the following information:\e[0m"
-    echo -e "Mailbox (e-mail): \e[33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m \nPassword: \e[33m${Generate_mailbox_password}\e[0m" 
+    echo -e "Mailbox (e-mail): \e[33m${mailbox}@${FERROPOST_HOSTNAME}\e[0m \nPassword: \e[33m${PASSWORD}\e[0m"
 }
 
-
 Del_Email() {
-    
     echo "Deleting mailbox..."
-
-    Check_mailbox=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT * FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';" | grep -w "${mailbox}@${FERROPOST_HOSTNAME}")
-    
-    if [ -z "${Check_mailbox}" ]; then
+    if ! Mailbox_Exists; then
         echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' does not exist!"
-    else
-        docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "DELETE FROM mailbox WHERE username = '${mailbox}@${FERROPOST_HOSTNAME}';"
-        if [ $? -eq 0 ]; then
-            echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' deleted successfully!"
-        else
-            Red_Error "Failed to delete mailbox '${mailbox}@${FERROPOST_HOSTNAME}'!"
-        fi
+        return
     fi
+    Psql -v username="${mailbox}@${FERROPOST_HOSTNAME}" <<< "DELETE FROM mailbox WHERE username = :'username';" ||
+        Red_Error "Failed to delete mailbox '${mailbox}@${FERROPOST_HOSTNAME}'!"
+    echo "Mailbox '${mailbox}@${FERROPOST_HOSTNAME}' deleted successfully!"
 }
 
 Update_Ferropost() {
-    BRANCH="main"
-    if [ -f "update.sh" ]; then
-        echo -e "Checking for update.sh script..."
-        MD5_1="$(md5sum update.sh)"
-        git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated."
-        git checkout "origin/${BRANCH}" update.sh
-        MD5_2=$(md5sum update.sh)
-        if [[ "${MD5_1}" != "${MD5_2}" ]]; then
-            #echo -e "\033[33m update.sh is changed, please run update.sh script again.\033[0m"
-            chmod +x update.sh
-            echo y | ./update.sh
-            #exit 1
-        else
-            chmod +x update.sh
-            echo y | ./update.sh
-        fi
-    else
-        Red_Error "Error: update.sh script does not exist!"
-    fi
+    [ -f "update.sh" ] || Red_Error "Error: update.sh script does not exist!"
+    # The newest update.sh first: it asks to be started again when it changes.
+    git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated."
+    git checkout origin/main update.sh || Red_Error "ERROR: update.sh could not be updated, see the message above. Nothing was updated."
+    echo y | bash update.sh
 }
 
 
@@ -502,18 +329,12 @@ Default_info() {
     ipv6_address=""
     if [ "$address" = "" ];then
             
-        ipv4_address=$(curl -4 -sSf --connect-timeout 10 -m 15 https://ifconfig.me 2>&1)
-        if [ -z "${ipv4_address}" ];then
-                ipv4_address=$(curl -4 -sSf --connect-timeout 10 -m 15 https://www.aapanel.com/api/common/getClientIP 2>&1)
-                if [ -z "${ipv4_address}" ];then
-                    ipv4_address=$(curl -4 -sSf --connect-timeout 10 -m 15 https://www.bt.cn/Api/getIpAddress 2>&1)
-                fi
-        fi
-        IPV4_REGEX="^([0-9]{1,3}\.){3}[0-9]{1,3}$"
-        if ! [[ $ipv4_address =~ $IPV4_REGEX ]]; then
-                ipv4_address=""
-        fi
-        
+        for url in https://ifconfig.me/ip https://api.ipify.org; do
+            ipv4_address=$(curl -4 -sSf --connect-timeout 10 -m 15 "${url}" 2>/dev/null)
+            [[ $ipv4_address =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && break
+            ipv4_address=""
+        done
+
         ipv6_address=$(curl -6 -sSf --connect-timeout 10 -m 15 https://ifconfig.me 2>&1)
         IPV6_REGEX="^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}$"
         if ! [[ $ipv6_address =~ $IPV6_REGEX ]]; then
@@ -590,49 +411,14 @@ MODIFY_HTTP_SSL_PORT() {
         read -p "Please enter the new apply SSL port: " NEW_PORT
     fi
 
-    # Verify that the input is a number
-    if ! echo "${NEW_PORT}" | grep -qE '^[0-9]+$' || ((NEW_PORT < 1 || NEW_PORT > 65535)); then
-        echo -e "\033[31m Error: The port number must be a number between 1-65535 \033[0m"
-        exit 1
-    fi
+    Check_New_Port "${NEW_PORT}"
 
-    Check_Port=$(ss -tlnp | grep -E ":(${NEW_PORT})\b")
-    if [ ! -z "${Check_Port}" ]; then
-        echo "${Check_Port}"
-        echo -e "\033[31m Error: The ${NEW_PORT} port is already in use. \033[0m"
-        exit 1
-    fi
-
-    # Perform modification
-    sed -i 's/^HTTP_PORT=.*/HTTP_PORT='"${NEW_PORT}"'/' .env
+    Set_Env HTTP_PORT "${NEW_PORT}"
     echo -e "The Ferropost apply SSL port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
 
     sleep 3
-    # Find the container ID of the core image in the current project and rebuild the container
-    # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Rebuilding Manage Container..."
-        docker stop ${CONTAINER_ID}
-        docker rm -f ${CONTAINER_ID}
-        ${DOCKER_COMPOSE} up -d
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
-
-    if [ -f "/usr/sbin/ufw" ]; then
-        /usr/sbin/ufw allow ${NEW_PORT}/tcp >/dev/null 2>&1
-        /usr/sbin/ufw reload
-    elif [ -f "/usr/sbin/firewall-cmd" ]; then
-        /usr/sbin/firewall-cmd --permanent --zone=public --add-port=${NEW_PORT}/tcp >/dev/null 2>&1
-        /usr/sbin/firewall-cmd --reload
-    elif [ -f "/etc/sysconfig/iptables" ]; then
-        iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${NEW_PORT} -j ACCEPT
-        service iptables save
-    fi
+    Recreate_Core
+    Open_Port "${NEW_PORT}"
 
     if [[ ${NEW_PORT} != "80" ]]; then 
         echo -e "\033[31m Let's Encrypt SSL certificate can only be applied using port 80, other ports cannot be applied.\033[0m"
@@ -647,53 +433,13 @@ MODIFY_HTTPS_PORT() {
         read -p "Please enter the new Ferropost management port: " NEW_PORT
     fi
 
-    # Verify that the input is a number
-    if ! echo "${NEW_PORT}" | grep -qE '^[0-9]+$' || ((NEW_PORT < 1 || NEW_PORT > 65535)); then
-        echo -e "\033[31m Error: The port number must be a number between 1-65535 \033[0m"
-        exit 1
-    fi
+    Check_New_Port "${NEW_PORT}"
 
-    Check_Port=$(ss -tlnp | grep -E ":(${NEW_PORT})\b")
-    if [ ! -z "${Check_Port}" ]; then
-        echo "${Check_Port}"
-        echo -e "\033[31m Error: The ${NEW_PORT} port is already in use. \033[0m"
-        exit 1
-    fi
-
-    # Perform modification
-    sed -i 's/^HTTPS_PORT=.*/HTTPS_PORT='"${NEW_PORT}"'/' .env
-    if [ $? -ne 0 ]; then
-        echo -e "\033[31m Error: The Ferropost management port modification failed! \033[0m"
-        exit 1
-    fi
-    
+    Set_Env HTTPS_PORT "${NEW_PORT}"
     echo -e "The Ferropost management port has been modified to: ${NEW_PORT} \n Rebuild the container, please wait..."
     sleep 3
-    # Find the container ID of the core image in the current project and rebuild the container
-    # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Rebuilding Manage Container..."
-        docker stop ${CONTAINER_ID}
-        docker rm -f ${CONTAINER_ID}
-        ${DOCKER_COMPOSE} up -d
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
-
-    if [ -f "/usr/sbin/ufw" ]; then
-        /usr/sbin/ufw allow ${NEW_PORT}/tcp >/dev/null 2>&1
-        /usr/sbin/ufw reload
-    elif [ -f "/usr/sbin/firewall-cmd" ]; then
-        /usr/sbin/firewall-cmd --permanent --zone=public --add-port=${NEW_PORT}/tcp >/dev/null 2>&1
-        /usr/sbin/firewall-cmd --reload
-    elif [ -f "/etc/sysconfig/iptables" ]; then
-        iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport ${NEW_PORT} -j ACCEPT
-        service iptables save
-    fi
+    Recreate_Core
+    Open_Port "${NEW_PORT}"
 
     # Display login information
     bash ferropost.sh default
@@ -724,12 +470,11 @@ MODIFY_TZ() {
         exit 1
     fi
 
-    # Perform modification
-    sed -i "s|^TZ=.*|TZ=${NEW_TZ}|" .env
-    if [ $? -ne 0 ]; then
-        echo -e "\033[31m Error: The Ferropost time zone modification failed! \033[0m"
+    if [[ ! "${NEW_TZ}" =~ ^[A-Za-z0-9_+/-]+$ ]]; then
+        echo -e "\033[31m Error: Not a time zone: ${NEW_TZ} \033[0m"
         exit 1
     fi
+    Set_Env TZ "${NEW_TZ}"
 
     if [ -f "postgresql-data/postgresql.conf" ]; then
         cp -arpf postgresql-data/postgresql.conf  postgresql-data/postgresql.conf_${time}
@@ -764,26 +509,10 @@ MODIFY_ADMIN_USERNAME() {
         echo -e "\033[31mError: Username can only contain letters, numbers, symbols: @ # _ - + . !\033[0m"
         exit 1
     fi
-    # Perform modification
-    sed -i "s|^ADMIN_USERNAME=.*|ADMIN_USERNAME="${NEW_ADMIN}"|" .env
-    if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update Ferropost administrator username!\033[0m"
-        exit 1
-    fi
+    Set_Env ADMIN_USERNAME "${NEW_ADMIN}"
     echo -e "Ferropost administrator username has been updated. Restarting container, please wait..."
     sleep 3
-    # Find the container ID of the core image in the current project and rebuild the container
-    # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Restarting Manage Container..."
-        docker restart ${CONTAINER_ID}
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
+    Restart_Core
     # Display login information
     bash ferropost.sh default
 }
@@ -808,26 +537,10 @@ MODIFY_ADMIN_PASSWORD() {
         echo -e "\033[31mError: Password can only contain letters, numbers, symbols: @ # _ - + . !\033[0m"
         exit 1
     fi
-    # Perform modification
-    sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD="${NEW_PASSWORD}"|" .env
-    if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update Ferropost administrator password!\033[0m"
-        exit 1
-    fi
+    Set_Env ADMIN_PASSWORD "${NEW_PASSWORD}"
     echo -e "Ferropost administrator password has been updated. Restarting container, please wait..."
     sleep 3
-    # Find the container ID of the core image in the current project and rebuild the container
-    #CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Restarting Manage Container..."
-        docker restart ${CONTAINER_ID}
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
+    Restart_Core
     # Display login information
     bash ferropost.sh default
 
@@ -853,26 +566,10 @@ MODIFY_SAFE_ENTRANCE() {
         echo -e "\033[31mError: Security entrance path can only contain letters and numbers!\033[0m"
         exit 1
     fi
-    # Perform modification
-    sed -i "s|^SafePath=.*|SafePath=${NEW_ENTRANCE}|" .env
-    if [ $? -ne 0 ]; then
-        echo -e "\033[31mError: Failed to update Ferropost security entrance path!\033[0m"
-        exit 1
-    fi
+    Set_Env SafePath "${NEW_ENTRANCE}"
     echo -e "Ferropost security entrance path has been updated. Restarting container, please wait..."
     sleep 3
-    # Find the container ID of the core image in the current project and rebuild the container
-    # CONTAINER_ID=$(${DOCKER_COMPOSE} ps -a --format "{{.ID}} {{.Image}}" |grep "/core:" | awk '{print $1}' )
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Restarting Manage Container..."
-        docker restart ${CONTAINER_ID}
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
+    Restart_Core
     # Display login information
     bash ferropost.sh default
 }
@@ -927,7 +624,7 @@ RESTART_SERVICE() {
         read -p "Please enter service: " SERVICE
     fi
 
-    GET_SERVICE_NAME ${SERVICE}
+    GET_SERVICE_NAME "${SERVICE}"
     echo "Restarting ${SERVICE} service..."
     sleep 3
     ${DOCKER_COMPOSE} restart ${SERVICE_NAME}
@@ -935,7 +632,7 @@ RESTART_SERVICE() {
 
 RESTART_SERVICE_ADMIN() { 
     SERVICE="core"
-    GET_SERVICE_NAME ${SERVICE}
+    GET_SERVICE_NAME "${SERVICE}"
     echo "Restarting ${SERVICE} service..."
     sleep 3
     ${DOCKER_COMPOSE} restart ${SERVICE_NAME}
@@ -966,7 +663,7 @@ GET_CONTAINER_LOG() {
         log_num=25
     fi
 
-    GET_CONTAINER_ID ${CONTAINER}
+    GET_CONTAINER_ID "${CONTAINER}"
     if [ -z "${CONTAINER_ID}" ]; then
         Red_Error "ERROR: The "${CONTAINER}" container does not exist, Please execute '${DOCKER_COMPOSE} up -d' to start Ferropost"
     fi
@@ -1065,7 +762,7 @@ GET_SERVICE_TOP() {
         read -p "Please enter service: " SERVICE
     fi
 
-    GET_SERVICE_NAME ${SERVICE}
+    GET_SERVICE_NAME "${SERVICE}"
     ${DOCKER_COMPOSE} top ${SERVICE_NAME}
 }
 
@@ -1109,9 +806,7 @@ CLEAR_OLD_IMAGE() {
     fi
 
     # Extract complete image names (including tags) defined in compose file
-    # echo "Extracting ferropost images from docker-compose.yml..."
-    # COMPOSE_IMAGES=$(grep -oP 'image:\s*\K[^"\s]+' docker-compose.yml | sort -u)
-    COMPOSE_IMAGES=$(grep -oP 'image:\s*\K(?:ferropost|ghcr\.io/aapanel)[^"\s]+' docker-compose.yml | sort -u)
+    COMPOSE_IMAGES=$(grep -oP 'image:\s*\Kferropost/[^"\s]+' docker-compose.yml | sort -u)
 
     # Check if any images were found
     if [ -z "${COMPOSE_IMAGES}" ]; then
@@ -1120,7 +815,6 @@ CLEAR_OLD_IMAGE() {
     fi
 
     # Get all local Docker images (excluding <none> images)
-    # echo "Getting all local Docker images..."
     ALL_IMAGES=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep -v "<none>:<none>")
 
     # Find outdated images to remove
@@ -1177,23 +871,10 @@ CLEAR_OLD_IMAGE() {
 # Turn off IP access whitelist restrictions
 CANCEL_IP_WHITELIST_LIMIT() { 
 
-    # Perform modification
-    sed -i 's/^IP_WHITELIST_ENABLE=.*/IP_WHITELIST_ENABLE=false/' .env
-    
+    Set_Env IP_WHITELIST_ENABLE false
     echo -e "The Ferropost IP access whitelist Restrictions: Closed \n Restart the container, please wait..."
     sleep 3
-    CONTAINER="core"
-    GET_CONTAINER_ID ${CONTAINER}
-    if [ "${CONTAINER_ID}" ]; then
-        echo "Rebuilding Manage Container..."
-        docker stop ${CONTAINER_ID}
-        docker rm -f ${CONTAINER_ID}
-        ${DOCKER_COMPOSE} up -d
-    else
-        echo "The "core" container does not exist"
-        echo "Starting Ferropost..."
-        ${DOCKER_COMPOSE} up -d
-    fi
+    Restart_Core
 }
 
 
@@ -1228,60 +909,11 @@ Compose_Without_Networks() {
 APPLY_MULTI_IP() {
     echo "🚀 Starting multi-IP configuration application..."
 
-    # Initialize_Project
-
     echo "📁 Current directory: $PWD_d"
-    PROJECT_DIR="$PWD_d"
 
-    # Temporary backup path (under project root)
     BACKUP_COMPOSE="docker-compose.yml.bak.$(date +%Y%m%d-%H%M%S)"
-
-    # 🔐 Load .env file
-    ENV_FILE="./.env"
-    if [ -f "$ENV_FILE" ]; then
-        echo "🔐 Loading environment variables: $ENV_FILE"
-        source "$ENV_FILE"
-        if [ -z "${DBUSER}" ] || [ -z "${DBNAME}" ] || [ -z "${DBPASS}" ]; then
-            Red_Error "❌ .env configuration error, database settings are empty"
-        fi
-    else
-        Red_Error "❌ .env file not found: $ENV_FILE, please ensure configuration exists"
-    fi
-
-    # Database configuration
-    DB_HOST="127.0.0.1"
-    DB_PORT="25432"
-    DB_NAME="${DBNAME}"
-    DB_USER="${DBUSER}"
-    DB_PASS="${DBPASS}"
-
-    # Record initial state for rollback
     ORIGINAL_COMPOSE="docker-compose.yml"
     ADDNETWORK_COMPOSE="docker-compose_addnetwork.yml"
-
-    # Create temporary file
-    TEMP_FILE=$(mktemp) || { Red_Error "❌ Unable to create temporary file"; }
-
-    # ============ Cleanup and rollback functions ============
-    cleanup_apply() {
-        if [[ -n "$TEMP_FILE" && -f "$TEMP_FILE" ]]; then
-            rm -f "$TEMP_FILE"
-        fi
-    }
-
-    rollback_compose() {
-        echo "⚠️ Error detected, rolling back docker-compose.yml..."
-        if [[ -f "$BACKUP_COMPOSE" ]]; then
-            cp "$BACKUP_COMPOSE" "$ORIGINAL_COMPOSE"
-            echo "✅ Successfully rolled back to original configuration"
-        else
-            echo "❌ Backup file $BACKUP_COMPOSE does not exist, unable to rollback!"
-        fi
-    }
-
-    # Set trap to handle exceptions and cleanup
-    trap 'echo "💥 Script execution failed, triggering rollback"; rollback_compose; cleanup_apply; exit 1' ERR
-    trap 'cleanup_apply' EXIT
 
     # ============ 1. Check if new compose file exists ============
     echo "🔍 Checking if docker-compose_addnetwork.yml exists..."
@@ -1295,102 +927,28 @@ APPLY_MULTI_IP() {
 
     # ============ 2. Backup and replace docker-compose.yml ============
     echo "🔄 Backing up and replacing docker-compose.yml"
-    if [[ -f "$ORIGINAL_COMPOSE" ]]; then
-        cp "$ORIGINAL_COMPOSE" "$BACKUP_COMPOSE"
-        echo "✅ Backup created as: $BACKUP_COMPOSE"
-    fi
-
-    # Use cp instead of mv to keep original file for repeated execution
-    cp "$ADDNETWORK_COMPOSE" "$ORIGINAL_COMPOSE"
+    cp "$ORIGINAL_COMPOSE" "$BACKUP_COMPOSE" || Red_Error "❌ Failed to back up docker-compose.yml"
+    echo "✅ Backup created as: $BACKUP_COMPOSE"
+    # Until the database is changed too, any way out puts the old file back
+    trap 'echo "⚠️ Rolling back docker-compose.yml..."; cp "$BACKUP_COMPOSE" "$ORIGINAL_COMPOSE"' EXIT
+    # Copied, not moved: the command can be run again
+    cp "$ADDNETWORK_COMPOSE" "$ORIGINAL_COMPOSE" || Red_Error "❌ Failed to replace docker-compose.yml"
+    ${DOCKER_COMPOSE} config -q || Red_Error "❌ ${ADDNETWORK_COMPOSE} is not valid, see the message above"
     echo "✅ docker-compose.yml has been updated"
 
-    # ============ 3. Insert domain → smtp_name mapping into bm_domain_smtp_transport ============
-    echo "🔄 Reading data from bm_multi_ip_domain and inserting into bm_domain_smtp_transport..."
-
-    # Query database for domain and smtp_server_name using secure query method
-    if ! docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A -F'|' \
-        -c "SELECT domain, smtp_server_name FROM bm_multi_ip_domain WHERE active = 1;" > "$TEMP_FILE"; then
-        Red_Error "❌ Database query failed, please check connection or table structure"
-    fi
-
-    # Check if temporary file has content
-    if [[ ! -s "$TEMP_FILE" ]]; then
-        echo "⚠️ No active multi-IP domain configurations found, skipping sender rule setup"
-    else
-        echo "📋 Found $(wc -l < "$TEMP_FILE") configuration records"
-
-        # Safely process query results
-        while IFS='|' read -r domain smtp_name; do
-            # Clean whitespace and validate
-            domain=$(echo "$domain" | xargs)
-            smtp_name=$(echo "$smtp_name" | xargs)
-
-            # Skip empty lines or invalid data
-            [[ -z "$domain" || -z "$smtp_name" ]] && continue
-
-            # Validate domain format (basic security check)
-            if [[ ! "$domain" =~ ^[a-zA-Z0-9.-]+$ ]]; then
-                echo "⚠️ Skipping invalid domain format: $domain"
-                continue
-            fi
-
-            atype="dedicated_ip"
-            domain_with_at="@${domain}"
-
-            echo "🔍 Checking if sender rule exists for domain: $domain_with_at..."
-
-            # Use secure SQL query
-            escaped_domain=$(printf '%s\n' "$domain_with_at" | sed "s/'/''/g")
-            EXISTS=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-                -c "SELECT 1 FROM bm_domain_smtp_transport WHERE domain = '$escaped_domain';")
-
-            # If exists, delete it
-            if [[ -n "$EXISTS" && "$EXISTS" != "" ]]; then
-                echo "🟡 Sender rule already exists for domain: $domain_with_at, deleting..."
-                if ! docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} \
-                    -c "DELETE FROM bm_domain_smtp_transport WHERE domain = '$escaped_domain';"; then
-                    Red_Error "❌ Failed to delete old record: $domain_with_at"
-                fi
-                echo "✅ Old rule deleted: $domain_with_at"
-            fi
-
-            # Execute insertion (using secure string escaping)
-            echo "📝 Inserting: $domain_with_at → $smtp_name"
-            escaped_smtp=$(printf '%s\n' "$smtp_name" | sed "s/'/''/g")
-            escaped_atype=$(printf '%s\n' "$atype" | sed "s/'/''/g")
-            if ! docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} \
-                -c "INSERT INTO bm_domain_smtp_transport (atype, domain, smtp_name) VALUES ('$escaped_atype', '$escaped_domain', '$escaped_smtp');"; then
-                Red_Error "❌ Insertion failed: $domain_with_at"
-            fi
-
-            echo "✅ Successfully inserted: $domain_with_at → $smtp_name"
-
-        done < "$TEMP_FILE"
-
-        echo "📝 All domain mappings have been successfully written to bm_domain_smtp_transport"
-    fi
-
-    # Update status of all records in bm_multi_ip_domain table to 'applied'
-      echo "🔄 Resetting multi-IP domain status to 'applied'..."
-
-      # First, query how many records need updating
-      CURRENT_DOMAIN_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-          -c "SELECT COUNT(*) FROM bm_multi_ip_domain WHERE status != 'applied';" 2>/dev/null || echo "0")
-
-      echo "📊 Current number of domains needing status reset: ${CURRENT_DOMAIN_COUNT}"
-
-      if [[ "${CURRENT_DOMAIN_COUNT}" -gt 0 ]]; then
-          # Execute update operation
-          if docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} \
-              -c "UPDATE bm_multi_ip_domain SET status = 'applied';" >/dev/null 2>&1; then
-              echo "✅ Successfully reset ${CURRENT_DOMAIN_COUNT} multi-IP domain statuses to 'applied'"
-          else
-              echo "❌ Failed to reset multi-IP domain statuses"
-              exit 1
-          fi
-      else
-          echo "✅ All multi-IP domain statuses are already 'applied'"
-      fi
+    # ============ 3. Send each domain through its own transport ============
+    echo "🔄 Writing the sender rules of the dedicated IPs..."
+    Psql -1 <<'SQL' || Red_Error "❌ The sender rules could not be written, please check the database container"
+INSERT INTO bm_domain_smtp_transport (atype, domain, smtp_name)
+SELECT DISTINCT ON (domain) 'dedicated_ip', '@' || domain, smtp_server_name
+  FROM bm_multi_ip_domain
+ WHERE active = 1 AND domain <> '' AND smtp_server_name <> ''
+ ORDER BY domain, id DESC
+ON CONFLICT (domain) DO UPDATE SET atype = EXCLUDED.atype, smtp_name = EXCLUDED.smtp_name;
+UPDATE bm_multi_ip_domain SET status = 'applied' WHERE status <> 'applied';
+SQL
+    trap - EXIT
+    echo "✅ Sender rules written"
 
     # ============ 4. Restart services ============
     echo "🔄 Restarting Ferropost services"
@@ -1437,27 +995,11 @@ APPLY_MULTI_IP() {
     fi
 
     echo "========================================="
-
-    # Successfully completed, remove ERR trap
-    trap - ERR
 }
 
 
 FIX_MULTI_IP() {
     echo "🔧 Starting multi-IP configuration fix..."
-
-    # ============ Initialization: Automatically locate project root directory ============
-    # Initialize_Project
-
-    # Load environment variables
-    if [ ! -f ".env" ]; then
-        Red_Error "❌ .env file not found, please ensure execution from project root directory"
-    fi
-
-    source .env
-    if [ -z "${DBUSER}" ] || [ -z "${DBNAME}" ] || [ -z "${DBPASS}" ]; then
-        Red_Error "❌ .env configuration error, database settings are empty"
-    fi
 
     echo "📁 Project directory: ${PWD_d}"
 
@@ -1491,75 +1033,14 @@ FIX_MULTI_IP() {
     fi
 
     # ============ 2. Clean up multi-IP configurations in database ============
-    echo "🗄️ Starting database configuration cleanup..."
+    echo "🗄️ Removing the sender rules of the dedicated IPs..."
+    Psql -1 <<'SQL' || Red_Error "❌ The sender rules could not be removed, please check the database container. Run this command again to finish"
+DELETE FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip';
+UPDATE bm_multi_ip_domain SET status = 'pending' WHERE status <> 'pending';
+SQL
+    echo "✅ Sender rules removed, all dedicated IPs are pending again"
 
-    # Check database connection (using container method)
-    echo "🔗 Testing database connection..."
-    if ! docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -c "SELECT 1;" >/dev/null 2>&1; then
-        Red_Error "❌ Database connection failed, please check if service is running properly"
-    fi
-    echo "✅ Database connection is normal"
-
-    # Delete records with atype="dedicated_ip" from bm_domain_smtp_transport table
-    echo "🗑️ Deleting dedicated IP records from bm_domain_smtp_transport table..."
-
-    # First, query the current number of records
-    CURRENT_SMTP_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip';" 2>/dev/null || echo "0")
-
-    echo "📊 Current number of dedicated IP sender rules: ${CURRENT_SMTP_COUNT}"
-
-    if [[ "${CURRENT_SMTP_COUNT}" -gt 0 ]]; then
-        # Execute deletion
-        if docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} \
-            -c "DELETE FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip';" >/dev/null 2>&1; then
-            echo "✅ Deleted ${CURRENT_SMTP_COUNT} dedicated IP sender rules"
-        else
-            echo "❌ Failed to delete dedicated IP sender rules"
-            exit 1
-        fi
-    else
-        echo "✅ No dedicated IP sender rules found to delete"
-    fi
-
-    # Update status of all records in bm_multi_ip_domain table to 'pending'
-    echo "🔄 Resetting multi-IP domain status to 'pending'..."
-
-    # First, query the current number of records needing update
-    CURRENT_DOMAIN_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_multi_ip_domain WHERE status != 'pending';" 2>/dev/null || echo "0")
-
-    echo "📊 Current number of domains needing status reset: ${CURRENT_DOMAIN_COUNT}"
-
-    if [[ "${CURRENT_DOMAIN_COUNT}" -gt 0 ]]; then
-        # Execute update operation
-        if docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} \
-            -c "UPDATE bm_multi_ip_domain SET status = 'pending';" >/dev/null 2>&1; then
-            echo "✅ Reset ${CURRENT_DOMAIN_COUNT} multi-IP domain statuses to 'pending'"
-        else
-            echo "❌ Failed to reset multi-IP domain statuses"
-            exit 1
-        fi
-    else
-        echo "✅ All multi-IP domain statuses are already 'pending'"
-    fi
-
-    # ============ 3. Verify cleanup results ============
-    echo "🔍 Verifying cleanup results..."
-
-    # Verify dedicated IP sender rules have been cleaned
-    REMAINING_SMTP_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip';" 2>/dev/null || echo "unknown")
-
-    # Verify multi-IP domain statuses have been reset
-    REMAINING_APPLIED_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_multi_ip_domain WHERE status = 'applied';" 2>/dev/null || echo "unknown")
-
-    echo "📊 Verification results:"
-    echo "   Remaining dedicated IP sender rules: ${REMAINING_SMTP_COUNT}"
-    echo "   Remaining applied status domains: ${REMAINING_APPLIED_COUNT}"
-
-    # ============ 4. Restart services ============
+    # ============ 3. Restart services ============
     echo "🔄 Restarting Ferropost services..."
 
     echo "🛑 Stopping services..."
@@ -1580,48 +1061,16 @@ FIX_MULTI_IP() {
     echo "📊 Checking service status..."
     ${DOCKER_COMPOSE} ps
 
-    # ============ 5. Final verification ============
-    echo "🔍 Final verification of database status..."
-    sleep 2
-
-    # Final verification of dedicated IP sender rules
-    FINAL_SMTP_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_domain_smtp_transport WHERE atype = 'dedicated_ip';" 2>/dev/null || echo "unknown")
-
-    # Final verification of multi-IP domain statuses
-    FINAL_APPLIED_COUNT=$(docker exec -i -e PGPASSWORD=${DBPASS} ${PGSQL_CONTAINER_NAME} psql -U ${DBUSER} -d ${DBNAME} -t -A \
-        -c "SELECT COUNT(*) FROM bm_multi_ip_domain WHERE status = 'applied';" 2>/dev/null || echo "unknown")
-
-    # ============ 6. Execution Summary ============
+    # ============ 4. Execution Summary ============
     echo ""
     echo "🎉 =============== Fix Summary ==============="
     echo "✅ Multi-IP configuration fix completed!"
     if [ -n "${BEFORE_FIX}" ]; then
         echo "📁 Previous docker-compose.yml saved as: ${BEFORE_FIX}"
     fi
-    echo "🗑️ Dedicated IP sender rule cleanup result: ${CURRENT_SMTP_COUNT} → ${FINAL_SMTP_COUNT}"
-    echo "🔄 applied status domain reset result: ${CURRENT_DOMAIN_COUNT} → ${FINAL_APPLIED_COUNT}"
     echo "🚀 Services restarted"
     echo "🕐 Completion time: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "========================================="
-
-    # Provide detailed verification information
-    if [[ "${FINAL_SMTP_COUNT}" == "0" && "${FINAL_APPLIED_COUNT}" == "0" ]]; then
-        echo ""
-        echo "🎉 Congratulations! Database cleanup completed successfully:"
-        echo "   ✅ All dedicated IP sender rules have been deleted"
-        echo "   ✅ All multi-IP domain statuses have been reset to pending"
-    else
-        echo ""
-        echo "⚠️ Note: Some data may not have been fully cleaned:"
-        if [[ "${FINAL_SMTP_COUNT}" != "0" ]]; then
-            echo "   ❌ Still ${FINAL_SMTP_COUNT} dedicated IP sender rules remaining"
-        fi
-        if [[ "${FINAL_APPLIED_COUNT}" != "0" ]]; then
-            echo "   ❌ Still ${FINAL_APPLIED_COUNT} domains with applied status"
-        fi
-        echo "   💡 Suggest manually checking the database or re-running the fix command"
-    fi
 
     echo ""
     echo "💡 Tips:"
@@ -1656,13 +1105,8 @@ SHOW_HELP() {
         echo "  restart-service <service>     - Restart a specific service and its container: $0 r-s postfix"
         echo "  clear                     - Clear Ferropost old images: $0 clear"
         echo "  cancel-ip-limit           - Cancel IP access limit : $0 c-i-l"
-        # echo "  add-domain <domain>       - Add domain. Example: $0 add-domain example.com"
-        # echo "  del-domain <domain>       - Delete domain. Example: $0 del-domain example.com"
-        # echo "  add-email <email>         - Add email. Example: $0 add-email user@example.com"
-        # echo "  del-email <email>         - Delete email. Example: $0 del-email user@example.com"
         echo "  show-domain               - Show domain data."
         echo "  show-email                - Show email data."
-        # echo "  show-record               - Show domain DNS record."
         
         exit
 }
@@ -1796,7 +1240,7 @@ case "$1" in
         echo ""
         echo "0) Exit      For more commands: help"
         echo "=================================================="
-        read -p "Enter number to execute command [0-12]: " input  
+        read -p "Enter number to execute command [0-13]: " input  
         case ${input} in
         1)
             RESTART_PROJECT

@@ -13,6 +13,7 @@ use axum::http::request::Parts;
 use chrono::Local;
 use ferropost_domain::audit::LogType;
 use serde::Serialize;
+use tokio::io::AsyncWriteExt;
 
 use crate::auth::CurrentUser;
 use crate::conn::ClientIp;
@@ -100,7 +101,15 @@ impl Audit {
 
         let result = async {
             tokio::fs::create_dir_all(&dir).await?;
-            tokio::fs::write(&path, content).await
+            // Request payloads hold personal data.
+            let mut file = tokio::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .mode(0o600)
+                .open(&path)
+                .await?;
+            file.write_all(&content).await?;
+            file.flush().await
         }
         .await;
         match result {

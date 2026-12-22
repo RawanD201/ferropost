@@ -1,5 +1,5 @@
-//! Input checks with the English messages the console and API clients know
-//! from BillionMail. Failures are code 412.
+//! Input checks with the English messages the console and API clients know.
+//! Failures are code 412.
 
 use crate::envelope::ApiError;
 
@@ -107,9 +107,10 @@ pub fn id_list(field: &str, values: &[i64]) -> Result<Vec<i32>, ApiError> {
         return Err(fail(format!("The {field} field is required")));
     }
     let mut ids = Vec::with_capacity(values.len());
+    let mut seen = std::collections::HashSet::with_capacity(values.len());
     for value in values {
         let id = id(field, Some(*value))?;
-        if !ids.contains(&id) {
+        if seen.insert(id) {
             ids.push(id);
         }
     }
@@ -128,7 +129,7 @@ mod tests {
     }
 
     #[test]
-    fn messages_match_goframe() {
+    fn messages_keep_their_wording() {
         assert_eq!(
             msg(required("name", &None).expect_err("must fail")),
             "The name field is required"

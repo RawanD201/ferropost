@@ -11,7 +11,6 @@ export default defineConfig({
     }),
   ],
   define: {
-    'import.meta.env.SERVER': JSON.stringify({ address: 'http://localhost:3000' }),
     'import.meta.env.API_URL_PREFIX': JSON.stringify('/api'),
   },
   resolve: {

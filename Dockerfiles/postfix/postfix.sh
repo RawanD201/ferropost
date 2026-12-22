@@ -10,83 +10,40 @@ if ! grep -q "rotate_log.sh" /var/spool/cron/crontabs/root; then
     /usr/bin/supervisorctl restart cron
 fi
 
-cat <<EOF > /etc/postfix/btrule.cf
-
+# Writes one lookup map. The maps hold the database password: Postfix opens
+# them as root, nobody outside its group may read them.
+Write_Map() {
+    local file="/etc/postfix/sql/$1"
+    touch "${file}"
+    chown root:postfix "${file}"
+    chmod 640 "${file}"
+    cat <<EOF > "${file}"
 user = ${DBUSER}
 password = ${DBPASS}
 hosts = pgsql
 dbname = ${DBNAME}
 
-query = select s.goto from( select address, goto, 1 as stype from alias union select username,username,2 as stype from mailbox union select address, goto, 3 as stype from alias_domain a left join alias b on b.address = '@' || a.alias_domain and a.alias_domain ='%d' order by stype) s where s.address='%s' or s.stype=3 limit 0,1
-
+query = $2
 EOF
+}
 
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_alias_domain_catchall_maps.cf
+Write_Map pgsql_virtual_alias_domain_catchall_maps.cf \
+    "SELECT goto FROM alias,alias_domain WHERE alias_domain.alias_domain = '%d' and alias.address = '@' || alias_domain.target_domain AND alias.active = 1 AND alias_domain.active = 1"
+Write_Map pgsql_virtual_alias_domain_mailbox_maps.cf \
+    "SELECT maildir FROM mailbox,alias_domain WHERE alias_domain.alias_domain = '%d' and mailbox.username = '%u' || '@' || alias_domain.target_domain AND mailbox.active = 1 AND alias_domain.active = 1"
+Write_Map pgsql_virtual_alias_domain_maps.cf \
+    "SELECT goto FROM alias,alias_domain WHERE alias_domain.alias_domain = '%d' and alias.address = '%u' || '@' || alias_domain.target_domain AND alias.active = 1 AND alias_domain.active = 1"
+# "=", not "like": _ and % in a recipient would match other people's addresses.
+Write_Map pgsql_virtual_alias_maps.cf \
+    "(select username from mailbox where username = '%s' and active = 1) union (select goto from alias where address = '%s' and active = 1)"
+Write_Map pgsql_virtual_domains_maps.cf \
+    "SELECT domain FROM domain WHERE domain='%s' AND active = 1"
+Write_Map pgsql_virtual_mailbox_maps.cf \
+    "SELECT maildir FROM mailbox WHERE username='%s' AND active = 1"
 
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = SELECT goto FROM alias,alias_domain WHERE alias_domain.alias_domain = '%d' and alias.address = '@' || alias_domain.target_domain AND alias.active = 1 AND alias_domain.active = 1
-
-EOF
-
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_alias_domain_mailbox_maps.cf
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = SELECT maildir FROM mailbox,alias_domain WHERE alias_domain.alias_domain = '%d' and mailbox.username = '%u' || '@' || alias_domain.target_domain AND mailbox.active = 1 AND alias_domain.active = 1
-
-EOF
-
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_alias_domain_maps.cf
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = SELECT goto FROM alias,alias_domain WHERE alias_domain.alias_domain = '%d' and alias.address = '%u' || '@' || alias_domain.target_domain AND alias.active = 1 AND alias_domain.active = 1
-
-EOF
-
-
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_alias_maps.cf
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = (select username from mailbox where username like '%s' and active = 1 limit 1) union (select goto from alias where address like '%s' and active = 1 limit 1)
-
-EOF
-
-
-
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_domains_maps.cf
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = SELECT domain FROM domain WHERE domain='%s' AND active = 1
-
-EOF
-
-
-
-cat <<EOF > /etc/postfix/sql/pgsql_virtual_mailbox_maps.cf
-user = ${DBUSER}
-password = ${DBPASS}
-hosts = pgsql
-dbname = ${DBNAME}
-
-query = SELECT maildir FROM mailbox WHERE username='%s' AND active = 1
-
-EOF
-
+# The maps the core writes (relays) hold the password too.
+chown root:postfix /etc/postfix/sql/*.cf
+chmod 640 /etc/postfix/sql/*.cf
 
 # Append myhostname and User configuration
 if [ -z "${FERROPOST_HOSTNAME}" ]; then
@@ -96,11 +53,11 @@ fi
 
 if [ -f "/etc/postfix/conf/extra.cf" ]; then
   # Delete all contents of Overrides-configuration matching line to the end of the file
-  sed '/Overrides-configuration/q' /etc/postfix/main.cf > /tmp/main.cf.tmp
+  MAIN_TMP=$(mktemp)
+  sed '/Overrides-configuration/q' /etc/postfix/main.cf > "${MAIN_TMP}"
 
-  if [ -s "/tmp/main.cf.tmp" ]; then
-      cat /tmp/main.cf.tmp > /etc/postfix/main.cf
-      # rm -f /tmp/main.cf.tmp
+  if [ -s "${MAIN_TMP}" ]; then
+      cat "${MAIN_TMP}" > /etc/postfix/main.cf
       echo >> /etc/postfix/main.cf
       echo -e "\n# User Overrides-configuration" >> /etc/postfix/main.cf
       # Append User configuration
@@ -109,8 +66,9 @@ if [ -f "/etc/postfix/conf/extra.cf" ]; then
       cat /etc/postfix/conf/extra.cf >> /etc/postfix/main.cf
       rm -f /etc/postfix/conf/extra.cf
   else
-      echo "Rewriting /etc/postfix/main.cf failed, /tmp/main.cf.tmp is empty."
+      echo "Rewriting /etc/postfix/main.cf failed, its copy is empty."
   fi
+  rm -f "${MAIN_TMP}"
 fi
 
 CHECK_MYHOSTNAME=$(grep "myhostname" /etc/postfix/main.cf | grep -v '$myhostname')
@@ -128,14 +86,12 @@ chmod 600 /etc/postfix/conf/vmail_ssl.map
 if [ -f "/etc/postfix/conf/vmail_ssl.map.db" ]; then
   chmod 600 /etc/postfix/conf/vmail_ssl.map.db
 fi
-postmap -F hash:/etc/postfix/conf/vmail_ssl.map;
-
+postmap -F hash:/etc/postfix/conf/vmail_ssl.map
 
 
 # Fix Postfix permissions
 chgrp -R postdrop /var/spool/postfix/public
 chgrp -R postdrop /var/spool/postfix/maildrop
-#postfix set-permissions
 
 if [ -e "/var/spool/postfix/pid/master.pid" ]; then
   rm -rf /var/spool/postfix/pid/master.pid

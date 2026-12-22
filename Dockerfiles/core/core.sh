@@ -1,29 +1,21 @@
 #!/bin/bash
 
-if [ -f "/opt/ferropost/.env" ]; then
-    if ! grep -q "ADMIN_USERNAME" /opt/ferropost/.env; then
-        ADMIN_USERNAME=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 8)
-
-        # Default administrator account password 
-        echo "ADMIN_USERNAME=${ADMIN_USERNAME}" >> /opt/ferropost/.env
+# An administrator for installs whose .env has none
+ENV_FILE=/opt/ferropost/.env
+Add_Random() {
+    if ! grep -q "^$1=" "${ENV_FILE}"; then
+        printf '\n%s=%s\n' "$1" "$(LC_ALL=C tr -dc A-Za-z0-9 < /dev/urandom 2> /dev/null | head -c "$2")" >> "${ENV_FILE}"
     fi
-
-    if ! grep -q "ADMIN_PASSWORD" /opt/ferropost/.env; then
-        ADMIN_PASSWORD=$(LC_ALL=C </dev/urandom tr -dc A-Za-z0-9 2> /dev/null | head -c 8)
-        # Default administrator account password 
-        echo "ADMIN_PASSWORD=${ADMIN_PASSWORD}" >> /opt/ferropost/.env
-    fi
+}
+if [ -f "${ENV_FILE}" ]; then
+    Add_Random ADMIN_USERNAME 8
+    Add_Random ADMIN_PASSWORD 16
 fi
 
-# Generate DH params
+# The self-signed certificate and the DH parameters, where there are none
 if [ ! -f "/etc/ssl/mail/dh.pem" ]; then
     cp -d -n /etc/ssl/ssl-self-signed/* /etc/ssl/mail/
 fi
-
-# # Generate DH params
-# if [ ! -f "/etc/ssl/mail/dh.pem" ]; then
-#     openssl dhparam -out /etc/ssl/mail/dh.pem 2048
-# fi
 
 # Remove defaults-debian.conf
 if [ -f "/etc/fail2ban/jail.d/defaults-debian.conf" ]; then
@@ -52,9 +44,6 @@ else
 fi
 
 ## Copy fail2ban Filter
-# if [ ! -f "/etc/fail2ban/filter.d/core-limit-filter.conf" ]; then
-#     cp -f /opt/ferropost/conf/core/fail2ban_init/filter.d/core-limit-filter.conf /etc/fail2ban/filter.d/core-limit-filter.conf
-# fi
 cp -rf /opt/ferropost/conf/core/fail2ban_init/filter.d/*.conf /etc/fail2ban/filter.d/
 
 if [ ! -d "/opt/ferropost/conf/askai/" ]; then

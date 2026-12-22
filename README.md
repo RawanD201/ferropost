@@ -6,10 +6,9 @@ and your own data.
 
 > **Status: early development.** Ferropost's backend now runs in Rust
 > alone, and there is no release yet. `install.sh` and `update.sh` download
-> the core image published for your checkout, or build it on your server when
-> there is none (a build needs about 2.5 GB of free memory, or swap); the mail
-> service images (Postfix, Dovecot, Rspamd) are still pulled from upstream
-> BillionMail.
+> the images published for your checkout (the core, Postfix, Dovecot and
+> Rspamd), or build them on your server when there are none (building the core
+> needs about 2.5 GB of free memory, or swap).
 
 ## Features
 

@@ -28,22 +28,33 @@ pub fn client_ip(peer: IpAddr, headers: &HeaderMap, trusted: &[IpNet]) -> IpAddr
         return peer;
     }
 
-    let chain: Vec<IpAddr> = headers
+    let chain: Vec<&str> = headers
         .get_all("x-forwarded-for")
         .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(','))
-        .filter_map(|ip| ip.trim().parse::<IpAddr>().ok())
-        .map(|ip| ip.to_canonical())
+        .flat_map(|v| v.to_str().unwrap_or("unreadable").split(','))
+        .map(str::trim)
+        .filter(|hop| !hop.is_empty())
         .collect();
 
-    chain
-        .iter()
-        .rev()
-        .find(|ip| !is_trusted(**ip, trusted))
-        .or(chain.first())
-        .copied()
-        .unwrap_or(peer)
+    let mut client = peer;
+    for hop in chain.into_iter().rev() {
+        // What stands left of an unreadable entry may come from the client.
+        let Some(ip) = parse_hop(hop) else { break };
+        client = ip;
+        if !is_trusted(ip, trusted) {
+            break;
+        }
+    }
+    client
+}
+
+/// An address as proxies write it: some add the port.
+fn parse_hop(hop: &str) -> Option<IpAddr> {
+    hop.trim_matches(['[', ']'])
+        .parse::<IpAddr>()
+        .ok()
+        .or_else(|| hop.parse::<SocketAddr>().ok().map(|addr| addr.ip()))
+        .map(|ip| ip.to_canonical())
 }
 
 fn is_trusted(ip: IpAddr, trusted: &[IpNet]) -> bool {
@@ -83,6 +94,16 @@ mod tests {
             &trusted,
         );
         assert_eq!(got, ip("198.51.100.7"));
+    }
+
+    #[test]
+    fn entries_with_ports_or_garbage_do_not_expose_spoofed_ones() {
+        let trusted = vec!["10.0.0.0/8".parse().expect("net")];
+        let got = |xff: &str| client_ip(ip("10.0.0.2"), &headers(xff), &trusted);
+        assert_eq!(got("127.0.0.1, 198.51.100.7:4711"), ip("198.51.100.7"));
+        assert_eq!(got("127.0.0.1, [2001:db8::1]:443"), ip("2001:db8::1"));
+        assert_eq!(got("127.0.0.1, unknown"), ip("10.0.0.2"));
+        assert_eq!(got("127.0.0.1, unknown, 10.0.0.5"), ip("10.0.0.5"));
     }
 
     #[test]

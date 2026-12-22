@@ -8,7 +8,6 @@ test/*
 config/*
 temp/
 ssl/*
-bm
 .env
 ferropost.conf
 /env_[0-9]*
@@ -35,9 +34,7 @@ conf/rspamd/local.d/dkim_signing.conf
 conf/rspamd/local.d/redis.conf
 ssl-self-signed/cert.pem
 ssl-self-signed/key.pem
-core/ferropost*
 core-rs/target/
-core/ferropost-*
 
 # Claude Code
 .claude/

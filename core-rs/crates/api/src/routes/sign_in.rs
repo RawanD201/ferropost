@@ -4,12 +4,13 @@
 //! Disabled accounts cannot sign in, refresh or keep using their tokens;
 //! logout also ends the refresh token, and a refresh token works once;
 //! failed-login counters and captchas live in Redis, per real client IP
-//! (not an `X-Forwarded-For` anyone could set); an unknown username takes
+//! (not an `X-Forwarded-For` anyone could set; an IPv6 client is its /64); an unknown username takes
 //! as long to reject as a wrong password; the audit log never records the
 //! issued tokens; attempts are counted before the password is checked, so
 //! parallel requests cannot get around the lock; a new password ends the
 //! sessions signed in with the old one.
 
+use std::net::{IpAddr, Ipv6Addr};
 use std::sync::LazyLock;
 
 use axum::Extension;
@@ -114,6 +115,18 @@ fn with_cookie(response: impl IntoResponse, cookie: Option<HeaderValue>) -> Resp
     response
 }
 
+/// What failed logins are counted by: the address, or for IPv6 its /64
+/// network, as one client usually has all of it to choose from.
+fn client_key(ip: IpAddr) -> String {
+    match ip.to_canonical() {
+        IpAddr::V4(ip) => ip.to_string(),
+        IpAddr::V6(ip) => {
+            let network = u128::from(ip) & !u128::from(u64::MAX);
+            format!("{}/64", Ipv6Addr::from(network))
+        }
+    }
+}
+
 fn redis_down(e: anyhow::Error) -> ApiError {
     ApiError::Unavailable(format!("redis: {e:#}"))
 }
@@ -140,7 +153,7 @@ async fn login(
 ) -> Result<Response, ApiError> {
     let tr = |msg: &str| state.i18n.tr(&lang, msg, &[]);
     let redis = &state.store.redis;
-    let client = ip.to_canonical().to_string();
+    let client = client_key(ip);
     let attempt = tokens::reserve_login(redis, &client, MAX_FAILURES, FAILURE_WINDOW_SECS)
         .await
         .map_err(redis_down)?;
@@ -244,7 +257,7 @@ async fn validate_code(
     Lang(lang): Lang,
     Extension(ClientIp(ip)): Extension<ClientIp>,
 ) -> Result<ApiResponse<ValidateCode>, ApiError> {
-    let client = ip.to_canonical().to_string();
+    let client = client_key(ip);
     let (failures, _) = tokens::login_failures(&state.store.redis, &client)
         .await
         .map_err(redis_down)?;
@@ -330,15 +343,17 @@ async fn refresh(
         .clone()
         .filter(|sid| session_current(sid, &stamp) == Some(true))
         .ok_or_else(invalid)?;
-    // One use per refresh token.
+    // One use per refresh token, also when requests come at once.
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
-        tokens::revoke(
-            &state.store.redis,
-            jti,
-            exp - chrono::Utc::now().timestamp(),
-        )
-        .await
-        .map_err(redis_down)?;
+        let left = (exp - chrono::Utc::now().timestamp()).max(1);
+        let redis = &state.store.redis;
+        let first =
+            ferropost_store::ratelimit::first_in_window(redis, &format!("refresh:{jti}"), left)
+                .await
+                .map_err(redis_down)?;
+        if !first {
+            return Err(invalid());
+        }
     }
     let roles = rbac::account_role_names(&state.store.pg, account.account_id).await?;
     let pair = state
@@ -422,7 +437,7 @@ async fn aapanel_sso(
     let ts: i64 = timestamp
         .parse()
         .map_err(|_| reject("invalid aaPanel SSO timestamp"))?;
-    if (chrono::Utc::now().timestamp() - ts).abs() > SSO_SKEW_SECS {
+    if chrono::Utc::now().timestamp().abs_diff(ts) > SSO_SKEW_SECS.unsigned_abs() {
         return Err(reject("aaPanel SSO request expired"));
     }
     let given = signature.to_ascii_lowercase();
@@ -437,7 +452,8 @@ async fn aapanel_sso(
     let fresh = ferropost_store::ratelimit::first_in_window(
         &state.store.redis,
         &format!("aapanel-sso:{nonce}"),
-        SSO_SKEW_SECS,
+        // A timestamp ahead of this clock is accepted for twice the skew.
+        2 * SSO_SKEW_SECS + 1,
     )
     .await
     .map_err(redis_down)?;
@@ -478,6 +494,16 @@ async fn aapanel_sso(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ipv6_clients_are_their_network() {
+        let key = |ip: &str| client_key(ip.parse().expect("ip"));
+        assert_eq!(key("203.0.113.9"), "203.0.113.9");
+        assert_eq!(key("::ffff:203.0.113.9"), "203.0.113.9");
+        assert_eq!(key("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::/64");
+        assert_eq!(key("2001:db8:1:2::1"), key("2001:db8:1:2:ffff::9"));
+        assert_ne!(key("2001:db8:1:2::1"), key("2001:db8:1:3::1"));
+    }
 
     #[test]
     fn sso_signature_covers_timestamp_nonce_and_username() {

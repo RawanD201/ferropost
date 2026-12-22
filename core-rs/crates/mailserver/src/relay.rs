@@ -168,15 +168,16 @@ pub async fn sync(state: &AppState) -> Result<()> {
             protect_map(&conf(state, map))?;
         }
         for (file, content) in rules::sql_maps(&db_user, &db_pass, &db_name) {
-            changed |= create_if_missing(&dir.join("sql").join(file), &content, 0o644)?;
+            // The database password is in them; `reload_postfix` lets
+            // Postfix's group read them.
+            changed |= create_if_missing(&dir.join("sql").join(file), &content, 0o600)?;
         }
 
         let master = conf(state, "master.cf");
-        match std::fs::read_to_string(&master) {
-            Ok(current) => {
-                changed |= write_if_changed(&master, &rules::apply_master(&current, &relays), None)?;
-            }
-            Err(_) => tracing::warn!(path = %master.display(), "master.cf missing; relay transports not written"),
+        if master.exists() {
+            changed |= crate::master_cf::edit(&master, |c| rules::apply_master(c, &relays))?;
+        } else {
+            tracing::warn!(path = %master.display(), "master.cf missing; relay transports not written");
         }
         changed |= edit_main_cf_at(&conf(state, "main.cf"), |current| {
             rules::apply_main(current, enabled)
@@ -202,9 +203,14 @@ pub async fn sync(state: &AppState) -> Result<()> {
 }
 
 async fn reload_postfix(state: &AppState) -> Result<()> {
+    const RELAY_MAP: &str = "/etc/postfix/sql/pgsql_sender_relay_maps.cf";
+    const TRANSPORT_MAP: &str = "/etc/postfix/sql/pgsql_sender_transport_maps.cf";
     let container = &state.config.postfix_container;
     for cmd in [
-        &["postmap", "/etc/postfix/conf/sender_relay_maps_primary"][..],
+        // As the container's start script leaves them.
+        &["chown", "root:postfix", RELAY_MAP, TRANSPORT_MAP][..],
+        &["chmod", "640", RELAY_MAP, TRANSPORT_MAP],
+        &["postmap", "/etc/postfix/conf/sender_relay_maps_primary"],
         &["postmap", "/etc/postfix/conf/sasl_passwd_primary"],
         &["postmap", "/etc/postfix/conf/sasl_passwd"],
         &["postfix", "reload"],
@@ -215,7 +221,8 @@ async fn reload_postfix(state: &AppState) -> Result<()> {
 }
 
 /// The one-off migration of hand-written transport maps, then a sync. The
-/// marker file is BillionMail's, so installs it migrated are left alone.
+/// marker file keeps its old name, so installs migrated earlier are left
+/// alone.
 async fn first_sync(state: &AppState) -> Result<()> {
     let marker = state
         .config

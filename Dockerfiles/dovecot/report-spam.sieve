@@ -1,7 +1,3 @@
-require ["vnd.dovecot.pipe", "copy", "imapsieve", "environment", "variables"];
+require ["vnd.dovecot.pipe", "copy", "imapsieve"];
 
-if environment :matches "imap.user" "*" {
-  set "username" "${1}";
-}
-
-pipe :copy "sa-learn-spam.sh" [ "${username}" ];
+pipe :copy "sa-learn-spam.sh";

@@ -32,6 +32,12 @@ smtpd_tls_cert_file = /etc/ssl/mail/cert.pem
 smtpd_tls_key_file = /etc/ssl/mail/key.pem
 tls_server_sni_maps = hash:/etc/postfix/conf/vmail_ssl.map
 smtpd_tls_security_level=may
+# Passwords only over TLS, on port 25 too. Roundcube and the core use STARTTLS.
+smtpd_tls_auth_only = yes
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_mandatory_protocols = >=TLSv1.2
+smtpd_tls_mandatory_ciphers = high
+smtpd_tls_exclude_ciphers = aNULL, eNULL, EXPORT, LOW, 3DES, DES, RC4, MD5, SEED, IDEA, PSK, SRP
 
 smtp_tls_CApath=/etc/ssl/certs
 smtp_tls_security_level=may
@@ -44,6 +50,8 @@ alias_maps = hash:/etc/aliases
 alias_database = hash:/etc/aliases
 mydestination = localhost.localdomain, localhost
 relayhost = 
+# Against SMTP smuggling (a bare <LF> read as the end of a message)
+smtpd_forbid_bare_newline = normalize
 mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
 mailbox_size_limit = 0
 recipient_delimiter = +
@@ -65,7 +73,6 @@ smtpd_milters = inet:rspamd:11332
 non_smtpd_milters = inet:rspamd:11332
 
 smtpd_recipient_restrictions = permit_sasl_authenticated, permit_mynetworks, reject_unauth_destination
-smtpd_use_tls = yes
 milter_mail_macros = i {mail_addr} {client_addr} {client_name} {auth_authen}
 milter_protocol = 6
 milter_default_action = accept

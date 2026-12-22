@@ -1,13 +1,13 @@
 //! Unsubscribe and subscribe-confirmation links.
 //!
-//! BillionMail signed these HS256 JWTs with a secret derived from fixed
+//! Older installs signed these HS256 JWTs with a secret derived from fixed
 //! default config values, the same on every default install, so anyone could
 //! forge an unsubscribe link for any address. New tokens use a random
 //! secret. Links already in people's inboxes (valid 30 days) carry the old
 //! secret and are still accepted, reported as [`Origin::Legacy`] so callers
-//! can apply extra checks. BillionMail also shared one cached secret between
-//! both kinds of token, so legacy tokens of either kind are checked against
-//! both of its stored secrets.
+//! can apply extra checks. Older installs also shared one cached secret
+//! between both kinds of token, so legacy tokens of either kind are checked
+//! against both stored secrets.
 
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,7 @@ pub const TOKEN_TTL_SECS: i64 = 30 * 86_400;
 pub struct TokenKeys {
     /// Random secret for new tokens.
     pub current: String,
-    /// BillionMail's secrets, accepted for links it issued.
+    /// Secrets of older installs, accepted for links they issued.
     pub legacy: Vec<String>,
 }
 
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn old_secrets_are_legacy() {
-        // Shape of BillionMail's unsubscribe links, signed with either old secret.
+        // Shape of older unsubscribe links, signed with either old secret.
         for secret in ["go-unsubscribe", "go-subscribe"] {
             let token = issue(secret, claims(), now());
             assert_eq!(
@@ -169,10 +169,10 @@ mod tests {
         }
     }
 
-    /// Signed by BillionMail (expiry set to 2099 so the fixture does not go
-    /// stale).
+    /// Signed by an older install (expiry set to 2099 so the fixture does not
+    /// go stale).
     #[test]
-    fn decodes_a_billionmail_token() {
+    fn decodes_an_older_token() {
         let old = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFAeC5jb20iLCJ0ZW1wbGF0ZV9pZCI6MywidGFza19pZCI6NywiZ3JvdXBfaWQiOjIsImV4cCI6NDA3MDkwODgwMCwiaWF0IjoxNzk0NzAwODAwfQ.Um8b5ObVzzWoyeYB5yzdClbN8tUC09iSnJ1_8Jds0Xw";
         assert_eq!(
             verify_unsubscribe(&keys(), old),

@@ -154,7 +154,7 @@ pub async fn send_quota_alerts(state: &AppState) -> Result<()> {
         let (subject, text) = quota_alert_mail(kind, &target, used, quota, level, pct);
         let html = format!(
             "<pre style=\"font-family: sans-serif\">{}</pre>",
-            escape(&text)
+            crate::blocklist::escape(&text)
         );
         for to in recipients {
             system_mail::spawn(
@@ -171,16 +171,10 @@ pub async fn send_quota_alerts(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
 // ---- quota plugin (one-time) ---------------------------------------------------
 
-/// Enables Dovecot's maildir quota once per installation (guarded by the
-/// marker file BillionMail used too): loads the plugin, writes
+/// Enables Dovecot's maildir quota once per installation (guarded by a
+/// marker file): loads the plugin, writes
 /// `maildirsize` for every mailbox and recounts.
 pub async fn init_quota_plugin(state: &AppState) -> Result<()> {
     let marker = state.config.root.join("data/quota_init_done.mark");
@@ -232,7 +226,7 @@ pub async fn init_quota_plugin(state: &AppState) -> Result<()> {
         ),
     )?;
     if let Err(err) =
-        crate::docker::exec(&state.config.dovecot_container, &["dovecot", "reload"]).await
+        crate::docker::exec_ok(&state.config.dovecot_container, &["dovecot", "reload"]).await
     {
         tracing::warn!(error = %format!("{err:#}"), "dovecot reload failed");
     }
@@ -265,7 +259,12 @@ fn configure_dovecot(conf: &Path, sql: &str) -> Result<()> {
     if let Some(updated) = quota_conf(std::fs::read_to_string(&quota).ok().as_deref()) {
         std::fs::write(&quota, updated)?;
     }
-    std::fs::write(conf.join("conf.d/dovecot-sql.conf.ext"), sql)?;
+    // It holds the database password; Dovecot opens it as root.
+    crate::fsio::write_atomic(
+        &conf.join("conf.d/dovecot-sql.conf.ext"),
+        sql.as_bytes(),
+        0o600,
+    )?;
     Ok(())
 }
 

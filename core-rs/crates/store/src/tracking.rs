@@ -46,7 +46,7 @@ pub async fn record(
         .bind(&event.recipient)
         .bind(&event.message_id)
         .bind(&postfix_id)
-        .bind(&event.url)
+        .bind(crate::indexable(&event.url))
         .execute(&mut *tx)
         .await?;
 

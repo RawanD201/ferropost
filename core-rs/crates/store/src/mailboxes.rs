@@ -2,7 +2,8 @@
 
 use anyhow::Result;
 use ferropost_domain::mailboxes::Mailbox;
-use sqlx::PgPool;
+use ferropost_domain::paging::PageRequest;
+use sqlx::{PgConnection, PgPool};
 
 use crate::{Write, like_contains};
 
@@ -70,8 +71,7 @@ const INSERT: &str =
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12)
      ON CONFLICT (username) DO NOTHING";
 
-/// Inserts a mailbox. Returns `false` when it already exists.
-pub async fn insert(pg: &PgPool, m: &NewMailbox<'_>) -> Result<bool> {
+async fn insert_row(conn: &mut PgConnection, m: &NewMailbox<'_>) -> Result<bool> {
     let done = sqlx::query(INSERT)
         .bind(m.username)
         .bind(m.password_hash)
@@ -85,9 +85,15 @@ pub async fn insert(pg: &PgPool, m: &NewMailbox<'_>) -> Result<bool> {
         .bind(m.now)
         .bind(m.active as i16)
         .bind(m.quota_active as i16)
-        .execute(pg)
+        .execute(conn)
         .await?;
     Ok(done.rows_affected() == 1)
+}
+
+/// Inserts a mailbox. Returns `false` when it already exists.
+pub async fn insert(pg: &PgPool, m: &NewMailbox<'_>) -> Result<bool> {
+    let mut conn = pg.acquire().await?;
+    insert_row(&mut conn, m).await
 }
 
 /// Inserts mailboxes in one transaction; returns the addresses created
@@ -96,22 +102,7 @@ pub async fn insert_many(pg: &PgPool, mailboxes: &[NewMailbox<'_>]) -> Result<Ve
     let mut tx = pg.begin().await?;
     let mut created = Vec::new();
     for m in mailboxes {
-        let done = sqlx::query(INSERT)
-            .bind(m.username)
-            .bind(m.password_hash)
-            .bind(m.password_encoded)
-            .bind(m.full_name)
-            .bind(m.is_admin as i16)
-            .bind(format!("{}@{}/", m.local_part, m.domain))
-            .bind(m.quota)
-            .bind(m.local_part)
-            .bind(m.domain)
-            .bind(m.now)
-            .bind(m.active as i16)
-            .bind(m.quota_active as i16)
-            .execute(&mut *tx)
-            .await?;
-        if done.rows_affected() == 1 {
+        if insert_row(&mut tx, m).await? {
             created.push(m.username.to_owned());
         }
     }
@@ -150,7 +141,7 @@ pub async fn list(
     .bind(domain)
     .bind(&pattern)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))
@@ -247,14 +238,16 @@ pub async fn domain_exists(pg: &PgPool, domain: &str) -> Result<bool> {
 }
 
 /// Lower-cases addresses written with capitals; returns how many changed.
-/// A row whose lower-case form already exists is left alone instead of
-/// failing all.
+/// Of rows that differ only in case, the lower-case one or else the first
+/// gets the address; the others are left alone instead of failing all.
 pub async fn normalise_case(pg: &PgPool) -> Result<u64> {
     Ok(sqlx::query(
         "UPDATE mailbox m SET username = LOWER(username), local_part = LOWER(local_part),
                 domain = LOWER(domain), maildir = LOWER(maildir)
           WHERE username ~ '[A-Z]'
-            AND NOT EXISTS (SELECT 1 FROM mailbox o WHERE o.username = LOWER(m.username))",
+            AND NOT EXISTS (SELECT 1 FROM mailbox o
+                             WHERE LOWER(o.username) = LOWER(m.username)
+                               AND (o.username = LOWER(m.username) OR o.username < m.username))",
     )
     .execute(pg)
     .await?
@@ -293,10 +286,9 @@ pub async fn store_usage(pg: &PgPool, usage: &[(String, i64)]) -> Result<()> {
     .execute(&mut *tx)
     .await?;
     sqlx::query(
-        "UPDATE domain d SET current_usage = s.usage
-           FROM (SELECT domain, COALESCE(SUM(used_quota), 0)::bigint AS usage
-                   FROM mailbox WHERE active = 1 GROUP BY domain) s
-          WHERE d.domain = s.domain",
+        "UPDATE domain d SET current_usage = COALESCE(
+             (SELECT SUM(m.used_quota) FROM mailbox m
+               WHERE m.domain = d.domain AND m.active = 1), 0)::bigint",
     )
     .execute(&mut *tx)
     .await?;

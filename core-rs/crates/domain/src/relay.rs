@@ -5,9 +5,12 @@
 //! relay maps and SASL password files named in `main.cf`, and two pgsql
 //! maps that pick the relay for a sender domain.
 
+use std::net::IpAddr;
+
 use aes::Aes128;
 use aes::cipher::block_padding::Pkcs7;
 use aes::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use ipnet::IpNet;
 use sha2::{Digest, Sha256};
 
 /// A relay as stored in `bm_relay_config` (`auth_password` encrypted).
@@ -23,7 +26,7 @@ pub struct Relay {
     pub skip_tls_verify: bool,
 }
 
-/// Name BillionMail gave relays created without a name of their own.
+/// Name older installs gave relays created without a name of their own.
 pub const GENERIC_NAME: &str = "Custom SMTP Relay";
 /// Postfix keeps service names short (they become socket paths).
 const MAX_SERVICE_NAME: usize = 64;
@@ -95,7 +98,7 @@ pub fn service_names(relays: &[Relay]) -> Vec<String> {
     let mut names: Vec<String> = Vec::with_capacity(relays.len());
     for relay in relays {
         let mut name = service_name(relay);
-        if names.contains(&name) {
+        while names.contains(&name) {
             name = truncate(&format!("{name}_{}", relay.id));
         }
         names.push(name);
@@ -416,21 +419,38 @@ pub fn spf_with_relay(base: &str, ip: &str, include_host: &str) -> String {
 }
 
 /// The server's own SPF record.
-pub fn server_spf(server_ip: Option<std::net::IpAddr>) -> String {
+pub fn server_spf(server_ip: Option<IpAddr>) -> String {
     match server_ip {
-        Some(std::net::IpAddr::V6(ip)) => format!("v=spf1 +a +mx +ip6:{ip} -all"),
+        Some(IpAddr::V6(ip)) => format!("v=spf1 +a +mx +ip6:{ip} -all"),
         Some(ip) => format!("v=spf1 +a +mx +ip4:{ip} -all"),
         None => String::new(),
     }
 }
 
-/// Whether a published SPF record authorises the relay.
+/// Whether a published SPF record authorises the relay with a term of its
+/// own. Terms are compared, not text: `ip4:1.2.3.45` does not cover
+/// `1.2.3.4`, and `-ip4:1.2.3.4` forbids it.
 pub fn spf_covers(record: &str, ip: &str, include_host: &str) -> bool {
-    if !ip.is_empty() {
-        let kind = if ip.contains(':') { "ip6" } else { "ip4" };
-        return record.contains(&format!("{kind}:{ip}"));
-    }
-    !include_host.is_empty() && record.contains(&format!("include:{include_host}"))
+    let address = ip.parse::<IpAddr>().ok();
+    record.split_whitespace().any(|term| {
+        let Some((name, value)) = term.strip_prefix('+').unwrap_or(term).split_once(':') else {
+            return false;
+        };
+        match name.to_ascii_lowercase().as_str() {
+            "ip4" | "ip6" => address.is_some_and(|address| {
+                value
+                    .parse::<IpNet>()
+                    .or_else(|_| value.parse::<IpAddr>().map(IpNet::from))
+                    .is_ok_and(|net| net.contains(&address))
+            }),
+            "include" => {
+                ip.is_empty()
+                    && !include_host.is_empty()
+                    && value.eq_ignore_ascii_case(include_host)
+            }
+            _ => false,
+        }
+    })
 }
 
 /// The key relay passwords are encrypted with: the first 16 bytes of the
@@ -440,8 +460,8 @@ pub fn password_key(hex_key: &str) -> Option<[u8; 16]> {
     bytes.get(..16)?.try_into().ok()
 }
 
-/// The IV of every relay password. BillionMail stored them with this one, so
-/// changing it would make the passwords of older installs unreadable.
+/// The IV of every stored relay password: changing it would make them
+/// unreadable.
 const PASSWORD_IV: &[u8; 16] = b"I Love Go Frame!";
 
 /// Encrypts a relay password as it is stored (AES-128-CBC, hex), the format
@@ -467,7 +487,7 @@ pub fn decrypt_password(key: &[u8; 16], stored: &str) -> Option<String> {
 /// in Postfix files, where a line break in the HELO name would add options
 /// to `master.cf`.
 pub fn valid_host(host: &str) -> bool {
-    host.parse::<std::net::IpAddr>().is_ok() || crate::settings::is_valid_hostname(host)
+    host.parse::<IpAddr>().is_ok() || crate::settings::is_valid_hostname(host)
 }
 
 /// A login value for `sasl_passwd`: printable, no spaces in the user name,
@@ -578,6 +598,12 @@ mod tests {
             relay(2, "Gmail", "b", "587", ""),
         ]);
         assert_eq!(twins, ["smtp_Custom_Gmail", "smtp_Custom_Gmail_2"]);
+        let taken = service_names(&[
+            relay(1, "Gmail", "a", "587", ""),
+            relay(3, "Gmail 2", "b", "587", ""),
+            relay(2, "Gmail", "c", "587", ""),
+        ]);
+        assert_eq!(taken[2], "smtp_Custom_Gmail_2_2");
     }
 
     #[test]
@@ -695,6 +721,11 @@ mod tests {
         );
         assert!(spf_covers("v=spf1 ip6:2001:db8::1 -all", "2001:db8::1", ""));
         assert!(!spf_covers("v=spf1 -all", "", "x.com"));
+        assert!(spf_covers("v=spf1 +ip4:1.2.3.0/24 -all", "1.2.3.4", ""));
+        assert!(!spf_covers("v=spf1 ip4:1.2.3.45 -all", "1.2.3.4", ""));
+        assert!(!spf_covers("v=spf1 -ip4:1.2.3.4 ~all", "1.2.3.4", ""));
+        assert!(spf_covers("v=spf1 include:X.com ~all", "", "x.com"));
+        assert!(!spf_covers("v=spf1 include:x.com.au ~all", "", "x.com"));
     }
 
     #[test]

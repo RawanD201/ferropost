@@ -1,6 +1,8 @@
 //! `/api/contact/*` contact routes: `list`, `list_ndp`, `edit`, `edit_ndp`,
 //! `delete`, `delete_ndp`, `update_group`, `batch_tags_opt`, `trend`.
 
+use std::collections::HashSet;
+
 use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
@@ -544,12 +546,13 @@ fn parse_tag_ids(raw: Option<&str>) -> Vec<i32> {
 
 /// Non-empty, trimmed, de-duplicated addresses.
 fn required_emails(emails: &[String]) -> Result<Vec<String>, ApiError> {
-    let mut out: Vec<String> = Vec::with_capacity(emails.len());
-    for email in emails.iter().map(|e| e.trim()).filter(|e| !e.is_empty()) {
-        if !out.iter().any(|e| e == email) {
-            out.push(email.to_owned());
-        }
-    }
+    let mut seen = HashSet::new();
+    let out: Vec<String> = emails
+        .iter()
+        .map(|e| e.trim())
+        .filter(|e| !e.is_empty() && seen.insert(*e))
+        .map(str::to_owned)
+        .collect();
     if out.is_empty() {
         return Err(ApiError::Validation(
             "The emails field is required".to_owned(),

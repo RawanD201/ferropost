@@ -4,18 +4,23 @@ use anyhow::Result;
 use ferropost_domain::mail::mx_hostname_fallback;
 use sqlx::PgPool;
 
+/// The mail host set for a domain, or for a mail host itself.
+async fn configured_host(pg: &PgPool, name: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> '' LIMIT 1",
+    )
+    .bind(name)
+    .fetch_optional(pg)
+    .await?)
+}
+
 /// Resolves the configured mail hostname (`a_record`) for a domain or host
 /// name, else falls back to `mail.<domain>` when a domain uses that. Used to
 /// choose a TLS certificate.
 ///
 /// Returns `None` when no configured domain matches.
 pub async fn mail_hostname(pg: &PgPool, name: &str) -> Result<Option<String>> {
-    let configured = sqlx::query_scalar::<_, String>(
-        "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> '' LIMIT 1",
-    )
-    .bind(name)
-    .fetch_optional(pg)
-    .await?;
+    let configured = configured_host(pg, name).await?;
     if configured.is_some() {
         return Ok(configured);
     }
@@ -51,12 +56,7 @@ pub async fn first_active(pg: &PgPool) -> Result<Option<String>> {
 /// The configured mail host of a domain (or of a mail host itself), else
 /// `mail.<domain>`.
 pub async fn format_mx(pg: &PgPool, name: &str) -> Result<String> {
-    let configured = sqlx::query_scalar::<_, String>(
-        "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> '' LIMIT 1",
-    )
-    .bind(name)
-    .fetch_optional(pg)
-    .await?;
+    let configured = configured_host(pg, name).await?;
     Ok(configured.unwrap_or_else(|| mx_hostname_fallback(name)))
 }
 

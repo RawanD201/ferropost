@@ -25,26 +25,19 @@
 			"delete": "删除",
 			"add": "添加",
 			"create": "创建",
-			"update": "更新",
 			"save": "保存",
 			"cancel": "取消",
 			"confirm": "确认",
 			"back": "返回",
 			"search": "搜索",
-			"reset": "重置",
-			"more": "更多",
 			"refresh": "刷新",
 			"copy": "复制",
 			"restart": "重启",
 			"import": "导入",
 			"export": "导出",
 			"download": "下载",
-			"upload": "上传",
-			"apply": "应用",
 			"test": "测试",
-			"rename": "重命名",
 			"preview": "预览",
-			"modify": "修改",
 			"config": "配置",
 			"help": "Help",
 			"settings": "设置",
@@ -77,12 +70,9 @@
 			"submit": "提交需求"
 		},
 		"instances": {
-			"title": "实例",
 			"manage": "管理实例",
 			"add": "添加实例",
-			"name": "名称",
 			"namePlaceholder": "例如：生产环境",
-			"url": "URL",
 			"urlPlaceholder": "例如：https://mail.acme.com",
 			"current": "当前",
 			"noInstances": "暂无保存的实例",
@@ -106,21 +96,14 @@
 			"forward": "邮件转发",
 			"logout": "退出",
 			"service": "服务",
-			"logs": "日志",
-			"operation_logs": "操作日志",
-			"error_logs": "错误日志",
-			"sequences": "Sequences",
-			"leads": "Leads",
-			"enrichment": "Enrichment"
+			"logs": "日志"
 		}
 	},
 	"login": {
-		"title": "Ferropost",
 		"form": {
 			"usernamePlaceholder": "用户名",
 			"passwordPlaceholder": "密码",
 			"loginButton": "登录",
-			"captchaPlaceholder": "验证码",
 			"changeCaptcha": "点击切换验证码",
 			"captcha": "验证码"
 		},
@@ -128,19 +111,12 @@
 			"usernameRequired": "用户名不能为空！",
 			"passwordRequired": "密码不能为空！",
 			"captchaRequired": "请输入验证码"
-		},
-		"messages": {
-			"loginSuccess": "登录成功",
-			"loginFailed": "登录失败",
-			"networkError": "网络错误，请稍后重试"
 		}
 	},
 	"user": {
 		"logout": {
 			"title": "提示",
-			"content": "是否确认退出登录？",
-			"confirm": "确认",
-			"cancel": "取消"
+			"content": "是否确认退出登录？"
 		},
 		"api": {
 			"loading": {
@@ -188,8 +164,6 @@
 			}
 		},
 		"sendQueue": {
-			"title": "发送队列",
-			"breadcrumb": "发送队列",
 			"buttons": {
 				"refresh": "刷新队列",
 				"quickClear": "快速清理",
@@ -260,7 +234,6 @@
 			"actions": {
 				"add": "添加任务",
 				"detail": "查看详情",
-				"export": "导出",
 				"send": "发送",
 				"pause": "暂停",
 				"analytics": "分析"
@@ -275,9 +248,7 @@
 				"status": "状态",
 				"remark": "备注",
 				"estimatedTime": "预计完成时间",
-				"progress": "进度",
-				"email": "邮箱",
-				"errorMsg": "错误信息"
+				"progress": "进度"
 			},
 			"status": {
 				"pending": "等待中",
@@ -335,13 +306,11 @@
 				"threadsCustom": "自定义",
 				"sendTime": "发送时间",
 				"sendTimeNow": "立即发送",
-				"sendTimeSchedule": "定时发送",
 				"remark": "备注",
 				"remarkPlaceholder": "请输入备注",
 				"testEmail": "测试邮件",
 				"testEmailPlaceholder": "请输入测试邮箱",
 				"sendTest": "发送测试邮件",
-				"viewCase": "查看案例",
 				"tags": "标签",
 				"tagLogic": "标签关系",
 				"preview": {
@@ -379,17 +348,10 @@
 			}
 		},
 		"template": {
-			"title": "模板",
-			"name": "模板名称",
-			"content": "模板内容",
 			"uploadHtml": "上传HTML文件",
-			"file": "模板文件",
 			"actions": {
 				"add": "添加模板",
-				"preview": "预览",
-				"duplicate": "复制",
-				"export": "导出",
-				"import": "导入"
+				"duplicate": "复制"
 			},
 			"columns": {
 				"name": "模板名称",
@@ -412,20 +374,8 @@
 				"title": "删除模板",
 				"confirm": "确定要删除模板 {name} 吗？"
 			},
-			"form": {
-				"name": "模板名称",
-				"type": "模板类型",
-				"content": "模板内容",
-				"html": "HTML",
-				"drag": "拖拽"
-			},
 			"add": {
-				"title": "添加模板",
-				"namePlaceholder": "请输入模板名称",
-				"validation": {
-					"nameRequired": "请输入模板名称",
-					"uploadRequired": "请上传HTML文件"
-				}
+				"namePlaceholder": "请输入模板名称"
 			},
 			"preview": {
 				"title": "预览模板"
@@ -494,8 +444,6 @@
 			},
 			"columns": {
 				"email": "邮箱",
-				"name": "分组名称",
-				"createdAt": "创建时间",
 				"lastActiveAt": "上次活动时间"
 			},
 			"activeSelect": {
@@ -523,7 +471,6 @@
 				"active": "活跃："
 			},
 			"actions": {
-				"changeGroup": "更改分组",
 				"setTag": "设置标签"
 			},
 			"delete": {
@@ -541,14 +488,12 @@
 				"title": "更改分组",
 				"email": "邮箱",
 				"group": "分组",
-				"status": "状态",
 				"attributes": "属性",
 				"statusOptions": {
 					"subscribe": "订阅",
 					"unsubscribe": "退订"
 				},
 				"validation": {
-					"emailRequired": "请填写邮箱",
 					"groupRequired": "请选择分组"
 				}
 			},
@@ -624,8 +569,7 @@
 				"confirm": "确定要删除分组 {name} 吗？"
 			},
 			"fileUpload": {
-				"hint": "文件类型：csv，不超过10MB",
-				"emptyHint": "文件传空时，会自动创建一个空分组"
+				"hint": "文件类型：csv，不超过10MB"
 			},
 			"loading": {
 				"createGroup": "正在创建分组，请稍候...",
@@ -639,8 +583,7 @@
 			"title": "设置",
 			"tabs": {
 				"subscribeForm": "订阅表单",
-				"subscribeSettings": "订阅设置",
-				"unsubscribeSettings": "取消订阅设置"
+				"subscribeSettings": "订阅设置"
 			},
 			"subscribeForm": {
 				"separateSubscriptionPage": {
@@ -691,7 +634,6 @@
 			}
 		},
 		"suspend": {
-			"title": "异常邮箱",
 			"buttons": {
 				"scanInvalidDomains": "扫描无效域名",
 				"scanLogs": "扫描日志",
@@ -722,10 +664,7 @@
 			},
 			"scan": {
 				"title": "扫描无效域名",
-				"confirmText": "扫描",
 				"form": {
-					"group": "分组",
-					"method": "方法",
 					"groupRequired": "请选择分组"
 				},
 				"methods": {
@@ -748,7 +687,6 @@
 			}
 		},
 		"tags": {
-			"title": "标签管理",
 			"addTag": "添加标签",
 			"bulkTag": "批量标签",
 			"searchPlaceholder": "搜索标签",
@@ -799,7 +737,6 @@
 		}
 	},
 	"domain": {
-		"title": "MailDomain",
 		"addDomain": "添加域名",
 		"help": "添加你要用来发邮件的域名",
 		"columns": {
@@ -846,7 +783,6 @@
 		},
 		"blacklistDetection": {
 			"title": "黑名单检测",
-			"checking": "正在检测解析到 {ip} 的 {results}，对比 {tested} 个已知黑名单...",
 			"listed": "已列入黑名单数：{count}",
 			"success": "您的 IP 不在任何已知的黑名单中",
 			"columns": {
@@ -857,8 +793,7 @@
 		},
 		"delete": {
 			"title": "删除域名",
-			"confirm": "确定要删除域名【{domain}】吗？",
-			"confirmButton": "删除"
+			"confirm": "确定要删除域名【{domain}】吗？"
 		},
 		"waitAndCheckDomainStatus": {
 			"success": "品牌信息初始化成功",
@@ -871,8 +806,6 @@
 			"domain": "域名",
 			"domainPlaceholder": "请输入域名，例如：example.com",
 			"urlsPlacement": "请输入域名，例如：https://example.com",
-			"aRecord": "A记录",
-			"aRecordPlaceholder": "请输入A记录，例如：mail.example.com",
 			"quota": "域名配额",
 			"mailboxCount": "邮箱数量",
 			"globalCatch": "Catch All",
@@ -898,11 +831,6 @@
 			"specifyDomain": "指定域名",
 			"addMoreUrls": "添加更多URL",
 			"maxUrl": "最多只能填写3个URL",
-			"createImmediately": "立即创建",
-			"brandInfo": "品牌信息",
-			"noBrandInfo": "暂无品牌信息",
-			"fillDomain": "请填写域名",
-			"fillValidDomain": "请填写正确的域名",
 			"dedicatedIp": "域名专用IP",
 			"notSet": "未设置",
 			"testConnection": "连接测试"
@@ -969,7 +897,6 @@
 				"certPlaceholder": "请输入证书内容"
 			},
 			"actions": {
-				"save": "保存",
 				"applyFree": "申请免费证书"
 			},
 			"tips": {
@@ -980,7 +907,6 @@
 			}
 		},
 		"edit": {
-			"pageTitle": "域名 / 编辑域名",
 			"save": "保存",
 			"tabs": {
 				"domainConfiguration": "域名配置",
@@ -997,7 +923,6 @@
 				"domainQuota": "域名配额",
 				"mailboxCount": "邮箱数量",
 				"catchAll": "Catch all",
-				"autoCreateBrand": "自动创建品牌信息",
 				"aiIntegrationWarning": "要使用此功能，您需要先集成AI模型。",
 				"integrateImmediately": "立即集成",
 				"aiDescription": "AI驱动的信息导入会自动分析并从邮件域名创建品牌信息。创建后，您可以根据需要进行修改。",
@@ -1107,7 +1032,6 @@
 				"editDomain": "编辑域名"
 			},
 			"common": {
-				"daysAgo": "天前",
 				"noBrandInfo": "暂无品牌信息"
 			}
 		},
@@ -1132,7 +1056,6 @@
 			"once": "请立即保存这些密码：之后不会再次显示。忘记密码时只能在“编辑”中重新设置。",
 			"download": "下载"
 		},
-		"title": "邮箱管理",
 		"actions": {
 			"add": "添加邮箱",
 			"batchAdd": "批量添加",
@@ -1203,7 +1126,6 @@
 	"smtp": {
 		"title": "SMTP中继服务管理",
 		"description": "管理您的SMTP中继服务，支持多种服务提供商",
-		"empty": "暂无SMTP中继服务",
 		"providers": {
 			"custom": "自定义SMTP"
 		},
@@ -1238,11 +1160,8 @@
 			},
 			"validation": {
 				"nameRequired": "请输入中继名称",
-				"domainRequired": "请选择绑定域名",
 				"serverRequired": "请输入SMTP服务器",
-				"portRequired": "请输入SMTP端口",
-				"usernameRequired": "请输入用户名",
-				"passwordRequired": "请输入密码"
+				"portRequired": "请输入SMTP端口"
 			}
 		},
 		"status": {
@@ -1259,9 +1178,7 @@
 		}
 	},
 	"settings": {
-		"title": "系统设置",
 		"service": {
-			"title": "服务状态",
 			"tips": "提示：Ctrl+F 搜索关键词，Ctrl+S 保存，Ctrl+H 搜索和替换",
 			"editTitle": "在线编辑 {name}",
 			"columns": {
@@ -1278,7 +1195,6 @@
 			}
 		},
 		"bcc": {
-			"title": "BCC管理",
 			"add": "添加BCC",
 			"edit": "编辑BCC",
 			"needCopy": "需要复制",
@@ -1286,7 +1202,6 @@
 			"domain": "域名",
 			"type": "BCC类型",
 			"status": "状态",
-			"active": "激活",
 			"types": {
 				"sender": "发送时",
 				"recipient": "接收时"
@@ -1343,9 +1258,7 @@
 				"currentUsername": "当前用户名",
 				"newUsernamePlaceholder": "输入新用户名",
 				"usernameRule": "4-20位字母数字组合",
-				"usernameExists": "用户名已存在",
 				"changePassword": "修改密码",
-				"currentPassword": "当前密码",
 				"newPassword": "新密码",
 				"confirmPassword": "确认新密码",
 				"passwordStrength": "密码强度",
@@ -1379,7 +1292,6 @@
 				"sslKey": "私钥 (PEM格式)",
 				"certPlaceholder": "-----BEGIN CERTIFICATE-----\nMIIFazCCA1OgAwIBAgIURv...\n-----END CERTIFICATE-----",
 				"keyPlaceholder": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG...\n-----END PRIVATE KEY-----",
-				"updateSSL": "更新SSL证书",
 				"certValidStatus": "证书有效",
 				"certExpiredStatus": "证书过期",
 				"certExpireTime": "证书到期：{time}"
@@ -1390,7 +1302,6 @@
 				"currentPort": "当前端口",
 				"terminalRequired": "此设置需要终端操作",
 				"copyCommand": "复制以上命令并在服务器终端执行",
-				"commandCopied": "命令已复制到剪贴板",
 				"timezone": "时区设置",
 				"currentTime": "当前系统时区"
 			},
@@ -1491,8 +1402,6 @@
 			"contentLength": "最大上下文长度",
 			"supplierTitle": "服务商标题",
 			"supplierName": "服务商名称",
-			"cancel": "取消",
-			"confirm": "确认",
 			"aPIKey": "API密钥",
 			"apiPath": "API地址",
 			"check": "检查",
@@ -1505,7 +1414,6 @@
 		}
 	},
 	"logs": {
-		"title": "日志",
 		"table": {
 			"columns": {
 				"username": "用户名",
@@ -1584,23 +1492,7 @@
 		"loading": {
 			"creating": "正在创建，请稍候...",
 			"updating": "正在编辑，请稍候...",
-			"deleting": "正在删除，请稍候...",
-			"testing": "正在测试，请稍候..."
+			"deleting": "正在删除，请稍候..."
 		}
-	},
-	"sequences": {
-		"search": { "placeholder": "Search sequences..." },
-		"empty": "No sequences yet",
-		"columns": { "name": "Name", "status": "Status", "steps": "Steps", "sent": "Sent", "opens": "Opens", "replies": "Replies", "created": "Created" },
-		"detail": { "steps": "Sequence Steps", "stats": "Statistics", "stepNumber": "Step", "subject": "Subject", "status": "Status", "sentAt": "Sent At", "opened": "Opened", "clicked": "Clicked", "replied": "Replied" }
-	},
-	"leads": {
-		"search": { "placeholder": "Search leads..." },
-		"empty": "No leads yet",
-		"columns": { "businessName": "Business Name", "ownerName": "Owner Name", "ownerEmail": "Owner Email", "status": "Status", "category": "Category", "city": "City" }
-	},
-	"enrichment": {
-		"scraper": { "title": "Scraper Configuration", "query": "Search Query", "queryPlaceholder": "e.g. dentist, plumber", "location": "Location", "maxResults": "Max Results", "start": "Start Scraping" },
-		"pipeline": { "title": "Pipeline Status", "scraped": "Scraped", "enriching": "Enriching", "personalized": "Personalized", "queued": "Queued" }
 	}
 }

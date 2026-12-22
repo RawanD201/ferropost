@@ -760,9 +760,8 @@ async fn remove_image(
     )
     .await
     .map_err(failed)?;
-    if let Some(image) = removed {
-        media::remove_url(&state, &image.image_url).await;
-    }
+    let image = removed.ok_or_else(|| not_found(&state, &lang, "image not found"))?;
+    media::remove(&state, &image).await;
     Ok(ok(&state, &lang, "Image removed successfully", ()))
 }
 

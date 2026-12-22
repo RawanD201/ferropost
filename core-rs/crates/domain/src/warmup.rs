@@ -144,14 +144,15 @@ pub fn estimated_seconds(unsent: i64, limits: impl IntoIterator<Item = (i64, i64
     if unsent == 0 {
         return 0;
     }
-    let per_hour: i64 = limits
+    // Summed as floats: the limits of an old warmup are near `i64::MAX`.
+    let per_hour: f64 = limits
         .into_iter()
-        .map(|(daily, hourly)| (hourly as f64).min(daily as f64 / 24.0) as i64)
+        .map(|(daily, hourly)| (hourly as f64).min(daily as f64 / 24.0).floor())
         .sum();
-    if per_hour <= 0 {
+    if per_hour <= 0.0 {
         return -1;
     }
-    (unsent as f64 / per_hour as f64 * 3600.0) as i64
+    (unsent as f64 / per_hour * 3600.0) as i64
 }
 
 /// Start (Unix millis) of the data an IP evaluation looks at.
@@ -396,6 +397,7 @@ mod tests {
         assert_eq!(estimated_seconds(10, [(0, 0)]), -1);
         // min(28, 280/24 = 11.67) = 11 per hour per group, 8 groups.
         assert_eq!(estimated_seconds(880, [(280, 28); 8]), 36_000);
+        assert_eq!(estimated_seconds(880, [(i64::MAX, i64::MAX); 100]), 0);
     }
 
     #[test]

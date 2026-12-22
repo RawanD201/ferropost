@@ -3,8 +3,10 @@
 //! Text inside HTML tags and `<style>`/`<script>` blocks is left alone,
 //! braces may nest (the whole block is split on every `|`), options are
 //! trimmed and empty ones dropped, and a block without `|` is kept as
-//! written. Whether a position is inside a tag is tracked in one pass, so
-//! the work stays linear in the message size.
+//! written. Tags and matching braces are found in one pass, so the work
+//! does not explode on a contact attribute full of `{`.
+
+use std::collections::HashMap;
 
 use rand::Rng;
 
@@ -14,6 +16,7 @@ pub fn spin(content: &str, rng: &mut impl Rng) -> String {
         return content.to_owned();
     }
     let bytes = content.as_bytes();
+    let blocks = blocks(bytes);
     let mut out = String::with_capacity(content.len());
     let mut i = 0;
     while i < bytes.len() {
@@ -23,11 +26,11 @@ pub fn spin(content: &str, rng: &mut impl Rng) -> String {
             i += skip;
             continue;
         }
-        if bytes[i] == b'{'
-            && let Some((len, choice)) = block_at(content, i, rng)
+        if let Some(&end) = blocks.get(&i)
+            && let Some(choice) = choose(&content[i + 1..end], rng)
         {
             out.push_str(choice);
-            i += len;
+            i = end + 1;
             continue;
         }
         // Copy one whole character (the content is UTF-8).
@@ -75,7 +78,11 @@ fn raw_block_len(content: &str, pos: usize) -> Option<usize> {
             // Case-insensitive like the opening tag, so `<SCRIPT>` blocks are
             // left alone too.
             let close = format!("</{tag}>");
-            if let Some(end) = rest.to_ascii_lowercase().find(&close) {
+            if let Some(end) = rest
+                .as_bytes()
+                .windows(close.len())
+                .position(|w| w.eq_ignore_ascii_case(close.as_bytes()))
+            {
                 return Some(end + close.len());
             }
         }
@@ -90,35 +97,37 @@ fn tag_len(content: &str, pos: usize) -> usize {
         .map_or(content.len() - pos, |end| end + 1)
 }
 
-/// The block starting at `pos`: its length and the chosen option.
-fn block_at<'a>(content: &'a str, pos: usize, rng: &mut impl Rng) -> Option<(usize, &'a str)> {
-    let bytes = content.as_bytes();
-    let mut depth = 1;
-    let mut i = pos + 1;
-    while i < bytes.len() && depth > 0 {
-        match bytes[i] {
-            b'{' => depth += 1,
-            b'}' => depth -= 1,
+/// The `{...}` blocks holding a `|`: where each opens, and its closing
+/// brace.
+fn blocks(bytes: &[u8]) -> HashMap<usize, usize> {
+    let mut found = HashMap::new();
+    let mut open = Vec::new();
+    let mut last_pipe = 0;
+    for (i, b) in bytes.iter().enumerate() {
+        match b {
+            b'{' => open.push(i),
+            b'|' => last_pipe = i,
+            b'}' => {
+                if let Some(start) = open.pop()
+                    && last_pipe > start
+                {
+                    found.insert(start, i);
+                }
+            }
             _ => {}
         }
-        i += 1;
     }
-    if depth != 0 {
-        return None;
-    }
-    let inner = &content[pos + 1..i - 1];
-    if !inner.contains('|') {
-        return None;
-    }
+    found
+}
+
+/// A random option of a block's content, `None` when all are empty.
+fn choose<'a>(inner: &'a str, rng: &mut impl Rng) -> Option<&'a str> {
     let options: Vec<&str> = inner
         .split('|')
         .map(str::trim)
         .filter(|o| !o.is_empty())
         .collect();
-    if options.is_empty() {
-        return None;
-    }
-    Some((i - pos, options[rng.gen_range(0..options.len())]))
+    (!options.is_empty()).then(|| options[rng.gen_range(0..options.len())])
 }
 
 #[cfg(test)]
@@ -152,6 +161,7 @@ mod tests {
     fn edge_cases() {
         assert_eq!(spun("{no pipe} {|} {a| }"), "{no pipe} {|} a");
         assert_eq!(spun("unclosed {a|b"), "unclosed {a|b");
+        assert_eq!(spun("{ {a|a} {x{y}}"), "{ a {x{y}}");
         assert_eq!(spun("héllo {ünï|ünï} ✓"), "héllo ünï ✓");
         assert!(has_spintax("x {a|b}"));
         assert!(!has_spintax(
@@ -165,6 +175,7 @@ mod tests {
         let start = std::time::Instant::now();
         let out = spun(&html);
         assert_eq!(out.len(), html.len() - 4 * 50_000);
+        assert_eq!(spun(&format!("{}|", "{".repeat(500_000))).len(), 500_001);
         assert!(start.elapsed().as_secs() < 2, "one pass over ~1 MB");
     }
 }

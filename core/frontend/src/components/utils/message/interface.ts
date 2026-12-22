@@ -16,7 +16,6 @@ export type MessageItem = {
 	type?: MessageType
 	mask?: boolean
 	close?: boolean
-	isHtml?: boolean
 	duration?: number
 	maxWidth?: number | string
 	onClose?: (id: number | string) => void
@@ -64,8 +63,6 @@ export type MessageConfig = {
 	duration?: number
 	// Message position
 	position?: MessagePosition
-	// Whether to be html
-	isHtml?: boolean
 	maxWidth?: number | string
 	// Callback function when closing
 	onClose?: (id: number | string) => void

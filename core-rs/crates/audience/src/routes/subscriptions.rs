@@ -38,9 +38,9 @@ pub fn routes() -> Router<AppState> {
 }
 
 const UNSUBSCRIBED: &str = "You have been successfully unsubscribed";
-/// One confirmation mail per address and group in this window; without a
-/// limit, the public form could flood any inbox.
-const CONFIRM_MAIL_WINDOW_SECS: i64 = 600;
+/// One confirmation and one welcome mail per address and group in this
+/// window; without a limit, the public form could flood any inbox.
+const FORM_MAIL_WINDOW_SECS: i64 = 600;
 
 /// Verifies an unsubscribe token. Tokens in older links are forgeable, so
 /// they also need evidence that the address received that mail.
@@ -190,6 +190,11 @@ async fn unsubscribe_one(
     let group = ferropost_store::groups::get(pg, group_id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "Group not found", &[])))?;
+    // The mail goes out once: a link can be posted again and again, and an
+    // older one can be forged.
+    let was_subscribed = ferropost_store::subscriptions::membership(pg, &claims.email, group_id)
+        .await?
+        .is_some_and(|(active, _)| active == 1);
 
     ferropost_store::subscriptions::unsubscribe(
         pg,
@@ -201,7 +206,7 @@ async fn unsubscribe_one(
     )
     .await?;
 
-    if group.send_unsubscribe_email == 1 {
+    if was_subscribed && group.send_unsubscribe_email == 1 {
         let mut html = non_empty(&group.unsubscribe_mail_html)
             .unwrap_or_else(|| templates::default_mail(&state, templates::Kind::Unsubscribe).0);
         if html.contains("{{ ResubscribeLink . }}") {
@@ -374,6 +379,19 @@ async fn subscribe(
     if !is_valid_email(&email) {
         return Ok(invalid_page());
     }
+    // Mailbox providers ignore letter case: without this, `VICTIM@x.com`,
+    // `Victim@x.com`... would each become a contact and get the group's
+    // mails. A contact stored with capitals is still found as typed.
+    let lower = email.to_ascii_lowercase();
+    let email = if email != lower
+        && ferropost_store::subscriptions::membership(pg, &email, group.id)
+            .await?
+            .is_some()
+    {
+        email
+    } else {
+        lower
+    };
     let host = base_url::global(&state).await;
     let joined = join_group(&state, &group, &email, attribs, &host).await?;
     Ok(match joined {
@@ -392,6 +410,20 @@ pub(crate) enum Joined {
     Subscribed,
 }
 
+/// Attributes from a public form, cut to size and without `<` and `>`: they
+/// can be submitted for somebody else's address, and campaigns put them into
+/// the HTML as they are.
+fn form_attributes(attribs: serde_json::Map<String, serde_json::Value>) -> serde_json::Value {
+    limit_attributes(attribs)
+        .into_iter()
+        .map(|(name, value)| match value {
+            serde_json::Value::String(text) => (name, text.replace(['<', '>'], "").into()),
+            other => (name, other),
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
+}
+
 /// Subscribes a (validated) address to a group, honouring double opt-in
 /// and sending the group's mails. Attributes are cut to size, and only kept
 /// for an address new to the group. Shared by the subscribe form endpoint and
@@ -404,7 +436,7 @@ pub(crate) async fn join_group(
     host: &str,
 ) -> Result<Joined, ApiError> {
     let pg = &state.store.pg;
-    let attribs = serde_json::Value::Object(limit_attributes(attribs));
+    let attribs = form_attributes(attribs);
     let membership = ferropost_store::subscriptions::membership(pg, email, group.id).await?;
     match membership {
         Some((1, 1)) => return Ok(Joined::Already),
@@ -430,10 +462,25 @@ pub(crate) async fn join_group(
     ferropost_store::subscriptions::upsert_subscriber(pg, email, group.id, &attribs, 1, now())
         .await?;
     ferropost_store::subscriptions::confirm(pg, email, group.id, now()).await?;
-    if membership.is_none() && group.send_welcome_email == 1 {
+    if membership.is_none()
+        && group.send_welcome_email == 1
+        && may_welcome(state, group, email).await
+    {
         send_welcome(state, group, email);
     }
     Ok(Joined::Subscribed)
+}
+
+/// Whether this kind of mail has not been sent to the address recently.
+async fn may_mail(
+    state: &AppState,
+    kind: &str,
+    group: &ContactGroup,
+    email: &str,
+) -> anyhow::Result<bool> {
+    let key = format!("{kind}:{}:{}", group.id, email.to_ascii_lowercase());
+    ferropost_store::ratelimit::first_in_window(&state.store.redis, &key, FORM_MAIL_WINDOW_SECS)
+        .await
 }
 
 async fn send_confirmation(
@@ -442,14 +489,9 @@ async fn send_confirmation(
     email: &str,
     host: &str,
 ) -> Result<(), ApiError> {
-    let key = format!("confirm:{}:{}", group.id, email.to_ascii_lowercase());
-    if !ferropost_store::ratelimit::first_in_window(
-        &state.store.redis,
-        &key,
-        CONFIRM_MAIL_WINDOW_SECS,
-    )
-    .await
-    .map_err(|e| ApiError::Unavailable(format!("redis: {e:#}")))?
+    if !may_mail(state, "confirm", group, email)
+        .await
+        .map_err(|e| ApiError::Unavailable(format!("redis: {e:#}")))?
     {
         tracing::info!(%email, group = group.id, "confirmation mail already sent recently");
         return Ok(());
@@ -467,6 +509,17 @@ async fn send_confirmation(
         },
     );
     Ok(())
+}
+
+/// The limit on welcome mails to an address nobody confirmed. The person is
+/// subscribed by now, so a failed check only costs the mail.
+async fn may_welcome(state: &AppState, group: &ContactGroup, email: &str) -> bool {
+    may_mail(state, "welcome", group, email)
+        .await
+        .unwrap_or_else(|err| {
+            tracing::warn!(error = %format!("{err:#}"), "welcome mail not sent");
+            false
+        })
 }
 
 fn send_welcome(state: &AppState, group: &ContactGroup, email: &str) {
@@ -489,8 +542,8 @@ struct ConfirmQuery {
     token: Option<String>,
 }
 
-/// Confirmation link from the double opt-in mail. Older links, signed by
-/// BillionMail, are refused: they can be forged, and asking to subscribe
+/// Confirmation link from the double opt-in mail. Links from older installs
+/// are refused: they can be forged, and asking to subscribe
 /// needs no proof either, so accepting them would let anyone confirm any
 /// address.
 async fn confirm(
@@ -532,4 +585,32 @@ async fn confirm(
         send_welcome(&state, &group, &claims.email);
     }
     Ok(page(&group.success_url, &host, "subscribe_success.html"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn form_attributes_carry_no_markup() {
+        let submitted = serde_json::Map::from_iter([
+            (
+                "name".to_owned(),
+                json!("<a href=\"https://evil.example\">Ann</a>"),
+            ),
+            ("list".to_owned(), json!(["<b>"])),
+            ("age".to_owned(), json!(30)),
+            ("company".to_owned(), json!("Smith & O'Brien")),
+        ]);
+        assert_eq!(
+            form_attributes(submitted),
+            json!({
+                "name": "a href=\"https://evil.example\"Ann/a",
+                "list": "[\"b\"]",
+                "age": 30,
+                "company": "Smith & O'Brien",
+            })
+        );
+    }
 }

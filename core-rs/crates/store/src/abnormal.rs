@@ -2,6 +2,7 @@
 //! address once its count reaches 3 (see `campaigns::audience`).
 
 use anyhow::Result;
+use ferropost_domain::paging::PageRequest;
 use sqlx::PgPool;
 
 use crate::like_contains;
@@ -51,7 +52,7 @@ pub async fn list(
     .bind(&pattern)
     .bind(add_type)
     .bind(page_size)
-    .bind((page - 1) * page_size)
+    .bind(PageRequest::new(page, page_size).offset)
     .fetch_all(pg)
     .await?;
     Ok((total, list))
@@ -133,12 +134,13 @@ pub async fn record_failures(
 }
 
 /// Addresses that bounced in `(since, until]` (Unix seconds) with the
-/// latest reason each.
+/// latest reason each. Longer addresses than `abnormal_recipient` holds (a
+/// forged sender can have one) are left out: they would fail every pass.
 pub async fn bounced_between(pg: &PgPool, since: i64, until: i64) -> Result<Vec<(String, String)>> {
     Ok(sqlx::query_as(
         "SELECT DISTINCT ON (recipient) recipient, description
            FROM mailstat_send_mails
-          WHERE status = 'bounced' AND recipient <> ''
+          WHERE status = 'bounced' AND recipient <> '' AND length(recipient) <= 320
             AND log_time_millis > $1 * 1000 AND log_time_millis <= $2 * 1000
           ORDER BY recipient, log_time_millis DESC",
     )
@@ -158,14 +160,19 @@ pub async fn group_addresses(pg: &PgPool, group_id: i32) -> Result<Vec<String>> 
     .await?)
 }
 
-/// Removes addresses from a group.
+/// Removes addresses from a group, with their tag assignments.
 pub async fn remove_from_group(pg: &PgPool, group_id: i32, emails: &[String]) -> Result<u64> {
-    Ok(
-        sqlx::query("DELETE FROM bm_contacts WHERE group_id = $1 AND email = ANY($2)")
-            .bind(group_id)
-            .bind(emails)
-            .execute(pg)
-            .await?
-            .rows_affected(),
+    let removed: i64 = sqlx::query_scalar(
+        "WITH gone AS (
+             DELETE FROM bm_contacts WHERE group_id = $1 AND email = ANY($2) RETURNING id
+         ), untagged AS (
+             DELETE FROM bm_contact_tags WHERE contact_id IN (SELECT id FROM gone)
+         )
+         SELECT COUNT(*) FROM gone",
     )
+    .bind(group_id)
+    .bind(emails)
+    .fetch_one(pg)
+    .await?;
+    Ok(u64::try_from(removed).unwrap_or(0))
 }

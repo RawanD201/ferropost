@@ -8,9 +8,11 @@ import { pluginSass } from '@rsbuild/plugin-sass'
 import { pluginEslint } from '@rsbuild/plugin-eslint'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { pluginBasicSsl } from '@rsbuild/plugin-basic-ssl'
-import { getEnv, getServer } from './build/utils'
+import { getEnv } from './build/utils'
 
-const server = getServer()
+// The core that `pnpm dev` talks to; set SERVER_ADDRESS in .env.local
+const serverAddress = getEnv('SERVER_ADDRESS') || 'https://127.0.0.1'
+
 export default defineConfig({
 	plugins: [
 		pluginBabel({
@@ -19,7 +21,7 @@ export default defineConfig({
 		pluginVue(),
 		pluginVueJsx(),
 		pluginSass(),
-		...(server.https ? [pluginBasicSsl()] : []),
+		...(serverAddress.startsWith('https:') ? [pluginBasicSsl()] : []),
 		pluginEslint({
 			eslintPluginOptions: {
 				cwd: __dirname,
@@ -61,7 +63,6 @@ export default defineConfig({
 	source: {
 		define: {
 			'import.meta.env': JSON.stringify({
-				SERVER: server,
 				API_URL_PREFIX: getEnv('API_URL_PREFIX'),
 			}),
 		},
@@ -69,7 +70,7 @@ export default defineConfig({
 	server: {
 		proxy: {
 			'/api': {
-				target: server.address,
+				target: serverAddress,
 				secure: false,
 				changeOrigin: true,
 				pathRewrite: { '^/api': '' },

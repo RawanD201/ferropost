@@ -125,23 +125,11 @@
             errorBox.style.display = 'none';
         }, 2000);
     }
-    // 获取页面传参
-    function getQueryParams() {
-        const params = {};
-        const queryString = window.location.search.substring(1);
-        const regex = /([^&=]+)=([^&]*)/g;
-        let m;
-        while ((m = regex.exec(queryString))) {
-            params[decodeURIComponent(m[1])] = decodeURIComponent(m[2]);
-        }
-        return params;
-    }
+    // Older links also carry the API addresses to call; those are ignored, as
+    // anyone can write a link.
+    const jwt = new URLSearchParams(window.location.search).get('jwt');
 
-    var params;
-    window.onload = function () {
-        params = getQueryParams();
-        requestType({ email: params.email, jwt: params.jwt });
-    };
+    window.onload = requestType;
 
     function renderType(data) {
         const reasonOptionsDiv = document.getElementById('reasonOptions');
@@ -171,28 +159,28 @@
         });
     }
 
-    function requestType(reqData) {
+    function requestType() {
         document.getElementById('loading').style.display = 'flex';
 
-        fetch(params.url_type, {
+        fetch('api/unsubscribe/user_group', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(reqData),
+            body: JSON.stringify({ jwt: jwt }),
         })
             .then(response => {
                 return response.json();
             })
             .then(data => {
                 if (data.success) {
-                    this.renderType(data.data);
+                    renderType(data.data);
                 } else {
-                    this.showError(data.msg);
+                    showError(data.msg);
                 }
             })
             .catch(err => {
-                this.showError(err);
+                showError(err);
             })
             .finally(() => {
                 document.getElementById('loading').style.display = 'none';
@@ -202,11 +190,11 @@
     function requestApi(value) {
         document.getElementById('loading').style.display = 'flex';
         const data = {
-            jwt: params.jwt,
+            jwt: jwt,
             group_id: value,
         };
 
-        fetch(params.url_unsubscribe, {
+        fetch('api/unsubscribe', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -221,24 +209,24 @@
             })
             .then(res => {
                 if (res.success) {
-                    this.showSuccess(res.msg);
+                    showSuccess(res.msg);
                 } else {
-                    this.showError(res.msg);
+                    showError(res.msg);
                 }
             })
             .catch(err => {
-                this.showError(err);
+                showError(err);
             })
             .finally(() => {
                 document.getElementById('loading').style.display = 'none';
             });
     }
 
-    // 确认取消事件
+    // Unsubscribe from the chosen groups
     function confirmUnsubscribe() {
         const selectedReasons = Array.from(document.querySelectorAll('input[name="reason"]:checked')).map(checkbox => checkbox.value);
         if (selectedReasons.length === 0) {
-            this.showError('Please select at least one');
+            showError('Please select at least one');
             return;
         }
         requestApi(selectedReasons);

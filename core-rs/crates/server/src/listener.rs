@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use axum::Router;
 use axum::body::Body;
 use ferropost_api::ConnInfo;
-use hyper::body::Incoming;
+use hyper::body::{Body as HttpBody, Frame, Incoming, SizeHint};
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
 use hyper_util::server::graceful::Watcher;
@@ -27,6 +27,8 @@ use crate::tls::CertStore;
 
 const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a request body may stop arriving.
+const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 /// HTTP/2 connections are pinged, idle ones too; a peer that does not
 /// answer is gone. Browsers answer, so long streams go on.
 const HTTP2_PING_INTERVAL: Duration = Duration::from_secs(60);
@@ -89,7 +91,7 @@ async fn handle(
     };
     let service =
         TowerToHyperService::new(tower::service_fn(move |req: hyper::Request<Incoming>| {
-            let mut req = req.map(Body::new);
+            let mut req = req.map(|body| Body::new(Arriving::new(body, BODY_IDLE_TIMEOUT)));
             req.extensions_mut().insert(info);
             app.clone().oneshot(req)
         }));
@@ -204,6 +206,59 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for Opening<S> {
     }
 }
 
+/// A request body that fails when nothing of it arrives for `limit` while
+/// it is read; a client could otherwise hold a request open for ever.
+struct Arriving<B> {
+    body: B,
+    limit: Duration,
+    /// Set while waiting for the next part.
+    deadline: Option<Pin<Box<Sleep>>>,
+}
+
+impl<B> Arriving<B> {
+    fn new(body: B, limit: Duration) -> Self {
+        Self {
+            body,
+            limit,
+            deadline: None,
+        }
+    }
+}
+
+impl<B> HttpBody for Arriving<B>
+where
+    B: HttpBody + Unpin,
+    B::Error: Into<axum::BoxError>,
+{
+    type Data = B::Data;
+    type Error = axum::BoxError;
+
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+    ) -> Poll<Option<Result<Frame<B::Data>, axum::BoxError>>> {
+        let this = self.get_mut();
+        if let Poll::Ready(frame) = Pin::new(&mut this.body).poll_frame(cx) {
+            this.deadline = None;
+            return Poll::Ready(frame.map(|f| f.map_err(Into::into)));
+        }
+        let limit = this.limit;
+        let deadline = this
+            .deadline
+            .get_or_insert_with(|| Box::pin(tokio::time::sleep(limit)));
+        ready!(deadline.as_mut().poll(cx));
+        Poll::Ready(Some(Err(io::Error::from(io::ErrorKind::TimedOut).into())))
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.body.is_end_stream()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        self.body.size_hint()
+    }
+}
+
 async fn handshake(
     stream: TcpStream,
     certs: &CertStore,
@@ -251,6 +306,36 @@ mod tests {
             Ok(read) => Some(read.expect_err("nothing was sent").kind()),
             Err(_) => None,
         }
+    }
+
+    /// A body whose next part comes after `0`, or never.
+    struct Slow(Option<Pin<Box<Sleep>>>);
+
+    impl HttpBody for Slow {
+        type Data = hyper::body::Bytes;
+        type Error = std::convert::Infallible;
+
+        fn poll_frame(
+            mut self: Pin<&mut Self>,
+            cx: &mut TaskContext<'_>,
+        ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
+            let Some(wait) = self.0.as_mut() else {
+                return Poll::Pending;
+            };
+            ready!(wait.as_mut().poll(cx));
+            self.0 = None;
+            Poll::Ready(Some(Ok(Frame::data(Self::Data::from_static(b"x")))))
+        }
+    }
+
+    #[tokio::test]
+    async fn stalled_bodies_fail() {
+        let part = Box::pin(tokio::time::sleep(LIMIT / 5));
+        let mut body = Arriving::new(Slow(Some(part)), LIMIT);
+        let first = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await;
+        assert!(first.expect("a part").is_ok());
+        let next = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await;
+        assert!(next.expect("an end").is_err());
     }
 
     #[tokio::test]

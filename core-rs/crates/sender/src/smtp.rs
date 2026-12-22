@@ -142,8 +142,8 @@ pub fn html_to_text(html: &str) -> String {
 /// Credentials for a mailbox: a Dovecot hash and the reversible
 /// hex-of-base64 copy the core logs in with.
 ///
-/// Older installs and Roundcube write MD5-CRYPT, Dovecot's configured
-/// default scheme, which is weak. New hashes are SHA512-CRYPT with
+/// Older installs wrote MD5-CRYPT, Dovecot's configured default scheme,
+/// which is weak. New hashes are SHA512-CRYPT with
 /// Dovecot's `{SCHEME}` prefix, which overrides the default, so both kinds
 /// keep working side by side.
 pub fn mailbox_credentials(password: &str) -> Result<(String, String)> {

@@ -8,7 +8,6 @@ BACKUP_FILE="${LOG_DIR}/mail-${DATE}.log"
 
 # Retention days
 RETENTION_DAYS=${RETENTION_DAYS:-7}
-# echo "Retention days: ${RETENTION_DAYS}"
 
 # backup log
 if [ -f "${LOG_FILE}" ]; then
@@ -31,20 +30,6 @@ else
   echo ""
 	exit 1
 fi
-
-
-# sleep 2
-# CHECK_RSYSLOG=$(/usr/bin/supervisorctl status rsyslog|grep RUNNING)
-# if [ -z "${CHECK_RSYSLOG}" ]; then
-#   echo "rsyslog is not running, Starting..."
-#   /usr/bin/supervisorctl restart rsyslog
-# fi
-
-# CHECK_dovecot=$(/usr/bin/supervisorctl status dovecot|grep RUNNING)
-# if [ -z "${CHECK_dovecot}" ]; then
-#   echo "dovecot is not running, Starting..."
-#   /usr/bin/supervisorctl restart dovecot
-# fi
 
 # Compress backup files
 if [ -f "${BACKUP_FILE}.gz" ]; then

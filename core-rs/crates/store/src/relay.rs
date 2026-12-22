@@ -40,14 +40,7 @@ pub async fn list(
     keyword: Option<&str>,
     rtype: Option<&str>,
 ) -> Result<Vec<RelayRow>> {
-    let pattern = keyword.map(|k| {
-        format!(
-            "%{}%",
-            k.replace('\\', "\\\\")
-                .replace('%', "\\%")
-                .replace('_', "\\_")
-        )
-    });
+    let pattern = keyword.map(crate::like_contains);
     Ok(sqlx::query_as(&format!(
         "SELECT {COLUMNS} FROM bm_relay_config
           WHERE ($1::text IS NULL OR remark ILIKE $1 OR relay_host ILIKE $1
@@ -337,11 +330,7 @@ pub async fn relayed_domains(pg: &PgPool) -> Result<Vec<String>> {
 
 /// Every domain, oldest first (rspamd signs for each).
 pub async fn all_domains(pg: &PgPool) -> Result<Vec<String>> {
-    Ok(
-        sqlx::query_scalar("SELECT domain FROM domain ORDER BY create_time, domain")
-            .fetch_all(pg)
-            .await?,
-    )
+    crate::domains::names(pg).await
 }
 
 /// Replaces the relay transports with `routes` (`(@domain, service)`).

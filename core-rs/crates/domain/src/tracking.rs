@@ -4,7 +4,7 @@
 //! HMAC-SHA256 (truncated to 128 bits) under a key derived from the server
 //! secret, so they cannot be forged.
 //!
-//! BillionMail's links are "encrypted" with AES-128-CBC, with a random key
+//! Older links are "encrypted" with AES-128-CBC, with a random key
 //! and IV that are stored *inside* the token: key and IV bytes are
 //! interleaved, the first 16 interleaved bytes go before the ciphertext and
 //! the last 16 after it, all URL-safe base64 without padding. Anyone can
@@ -61,7 +61,7 @@ pub const API_CAMPAIGN_FLOOR: i64 = 1_000_000_000;
 pub enum Origin {
     /// HMAC-signed by this server.
     Signed,
-    /// BillionMail's format: anyone could have made it.
+    /// The format of older links: anyone could have made it.
     Legacy,
 }
 
@@ -153,8 +153,8 @@ fn validate(event: TrackingEvent) -> Result<TrackingEvent, TokenError> {
     Ok(event)
 }
 
-/// Encodes a token in the legacy format with the given key and IV (tests,
-/// and compatibility until links are signed).
+/// Encodes a token in the legacy format with the given key and IV (for
+/// tests; new links are signed).
 pub fn encode_legacy(event: &TrackingEvent, key: [u8; 16], iv: [u8; 16]) -> String {
     let json = serde_json::to_vec(event).unwrap_or_default();
     let ciphertext = Encryptor::new(&key.into(), &iv.into()).encrypt_padded_vec_mut::<Pkcs7>(&json);
@@ -217,9 +217,9 @@ mod tests {
         );
     }
 
-    /// Tokens produced by BillionMail's own code, as in links already sent.
+    /// Tokens an older install produced, as in links already sent.
     #[test]
-    fn decodes_tokens_made_by_billionmail() {
+    fn decodes_tokens_of_older_installs() {
         let open = decode_legacy("sJ1qX6p9PNTYuCHkLUQXhQt2EY7nKxwwoxlIx52-yMLctwWY6VLGNppRRHmgBwTbJPdSAWjPTUnizpD1n9QVaP-0M3n1GZIFUfsJLAaoUNv0iIeMyd1OiqUTIZR9nuxwjvyCv7IRj7RbaUYVfP7nGdz_6jpHiGZNOla2wSmsiHo").expect("open");
         assert_eq!(
             open,

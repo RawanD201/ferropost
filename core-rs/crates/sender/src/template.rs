@@ -1,12 +1,16 @@
 //! Personalisation of email templates.
 //!
-//! Templates use Go `text/template` syntax with the helpers BillionMail
-//! offered (`{{.Subscriber.Email}}`, `{{get .Subscriber "x"}}`,
+//! Templates use Go `text/template` syntax with a few helpers
+//! (`{{.Subscriber.Email}}`, `{{get .Subscriber "x"}}`,
 //! `{{UnsubscribeURL .}}`, `{{range ...}}`), so templates from older
 //! installs keep working. They are rendered with `gtmpl`, a Go template
 //! implementation, with the helpers an email is likely to use. `<no value>`
 //! is removed from the output, and a template that fails to render falls
 //! back to a cleaned-up copy (see [`render`]).
+//!
+//! Any console user who may edit templates can write one, so a template must
+//! not be able to stop the server: nesting, the output and the text a helper
+//! builds are limited (see [`check_limits`]).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
@@ -257,15 +261,173 @@ pub fn render_value(content: &str, value: &serde_json::Value) -> Result<String, 
 }
 
 fn try_render(content: &str, value: &Value) -> Result<String, String> {
-    let mut template = Template::default();
-    for (name, func) in FUNCS {
-        template.add_func(name, *func);
-    }
-    template.parse(content).map_err(|e| e.to_string())?;
-    let out = template
-        .render(&Context::from(value.clone()))
-        .map_err(|e| e.to_string())?;
+    check_limits(content)?;
+    let run = || {
+        let mut template = Template::default();
+        for (name, func) in FUNCS {
+            template.add_func(name, *func);
+        }
+        template.parse(content).map_err(|e| e.to_string())?;
+        let mut out = Output(Vec::new());
+        template
+            .execute(&mut out, &Context::from(value.clone()))
+            .map_err(|e| e.to_string())?;
+        String::from_utf8(out.0).map_err(|e| e.to_string())
+    };
+    // gtmpl panics on some malformed strings (`{{"\é"}}`), which would end
+    // the send queue's task.
+    let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run))
+        .map_err(|_| "the template engine failed".to_owned())??;
     Ok(out.replace("<no value>", ""))
+}
+
+/// Largest message a template may render to, in bytes.
+const MAX_OUTPUT: usize = 32 << 20;
+
+struct Output(Vec<u8>);
+
+impl std::io::Write for Output {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        if self.0.len() + data.len() > MAX_OUTPUT {
+            return Err(std::io::Error::other("the rendered message is too large"));
+        }
+        self.0.extend_from_slice(data);
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Blocks and parentheses that may be open at once.
+const MAX_DEPTH: usize = 100;
+/// `range` blocks that may be open at once; each multiplies the work.
+const MAX_RANGES: usize = 3;
+
+/// Refuses templates that `gtmpl` would not survive. It parses and runs
+/// nested blocks recursively, and a stack overflow ends the whole process;
+/// a template that includes itself does the same, so definitions may not
+/// include others.
+fn check_limits(content: &str) -> Result<(), String> {
+    struct Block<'a> {
+        keyword: &'a str,
+        /// 1, and 1 more for each `else if`, which nests as well.
+        levels: usize,
+    }
+    let mut open: Vec<Block> = Vec::new();
+    let mut rest = content;
+    while let Some(start) = rest.find("{{") {
+        let tag = scan_tag(&rest[start + 2..])?;
+        rest = &rest[start + 2 + tag.len..];
+        if matches!(tag.keyword, "template" | "block") {
+            if open.iter().any(|b| matches!(b.keyword, "define" | "block")) {
+                return Err("a template definition includes another one".to_owned());
+            }
+            // The message itself has the empty name.
+            if tag.first_string == Some("") {
+                return Err("a template needs a name".to_owned());
+            }
+        }
+        match tag.keyword {
+            keyword @ ("if" | "with" | "range" | "block" | "define") => {
+                open.push(Block { keyword, levels: 1 });
+            }
+            "else" if tag.else_if => {
+                if let Some(block) = open.last_mut() {
+                    block.levels += 1;
+                }
+            }
+            "end" => {
+                open.pop();
+            }
+            _ => {}
+        }
+        if open.iter().map(|b| b.levels).sum::<usize>() + tag.parentheses > MAX_DEPTH
+            || open.iter().filter(|b| b.keyword == "range").count() > MAX_RANGES
+        {
+            return Err("the template is nested too deeply".to_owned());
+        }
+    }
+    Ok(())
+}
+
+/// What [`check_limits`] needs to know about a `{{...}}` tag.
+#[derive(Default)]
+struct Tag<'a> {
+    /// Bytes after the opening braces that belong to the tag.
+    len: usize,
+    keyword: &'a str,
+    else_if: bool,
+    first_string: Option<&'a str>,
+    /// Most parentheses open at once.
+    parentheses: usize,
+}
+
+/// Reads the tag whose content starts `text`, finding its end and its
+/// strings the way `gtmpl` does.
+fn scan_tag(text: &str) -> Result<Tag<'_>, String> {
+    fn word(text: &str) -> (&str, &str) {
+        let text = text.trim_start();
+        let end = text
+            .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .unwrap_or(text.len());
+        text.split_at(end)
+    }
+
+    let body = text.strip_prefix("- ").unwrap_or(text).trim_start();
+    if let Some(comment) = body.strip_prefix("/*") {
+        let from = text.len() - comment.len();
+        let len = comment.find("*/").map_or(text.len(), |end| from + end + 2);
+        return Ok(Tag {
+            len,
+            ..Tag::default()
+        });
+    }
+    let (keyword, after) = word(body);
+    let mut tag = Tag {
+        keyword,
+        else_if: word(after).0 == "if",
+        ..Tag::default()
+    };
+    let bytes = text.as_bytes();
+    let mut parentheses = 0usize;
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'}' if bytes.get(i + 1) == Some(&b'}') => break,
+            b'(' => {
+                parentheses += 1;
+                tag.parentheses = tag.parentheses.max(parentheses);
+            }
+            b')' => parentheses = parentheses.saturating_sub(1),
+            quote @ (b'"' | b'\'' | b'`') => {
+                let from = i + 1;
+                i = from;
+                while i < bytes.len()
+                    && (bytes[i] != quote || (quote != b'`' && bytes[i - 1] == b'\\'))
+                {
+                    i += 1;
+                }
+                let string = &text[from..i];
+                // `gtmpl` never finishes reading an escape cut short by the
+                // end of the string.
+                for (escape, len) in [("\\x", 4), ("\\u", 6)] {
+                    if string
+                        .rfind(escape)
+                        .is_some_and(|at| string.len() - at < len)
+                    {
+                        return Err("incomplete escape in a string".to_owned());
+                    }
+                }
+                tag.first_string = tag.first_string.or(Some(string));
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    tag.len = i.min(bytes.len());
+    Ok(tag)
 }
 
 static ANY_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{\{[\s\S]*?}}").expect("pattern"));
@@ -315,7 +477,33 @@ const FUNCS: &[(&str, Func)] = &[
     ("replace", replace),
     ("substr", substr),
     ("strlimit", strlimit),
+    ("print", print),
+    ("println", println),
+    ("printf", printf),
 ];
+
+/// Longest text a helper may build, in bytes. Without a limit a few lines
+/// (`{{$x := print $x $x}}`) or one wide `printf` use up all memory.
+const MAX_TEXT: usize = 1 << 20;
+
+fn limited(len: usize) -> Result<(), FuncError> {
+    if len > MAX_TEXT {
+        return Err(FuncError::Generic("the text is too long".to_owned()));
+    }
+    Ok(())
+}
+
+fn text_len(v: &Value) -> usize {
+    match v {
+        Value::String(s) => s.len(),
+        other => text(other).len(),
+    }
+}
+
+/// Refuses arguments that are too long together.
+fn limited_args(args: &[Value]) -> Result<(), FuncError> {
+    limited(args.iter().map(text_len).sum())
+}
 
 fn text(v: &Value) -> String {
     match v {
@@ -391,13 +579,57 @@ fn to_lower(args: &[Value]) -> Result<Value, FuncError> {
     Ok(s(arg(args, 0).to_lowercase()))
 }
 
+/// The built-in `print`, limited.
+fn print(args: &[Value]) -> Result<Value, FuncError> {
+    limited_args(args)?;
+    gtmpl::funcs::print(args)
+}
+
+/// The built-in `println`, limited.
+fn println(args: &[Value]) -> Result<Value, FuncError> {
+    limited_args(args)?;
+    gtmpl::funcs::println(args)
+}
+
+/// The built-in `printf`, limited; a width taken from an argument (`%*d`) is
+/// refused.
+fn printf(args: &[Value]) -> Result<Value, FuncError> {
+    let format = arg(args, 0);
+    let mut longest = args.iter().skip(1).map(text_len).max().unwrap_or(0);
+    let mut verbs = 0usize;
+    for verb in format.split('%').skip(1) {
+        verbs += 1;
+        let end = verb
+            .find(|c: char| !(c.is_ascii_digit() || "#+- .[]*".contains(c)))
+            .unwrap_or(verb.len());
+        let options = &verb[..end];
+        if options.contains('*') {
+            return Err(FuncError::Generic("unsupported width".to_owned()));
+        }
+        for number in options.split(|c: char| !c.is_ascii_digit()) {
+            if !number.is_empty() {
+                longest = longest.max(number.parse().unwrap_or(usize::MAX));
+            }
+        }
+    }
+    limited(format.len().saturating_add(verbs.saturating_mul(longest)))?;
+    gtmpl::funcs::printf(args)
+}
+
 fn concat(args: &[Value]) -> Result<Value, FuncError> {
+    limited_args(args)?;
     Ok(s(args.iter().map(text).collect::<String>()))
 }
 
 /// `replace search replacement subject`.
 fn replace(args: &[Value]) -> Result<Value, FuncError> {
-    Ok(s(arg(args, 2).replace(&arg(args, 0), &arg(args, 1))))
+    let (search, replacement, subject) = (arg(args, 0), arg(args, 1), arg(args, 2));
+    let added = subject
+        .matches(&search)
+        .count()
+        .saturating_mul(replacement.len());
+    limited(subject.len().saturating_add(added))?;
+    Ok(s(subject.replace(&search, &replacement)))
 }
 
 /// `substr start length subject`, in characters.
@@ -414,6 +646,7 @@ fn substr(args: &[Value]) -> Result<Value, FuncError> {
 
 /// `strlimit length suffix subject`.
 fn strlimit(args: &[Value]) -> Result<Value, FuncError> {
+    limited_args(args)?;
     let subject = arg(args, 2);
     let limit = usize::try_from(int_arg(args, 0).max(0)).unwrap_or(0);
     if subject.chars().count() <= limit {
@@ -471,8 +704,7 @@ mod tests {
         );
     }
 
-    /// Output BillionMail's template engine gave for the same template and
-    /// data.
+    /// Output older installs gave for the same template and data.
     #[test]
     fn renders_older_templates_unchanged() {
         let template = "Hi {{.Subscriber.first_name}} ({{.Subscriber.Email}}) from {{.Task.FullName}}\
@@ -516,6 +748,67 @@ mod tests {
             render("{{.Subscriber.first_name", &data()),
             "{{.Subscriber.first_name"
         );
+    }
+
+    fn rendered(template: &str) -> Result<String, String> {
+        try_render(template, &data().to_value())
+    }
+
+    /// Each of these hung or ended the process, or used up its memory.
+    #[test]
+    fn hostile_templates_are_refused() {
+        let doubling = format!(
+            "{{{{$x := \"aaaaaaaa\"}}}}{}",
+            "{{$x := print $x $x}}".repeat(40)
+        );
+        let include_itself = r#"{{define "a"}}{{template "a" .}}{{end}}{{template "a" .}}"#;
+        for template in [
+            include_itself.to_owned(),
+            r#"{{template "" .}}"#.to_owned(),
+            r#"{{block "a" .}}{{block "a" .}} {{end}}{{end}}"#.to_owned(),
+            format!("{{{{{}1{}}}}}", "(".repeat(50_000), ")".repeat(50_000)),
+            "{{if 1}}".repeat(50_000),
+            // The `end` in a string closes nothing.
+            r#"{{if "}}{{end}}"}}"#.repeat(50_000),
+            format!("{{{{if 0}}}}{}{{{{end}}}}", "{{else if 0}}".repeat(50_000)),
+            format!("{}x{}", "{{range $}}".repeat(30), "{{end}}".repeat(30)),
+            // Neither does one in a comment.
+            r#"{{if 1}}{{/*/ {{end}} */}}"#.repeat(50_000),
+            r#"{{"\x"}}"#.to_owned(),
+            r#"{{"\u12"}}"#.to_owned(),
+            r#"{{"\é"}}"#.to_owned(),
+            r#"{{printf "%999999999999d" 1}}"#.to_owned(),
+            r#"{{printf "%*d" 999999999999 1}}"#.to_owned(),
+            doubling,
+        ] {
+            assert!(
+                rendered(&template).is_err(),
+                "{}",
+                template.chars().take(60).collect::<String>()
+            );
+        }
+    }
+
+    #[test]
+    fn ordinary_control_flow_still_renders() {
+        for (template, expected) in [
+            (
+                r#"{{define "greet"}}Hi {{.}}{{end}}{{template "greet" .Subscriber.first_name}}"#,
+                "Hi Ann",
+            ),
+            (r#"{{block "b" .}}{{.API.code}}{{end}}"#, "1234"),
+            (
+                "{{- /* a }} comment */ -}} {{if eq 1 2}}a{{else if eq 1 1}}b{{else}}c{{end}}",
+                "b",
+            ),
+            (r#"{{"\u00e9"}}{{"a\"b"}}{{`{{if}}`}}"#, "éa\"b{{if}}"),
+            (r#"{{printf "%5d|%s" 42 "x"}}"#, "   42|x"),
+            (r#"{{print "a" 1}}"#, "a1"),
+        ] {
+            assert_eq!(rendered(template).as_deref(), Ok(expected), "{template}");
+        }
+        let sequence = "{{if 1}}x{{end}}".repeat(300);
+        assert_eq!(rendered(&sequence), Ok("x".repeat(300)));
     }
 
     #[test]

@@ -8,8 +8,4 @@ if string "${mailbox}" "Trash" {
   stop;
 }
 
-if environment :matches "imap.user" "*" {
-  set "username" "${1}";
-}
-
-pipe :copy "sa-learn-ham.sh" [ "${username}" ];
+pipe :copy "sa-learn-ham.sh";

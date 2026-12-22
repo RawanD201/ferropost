@@ -156,7 +156,7 @@ pub async fn rspamd_controller(state: &AppState) -> Result<()> {
         "count = 1;\npassword = \"{hash}\";\nsecure_ip = \"127.0.0.1\";\nsecure_ip = \"::1\";\nstatic_dir = \"${{WWWDIR}}\";\n"
     );
     tokio::task::spawn_blocking(move || {
-        crate::fsio::write_atomic(&path, content.as_bytes(), 0o644)
+        crate::fsio::write_atomic(&path, content.as_bytes(), 0o600)
     })
     .await
     .context("write worker-controller.inc")??;

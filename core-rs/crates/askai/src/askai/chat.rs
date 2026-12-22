@@ -1,9 +1,9 @@
 //! AskAI chats: an AI model designs an email template, streamed to the
 //! console as server-sent events. A chat's files are in `conf/chat/<id>/`,
-//! in BillionMail's format, so chats of older installs stay readable.
+//! in the format older installs use, so their chats stay readable.
 //!
 //! The `http_request` tool fetches pages from this server (public addresses
-//! only, see `fetch`), and a model may call it five times per answer. A chat
+//! only, see `fetch`), and a model may fetch five pages per answer. A chat
 //! answers one question at a time. Token counts come from the provider when
 //! it reports them. Chat ids are checked before they become folder names (an
 //! id like `../` would reach, and removing the chat delete, any folder). A
@@ -29,13 +29,19 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
-use super::openai::ChatModel;
+use super::fetch::read_body;
+use super::openai::{ChatModel, MAX_ANSWER_BYTES};
 use super::projects::{self, now};
 use crate::state::AppState;
 
 /// The system prompt.
 pub const SYSTEM_PROMPT: &str = include_str!("email_prompt.txt");
-const MAX_TOOL_ROUNDS: usize = 5;
+/// Pages a model may fetch for one answer.
+const MAX_TOOL_CALLS: usize = 5;
+/// Tool calls read of one round; a provider numbers them itself.
+const MAX_ROUND_CALLS: usize = 16;
+/// Most read of one streamed answer, its events included.
+const MAX_STREAM_BYTES: usize = 64 * 1024 * 1024;
 const TOOL_PAGE_BYTES: usize = 2 * 1024 * 1024;
 const TOOL_TEXT: usize = 20_000;
 const TOOL: &str = "http_request";
@@ -170,15 +176,22 @@ pub fn html(state: &AppState, chat_id: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Fails for a chat removed in the meantime (while it was answering), which
+/// a late write must not bring back.
+fn still_there(dir: &Path) -> Result<()> {
+    if !dir.is_dir() {
+        bail!("Chat not found");
+    }
+    Ok(())
+}
+
 /// Saves the template HTML, in the chat and in the template made from it.
 pub async fn set_html(state: &AppState, chat_id: &str, content: &str) -> Result<()> {
-    let path = folder(state, chat_id)?.join("code.html");
+    let dir = folder(state, chat_id)?;
     {
         let _writes = WRITES.lock().await;
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        crate::fsio::write_atomic(&path, content.as_bytes(), 0o644)?;
+        still_there(&dir)?;
+        crate::fsio::write_atomic(&dir.join("code.html"), content.as_bytes(), 0o644)?;
     }
     ferropost_store::templates::set_chat_content(
         &state.store.pg,
@@ -232,21 +245,32 @@ pub fn stop(chat_id: &str) -> bool {
     }
 }
 
-fn claim(chat_id: &str) -> Option<Arc<AtomicBool>> {
+/// A chat being answered, until this is dropped (after a panic too).
+struct Claim {
+    chat_id: String,
+    go_on: Arc<AtomicBool>,
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        RUNNING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|(id, _)| *id != self.chat_id);
+    }
+}
+
+fn claim(chat_id: &str) -> Option<Claim> {
     let mut running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
     if running.iter().any(|(id, _)| id == chat_id) {
         return None;
     }
     let go_on = Arc::new(AtomicBool::new(true));
     running.push((chat_id.to_owned(), go_on.clone()));
-    Some(go_on)
-}
-
-fn release(chat_id: &str) {
-    RUNNING
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .retain(|(id, _)| id != chat_id);
+    Some(Claim {
+        chat_id: chat_id.to_owned(),
+        go_on,
+    })
 }
 
 /// What the model is told about the brand.
@@ -508,6 +532,38 @@ async fn send_request(model: &ChatModel, body: &Value) -> Result<reqwest::Respon
         .context("the AI provider did not answer")
 }
 
+/// Adds an event's pieces of tool calls to those read so far.
+fn add_tool_calls(calls: &mut Vec<ToolCall>, pieces: &[Value]) {
+    for (position, piece) in pieces.iter().enumerate() {
+        let index = piece["index"]
+            .as_u64()
+            .map_or(position, |i| usize::try_from(i).unwrap_or(usize::MAX));
+        if index >= MAX_ROUND_CALLS {
+            continue;
+        }
+        if calls.len() <= index {
+            calls.resize(index + 1, ToolCall::default());
+        }
+        let call = &mut calls[index];
+        if let Some(id) = piece["id"].as_str().filter(|i| !i.is_empty()) {
+            call.id = id.to_owned();
+        }
+        let function = &piece["function"];
+        if let Some(name) = function["name"].as_str().filter(|n| !n.is_empty()) {
+            call.name = name.to_owned();
+        }
+        if let Some(arguments) = function["arguments"].as_str() {
+            call.arguments.push_str(arguments);
+        }
+    }
+}
+
+/// The start of a provider's error answer.
+async fn error_text(response: &mut reqwest::Response) -> String {
+    let raw = read_body(response, 64 * 1024).await.unwrap_or_default();
+    String::from_utf8_lossy(&raw).into_owned()
+}
+
 /// One streamed request; tool calls are returned, not run.
 async fn stream_round(
     model: &ChatModel,
@@ -530,7 +586,7 @@ async fn stream_round(
     let mut response = send_request(model, &body).await?;
     if response.status() == reqwest::StatusCode::BAD_REQUEST {
         // Providers that do not know `stream_options` refuse the request.
-        let text = response.text().await.unwrap_or_default();
+        let text = error_text(&mut response).await;
         if !text.contains("stream_options") {
             bail!(
                 "the AI provider answered 400: {}",
@@ -544,7 +600,7 @@ async fn stream_round(
     }
     let status = response.status();
     if !status.is_success() {
-        let text = response.text().await.unwrap_or_default();
+        let text = error_text(&mut response).await;
         bail!(
             "the AI provider answered {status}: {}",
             text.chars().take(300).collect::<String>()
@@ -552,7 +608,12 @@ async fn stream_round(
     }
     let mut round = Round::default();
     let mut pending = Vec::new();
+    let mut received = 0usize;
     'stream: while let Some(chunk) = response.chunk().await? {
+        received += chunk.len();
+        if received > MAX_STREAM_BYTES || pending.len() > MAX_ANSWER_BYTES {
+            bail!("the AI provider's answer is too long");
+        }
         pending.extend_from_slice(&chunk);
         while let Some(end) = pending.iter().position(|b| *b == b'\n') {
             let line: Vec<u8> = pending.drain(..=end).collect();
@@ -575,25 +636,7 @@ async fn stream_round(
             }
             let delta = &choice["delta"];
             if let Some(calls) = delta["tool_calls"].as_array() {
-                for (position, call) in calls.iter().enumerate() {
-                    let index = call["index"]
-                        .as_u64()
-                        .map_or(position, |i| usize::try_from(i).unwrap_or(position));
-                    if round.calls.len() <= index {
-                        round.calls.resize(index + 1, ToolCall::default());
-                    }
-                    let entry = &mut round.calls[index];
-                    if let Some(id) = call["id"].as_str().filter(|i| !i.is_empty()) {
-                        entry.id = id.to_owned();
-                    }
-                    if let Some(name) = call["function"]["name"].as_str().filter(|n| !n.is_empty())
-                    {
-                        entry.name = name.to_owned();
-                    }
-                    if let Some(args) = call["function"]["arguments"].as_str() {
-                        entry.arguments.push_str(args);
-                    }
-                }
+                add_tool_calls(&mut round.calls, calls);
             }
             if let Some(reasoning) = delta["reasoning_content"]
                 .as_str()
@@ -644,7 +687,8 @@ async fn http_request(state: &AppState, chat_id: &str, url: &str) -> String {
     };
     if let Some(cache) = cache
         && let Some(dir) = cache.parent()
-        && std::fs::create_dir_all(dir).is_ok()
+        // Not a removed chat's whole folder again.
+        && (dir.is_dir() || std::fs::create_dir(dir).is_ok())
     {
         let _ = crate::fsio::write_atomic(&cache, answer.as_bytes(), 0o600);
     }
@@ -662,12 +706,12 @@ pub struct Ask {
 /// Answers in the background, streaming to the console; `None` when the
 /// chat is already answering.
 pub fn respond(state: &AppState, ask: Ask) -> Option<Response> {
-    let go_on = claim(&ask.chat_id)?;
+    let claim = claim(&ask.chat_id)?;
     let (tx, mut rx) = mpsc::channel::<Bytes>(256);
     let state = state.clone();
     tokio::spawn(async move {
-        run(&state, &ask, tx, &go_on).await;
-        release(&ask.chat_id);
+        run(&state, &ask, tx, &claim.go_on).await;
+        drop(claim);
     });
     let body = Body::from_stream(futures_util::stream::poll_fn(move |cx| {
         rx.poll_recv(cx).map(|item| item.map(Ok::<_, Infallible>))
@@ -707,15 +751,9 @@ async fn run(state: &AppState, ask: &Ask, tx: mpsc::Sender<Bytes>, go_on: &Atomi
     let mut usage: Option<ChatUsage> = None;
     let mut finish_reason = String::new();
     let mut failed = false;
-    for round in 0..=MAX_TOOL_ROUNDS {
-        let result = stream_round(
-            &ask.model,
-            &messages,
-            round < MAX_TOOL_ROUNDS,
-            go_on,
-            &mut out,
-        )
-        .await;
+    let mut calls_left = MAX_TOOL_CALLS;
+    for _ in 0..=MAX_TOOL_CALLS {
+        let result = stream_round(&ask.model, &messages, calls_left > 0, go_on, &mut out).await;
         let round_result = match result {
             Ok(r) => r,
             Err(err) => {
@@ -744,7 +782,12 @@ async fn run(state: &AppState, ask: &Ask, tx: mpsc::Sender<Bytes>, go_on: &Atomi
             })).collect::<Vec<_>>(),
         }));
         for call in round_result.calls {
-            let reply = if call.name == TOOL {
+            let reply = if call.name != TOOL {
+                json!({"error": format!("unknown tool {}", call.name)}).to_string()
+            } else if calls_left == 0 {
+                json!({"error": "no more pages can be fetched for this answer"}).to_string()
+            } else {
+                calls_left -= 1;
                 let url = serde_json::from_str::<Value>(&call.arguments)
                     .ok()
                     .and_then(|a| a["url"].as_str().map(str::to_owned))
@@ -753,8 +796,6 @@ async fn run(state: &AppState, ask: &Ask, tx: mpsc::Sender<Bytes>, go_on: &Atomi
                 let page = http_request(state, &ask.chat_id, &url).await;
                 out.text(" complete</tool>\n\n").await;
                 page
-            } else {
-                json!({"error": format!("unknown tool {}", call.name)}).to_string()
             };
             messages.push(json!({"role": "tool", "tool_call_id": call.id, "content": reply}));
         }
@@ -829,8 +870,10 @@ async fn save_answer(
         usage,
         time_consuming: ended - asked_at,
     };
-    let path = folder(state, &ask.chat_id)?.join("message.json");
+    let dir = folder(state, &ask.chat_id)?;
+    let path = dir.join("message.json");
     let _writes = WRITES.lock().await;
+    still_there(&dir)?;
     let mut all: Vec<ChatMessage> = read(&path).unwrap_or_default();
     all.push(question);
     all.push(answer);
@@ -851,6 +894,34 @@ pub async fn use_model(state: &AppState, chat_id: &str, model: &ChatModel) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tool_calls_are_joined_and_bounded() {
+        let mut calls = Vec::new();
+        for piece in [
+            json!([{"index": 0, "id": "c1", "function": {"name": TOOL, "arguments": "{\"url\":"}}]),
+            json!([{"index": 0, "function": {"arguments": " \"x\"}"}}]),
+            json!([{"index": u64::MAX, "function": {"name": TOOL}}]),
+            json!([{"index": 4_000_000_000_u64, "function": {"name": TOOL}}]),
+        ] {
+            add_tool_calls(&mut calls, piece.as_array().expect("pieces"));
+        }
+        assert_eq!(calls.len(), 1, "a made-up index allocates nothing");
+        assert_eq!(
+            (calls[0].id.as_str(), calls[0].arguments.as_str()),
+            ("c1", "{\"url\": \"x\"}")
+        );
+    }
+
+    #[test]
+    fn one_answer_at_a_time() {
+        let first = claim("chat-under-test").expect("free");
+        assert!(claim("chat-under-test").is_none(), "already answering");
+        assert!(stop("chat-under-test"));
+        assert!(!first.go_on.load(Ordering::SeqCst));
+        drop(first);
+        assert!(!stop("chat-under-test"), "released");
+    }
 
     #[test]
     fn conversation_shortens_old_answers_and_uses_the_current_template() {

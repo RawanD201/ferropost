@@ -179,7 +179,7 @@ pub async fn read_log(state: &AppState, path: &str) -> Result<String> {
         .unwrap_or_default())
 }
 
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

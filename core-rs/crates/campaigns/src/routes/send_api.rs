@@ -393,9 +393,11 @@ async fn delete(
     ApiBody(body): ApiBody<IdBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
     let id = validate::id("id", body.id)?;
-    let api = store::delete(&state.store.pg, id)
+    let mut api = store::delete(&state.store.pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "API does not exist", &[])))?;
+    // The operation log holds no keys.
+    api.api_key.clear();
     audit
         .record_with(
             LogType::SendApi,
@@ -588,6 +590,14 @@ async fn send(
 
 /// Recipients one `batch_send` call may name.
 const MAX_RECIPIENTS: usize = 50_000;
+/// The attributes are stored once per recipient; this is the most one
+/// `batch_send` call may add to the queue, in bytes.
+const MAX_QUEUED_ATTRIBS: usize = 512 << 20;
+
+/// Whether the attributes are small enough for this many recipients.
+fn attribs_fit(attribs: &serde_json::Value, recipients: usize) -> bool {
+    attribs.to_string().len().saturating_mul(recipients) <= MAX_QUEUED_ATTRIBS
+}
 
 #[derive(Debug, Deserialize)]
 struct BatchBody {
@@ -637,16 +647,19 @@ async fn batch_send(
             state.i18n.tr(&lang, "No valid recipients", &[]),
         ));
     }
+    let attribs = attributes(&body.attribs);
+    if !attribs_fit(&attribs, recipients.len()) {
+        return Err(ApiError::Coded(
+            code::NOT_QUEUED,
+            state.i18n.tr(
+                &lang,
+                "The attribs are too large for this many recipients",
+                &[],
+            ),
+        ));
+    }
     let addresser = sender(&state, &lang, &api, &body.addresser).await?;
-    let queued = queue(
-        &state,
-        &lang,
-        &api,
-        &addresser,
-        &recipients,
-        &attributes(&body.attribs),
-    )
-    .await?;
+    let queued = queue(&state, &lang, &api, &addresser, &recipients, &attribs).await?;
     if queued == 0 {
         return Err(ApiError::Coded(
             code::BAD_RECIPIENT,
@@ -661,4 +674,17 @@ async fn batch_send(
         ),
         (),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_attributes_are_limited_by_recipients() {
+        let attribs = serde_json::json!({"html": "x".repeat(100_000)});
+        assert!(attribs_fit(&attribs, 1000));
+        assert!(!attribs_fit(&attribs, MAX_RECIPIENTS));
+        assert!(attribs_fit(&serde_json::json!({}), MAX_RECIPIENTS));
+    }
 }

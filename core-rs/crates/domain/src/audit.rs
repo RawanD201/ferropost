@@ -20,9 +20,9 @@ pub struct LogEntry {
     pub username: String,
 }
 
-/// Categories stored in `bm_operation_logs.type`. The string values are the
-/// ones BillionMail wrote, so filters in the log viewer keep finding rows
-/// of older installs.
+/// Categories stored in `bm_operation_logs.type`. The string values
+/// never change, so filters in the log viewer keep finding rows of older
+/// installs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogType {
     Task,

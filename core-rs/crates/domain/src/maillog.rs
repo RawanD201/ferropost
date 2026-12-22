@@ -1,9 +1,13 @@
 //! Postfix `mail.log` parsing.
 //!
-//! The patterns and rules are BillionMail's, so the `mailstat_*` tables of
+//! The patterns and rules stay as they are, so the `mailstat_*` tables of
 //! older installs keep filling the same way. Each line yields at most one
 //! [`Event`]; the caller decides which lines to read (it tracks a file
 //! position).
+//!
+//! Much of a line is text a stranger chose: a HELO name, an address, a
+//! server's answer. So the program comes from the line's own tag, and every
+//! field is matched at the place Postfix writes it, never searched for.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -51,19 +55,33 @@ fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("static pattern")
 }
 
-static STATUS: LazyLock<Regex> = LazyLock::new(|| re(r"status=(\S+) "));
-static RECIPIENT: LazyLock<Regex> = LazyLock::new(|| re(r"to=<([^>]+)>"));
-static DELAY: LazyLock<Regex> = LazyLock::new(|| re(r"delay=(\d+(?:\.\d+)?),"));
+/// An address as Postfix logs it: a quoted local part may hold anything, `>`
+/// included.
+const ADDRESS: &str = r#"(?:"(?:[^"\\]|\\.)*"[^>"]*|[^>"]+)"#;
+
+/// Time and host, then the program (`postfix/smtp[1]:`, or
+/// `postfix/relay/smtp[1]:` with a `syslog_name`) and its message.
+static LINE: LazyLock<Regex> = LazyLock::new(|| {
+    re(
+        r"^(?:\S+|[A-Z][a-z]{2} +\d+ +[\d:]+) +\S+ +postfix/(?:[^\s\[\]/]+/)*([a-z]+)\[\d+\]: *(.*)$",
+    )
+});
+/// Queue ID, recipient, relay, the fields up to the status, status and the
+/// text after it.
+static DELIVERY: LazyLock<Regex> = LazyLock::new(|| {
+    re(&format!(
+        r"^([^:\s]+): *to=<({ADDRESS})>,(?: orig_to=<{ADDRESS}?>,)?(?: relay=([^,]+),)?((?: [a-z_]+=[^,\s]*,)*) status=(\S+) (.*)$"
+    ))
+});
+static DELAY: LazyLock<Regex> = LazyLock::new(|| re(r" delay=(\d+(?:\.\d+)?),"));
 static DELAYS: LazyLock<Regex> =
-    LazyLock::new(|| re(r"delays=(\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?){3}),"));
-static DSN: LazyLock<Regex> = LazyLock::new(|| re(r"dsn=([^,]+),"));
-static RELAY: LazyLock<Regex> = LazyLock::new(|| re(r"relay=([^,]+),"));
-static DESCRIPTION: LazyLock<Regex> = LazyLock::new(|| re(r"\((.*?)\)$"));
-static QUEUE_ID: LazyLock<Regex> = LazyLock::new(|| re(r"postfix/[^\[]+\[\d+]: *([^:]+):"));
-static REMOVED: LazyLock<Regex> = LazyLock::new(|| re(r"postfix/qmgr\[\d+]: *([^:]+): *removed$"));
+    LazyLock::new(|| re(r" delays=(\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?){3}),"));
+static DSN: LazyLock<Regex> = LazyLock::new(|| re(r" dsn=([^,]+),"));
+static REMOVED: LazyLock<Regex> = LazyLock::new(|| re(r"^([^:\s]+): *removed$"));
 static SENDER: LazyLock<Regex> =
-    LazyLock::new(|| re(r"postfix/qmgr\[\d+]: *([^:]+): *from=<([^>]+)>, +size=(\d+),"));
-static MESSAGE_ID: LazyLock<Regex> = LazyLock::new(|| re(r"message-id=<([^>]+)>"));
+    LazyLock::new(|| re(&format!(r"^([^:\s]+): *from=<({ADDRESS})>, +size=(\d+),")));
+static MESSAGE_ID: LazyLock<Regex> =
+    LazyLock::new(|| re(r"^([^:\s]+): *(?:resent-)?message-id=<([^>]+)>"));
 static MYHOSTNAME: LazyLock<Regex> = LazyLock::new(|| re(r"myhostname *= *([^\r\n]+)"));
 static VIRTUAL_TRANSPORT: LazyLock<Regex> =
     LazyLock::new(|| re(r"virtual_transport *= *([^\r\n]+)"));
@@ -111,66 +129,79 @@ impl Ignored {
 pub fn parse_line(line: &str, ignored: &Ignored, now: i64) -> Option<(i64, Event)> {
     let line = line.trim();
     let time = line_time_millis(line, now)?;
-    let event = if line.contains("postfix/lmtp[") {
-        delivery(line, ignored, false).map(Event::Received)
-    } else if line.contains("postfix/qmgr[") && line.contains("from=<") {
-        SENDER.captures(line).and_then(|c| {
-            Some(Event::Sender {
-                queue_id: c[1].to_owned(),
-                sender: c[2].to_owned(),
-                size: c[3].parse().ok()?,
-            })
-        })
-    } else if line.contains("postfix/qmgr[") && line.contains("removed") {
-        REMOVED.captures(line).map(|c| Event::Removed {
-            queue_id: c[1].to_owned(),
-        })
-    } else if line.contains("postfix/cleanup[") && line.contains("message-id=<") {
-        let queue_id = QUEUE_ID.captures(line)?[1].to_owned();
-        MESSAGE_ID.captures(line).map(|c| Event::MessageId {
-            queue_id,
-            message_id: c[1].to_owned(),
-        })
-    } else if line.contains("to=<") && line.contains("status=") && line.contains("dsn=") {
-        delivery(line, ignored, true).map(Event::Sent)
-    } else {
-        None
+    let tagged = LINE.captures(line)?;
+    let (program, message) = (tagged.get(1)?.as_str(), tagged.get(2)?.as_str());
+    let event = match program {
+        "lmtp" => Event::Received(delivery(message, ignored, false)?),
+        "smtp" | "local" | "virtual" | "pipe" | "error" | "discard" => {
+            Event::Sent(delivery(message, ignored, true)?)
+        }
+        "qmgr" => {
+            if let Some(c) = SENDER.captures(message) {
+                Event::Sender {
+                    queue_id: c[1].to_owned(),
+                    sender: c[2].to_owned(),
+                    size: c[3].parse().ok()?,
+                }
+            } else if let Some(c) = REMOVED.captures(message) {
+                Event::Removed {
+                    queue_id: c[1].to_owned(),
+                }
+            } else {
+                // The queue manager can defer a recipient itself.
+                Event::Sent(delivery(message, ignored, true)?)
+            }
+        }
+        "cleanup" => {
+            if let Some(c) = MESSAGE_ID.captures(message) {
+                Event::MessageId {
+                    queue_id: c[1].to_owned(),
+                    message_id: c[2].to_owned(),
+                }
+            } else {
+                // Cleanup can bounce a recipient itself.
+                Event::Sent(delivery(message, ignored, true)?)
+            }
+        }
+        _ => return None,
     };
-    Some((time, event?))
+    Some((time, event))
 }
 
-fn delivery(line: &str, ignored: &Ignored, outgoing: bool) -> Option<Delivery> {
-    let queue_id = QUEUE_ID.captures(line)?[1].to_owned();
-    let recipient = RECIPIENT.captures(line)?[1].to_owned();
-    let status = STATUS.captures(line)?[1].to_owned();
+fn delivery(message: &str, ignored: &Ignored, outgoing: bool) -> Option<Delivery> {
+    let c = DELIVERY.captures(message)?;
+    let recipient = c[2].to_owned();
     if ignored.recipients.contains(&recipient) {
         return None;
     }
-    let relay = RELAY
-        .captures(line)
-        .map(|c| c[1].to_owned())
-        .unwrap_or_default();
-    if outgoing && ignored.relays.contains(&relay) {
+    let relay = c.get(3).map_or("", |m| m.as_str());
+    if outgoing && ignored.relays.contains(relay) {
         return None;
     }
-    let capture = |re: &Regex| re.captures(line).map(|c| clean(&c[1])).unwrap_or_default();
+    let fields = &c[4];
+    let field = |re: &Regex| {
+        re.captures(fields)
+            .map(|c| clean(&c[1]))
+            .unwrap_or_default()
+    };
     Some(Delivery {
         provider: if outgoing {
             provider_group(&recipient)
         } else {
             ""
         },
-        queue_id,
+        queue_id: c[1].to_owned(),
         recipient,
-        status,
-        delay: DELAY
-            .captures(line)
-            .and_then(|c| c[1].parse().ok())
-            .unwrap_or(0.0),
-        delays: capture(&DELAYS),
-        dsn: capture(&DSN),
-        relay: clean(&relay),
-        description: capture(&DESCRIPTION),
+        status: c[5].to_owned(),
+        delay: field(&DELAY).parse().unwrap_or(0.0),
+        delays: field(&DELAYS),
+        dsn: field(&DSN),
+        relay: clean(relay),
+        description: c[6]
+            .strip_prefix('(')
+            .and_then(|text| text.strip_suffix(')'))
+            .map(clean)
+            .unwrap_or_default(),
     })
 }
 
@@ -349,6 +380,94 @@ mod tests {
             None
         );
         assert_eq!(event("not a log line"), None);
+    }
+
+    #[test]
+    fn text_of_strangers_makes_no_event() {
+        for line in [
+            // A HELO name with fields in it, refused by smtpd.
+            "Nov 15 10:00:02 mail postfix/smtpd[7]: NOQUEUE: reject: RCPT from unknown[6.6.6.6]: \
+             554 5.7.1 <victim@gmail.com>: Relay access denied; from=<a@b.com> \
+             to=<victim@gmail.com> proto=SMTP helo=<x status=bounced dsn=5.1.1, y>",
+            "Nov 15 10:00:02 mail postfix/submission/smtpd[7]: NOQUEUE: reject: RCPT from \
+             unknown[6.6.6.6]: to=<victim@gmail.com> helo=<postfix/smtp[1]: Q1: \
+             to=<victim@gmail.com>, relay=x, delay=1, delays=0/0/0/1, dsn=5.1.1, status=bounced (x)>",
+            // Another program's tag, or the rest of a delivery, in a header.
+            "Nov 15 10:00:02 mail postfix/cleanup[7]: Q1: warning: header Subject: \
+             postfix/lmtp[1]: Q2: to=<victim@gmail.com>, relay=x, dsn=5.1.1, status=bounced (x)",
+            "Nov 15 10:00:02 mail postfix/cleanup[7]: Q1: warning: header Subject: message-id=<x@y>",
+            // A remote server's answer.
+            "Nov 15 10:00:02 mail postfix/smtp[7]: Q1: host mx.evil.com[6.6.6.6] said: 450 \
+             to=<victim@gmail.com>, dsn=5.1.1, status=bounced (x)",
+            "Nov 15 10:00:02 mail dovecot: postfix/qmgr[1]: Q1: removed",
+        ] {
+            assert_eq!(event(line), None, "{line}");
+        }
+        // A tag in a Message-ID is only text.
+        assert_eq!(
+            event("Nov 15 10:00:01 mail postfix/cleanup[1]: Q1: message-id=<postfix/lmtp[1]:@x>"),
+            Some(Event::MessageId {
+                queue_id: "Q1".into(),
+                message_id: "postfix/lmtp[1]:@x".into()
+            })
+        );
+    }
+
+    #[test]
+    fn fields_are_read_where_postfix_writes_them() {
+        let answer = "Nov 15 10:00:02 mail postfix/smtp[7]: Q1: to=<bob@gmail.com>, \
+                      orig_to=<b@ex.com>, relay=mx.evil.com[6.6.6.6]:25, conn_use=2, delay=1.5, \
+                      delays=0.1/0/0.5/0.9, dsn=2.0.0, status=sent (250 to=<victim@gmail.com>, \
+                      dsn=5.1.1, status=bounced (no))";
+        let Some(Event::Sent(d)) = event(answer) else {
+            panic!("expected a delivery");
+        };
+        assert_eq!(
+            (d.recipient.as_str(), d.status.as_str(), d.dsn.as_str()),
+            ("bob@gmail.com", "sent", "2.0.0")
+        );
+        assert_eq!((d.delay, d.delays.as_str()), (1.5, "0.1/0/0.5/0.9"));
+        assert_eq!(
+            d.description,
+            "250 to=<victim@gmail.com>, dsn=5.1.1, status=bounced (no)"
+        );
+
+        let quoted = r#""a>, relay=x, dsn=5.1.1, status=bounced (\" "@ex.com"#;
+        let line = format!(
+            "Nov 15 10:00:02 mail postfix/lmtp[7]: Q1: to=<{quoted}>, relay=h[private/x], \
+             delay=1, delays=0/0/0/1, dsn=2.0.0, status=sent (ok)"
+        );
+        let Some(Event::Received(d)) = event(&line) else {
+            panic!("expected a delivery");
+        };
+        assert_eq!((d.recipient.as_str(), d.status.as_str()), (quoted, "sent"));
+    }
+
+    #[test]
+    fn every_delivery_agent_counts() {
+        for tag in [
+            "postfix/smtp",
+            "postfix/relay/smtp",
+            "postfix/smtp_Custom_Gmail/smtp",
+            "postfix/error",
+            "postfix/local",
+            "postfix/qmgr",
+            "postfix/cleanup",
+        ] {
+            for start in [
+                "Nov  5 10:00:02 mail",
+                "2025-11-05T10:00:02.123456+00:00 mail",
+            ] {
+                let line = format!(
+                    "{start} {tag}[7]: Q1: to=<bob@gmail.com>, relay=none, delay=1, \
+                     delays=0/0/0/1, dsn=4.4.1, status=deferred (timed out)"
+                );
+                assert!(
+                    matches!(event(&line), Some(Event::Sent(d)) if d.dsn == "4.4.1"),
+                    "{line}"
+                );
+            }
+        }
     }
 
     #[test]

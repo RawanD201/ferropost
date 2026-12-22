@@ -11,7 +11,7 @@
 //!   `master.cf`.
 
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -20,7 +20,7 @@ use ferropost_store::multi_ip::{self as store, DedicatedIpRow};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use crate::postfix::{conf, edit_main_cf_at, write_if_changed};
+use crate::postfix::{conf, edit_main_cf_at};
 use crate::state::AppState;
 
 /// The job's name in the configuration.
@@ -116,6 +116,37 @@ async fn write_compose(state: &AppState, configs: &[DedicatedIp]) -> Result<()> 
     outcome
 }
 
+/// Writes the dedicated transports and what they need in `main.cf`, or
+/// neither.
+fn write_postfix_files(
+    main: &Path,
+    master: &Path,
+    configs: &[DedicatedIp],
+    main_ip: &str,
+) -> Result<()> {
+    let mut before = String::new();
+    let mut after = String::new();
+    edit_main_cf_at(main, |current| {
+        before = current.to_owned();
+        after = rules::apply_main(current, main_ip);
+        after.clone()
+    })?;
+    let written = crate::master_cf::edit(master, |c| rules::apply_master(c, configs));
+    if written.is_err() {
+        // Unless something else changed it since.
+        let restored = edit_main_cf_at(
+            main,
+            |now| {
+                if now == after { before } else { now.to_owned() }
+            },
+        );
+        if let Err(err) = restored {
+            tracing::error!(error = %format!("{err:#}"), "main.cf not put back after a failed multi-IP apply");
+        }
+    }
+    written.map(|_| ())
+}
+
 /// What `apply` did, and what to run on the host.
 pub struct Applied {
     pub domains: Vec<String>,
@@ -124,7 +155,7 @@ pub struct Applied {
 }
 
 /// Writes the compose file and Postfix's files for every active dedicated
-/// IP; on failure the Postfix files are put back.
+/// IP; Postfix's files change only once the compose file is written.
 pub async fn apply(state: &AppState) -> Result<Applied> {
     let _one = ONE.lock().await;
     let pg = &state.store.pg;
@@ -151,48 +182,20 @@ pub async fn apply(state: &AppState) -> Result<Applied> {
     store::set_status(pg, &pending, "applying").await?;
     let all: Vec<i32> = rows.iter().map(|r| r.id).collect();
     let configs: Vec<DedicatedIp> = rows.iter().map(as_config).collect();
-    let main = tokio::fs::read_to_string(&main_path)
-        .await
-        .unwrap_or_default();
 
     let outcome = async {
         write_compose(state, &configs).await?;
-        let (master_path, main_path, configs, ip) = (
-            master_path.clone(),
-            main_path.clone(),
-            configs.clone(),
-            main_ip(state),
-        );
-        tokio::task::spawn_blocking(move || -> Result<bool> {
-            let mut changed = edit_main_cf_at(&main_path, |c| rules::apply_main(c, &ip))?;
-            let current = std::fs::read_to_string(&master_path).context("read master.cf")?;
-            changed |=
-                write_if_changed(&master_path, &rules::apply_master(&current, &configs), None)?;
-            Ok(changed)
+        let ip = main_ip(state);
+        tokio::task::spawn_blocking(move || {
+            write_postfix_files(&main_path, &master_path, &configs, &ip)
         })
         .await
         .map_err(|e| anyhow!("write Postfix files: {e}"))?
     }
     .await;
     match outcome {
-        Ok(_) => Ok(applied),
+        Ok(()) => Ok(applied),
         Err(err) => {
-            let (main_path, master_path) = (main_path.clone(), master_path.clone());
-            let restored = tokio::task::spawn_blocking(move || -> Result<()> {
-                if !main.is_empty() {
-                    edit_main_cf_at(&main_path, |_| main.clone())?;
-                }
-                if !master.is_empty() {
-                    write_if_changed(&master_path, &master, None)?;
-                }
-                Ok(())
-            })
-            .await;
-            if !matches!(restored, Ok(Ok(()))) {
-                tracing::error!(
-                    "restoring main.cf and master.cf after a failed multi-IP apply failed"
-                );
-            }
             store::set_status(pg, &all, "failed").await?;
             Err(err)
         }
@@ -321,4 +324,27 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
             Err(err) => tracing::warn!(error = %format!("{err:#}"), "SNAT rules not installed"),
         }
     })]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes_both_files_or_neither() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (main, master) = (dir.path().join("main.cf"), dir.path().join("master.cf"));
+        std::fs::write(&main, "myhostname = mail.x.test\n").expect("main.cf");
+        let write = || write_postfix_files(&main, &master, &[], "172.66.1.100");
+        assert!(write().is_err(), "no master.cf");
+        assert_eq!(
+            std::fs::read_to_string(&main).expect("read"),
+            "myhostname = mail.x.test\n"
+        );
+        std::fs::write(&master, "smtp inet n - n - - smtpd\n").expect("master.cf");
+        write().expect("write");
+        let read = |path| std::fs::read_to_string(path).expect("read");
+        assert!(read(&main).contains("smtp_bind_address = 172.66.1.100\n"));
+        assert!(read(&master).contains(rules::MASTER_BEGIN));
+    }
 }

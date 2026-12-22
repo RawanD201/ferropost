@@ -3,6 +3,11 @@
 use std::io::{self, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Gives every write its own temporary file: two writers of one path must
+/// not share one.
+static WRITES: AtomicU64 = AtomicU64::new(0);
 
 /// Writes `content` to a temporary file next to `path` with `mode`, then
 /// renames it over `path`, so readers see the old or the new file, never
@@ -12,7 +17,8 @@ pub fn write_atomic(path: &Path, content: &[u8], mode: u32) -> io::Result<()> {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    let write = WRITES.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_file_name(format!(".{name}.{}.{write}.tmp", std::process::id()));
     let result = (|| {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
@@ -50,5 +56,24 @@ mod tests {
             1,
             "no temp left"
         );
+    }
+
+    #[test]
+    fn parallel_writers_leave_one_whole_file() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("map");
+        std::thread::scope(|scope| {
+            for byte in b'a'..=b'h' {
+                let path = &path;
+                scope.spawn(move || {
+                    for _ in 0..20 {
+                        write_atomic(path, &[byte; 5000], 0o600).expect("write");
+                    }
+                });
+            }
+        });
+        let content = std::fs::read(&path).expect("read");
+        assert_eq!(content.len(), 5000);
+        assert!(content.iter().all(|b| *b == content[0]));
     }
 }
