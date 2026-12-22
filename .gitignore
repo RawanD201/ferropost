@@ -23,14 +23,13 @@ redis-data/
 php-sock/
 webmail-data/
 core-data/
-conf/postfix/conf/vmail_ssl.map
-conf/postfix/conf/vmail_ssl.map.db
-conf/postfix/conf/extra.cf
+conf/postfix/conf/
 conf/postfix/sql/
 conf/core/fail2ban/
 conf/dovecot/conf.d/
 conf/rspamd/local.d/dkim_signing.conf
 conf/rspamd/local.d/redis.conf
+conf/rspamd/local.d/worker-controller.inc
 ssl-self-signed/cert.pem
 ssl-self-signed/key.pem
 core-rs/target/

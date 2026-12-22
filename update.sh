@@ -307,6 +307,10 @@ Update_Ferropost(){
     git add -u
     git commit -am "Before update on ${TIME}"  > /dev/null
 
+    # The database, Redis and webmail images in use, to drop those replaced.
+    local image images_before
+    images_before=$(${DOCKER_COMPOSE} config --images 2>/dev/null | grep -v '^ferropost/')
+
     # Fetch remote updates
     echo -e "\033[34m🔍 Fetching remote updates...\033[0m"
     git fetch origin || Red_Error "ERROR: git fetch failed, see the message above. Nothing was updated and the running version was left as it is."
@@ -326,7 +330,10 @@ Update_Ferropost(){
             ;;
         1)
             echo -e "\033[33m⚠️ Detected file conflicts, attempting automatic resolution...\033[0m"
-            git status --porcelain | grep -E "UD|DU" | awk '{print $2}' | xargs rm -v
+            # Deleted on one side: the state is the first column, not part of a name.
+            git diff --name-only --diff-filter=U -z | while IFS= read -r -d '' file; do
+                git status --porcelain -- "${file}" | grep -qE '^(UD|DU) ' && rm -v -- "${file}"
+            done
             git add -A
             git commit -m "After update on ${TIME}"  > /dev/null
             git checkout . 
@@ -384,6 +391,8 @@ Update_Ferropost(){
     sleep 3
     ${DOCKER_COMPOSE} down
     Rename_Install
+    # Dovecot 2.3's copy of the database password.
+    rm -f conf/dovecot/conf.d/dovecot-sql.conf.ext
 
     echo -e "Starting Ferropost, please wait..."
     ${DOCKER_COMPOSE} up -d
@@ -400,6 +409,9 @@ Update_Ferropost(){
             if [ -n "${old_id}" ] && [ "${old_id}" != "$(Image_Id "ferropost/${name}:local")" ]; then
                 docker image rm "${old_id}" > /dev/null 2>&1
             fi
+        done
+        for image in $(comm -23 <(sort -u <<< "${images_before}") <(${DOCKER_COMPOSE} config --images | sort -u)); do
+            docker image rm "${image}" > /dev/null 2>&1
         done
     else
         echo -e "\033[31m❌ The code was updated, but Ferropost did not start. Check the messages above and the container logs, then run: ${DOCKER_COMPOSE} up -d\033[0m"
