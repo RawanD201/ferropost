@@ -11,7 +11,7 @@
 # The tag is a hash of the committed files the image is made from, so an
 # image is only ever used with the code it was built from. With local changes
 # to those files there is no such tag, and the image is built here.
-# FERROPOST_BUILD=1 always builds here.
+# FERROPOST_BUILD=1 always builds here, also with too little memory.
 
 cd "$(dirname "$0")" || exit 1
 
@@ -65,6 +65,11 @@ Pull() {
     return 1
 }
 
+# Free memory and swap for compiling the core, 3 GB.
+Enough_Memory() {
+    awk '/^(MemAvailable|SwapFree):/ { kb += $2 } END { exit !(kb >= 3000000) }' /proc/meminfo
+}
+
 Get_Image() {
     local name=$1 key
     if [ "${FERROPOST_BUILD}" != "1" ] && key=$(Image_Key "${name}"); then
@@ -75,6 +80,11 @@ Get_Image() {
             return 0
         fi
         echo "No published ${name} image for this version could be downloaded."
+    fi
+    if [ "${name}" = core ] && [ "${FERROPOST_BUILD}" != "1" ] && ! Enough_Memory; then
+        echo "Building the core image here needs about 3 GB of free memory or swap, this server would come to a halt." >&2
+        echo "A new version is published within the hour: try again later. Or add swap, or build anyway with FERROPOST_BUILD=1." >&2
+        return 1
     fi
     echo "Building the ${name} image, this can take several minutes..."
     ${DOCKER_COMPOSE:-docker compose} build "${name}"
