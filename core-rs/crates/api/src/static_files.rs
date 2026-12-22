@@ -50,10 +50,12 @@ pub fn content_type(path: &Path) -> &'static str {
 }
 
 /// A request path as a file path below a folder: no traversal, no
-/// encoded or hidden names.
+/// encoded or hidden names, and no second leading slash: joining an absolute
+/// path would replace the folder.
 pub fn relative(path: &str) -> Option<&str> {
     let rel = path.strip_prefix('/')?;
-    let safe = !rel.contains(['\\', '%', '\0'])
+    let safe = !rel.starts_with('/')
+        && !rel.contains(['\\', '%', '\0'])
         && rel
             .split('/')
             .all(|segment| segment != ".." && !(segment.starts_with('.') && segment.len() > 1));
@@ -181,6 +183,7 @@ mod tests {
         assert_eq!(relative("/../.env"), None);
         assert_eq!(relative("/static/%2e%2e/x"), None);
         assert_eq!(relative("/.env"), None);
+        assert_eq!(relative("//etc/passwd"), None);
         assert_eq!(relative("/a/.git/config"), None);
         assert_eq!(content_type(Path::new("x.WOFF2")), "font/woff2");
         assert_eq!(content_type(Path::new("noext")), "application/octet-stream");
