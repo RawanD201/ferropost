@@ -9,7 +9,10 @@
 //! The same wrong password counts once, so a phone that keeps trying an old
 //! one blocks nobody. When Redis is away, logins go on uncounted.
 
+use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use axum::Json;
 use axum::extract::Request;
@@ -19,6 +22,7 @@ use ferropost_store::ratelimit;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::auth::bearer_token;
 use crate::state::AppState;
@@ -30,6 +34,8 @@ const LIMIT: i64 = 20;
 const WINDOW_SECS: i64 = 3600;
 const BLOCK_SECS: i64 = 3600;
 const MAX_BODY: usize = 16 * 1024;
+/// Most of a login name that is logged: it is whatever the client sent.
+const LOGGED_LOGIN: usize = 255;
 
 /// The key Dovecot shows, made from `REDISPASS` on both sides.
 pub fn key(redis_password: &str) -> String {
@@ -127,6 +133,44 @@ fn client(state: &AppState, ip: IpAddr) -> Option<String> {
     }
 }
 
+/// Whether `ip` stands for one client, so that limits may apply to it.
+pub fn is_counted(state: &AppState, ip: IpAddr) -> bool {
+    client(state, ip).is_some()
+}
+
+/// A few places for each client, for work it may not do too much of at once.
+pub struct Places {
+    each: usize,
+    taken: Mutex<HashMap<String, Arc<Semaphore>>>,
+}
+
+impl Places {
+    pub fn new(each: usize) -> Self {
+        Self {
+            each,
+            taken: Mutex::default(),
+        }
+    }
+
+    /// A place until the permit is dropped; `None` when none got free in
+    /// time.
+    pub async fn take(&self, client: String, wait: Duration) -> Option<OwnedSemaphorePermit> {
+        let places = {
+            let mut taken = self.taken.lock().unwrap_or_else(PoisonError::into_inner);
+            // Permits and waiting clients hold theirs.
+            taken.retain(|_, places| Arc::strong_count(places) > 1);
+            taken
+                .entry(client)
+                .or_insert_with(|| Arc::new(Semaphore::new(self.each)))
+                .clone()
+        };
+        tokio::time::timeout(wait, places.acquire_owned())
+            .await
+            .ok()?
+            .ok()
+    }
+}
+
 /// Whether logins from `ip` are refused for now.
 pub async fn blocked(state: &AppState, ip: IpAddr) -> bool {
     let Some(client) = client(state, ip) else {
@@ -158,11 +202,34 @@ pub async fn failed(state: &AppState, ip: IpAddr, login: &str, password: &str) {
             && ratelimit::first_in_window(redis, &format!("maillogin:blocked:{client}"), BLOCK_SECS)
                 .await?
         {
-            tracing::warn!(%client, %login, "mail logins blocked for an hour: too many wrong passwords");
+            let login: String = login.chars().take(LOGGED_LOGIN).collect();
+            // Quoted: it may hold line breaks.
+            tracing::warn!(%client, ?login, "mail logins blocked for an hour: too many wrong passwords");
         }
         anyhow::Ok(())
     };
     if let Err(err) = done.await {
         tracing::warn!(error = %format!("{err:#}"), "wrong mail password not counted");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn places_are_per_client() {
+        let wait = Duration::from_millis(20);
+        let places = Places::new(2);
+        let first = places.take("a".to_owned(), wait).await;
+        let second = places.take("a".to_owned(), wait).await;
+        assert!(first.is_some() && second.is_some());
+        assert!(places.take("a".to_owned(), wait).await.is_none());
+        assert!(places.take("b".to_owned(), wait).await.is_some());
+        drop(first);
+        assert!(places.take("a".to_owned(), wait).await.is_some());
+        drop(second);
+        let _last = places.take("c".to_owned(), wait).await;
+        assert_eq!(places.taken.lock().expect("lock").len(), 1, "free ones go");
     }
 }

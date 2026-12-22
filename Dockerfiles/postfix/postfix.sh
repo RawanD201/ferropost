@@ -2,16 +2,21 @@
 
 trap "postfix stop" EXIT
 
-if ! grep -q "rotate_log.sh" /var/spool/cron/crontabs/root; then
+# cron does not pass the container's environment on: the time zone and the days
+# to keep logs go into the line. One of an older start is replaced.
+CRONTAB=/var/spool/cron/crontabs/root
+ROTATE="00 00 * * * TZ=${TZ//[^A-Za-z0-9_+\/:-]/} RETENTION_DAYS=${RETENTION_DAYS//[^0-9]/} bash /rotate_log.sh >> /var/log/mail/rotate_log.log 2>&1"
+if ! grep -qxF "${ROTATE}" "${CRONTAB}" 2>/dev/null; then
     chmod +x /rotate_log.sh
-    echo "00 00 * * * bash /rotate_log.sh >> /var/log/mail/rotate_log.log 2>&1" >> /var/spool/cron/crontabs/root
-    chmod 600 /var/spool/cron/crontabs/root
-    chown root:crontab /var/spool/cron/crontabs/root     
+    OTHER_JOBS=$(grep -v "rotate_log.sh" "${CRONTAB}" 2>/dev/null)
+    printf '%s\n' ${OTHER_JOBS:+"${OTHER_JOBS}"} "${ROTATE}" > "${CRONTAB}"
+    chmod 600 "${CRONTAB}"
+    chown root:crontab "${CRONTAB}"
     /usr/bin/supervisorctl restart cron
 fi
 
-# Writes one lookup map. The maps hold the database password: Postfix opens
-# them as root, nobody outside its group may read them.
+# Writes one lookup map. The maps hold the database password: only root and
+# Postfix's group, which proxymap runs in, may read them.
 Write_Map() {
     local file="/etc/postfix/sql/$1"
     touch "${file}"
@@ -83,6 +88,15 @@ if [ -z "${CHECK_MYHOSTNAME}" ]; then
   echo >> /etc/postfix/main.cf
   echo -e "\n# User Overrides-configuration" >> /etc/postfix/main.cf
   echo "myhostname = ${FERROPOST_HOSTNAME}" >> /etc/postfix/main.cf
+fi
+
+# Lines of older versions (relays, dedicated IPs, own settings) looked the SQL
+# maps up without proxymap. In place: the file is mounted by itself.
+if grep -Eq '(^|[^:])pgsql:/etc/postfix/sql/' /etc/postfix/main.cf; then
+  MAIN_TMP=$(mktemp)
+  sed -E 's#(^|[^:])pgsql:/etc/postfix/sql/#\1proxy:pgsql:/etc/postfix/sql/#g' /etc/postfix/main.cf > "${MAIN_TMP}"
+  [ -s "${MAIN_TMP}" ] && cat "${MAIN_TMP}" > /etc/postfix/main.cf
+  rm -f "${MAIN_TMP}"
 fi
 
 if [ ! -f "/etc/postfix/conf/vmail_ssl.map" ]; then

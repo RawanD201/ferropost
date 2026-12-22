@@ -6,7 +6,8 @@
 //! reversible copy; the audit log never records passwords; `update` keeps
 //! fields it is not given; the domain must exist and local parts are
 //! validated; batch creation uses a secure random generator and only reports
-//! mailboxes it actually created.
+//! mailboxes it actually created; the mail of a deleted mailbox is kept under
+//! another name, where a new mailbox with the same address does not see it.
 
 use axum::Router;
 use axum::extract::State;
@@ -17,7 +18,8 @@ use ferropost_domain::audit::LogType;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::mail::{is_safe_hostname, mx_hostname_fallback};
 use ferropost_domain::mailboxes::{
-    DEFAULT_QUOTA, ImportEntry, Mailbox, export, is_password_hash, local_part_valid, parse_import,
+    DEFAULT_QUOTA, ImportEntry, Mailbox, existing_local_part_valid, export, is_password_hash,
+    local_part_valid, parse_import,
 };
 use ferropost_domain::paging::Page;
 use ferropost_sender::smtp::{decode_mailbox_password, mailbox_credentials, random_password};
@@ -185,9 +187,9 @@ struct MailboxBody {
     quota_active: Option<i64>,
 }
 
-fn local_part(value: &Option<String>) -> Result<String, ApiError> {
+fn local_part(value: &Option<String>, valid: fn(&str) -> bool) -> Result<String, ApiError> {
     let local = validate::required("local_part", value)?.to_ascii_lowercase();
-    if !local_part_valid(&local) {
+    if !valid(&local) {
         return Err(ApiError::Validation(format!(
             "The local_part value `{local}` is not a valid mailbox name"
         )));
@@ -211,7 +213,7 @@ async fn create(
     ApiBody(body): ApiBody<MailboxBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
     let domain = known_domain(&state, &lang, &body.domain).await?;
-    let local = local_part(&body.local_part)?;
+    let local = local_part(&body.local_part, local_part_valid)?;
     let password = validate::required("password", &body.password)?;
     check_password(password)?;
     let username = format!("{local}@{domain}");
@@ -286,7 +288,7 @@ async fn update(
     ApiBody(body): ApiBody<MailboxBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
     let domain = validate::required("domain", &body.domain)?.to_ascii_lowercase();
-    let local = local_part(&body.local_part)?;
+    let local = local_part(&body.local_part, existing_local_part_valid)?;
     let username = format!("{local}@{domain}");
     let new_credentials = match body
         .password
@@ -521,6 +523,36 @@ struct DeleteBody {
     emails: Option<Vec<String>>,
 }
 
+/// Puts the mail of deleted mailboxes aside, before anyone can make a new
+/// mailbox of the same name.
+async fn set_mail_aside(state: &AppState, deleted: Vec<String>) {
+    let state = state.clone();
+    let done = tokio::task::spawn_blocking(move || {
+        for username in &deleted {
+            let Some((local, domain)) = username.rsplit_once('@') else {
+                continue;
+            };
+            if !existing_local_part_valid(local) || !is_safe_hostname(domain) {
+                continue;
+            }
+            let dir = crate::maildir::dir(&state, domain, local);
+            match crate::maildir::set_aside(&dir) {
+                Ok(Some(to)) => {
+                    tracing::info!(%username, path = %to.display(), "mail of the deleted mailbox kept");
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    tracing::warn!(%username, path = %dir.display(), %err, "mail of the deleted mailbox not put aside");
+                }
+            }
+        }
+    })
+    .await;
+    if let Err(err) = done {
+        tracing::warn!(%err, "mail of deleted mailboxes not put aside");
+    }
+}
+
 async fn delete(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -548,6 +580,7 @@ async fn delete(
         )));
     }
     let deleted = store::delete_many(&state.store.pg, &emails).await?;
+    set_mail_aside(&state, deleted.clone()).await;
     crate::maildir::end_sessions(&state, deleted.clone());
     for email in &deleted {
         audit

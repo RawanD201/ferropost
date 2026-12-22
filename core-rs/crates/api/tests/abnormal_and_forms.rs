@@ -242,6 +242,9 @@ async fn abnormal_recipients_languages_and_form() {
         h.core_dir().join("languages/settings.json"),
     )
     .expect("settings");
+    let japanese = h.core_dir().join("languages/ja");
+    std::fs::create_dir_all(&japanese).expect("ja");
+    std::fs::write(japanese.join("server.json"), "{}").expect("pack");
     let r = call(&app, "/api/languages/get", &[], false).await;
     assert_eq!(
         r.body["data"]["available_languages"][0]["name"], "en",

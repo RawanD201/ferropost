@@ -150,16 +150,16 @@ fn parse_lines(content: &str) -> Vec<ImportedContact> {
         .collect()
 }
 
-/// Reads a JSON attributes column: undoes CSV quote doubling, then flattens
-/// the object to string values. Not an object → `None`.
+/// Reads a JSON attributes column, also one whose quotes are still doubled
+/// as in a CSV file, and flattens the object to string values. Not an
+/// object → `None`.
 pub fn parse_attributes(raw: &str) -> Option<BTreeMap<String, String>> {
-    let cleaned = raw.replace("\"\"", "\"");
-    let cleaned = cleaned.trim_matches('"');
-    if cleaned == "{}" {
-        return Some(BTreeMap::new());
-    }
-    let value: serde_json::Value = serde_json::from_str(cleaned).ok()?;
-    let object = value.as_object()?;
+    type Object = serde_json::Map<String, serde_json::Value>;
+    // As it is first: undoing the doubling would break empty values (`""`).
+    let object: Object = serde_json::from_str(raw).ok().or_else(|| {
+        let cleaned = raw.replace("\"\"", "\"");
+        serde_json::from_str(cleaned.trim_matches('"')).ok()
+    })?;
     Some(
         object
             .iter()
@@ -216,8 +216,7 @@ pub fn limit_attributes(
         .collect()
 }
 
-/// Keeps one entry per address (the constraint is `UNIQUE(group_id, email)`,
-/// case-sensitive). `keep_last` is for an overwriting import, where the last
+/// Keeps one entry per address, in any letter case. `keep_last` is for an overwriting import, where the last
 /// row for an address wins; otherwise the first wins.
 pub fn dedupe(contacts: Vec<ImportedContact>, keep_last: bool) -> Vec<ImportedContact> {
     let mut seen = HashSet::new();
@@ -225,14 +224,14 @@ pub fn dedupe(contacts: Vec<ImportedContact>, keep_last: bool) -> Vec<ImportedCo
         let mut reversed: Vec<_> = contacts
             .into_iter()
             .rev()
-            .filter(|c| seen.insert(c.email.clone()))
+            .filter(|c| seen.insert(c.email.to_lowercase()))
             .collect();
         reversed.reverse();
         reversed
     } else {
         contacts
             .into_iter()
-            .filter(|c| seen.insert(c.email.clone()))
+            .filter(|c| seen.insert(c.email.to_lowercase()))
             .collect()
     };
     out.shrink_to_fit();
@@ -300,6 +299,13 @@ mod tests {
         assert_eq!(a["l"], "[1,2]");
         assert_eq!(parse_attributes("{}"), Some(BTreeMap::new()));
         assert_eq!(parse_attributes("[1]"), None);
+        for raw in [
+            r#"{"name": "Ann", "city": ""}"#,
+            r#""{""name"": ""Ann"", ""city"": """"}""#,
+        ] {
+            let a = parse_attributes(raw).expect(raw);
+            assert_eq!((a["name"].as_str(), a["city"].as_str()), ("Ann", ""));
+        }
     }
 
     #[test]

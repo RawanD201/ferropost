@@ -11,10 +11,10 @@
 
 use std::collections::HashSet;
 
-use axum::Extension;
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{FromRequestParts, State};
 use axum::http::HeaderMap;
+use axum::http::request::Parts;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
 use ferropost_domain::contacts::is_valid_email;
@@ -455,6 +455,23 @@ async fn authorize(
     Ok(api)
 }
 
+/// The API a request's key belongs to. Taken before the body, so that only
+/// key holders can make the server hold one.
+struct Caller(ApiKey);
+
+impl FromRequestParts<AppState> for Caller {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let Ok(Lang(lang)) = Lang::from_request_parts(parts, state).await;
+        let ip = *parts
+            .extensions
+            .get::<ClientIp>()
+            .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
+        authorize(state, &lang, &parts.headers, ip).await.map(Self)
+    }
+}
+
 /// The sender to use: the API's own, or another mailbox on its domain.
 async fn sender(
     state: &AppState,
@@ -551,11 +568,9 @@ struct SendBody {
 async fn send(
     State(state): State<AppState>,
     Lang(lang): Lang,
-    Extension(ip): Extension<ClientIp>,
-    headers: HeaderMap,
+    Caller(api): Caller,
     ApiBody(body): ApiBody<SendBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    let api = authorize(&state, &lang, &headers, ip).await?;
     let recipient = body.recipient.as_deref().map(str::trim).unwrap_or_default();
     if !is_valid_email(recipient) {
         return Err(ApiError::Coded(
@@ -612,11 +627,9 @@ struct BatchBody {
 async fn batch_send(
     State(state): State<AppState>,
     Lang(lang): Lang,
-    Extension(ip): Extension<ClientIp>,
-    headers: HeaderMap,
+    Caller(api): Caller,
     ApiBody(body): ApiBody<BatchBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    let api = authorize(&state, &lang, &headers, ip).await?;
     let given = body.recipients.unwrap_or_default();
     if given.is_empty() {
         return Err(ApiError::Coded(

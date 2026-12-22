@@ -94,12 +94,15 @@ pub async fn clear(pg: &PgPool) -> Result<u64> {
         .rows_affected())
 }
 
-/// Counts one more failure for each `(address, reason)`, in one statement.
+/// Counts one more failure for each `(address, reason)`, in one statement;
+/// an address then has at least `at_least` of them ([`BLOCKING_COUNT`] blocks it
+/// at once).
 pub async fn record_failures(
     pg: &PgPool,
     failures: &[(String, String)],
     add_type: i32,
     base_description: &str,
+    at_least: i32,
     now: i32,
 ) -> Result<u64> {
     if failures.is_empty() {
@@ -119,15 +122,16 @@ pub async fn record_failures(
         .unzip();
     Ok(sqlx::query(
         "INSERT INTO abnormal_recipient (recipient, count, add_type, description, create_time)
-         SELECT e, 1, $3, d, $4 FROM unnest($1::text[], $2::text[]) AS f(e, d)
+         SELECT e, $5, $3, d, $4 FROM unnest($1::text[], $2::text[]) AS f(e, d)
          ON CONFLICT (recipient) DO UPDATE
-            SET count = abnormal_recipient.count + 1, add_type = EXCLUDED.add_type,
+            SET count = GREATEST(abnormal_recipient.count + 1, EXCLUDED.count), add_type = EXCLUDED.add_type,
                 description = EXCLUDED.description",
     )
     .bind(&emails)
     .bind(&reasons)
     .bind(add_type as i16)
     .bind(now)
+    .bind(at_least)
     .execute(pg)
     .await?
     .rows_affected())

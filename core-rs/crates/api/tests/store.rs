@@ -109,4 +109,31 @@ async fn store() {
         abnormal::bounced_between(pg, 1, 3).await.expect("bounces"),
         [("gone@x.test".to_owned(), "no such user".to_owned())]
     );
+
+    // --- Letter case --------------------------------------------------------
+    subscriptions::upsert_subscriber(pg, "Case@x.test", 902, &serde_json::json!({}), 1, 1)
+        .await
+        .expect("subscribe");
+    subscriptions::unsubscribe(pg, "case@X.test", &[902], 0, 0, 2)
+        .await
+        .expect("leave");
+    let membership = |email: &'static str| async move {
+        subscriptions::membership(pg, email, 902)
+            .await
+            .expect("membership")
+    };
+    assert_eq!(membership("case@x.test").await, Some((0, 1)));
+    subscriptions::upsert_subscriber(pg, "case@x.test", 902, &serde_json::json!({}), 1, 3)
+        .await
+        .expect("subscribe again");
+    subscriptions::confirm(pg, "case@x.test", 902, 3)
+        .await
+        .expect("confirm");
+    assert_eq!(membership("CASE@x.test").await, Some((1, 1)));
+    assert_eq!(membership("other@x.test").await, None);
+    assert_eq!(
+        count(pg, "SELECT COUNT(*) FROM bm_contacts WHERE group_id = 902").await,
+        1,
+        "one contact whatever the letter case"
+    );
 }

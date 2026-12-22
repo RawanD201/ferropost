@@ -4,10 +4,12 @@ use anyhow::Result;
 use ferropost_domain::mail::mx_hostname_fallback;
 use sqlx::PgPool;
 
-/// The mail host set for a domain, or for a mail host itself.
+/// The mail host set for a domain, or for a mail host itself. The domain of
+/// that name counts first: it may also be the mail host of others.
 async fn configured_host(pg: &PgPool, name: &str) -> Result<Option<String>> {
     Ok(sqlx::query_scalar(
-        "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> '' LIMIT 1",
+        "SELECT a_record FROM domain WHERE (domain = $1 OR a_record = $1) AND a_record <> ''
+         ORDER BY (domain = $1) DESC LIMIT 1",
     )
     .bind(name)
     .fetch_optional(pg)

@@ -1,5 +1,7 @@
 FROM debian:trixie-slim
 
+LABEL org.opencontainers.image.source="https://github.com/RawanD201/ferropost"
+
 ARG DEBIAN_FRONTEND=noninteractive
 ENV LC_ALL=C
 

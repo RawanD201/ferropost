@@ -6,6 +6,7 @@
 //! modification time changes.
 
 use std::collections::HashMap;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -111,7 +112,7 @@ impl EnvFile {
         };
         // Held while writing, so no reload sees the file half written.
         let mut state = self.state.write().unwrap_or_else(|e| e.into_inner());
-        std::fs::write(&self.path, rewrite(&content, changes))?;
+        overwrite(&self.path, rewrite(&content, changes).as_bytes())?;
         let (values, mtime) = read(&self.path)?;
         state.values = Arc::new(values);
         state.mtime = Some(mtime);
@@ -162,6 +163,32 @@ fn read(path: &Path) -> std::io::Result<(HashMap<String, String>, SystemTime)> {
     Ok((parse(&std::fs::read_to_string(path)?), mtime))
 }
 
+/// Replaces the file's content in place without emptying it first: with a
+/// full disk the settings, passwords included, would be gone. The room a
+/// longer content needs is taken before anything is overwritten.
+fn overwrite(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    let old = file.seek(SeekFrom::End(0))?;
+    let new = content.len() as u64;
+    if new > old {
+        // Blank lines, which mean nothing should this be cut short.
+        let blank = vec![b'\n'; (new - old) as usize];
+        if let Err(err) = file.write_all(&blank).and_then(|()| file.sync_all()) {
+            let _ = file.set_len(old);
+            return Err(err);
+        }
+    }
+    file.rewind()?;
+    file.write_all(content)?;
+    file.set_len(new)?;
+    file.sync_all()
+}
+
 /// The file with `changes` applied (see [`EnvFile::update`]).
 pub fn rewrite(content: &str, changes: &[(&str, &str)]) -> String {
     let mut pending: Vec<(&str, &str)> = changes.to_vec();
@@ -205,7 +232,6 @@ pub fn parse(content: &str) -> HashMap<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
 
     #[test]
     fn rewrite_replaces_the_first_line_of_a_key_and_appends_new_ones() {
@@ -221,6 +247,16 @@ mod tests {
         env.update(&[("B", "5")]).expect("update");
         assert_eq!(env.get("B").as_deref(), Some("5"));
         assert!(env.update(&[("B", "x\nEVIL=1")]).is_err());
+    }
+
+    #[test]
+    fn overwrite_grows_and_shrinks_the_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join(".env");
+        for content in ["A=1\n", "A=1\nB=a longer one\n", "B=2\n", ""] {
+            overwrite(&path, content.as_bytes()).expect("write");
+            assert_eq!(std::fs::read_to_string(&path).expect("read"), content);
+        }
     }
 
     #[test]

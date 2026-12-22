@@ -1,5 +1,7 @@
 FROM debian:trixie-slim
 
+LABEL org.opencontainers.image.source="https://github.com/RawanD201/ferropost"
+
 ARG DEBIAN_FRONTEND=noninteractive
 # A newer minor version makes the build fail, so that it is looked at first.
 ARG RSPAMD_VERSION=4.3

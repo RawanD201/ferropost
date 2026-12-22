@@ -68,7 +68,9 @@ fn fields(row: &ExportRow) -> [String; 4] {
 
 pub fn render(rows: &[ExportRow], format: Format) -> Result<Vec<u8>> {
     match format {
-        Format::Csv => {
+        // TXT is the same text: an import finds the columns by the header, and
+        // without it would take everyone for subscribed.
+        Format::Csv | Format::Txt => {
             let mut writer = csv::Writer::from_writer(Vec::new());
             writer.write_record(HEADERS)?;
             for row in rows {
@@ -76,12 +78,6 @@ pub fn render(rows: &[ExportRow], format: Format) -> Result<Vec<u8>> {
             }
             writer.into_inner().context("finish csv")
         }
-        Format::Txt => Ok(rows
-            .iter()
-            .map(|row| fields(row).join(","))
-            .collect::<Vec<_>>()
-            .join("\n")
-            .into_bytes()),
         Format::Excel => {
             let mut workbook = rust_xlsxwriter::Workbook::new();
             let sheet = workbook.add_worksheet();
@@ -206,7 +202,12 @@ mod tests {
     fn txt_and_excel() {
         let rows = [row("a@x.com", "{}", 1), row("b@x.com", "{}", 0)];
         let txt = String::from_utf8(render(&rows, Format::Txt).expect("txt")).expect("utf8");
-        assert_eq!(txt, "a@x.com,{},1,\nb@x.com,{},0,");
+        let back = ferropost_domain::contacts::parse_contacts(
+            &txt,
+            ferropost_domain::contacts::ImportSource::File,
+        );
+        let active: Vec<i32> = back.iter().map(|c| c.active).collect();
+        assert_eq!(active, [1, 0], "who left stays unsubscribed: {txt}");
         let xlsx = render(&rows, Format::Excel).expect("xlsx");
         assert_eq!(&xlsx[..2], b"PK", "xlsx is a zip container");
     }

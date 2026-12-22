@@ -88,6 +88,11 @@ async fn mailboxes() {
             412,
             "The local_part value `a b` is not a valid mailbox name",
         ),
+        (
+            json!({"local_part": "ann+shop"}),
+            412,
+            "The local_part value `ann+shop` is not a valid mailbox name",
+        ),
     ] {
         let r = post(&app, "/api/mailbox/create", auth, with(patch.clone())).await;
         assert_eq!(
@@ -377,6 +382,30 @@ async fn mailboxes() {
         .await
         .expect("clean");
 
+    // A mailbox with a + from an older version can still be changed.
+    sqlx::query(
+        "INSERT INTO mailbox (username, password, password_encode, full_name, maildir, quota, local_part, domain, create_time, update_time)
+         VALUES ('old+tag@example.test', '', '', 'old', '', 0, 'old+tag', 'example.test', 1, 1)",
+    )
+    .execute(pg)
+    .await
+    .expect("older mailbox");
+    let r = post(
+        &app,
+        "/api/mailbox/update",
+        auth,
+        json!({"domain": "example.test", "local_part": "old+tag", "active": 0}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    sqlx::query("DELETE FROM mailbox WHERE username = 'old+tag@example.test'")
+        .execute(pg)
+        .await
+        .expect("clean");
+
+    let moved_dir = vmail.join("example.test/moved");
+    std::fs::create_dir_all(&moved_dir).expect("maildir");
+    std::fs::write(moved_dir.join("mail"), "old mail").expect("mail");
     let r = post(&app, "/api/mailbox/delete", auth, json!({"emails": []})).await;
     assert_eq!(r.body["msg"], "Email addresses cannot be empty");
     let r = post(
@@ -387,6 +416,20 @@ async fn mailboxes() {
     )
     .await;
     assert_eq!(r.body["msg"], "Successfully deleted 2 mailbox(es)");
+    assert!(
+        !moved_dir.exists(),
+        "a new moved@ must not open the old mail"
+    );
+    let kept = std::fs::read_dir(vmail.join("example.test"))
+        .expect("domain dir")
+        .flatten()
+        .find(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("moved#deleted-")
+        })
+        .expect("the old mail is kept");
+    assert_eq!(read(&kept.path().join("mail")), "old mail");
 
     // The audit log never holds a password.
     tokio::time::sleep(Duration::from_millis(200)).await;

@@ -196,8 +196,8 @@ pub struct Audience<'a> {
 
 /// Confirmed, subscribed contacts of the audience, oldest first, with
 /// whether the address bounced repeatedly (`abnormal_recipient`). Addresses
-/// compare without case: `Bob@x.com` is out when `bob@x.com` is blocked or
-/// has unsubscribed from the group.
+/// compare without case: `Bob@x.com` and `bob@x.com` get one mail, and none
+/// when either is blocked or has unsubscribed from the group.
 async fn audience(
     tx: &mut Transaction<'_, Postgres>,
     a: &Audience<'_>,
@@ -211,14 +211,17 @@ async fn audience(
         crate::groups::tag_filter_sql(a.tag_logic)
     };
     Ok(sqlx::query_as(&format!(
-        "SELECT c.email, EXISTS (SELECT 1 FROM abnormal_recipient ar
-                                  WHERE lower(ar.recipient) = lower(c.email) AND ar.count >= 3)
-           FROM bm_contacts c
-          WHERE c.group_id = $1 AND c.active = 1 AND c.status = 1 AND {tag_filter}
-            AND NOT EXISTS (SELECT 1 FROM bm_contacts u
-                             WHERE u.group_id = $1 AND lower(u.email) = lower(c.email)
-                               AND u.active = 0)
-          ORDER BY c.id"
+        "SELECT email, blocked FROM (
+             SELECT DISTINCT ON (lower(c.email)) c.id, c.email,
+                    EXISTS (SELECT 1 FROM abnormal_recipient ar
+                             WHERE lower(ar.recipient) = lower(c.email) AND ar.count >= 3) AS blocked
+               FROM bm_contacts c
+              WHERE c.group_id = $1 AND c.active = 1 AND c.status = 1 AND {tag_filter}
+                AND NOT EXISTS (SELECT 1 FROM bm_contacts u
+                                 WHERE u.group_id = $1 AND lower(u.email) = lower(c.email)
+                                   AND u.active = 0)
+              ORDER BY lower(c.email), c.id) one
+          ORDER BY id"
     ))
     .bind(a.group_id)
     .bind(&tags)
@@ -722,13 +725,14 @@ pub async fn release_task(pg: &PgPool, task_id: i32) -> Result<u64> {
     )
 }
 
-/// Claims up to `limit` recipients that may be sent now, in queue order.
+/// Claims up to `limit` recipients that may be sent now: new ones in queue
+/// order, then those put off, by the time they are due.
 pub async fn claim(pg: &PgPool, task_id: i32, limit: i64, now: i64) -> Result<Vec<(i32, String)>> {
     let mut rows: Vec<(i32, String)> = sqlx::query_as(
         "UPDATE recipient_info r SET is_sent = 2
            FROM (SELECT id FROM recipient_info
                   WHERE task_id = $1 AND is_sent = 0 AND sent_time <= $3
-                  ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED) c
+                  ORDER BY sent_time, id LIMIT $2 FOR UPDATE SKIP LOCKED) c
           WHERE r.id = c.id
          RETURNING r.id, r.recipient",
     )
@@ -817,6 +821,23 @@ pub async fn postpone(pg: &PgPool, id: i32, not_before: i64) -> Result<()> {
     Ok(())
 }
 
+/// [`postpone`] for many: `(recipient, not before)`.
+pub async fn postpone_all(pg: &PgPool, later: &[(i32, i64)]) -> Result<()> {
+    if later.is_empty() {
+        return Ok(());
+    }
+    let (ids, times): (Vec<i32>, Vec<i32>) = later.iter().map(|(id, at)| (id, *at as i32)).unzip();
+    sqlx::query(
+        "UPDATE recipient_info r SET is_sent = 0, sent_time = l.at
+           FROM unnest($1::int[], $2::int[]) AS l(id, at) WHERE r.id = l.id",
+    )
+    .bind(ids)
+    .bind(times)
+    .execute(pg)
+    .await?;
+    Ok(())
+}
+
 /// What is left of a campaign's queue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::FromRow)]
 pub struct Remaining {
@@ -888,7 +909,8 @@ pub async fn contacts_for(
 /// within 36 hours (and up to a week while deliveries are still being
 /// logged). Large ones are counted less often: a second later per thousand
 /// recipients, at most every 15 minutes. The deferred count is of messages
-/// still deferred. Returns how many campaigns were updated.
+/// still deferred; the others never fall, as old log lines are deleted while
+/// a campaign is still counted. Returns how many campaigns were updated.
 pub async fn refresh_stats(pg: &PgPool, now: i64) -> Result<u64> {
     Ok(sqlx::query(
         "WITH due AS (
@@ -911,8 +933,9 @@ pub async fn refresh_stats(pg: &PgPool, now: i64) -> Result<u64> {
               GROUP BY ri.task_id
          )
          UPDATE email_tasks t
-            SET sends_count = COALESCE(c.sends, 0), delivered_count = COALESCE(c.delivered, 0),
-                bounced_count = COALESCE(c.bounced, 0), deferred_count = COALESCE(c.deferred, 0),
+            SET sends_count = GREATEST(t.sends_count, c.sends),
+                delivered_count = GREATEST(t.delivered_count, c.delivered),
+                bounced_count = GREATEST(t.bounced_count, c.bounced), deferred_count = COALESCE(c.deferred, 0),
                 stats_update_time = $1
            FROM due LEFT JOIN counts c ON c.task_id = due.id
           WHERE t.id = due.id",

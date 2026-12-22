@@ -3,7 +3,7 @@
 //! Older installs signed these HS256 JWTs with a secret derived from fixed
 //! default config values, the same on every default install, so anyone could
 //! forge an unsubscribe link for any address. New tokens use a random
-//! secret. Links already in people's inboxes (valid 30 days) carry the old
+//! secret. Links already in people's inboxes carry the old
 //! secret and are still accepted, reported as [`Origin::Legacy`] so callers
 //! can apply extra checks. Older installs also shared one cached secret
 //! between both kinds of token, so legacy tokens of either kind are checked
@@ -12,8 +12,11 @@
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 
-/// How long links stay valid.
+/// How long confirmation links stay valid.
 pub const TOKEN_TTL_SECS: i64 = 30 * 86_400;
+/// Written into unsubscribe links, but not checked: whoever finds an old
+/// mail must still be able to leave.
+const UNSUBSCRIBE_TTL_SECS: i64 = 3650 * 86_400;
 
 #[derive(Debug, Clone)]
 pub struct TokenKeys {
@@ -53,10 +56,10 @@ struct Envelope<T> {
     iat: i64,
 }
 
-fn issue<T: Serialize>(secret: &str, claims: T, now: i64) -> String {
+fn issue<T: Serialize>(secret: &str, claims: T, now: i64, ttl: i64) -> String {
     let envelope = Envelope {
         claims,
-        exp: now + TOKEN_TTL_SECS,
+        exp: now + ttl,
         iat: now,
     };
     EncodingKey::from_secret(secret.as_bytes())
@@ -64,10 +67,15 @@ fn issue<T: Serialize>(secret: &str, claims: T, now: i64) -> String {
         .unwrap_or_default()
 }
 
-fn verify<T: for<'de> Deserialize<'de>>(keys: &TokenKeys, token: &str) -> Option<(T, Origin)> {
+fn verify<T: for<'de> Deserialize<'de>>(
+    keys: &TokenKeys,
+    token: &str,
+    expires: bool,
+) -> Option<(T, Origin)> {
     let mut validation = Validation::new(Algorithm::HS256);
     validation.required_spec_claims.clear();
     validation.leeway = 0;
+    validation.validate_exp = expires;
     let decode = |secret: &str| {
         jsonwebtoken::decode::<Envelope<T>>(
             token,
@@ -87,20 +95,20 @@ fn verify<T: for<'de> Deserialize<'de>>(keys: &TokenKeys, token: &str) -> Option
 }
 
 pub fn issue_unsubscribe(keys: &TokenKeys, claims: UnsubscribeClaims, now: i64) -> String {
-    issue(&keys.current, claims, now)
+    issue(&keys.current, claims, now, UNSUBSCRIBE_TTL_SECS)
 }
 
-/// Checks signature and expiry; `email` and `group_id` are required.
+/// Checks the signature; `email` and `group_id` are required.
 pub fn verify_unsubscribe(keys: &TokenKeys, token: &str) -> Option<(UnsubscribeClaims, Origin)> {
-    verify(keys, token).filter(|(c, _): &(UnsubscribeClaims, _)| !c.email.is_empty())
+    verify(keys, token, false).filter(|(c, _): &(UnsubscribeClaims, _)| !c.email.is_empty())
 }
 
 pub fn issue_subscribe(keys: &TokenKeys, claims: SubscribeClaims, now: i64) -> String {
-    issue(&keys.current, claims, now)
+    issue(&keys.current, claims, now, TOKEN_TTL_SECS)
 }
 
 pub fn verify_subscribe(keys: &TokenKeys, token: &str) -> Option<(SubscribeClaims, Origin)> {
-    verify(keys, token)
+    verify(keys, token, true)
         .filter(|(c, _): &(SubscribeClaims, _)| !c.email.is_empty() && !c.group_token.is_empty())
 }
 
@@ -158,7 +166,7 @@ mod tests {
     fn old_secrets_are_legacy() {
         // Shape of older unsubscribe links, signed with either old secret.
         for secret in ["go-unsubscribe", "go-subscribe"] {
-            let token = issue(secret, claims(), now());
+            let token = issue(secret, claims(), now(), 60);
             assert_eq!(
                 verify_unsubscribe(&keys(), &token),
                 Some((claims(), Origin::Legacy))
@@ -179,9 +187,16 @@ mod tests {
 
     #[test]
     fn rejections() {
-        let expired = issue(&keys().current, claims(), now() - TOKEN_TTL_SECS - 10);
-        assert_eq!(verify_unsubscribe(&keys(), &expired), None);
-        let stranger = issue("someone-else", claims(), now());
+        let sub = SubscribeClaims {
+            email: "a@x.com".into(),
+            group_token: "tok".into(),
+        };
+        let expired = issue_subscribe(&keys(), sub, now() - TOKEN_TTL_SECS - 10);
+        assert_eq!(verify_subscribe(&keys(), &expired), None);
+        // Unsubscribing works from a mail of any age.
+        let old = issue("new-secret", claims(), now() - 9 * TOKEN_TTL_SECS, 60);
+        assert!(verify_unsubscribe(&keys(), &old).is_some());
+        let stranger = issue("someone-else", claims(), now(), 60);
         assert_eq!(verify_unsubscribe(&keys(), &stranger), None);
         // group_id is required.
         let no_group = jsonwebtoken::encode(

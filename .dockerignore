@@ -3,6 +3,8 @@
 # databases, the keys and .env, so nothing goes to the builder unless it is
 # listed here.
 *
+!LICENSE
+!NOTICE
 !Dockerfiles/core
 !core-rs/Cargo.toml
 !core-rs/Cargo.lock

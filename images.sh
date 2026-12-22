@@ -22,7 +22,7 @@ NAMES=(core postfix dovecot rspamd)
 # the build, and the build's own files.
 Sources() {
     case "$1" in
-        core) echo .dockerignore Dockerfiles/core core-rs/Cargo.toml core-rs/Cargo.lock core-rs/crates \
+        core) echo .dockerignore LICENSE NOTICE Dockerfiles/core core-rs/Cargo.toml core-rs/Cargo.lock core-rs/crates \
             core/frontend core/languages core/manifest core/public/html core/template ;;
         postfix|dovecot|rspamd) echo "Dockerfiles/$1" ;;
         *) return 1 ;;

@@ -62,6 +62,7 @@ pub async fn pass(pg: &PgPool, now: i64) -> Result<u64> {
         &bounced,
         source::BOUNCES,
         "Automatic statistics",
+        1,
         now as i32,
     )
     .await?;

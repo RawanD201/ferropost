@@ -21,10 +21,14 @@ pub async fn group_by_token(pg: &PgPool, token: &str) -> Result<Option<ContactGr
     }
 }
 
-/// `(active, status)` of an address in a group.
+/// `(active, status)` of an address in a group, in any letter case. Stored
+/// more than once, it has left the group when any of them has: that is how
+/// campaigns see it.
 pub async fn membership(pg: &PgPool, email: &str, group_id: i32) -> Result<Option<(i32, i32)>> {
     Ok(sqlx::query_as::<_, (i32, i32)>(
-        "SELECT COALESCE(active, 0), COALESCE(status, 0) FROM bm_contacts WHERE email = $1 AND group_id = $2",
+        "SELECT MIN(COALESCE(active, 0)), MAX(COALESCE(status, 0)) FROM bm_contacts
+          WHERE lower(email) = lower($1) AND group_id = $2
+         HAVING COUNT(*) > 0",
     )
     .bind(email)
     .bind(group_id)
@@ -33,7 +37,7 @@ pub async fn membership(pg: &PgPool, email: &str, group_id: i32) -> Result<Optio
 }
 
 /// Adds the address with `status` 0 pending / 1 confirmed. One already in
-/// the group only gets the new status: the form is public, so what it
+/// the group (in any letter case) only gets the new status: the form is public, so what it
 /// submits must not change an existing contact's attributes.
 pub async fn upsert_subscriber(
     pg: &PgPool,
@@ -44,8 +48,13 @@ pub async fn upsert_subscriber(
     now: i32,
 ) -> Result<()> {
     sqlx::query(
-        "INSERT INTO bm_contacts (email, group_id, active, status, attribs, create_time, last_active_at)
-         VALUES ($1, $2, 1, $3, $4, $5, $5)
+        "WITH known AS (
+             UPDATE bm_contacts SET status = $3, last_active_at = $5
+              WHERE lower(email) = lower($1) AND group_id = $2
+             RETURNING id
+         )
+         INSERT INTO bm_contacts (email, group_id, active, status, attribs, create_time, last_active_at)
+         SELECT $1, $2, 1, $3, $4, $5, $5 WHERE NOT EXISTS (SELECT 1 FROM known)
          ON CONFLICT (group_id, email) DO UPDATE
             SET status = EXCLUDED.status,
                 last_active_at = EXCLUDED.last_active_at",
@@ -63,7 +72,8 @@ pub async fn upsert_subscriber(
 /// Marks the address subscribed and confirmed.
 pub async fn confirm(pg: &PgPool, email: &str, group_id: i32, now: i32) -> Result<()> {
     sqlx::query(
-        "UPDATE bm_contacts SET status = 1, active = 1, last_active_at = $3 WHERE email = $1 AND group_id = $2",
+        "UPDATE bm_contacts SET status = 1, active = 1, last_active_at = $3
+          WHERE lower(email) = lower($1) AND group_id = $2",
     )
     .bind(email)
     .bind(group_id)
@@ -87,7 +97,7 @@ pub async fn unsubscribe(
     sqlx::query(
         "WITH gone AS (
              UPDATE bm_contacts SET active = 0, last_active_at = $5
-              WHERE email = $1 AND group_id = ANY($2) AND active IS DISTINCT FROM 0
+              WHERE lower(email) = lower($1) AND group_id = ANY($2) AND active IS DISTINCT FROM 0
              RETURNING email, group_id
          )
          INSERT INTO unsubscribe_records (email, group_id, template_id, task_id, unsubscribe_time)
@@ -106,8 +116,8 @@ pub async fn unsubscribe(
 /// Groups an address is subscribed to, for the unsubscribe page.
 pub async fn subscribed_groups(pg: &PgPool, email: &str) -> Result<Vec<(i32, String)>> {
     Ok(sqlx::query_as::<_, (i32, String)>(
-        "SELECT g.id, g.name FROM bm_contacts c JOIN bm_contact_groups g ON g.id = c.group_id
-          WHERE c.email = $1 AND c.active = 1 ORDER BY g.id",
+        "SELECT DISTINCT g.id, g.name FROM bm_contacts c JOIN bm_contact_groups g ON g.id = c.group_id
+          WHERE lower(c.email) = lower($1) AND c.active = 1 ORDER BY g.id",
     )
     .bind(email)
     .fetch_all(pg)
@@ -146,7 +156,7 @@ pub async fn first_contact(
 ) -> Result<Option<(serde_json::Value, i32, i32)>> {
     Ok(sqlx::query_as::<_, (serde_json::Value, i32, i32)>(
         "SELECT COALESCE(attribs, '{}'::jsonb), COALESCE(active, 0), COALESCE(status, 0)
-           FROM bm_contacts WHERE email = $1 ORDER BY id LIMIT 1",
+           FROM bm_contacts WHERE lower(email) = lower($1) ORDER BY id LIMIT 1",
     )
     .bind(email)
     .fetch_optional(pg)

@@ -109,6 +109,47 @@ async fn contact_groups() {
         (json!(400), json!("No valid contacts found in file"))
     );
     assert_eq!(group_id(&h, "Broken").await, None, "rolled back");
+    let r = post(
+        &app,
+        "/api/contact/group/create",
+        &admin,
+        json!({"create_type": 2, "name": "Unconfirmed", "file_data": "u@x.com", "status": 0}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    let status: i64 =
+        sqlx::query_scalar("SELECT status::bigint FROM bm_contacts WHERE email = 'u@x.com'")
+            .fetch_one(&h.store.pg)
+            .await
+            .expect("status");
+    assert_eq!(status, 0, "campaigns skip them until confirmed");
+    let unconfirmed = r.body["data"]["group_id"].as_i64().expect("group_id");
+    for url in ["https://shop.test/thanks", ""] {
+        let r = post(
+            &app,
+            "/api/contact/group/update",
+            &admin,
+            json!({"group_id": unconfirmed, "success_url": url}),
+        )
+        .await;
+        assert_eq!(r.body["code"], 0, "{}", r.body);
+        let stored: String =
+            sqlx::query_scalar("SELECT success_url FROM bm_contact_groups WHERE id = $1")
+                .bind(unconfirmed as i32)
+                .fetch_one(&h.store.pg)
+                .await
+                .expect("url");
+        assert_eq!(stored, url, "a link can be emptied again");
+    }
+    sqlx::query("DELETE FROM bm_contact_groups WHERE id = $1")
+        .bind(unconfirmed as i32)
+        .execute(&h.store.pg)
+        .await
+        .expect("delete");
+    sqlx::query("DELETE FROM bm_contacts WHERE email = 'u@x.com'")
+        .execute(&h.store.pg)
+        .await
+        .expect("delete");
 
     // --- create (type 3): plain lines into an existing group ----------------
     let lines = "c@x.com\nd@x.com, {\"city\": \"Erbil\"}\n";

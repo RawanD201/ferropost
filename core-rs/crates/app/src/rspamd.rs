@@ -19,7 +19,7 @@ use ferropost_domain::rbac::ADMIN_ROLE;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-use crate::auth::Claims;
+use crate::auth::{ACCESS_TTL_SECS, Claims};
 use crate::conn::{ClientIp, ConnInfo};
 use crate::state::AppState;
 
@@ -77,7 +77,8 @@ fn verify(secret: &str, value: &str, now: i64) -> Option<Pass> {
             .zip(tag.bytes())
             .fold(0u8, |acc, (a, b)| acc | (a ^ b))
             == 0;
-    (same && exp > now).then_some(Pass {
+    // No login session's cookie lasts longer than its access token.
+    (same && exp > now && exp - now <= ACCESS_TTL_SECS).then_some(Pass {
         account,
         session,
         exp,
@@ -104,7 +105,7 @@ pub fn renewal(
     tls: bool,
     now: i64,
 ) -> Option<HeaderValue> {
-    let exp = claims.exp?;
+    let exp = claims.exp?.min(now + ACCESS_TTL_SECS);
     let session = session_of(claims)?;
     let secret = &state.config.jwt_secret;
     let current = cookie(headers, COOKIE_NAME).and_then(|v| verify(secret, v, now));
@@ -156,7 +157,7 @@ pub fn for_new_tokens(
         &state.config.jwt_secret,
         account,
         session,
-        now + crate::auth::ACCESS_TTL_SECS,
+        now + ACCESS_TTL_SECS,
         tls,
         now,
     )
@@ -260,6 +261,9 @@ mod tests {
         );
         assert_eq!(verify("s", &value, 100), None, "expired");
         assert_eq!(verify("other", &value, 50), None, "another secret");
+        let long = 100 + ACCESS_TTL_SECS;
+        let year = format!("7.sid1.{long}.{}", mac("s", 7, "sid1", long));
+        assert_eq!(verify("s", &year, 50), None, "longer than any session");
         let forged = value.replacen("7.", "1.", 1);
         assert_eq!(verify("s", &forged, 50), None, "another account");
         assert_eq!(verify("s", "garbage", 50), None);

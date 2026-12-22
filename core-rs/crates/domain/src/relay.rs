@@ -13,6 +13,8 @@ use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use ipnet::IpNet;
 use sha2::{Digest, Sha256};
 
+use crate::spf::TempFail;
+
 /// A relay as stored in `bm_relay_config` (`auth_password` encrypted).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Relay {
@@ -247,17 +249,20 @@ fn ensure_smtps(content: &str) -> String {
     }
 }
 
+/// The SQL maps go through `proxymap`, which shares its database connections
+/// between Postfix's processes.
 fn main_block() -> String {
     format!(
         "{MAIN_BEGIN}
-sender_dependent_relayhost_maps = hash:/etc/postfix/conf/sender_relay_maps_primary, pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf
+sender_dependent_relayhost_maps = hash:/etc/postfix/conf/sender_relay_maps_primary, proxy:pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf
 smtp_sasl_password_maps = hash:/etc/postfix/conf/sasl_passwd_primary, hash:/etc/postfix/conf/sasl_passwd
-sender_dependent_default_transport_maps = pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf
+sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf
 {MAIN_END}"
     )
 }
 
-/// `main.cf` with the relay maps switched on or off.
+/// `main.cf` with the relay maps switched on or off. A block an older
+/// version wrote is replaced.
 pub fn apply_main(content: &str, enabled: bool) -> String {
     let found = match (content.find(MAIN_BEGIN), content.find(MAIN_END)) {
         (Some(b), Some(e)) if b < e => Some((b, e)),
@@ -273,11 +278,17 @@ pub fn apply_main(content: &str, enabled: bool) -> String {
             out.push('\n');
             out
         }
+        (true, Some((b, e))) => format!(
+            "{}{}{}",
+            &content[..b],
+            main_block(),
+            &content[e + MAIN_END.len()..]
+        ),
         (false, Some((b, e))) => {
             let out = format!("{}{}", &content[..b], &content[e + MAIN_END.len()..]);
             format!("{}\n", out.trim_end_matches('\n'))
         }
-        _ => content.to_owned(),
+        (false, None) => content.to_owned(),
     }
 }
 
@@ -298,7 +309,7 @@ pub fn migrate_main(content: &str) -> String {
         let manual = trimmed.starts_with("sender_dependent_default_transport_maps")
             && trimmed.split_once('=').is_some_and(|(k, v)| {
                 k.trim() == "sender_dependent_default_transport_maps"
-                    && ["hash:", "pgsql:", "tcp:"]
+                    && ["hash:", "pgsql:", "proxy:", "tcp:"]
                         .iter()
                         .any(|t| v.trim_start().starts_with(t))
             });
@@ -378,44 +389,51 @@ pub fn sql_maps(user: &str, password: &str, dbname: &str) -> [(&'static str, Str
 }
 
 /// The SPF record a domain needs once it also sends through a relay at
-/// `ip` or `include_host`: the server's own record (`base`) with the relay
-/// added before the `all` mechanism.
+/// `ip` or `include_host`: `base` (the published record, else the server's
+/// own) with the relay added before the term that ends it. Every other term
+/// stays, so nobody who may send now is shut out.
 pub fn spf_with_relay(base: &str, ip: &str, include_host: &str) -> String {
     let base = if base.trim().is_empty() {
         "v=spf1 +a +mx"
     } else {
         base
     };
-    let parts: Vec<&str> = base.split_whitespace().collect();
-    let mut out: Vec<String> = Vec::new();
-    let mut all = None;
-    for part in &parts {
-        if part.ends_with("all") {
-            all = Some(*part);
-            continue;
-        }
-        if !part.starts_with("include:") && !part.starts_with("ip4:") && !part.starts_with("ip6:") {
-            out.push((*part).to_owned());
-        }
+    let mut terms: Vec<String> = base.split_whitespace().map(str::to_owned).collect();
+    let end = terms.iter().position(|term| {
+        let term = term.to_ascii_lowercase();
+        term.trim_start_matches(['+', '-', '~', '?']) == "all" || term.starts_with("redirect=")
+    });
+    let mut added = Vec::new();
+    if !ip.is_empty() && !spf_covers(base, ip, "") {
+        let family = if ip.contains(':') { "ip6" } else { "ip4" };
+        added.push(format!("+{family}:{ip}"));
     }
-    if !ip.is_empty() {
-        let mechanism = if ip.contains(':') {
-            format!("+ip6:{ip}")
-        } else {
-            format!("+ip4:{ip}")
-        };
-        if !parts.contains(&mechanism.as_str()) {
-            out.push(mechanism);
-        }
+    if !include_host.is_empty() && !spf_covers(base, "", include_host) {
+        added.push(format!("include:{include_host}"));
     }
-    if !include_host.is_empty() {
-        let mechanism = format!("include:{include_host}");
-        if !parts.contains(&mechanism.as_str()) {
-            out.push(mechanism);
-        }
+    if end.is_none() {
+        added.push("~all".to_owned());
     }
-    out.push(all.unwrap_or("~all").to_owned());
-    out.join(" ")
+    let at = end.unwrap_or(terms.len());
+    terms.splice(at..at, added);
+    terms.join(" ")
+}
+
+/// The SPF record to suggest for a domain and whether the relay is missing
+/// from the published one. `server` is the start for a domain without a
+/// record. `None` when the lookup failed: any suggestion could then replace a
+/// record nobody has seen.
+pub fn spf_suggestion(
+    published: Result<Option<&str>, TempFail>,
+    server: &str,
+    ip: &str,
+    include_host: &str,
+) -> Option<(String, bool)> {
+    let published = published.ok()?;
+    let known = !ip.is_empty() || !include_host.is_empty();
+    let missing = known && !published.is_some_and(|spf| spf_covers(spf, ip, include_host));
+    let record = spf_with_relay(published.unwrap_or(server), ip, include_host);
+    Some((record, missing))
 }
 
 /// The server's own SPF record.
@@ -502,9 +520,17 @@ pub fn valid_login(user: &str, password: &str) -> bool {
         && password.len() <= 255
 }
 
+/// When rspamd signs, as written to `dkim_signing.conf`.
+pub const DKIM_RULES: &str =
+    "use_esld = false;\nsign_local = false;\nallow_username_mismatch = true;";
+
 /// rspamd's `local.d/dkim_signing.conf` for the domains it signs. Without
 /// `use_esld = false` rspamd looks a subdomain's key up under its parent
-/// domain, so a hosted subdomain would go unsigned.
+/// domain, so a hosted subdomain would go unsigned. `sign_local = false`:
+/// Docker may show a visitor with a private address, and a forged message
+/// must not get our signature; own mail comes from a signed-in user.
+/// `allow_username_mismatch`: a login may send for another domain hosted
+/// here (an alias), which Postfix and `sender.lua` have checked by then.
 pub fn dkim_signing_conf(domains: &[String]) -> String {
     let blocks: String = domains
         .iter()
@@ -532,7 +558,7 @@ pub fn dkim_signing_conf(domains: &[String]) -> String {
     format!(
         r#"sign_headers = "from:sender:reply-to:subject:date:message-id:to:cc:mime-version:content-type:content-transfer-encoding:content-language:resent-to:resent-cc:resent-from:resent-sender:resent-message-id:in-reply-to:references:list-id:list-help:list-owner:list-unsubscribe:list-subscribe:list-post:list-unsubscribe-post:disposition-notification-to:disposition-notification-options:original-recipient:openpgp:autocrypt";
 
-use_esld = false;
+{DKIM_RULES}
 
 domain {{
 #BT_DOMAIN_DKIM_BEGIN
@@ -697,6 +723,19 @@ mod tests {
     }
 
     #[test]
+    fn main_cf_block() {
+        let on = apply_main("a = 1\n", true);
+        assert!(on.contains(
+            "sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf\n"
+        ));
+        assert_eq!(apply_main(&on, true), on);
+        // The block of an older version, which did not use `proxy:`.
+        let old = format!("{}b = 2\n", on.replace("proxy:", ""));
+        assert_eq!(apply_main(&old, true), format!("{on}b = 2\n"));
+        assert_eq!(apply_main(&on, false), "a = 1\n");
+    }
+
+    #[test]
     fn first_sync_migration() {
         let content = format!(
             "a = 1\nsender_dependent_default_transport_maps = hash:/etc/postfix/old\n#sender_dependent_default_transport_maps = tcp:x\n{MAIN_BEGIN}\nsender_dependent_default_transport_maps = pgsql:/x\n{MAIN_END}\nb = 2\n"
@@ -719,6 +758,25 @@ mod tests {
             spf_with_relay("", "2001:db8::1", ""),
             "v=spf1 +a +mx +ip6:2001:db8::1 ~all"
         );
+        // Nothing of a published record is lost, and nothing is added twice.
+        assert_eq!(
+            spf_with_relay(
+                "v=spf1 ip4:192.0.2.0/24 include:_spf.x.com ~all",
+                "198.51.100.7",
+                "relay.y.com"
+            ),
+            "v=spf1 ip4:192.0.2.0/24 include:_spf.x.com +ip4:198.51.100.7 include:relay.y.com ~all"
+        );
+        let covered = "v=spf1 ip4:192.0.2.0/24 include:_spf.x.com -all";
+        assert_eq!(spf_with_relay(covered, "192.0.2.9", "_spf.X.com"), covered);
+        assert_eq!(
+            spf_with_relay("v=spf1 redirect=_spf.x.com", "", "y.com"),
+            "v=spf1 include:y.com redirect=_spf.x.com"
+        );
+        assert_eq!(
+            spf_with_relay("v=spf1 include:small.com ?all", "", "y.com"),
+            "v=spf1 include:small.com include:y.com ?all"
+        );
         assert!(spf_covers("v=spf1 ip6:2001:db8::1 -all", "2001:db8::1", ""));
         assert!(!spf_covers("v=spf1 -all", "", "x.com"));
         assert!(spf_covers("v=spf1 +ip4:1.2.3.0/24 -all", "1.2.3.4", ""));
@@ -726,6 +784,36 @@ mod tests {
         assert!(!spf_covers("v=spf1 -ip4:1.2.3.4 ~all", "1.2.3.4", ""));
         assert!(spf_covers("v=spf1 include:X.com ~all", "", "x.com"));
         assert!(!spf_covers("v=spf1 include:x.com.au ~all", "", "x.com"));
+    }
+
+    #[test]
+    fn spf_suggestions() {
+        let server = "v=spf1 +a +mx +ip4:203.0.113.1 -all";
+        let theirs = "v=spf1 include:_spf.x.com ~all";
+        assert_eq!(
+            spf_suggestion(Ok(None), server, "", "y.com"),
+            Some((
+                "v=spf1 +a +mx +ip4:203.0.113.1 include:y.com -all".to_owned(),
+                true
+            ))
+        );
+        assert_eq!(
+            spf_suggestion(Ok(Some(theirs)), server, "", "y.com"),
+            Some((
+                "v=spf1 include:_spf.x.com include:y.com ~all".to_owned(),
+                true
+            ))
+        );
+        assert_eq!(
+            spf_suggestion(Ok(Some(theirs)), server, "", "_spf.x.com"),
+            Some((theirs.to_owned(), false))
+        );
+        assert_eq!(
+            spf_suggestion(Ok(Some(theirs)), server, "", ""),
+            Some((theirs.to_owned(), false)),
+            "what the relay needs is not known"
+        );
+        assert_eq!(spf_suggestion(Err(TempFail), server, "", "y.com"), None);
     }
 
     #[test]
@@ -757,7 +845,9 @@ mod tests {
         assert!(conf.contains("#a.com_DKIM_BEGIN\na.com {"));
         assert!(conf.contains("path: \"/var/lib/rspamd/dkim/a.com/short.private\";"));
         assert!(conf.ends_with("#BT_DOMAIN_DKIM_END\n}"));
-        assert!(conf.contains("\";\n\nuse_esld = false;\n\ndomain {\n"));
+        assert!(conf.contains(
+            "\";\n\nuse_esld = false;\nsign_local = false;\nallow_username_mismatch = true;\n\ndomain {\n"
+        ));
         let both = dkim_signing_conf(&["b.com".to_owned(), "a.com".to_owned()]);
         assert_eq!(dkim_signed_domains(&both), ["a.com", "b.com"]);
     }

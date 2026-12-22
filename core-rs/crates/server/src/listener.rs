@@ -34,6 +34,9 @@ const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 /// answer is gone. Browsers answer, so long streams go on.
 const HTTP2_PING_INTERVAL: Duration = Duration::from_secs(60);
 const HTTP2_PING_TIMEOUT: Duration = Duration::from_secs(20);
+/// Requests one HTTP/2 connection may have open; browsers queue the rest.
+/// Each can hold a body in memory.
+const HTTP2_STREAMS: u32 = 32;
 const HTTP2_PREFACE: &[u8] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 
 /// Binds dual-stack when IPv6 is available, IPv4 otherwise.
@@ -113,6 +116,7 @@ async fn handle(
     builder
         .http2()
         .timer(TokioTimer::new())
+        .max_concurrent_streams(HTTP2_STREAMS)
         .keep_alive_interval(HTTP2_PING_INTERVAL)
         .keep_alive_timeout(HTTP2_PING_TIMEOUT);
 

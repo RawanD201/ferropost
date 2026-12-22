@@ -82,7 +82,16 @@ async fn relays() {
     );
 
     // --- Create --------------------------------------------------------------------
-    let app = h.app(&env);
+    let state = h.state(&env);
+    // The answers of DNS, which the test does not ask: neither has a record.
+    for domain in ["example.test", "other.test"] {
+        state
+            .caches
+            .spf_records
+            .insert(domain.to_owned(), None)
+            .await;
+    }
+    let app = ferropost_api::app(state);
     let admin = bearer(&token(1, "access_token", "admin-relay"));
     let auth = admin.as_str();
     let port = h.smtp.port;
@@ -191,6 +200,12 @@ async fn relays() {
     assert!(
         dkim.contains("#other.test_DKIM_BEGIN") && !dkim.contains("example.test"),
         "the relay provider signs example.test"
+    );
+    assert!(dkim.contains(ferropost_domain::relay::DKIM_RULES), "{dkim}");
+    assert_eq!(
+        read(&h.root.path().join("rspamd-data/ferropost_domains")),
+        "example.test\nother.test\n",
+        "rspamd knows every hosted domain, relayed or not"
     );
 
     // --- List and status ---------------------------------------------------------------

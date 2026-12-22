@@ -1,0 +1,383 @@
+Ferropost
+Copyright (c) 2026 Ferropost contributors
+https://github.com/RawanD201/ferropost
+
+Ferropost is a free and open-source mail server and email marketing platform,
+licensed under the GNU Affero General Public License, version 3 only (SPDX:
+AGPL-3.0-only). The license is in the file LICENSE. The program comes with no
+warranty, as the license describes.
+
+
+ORIGIN
+
+Ferropost is a modified version of BillionMail, which is licensed under the
+GNU Affero General Public License, version 3:
+
+    BillionMail, Copyright (c) 2025 aapanel.com (aaPanel)
+    https://github.com/aaPanel/BillionMail
+
+The modifications began in November 2026, with the core rewritten in Rust. The
+git history gives the date of each change. Ferropost is developed
+independently of aaPanel.
+
+
+THIRD-PARTY SOFTWARE
+
+The parts below belong to their authors and keep their own licenses. This is
+a selection of the main parts and of those with less common licenses; every
+dependency with its exact version is in core/frontend/pnpm-lock.yaml and
+core-rs/Cargo.lock.
+
+1. In this repository
+
+   Monaco Editor (core/frontend/public/static/plugin/monaco)      MIT
+     Copyright (c) 2016 - present Microsoft Corporation
+     https://github.com/microsoft/monaco-editor
+     It contains:
+       TypeScript                                                 Apache-2.0
+         Copyright (c) Microsoft Corporation. All rights reserved.
+       DOMPurify                                      Apache-2.0 or MPL-2.0
+         (c) Cure53 and other contributors
+       Node.js path library                                       MIT
+         Copyright Joyent, Inc. and other Node contributors.
+       marked                                                     MIT
+         Copyright (c) 2018+, MarkedJS
+         Copyright (c) 2011-2018, Christopher Jeffrey
+       WHATWG DOM text, in TypeScript's type definitions          CC-BY-4.0
+         Copyright (c) 2018 WHATWG (Apple, Google, Mozilla, Microsoft)
+       HTML 5.1 W3C Working Draft material
+         Copyright (c) 2015 W3C (MIT, ERCIM, Keio, Beihang)
+     The project's ThirdPartyNotices.txt has the complete notices.
+
+   Media type table (conf/webmail/mime.types)                     public domain
+
+2. In the web console (built into the core image)
+
+   IBM Plex Sans and IBM Plex Mono (fonts)                        OFL-1.1
+     Copyright 2017, 2019 IBM Corp. All rights reserved.
+   Lucide (icons)                                                 ISC
+     Copyright (c) Lucide Contributors
+     https://github.com/lucide-icons/lucide
+   Apache ECharts                                                 Apache-2.0
+     Copyright 2017-2026 The Apache Software Foundation
+     This product includes software developed at
+     The Apache Software Foundation (https://www.apache.org/).
+   zrender                                                        BSD-3-Clause
+     Copyright (c) 2017, Baidu Inc.
+   highlight.js                                                   BSD-3-Clause
+     Copyright (c) 2006, Ivan Sagalaev.
+   resize-observer (@juggle)                                      Apache-2.0
+     Copyright 2019 JUGGLE LTD
+   entities                                                       BSD-2-Clause
+     Copyright (c) Felix Böhm
+   d, es5-ext, es6-symbol, event-emitter, ext, type               ISC
+     Copyright (c) 2011-2026, Mariusz Nowak
+
+   Under the MIT license:
+     Vue                    Copyright (c) 2018-present, Yuxi (Evan) You
+     Vue Router, Pinia      Copyright (c) 2019-present Eduardo San Martin Morote
+     pinia-plugin-persistedstate   Copyright (c) 2021 praz
+     Vue I18n               Copyright (c) 2020 kazuya kawaguchi
+     VueUse                 Copyright (c) 2019-PRESENT Anthony Fu
+     Naive UI               Copyright (c) 2021 TuSimple
+     vueuc, vooks, evtd, treemate, seemly   Copyright (c) 2020, 2024 07akioni
+     async-validator        Copyright (c) 2014-present yiminghe
+     wangEditor             Copyright (c) 2021 - present wangEditor-team
+     Snabbdom               Copyright (c) 2015 Simon Friis Vindum
+     Dom7, SSR Window       Copyright (c) 2017, 2018 Vladimir Kharlampidi
+     i18next                Copyright (c) 2017 i18next
+     Immer                  Copyright (c) 2017 Michel Weststrate
+     Uppy                   Copyright (c) 2018 Transloadit
+     Preact                 Copyright (c) 2015-present Jason Miller
+     axios                  Copyright (c) 2014-present Matt Zabriskie & Collaborators
+     date-fns               Copyright (c) 2021 Sasha Koss and Lesha Koss
+     date-fns-tz            Copyright (c) 2018 Marnus Weststrate
+     Lodash                 Copyright OpenJS Foundation and other contributors
+     markdown-it, mdurl     Copyright (c) 2014, 2015 Vitaly Puzrin, Alex Kocharin.
+     linkify-it             Copyright (c) 2015 Vitaly Puzrin.
+     Prism                  Copyright (c) 2012 Lea Verou
+     vue3-dnd, dnd-core, react-dnd-html5-backend   Copyright (c) 2015 Dan Abramov
+     Redux                  Copyright (c) 2015-present Dan Abramov
+     monaco-loader, state-local   Copyright (c) 2020, 2021 Suren Atoyan
+     normalize.css          Copyright (c) Nicolas Gallagher, Jonathan Neal
+
+3. In the ferropost program (Rust crates, linked into the core image)
+
+   Most crates are under the MIT license or the Apache License 2.0, at the
+   user's choice, or under the MIT license alone. The others:
+
+   cssparser, cssparser-macros, dtoa-short, selectors             MPL-2.0
+     Used unmodified. Their source: https://crates.io/crates/<name>
+   bollard, bollard-stubs, instant-acme, sync_wrapper, zopfli     Apache-2.0
+   moka                             (MIT or Apache-2.0) and Apache-2.0
+     Two files, ported from the Java library Caffeine, are only under the
+     Apache License 2.0.
+   ring                                              Apache-2.0 and ISC
+     Copyright 2015-2025 Brian Smith.
+   rustls-webpki, untrusted                                       ISC
+     Copyright 2015-2016 Brian Smith.
+   scraper, ego-tree                                              ISC
+     Copyright (c) 2016, June McEnroe
+     Copyright (c) 2017, Vivek Kushwaha
+     Copyright (c) 2024-2025, rust-scraper Contributors
+   curve25519-dalek, ed25519-dalek, subtle                        BSD-3-Clause
+     Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
+     Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+     Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
+   matchit                                           MIT and BSD-3-Clause
+     Copyright (c) 2022 Ibraheem Ahmed
+     Copyright (c) 2013, Julien Schmidt
+   ICU4X (icu_* and related crates)                               Unicode-3.0
+   unicode-ident, unicode-normalization, unicode-properties
+                                    (MIT or Apache-2.0) and Unicode-3.0
+     Copyright (c) 2020-2024 Unicode, Inc.
+   foldhash, zlib-rs                                              Zlib
+   quoted_printable                                               0BSD
+   webpki-roots (Mozilla's root certificates)          CDLA-Permissive-2.0
+
+The container images also hold packages of Alpine Linux or Debian, among them
+Postfix, Dovecot and Rspamd. They keep their own licenses.
+
+Product names and logos belong to their owners.
+
+
+LICENSE TEXTS
+
+Apache-2.0:           https://www.apache.org/licenses/LICENSE-2.0
+MPL-2.0:              https://www.mozilla.org/MPL/2.0/
+CC-BY-4.0:            https://creativecommons.org/licenses/by/4.0/legalcode
+CDLA-Permissive-2.0:  https://cdla.dev/permissive-2-0/
+
+==============================================================================
+MIT License
+==============================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==============================================================================
+ISC License
+==============================================================================
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+==============================================================================
+BSD 2-Clause License
+==============================================================================
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this
+list of conditions and the following disclaimer in the documentation and/or
+other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+BSD 3-Clause License
+==============================================================================
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+Unicode License V3
+==============================================================================
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2020-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+—
+
+Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
+ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
+
+==============================================================================
+SIL Open Font License 1.1
+==============================================================================
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

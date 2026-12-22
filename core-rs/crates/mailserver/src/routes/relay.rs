@@ -11,7 +11,10 @@
 //!   Postfix's files (a line break in the HELO name would add options to
 //!   `master.cf`); sender domains must be your domains.
 //! - The list shows each relay's real connection status and checks SPF
-//!   against the relay's configured SPF IP or include when one is set.
+//!   against the relay's configured SPF IP or include when one is set. The
+//!   record it suggests is the published one with the relay added.
+
+use std::collections::HashMap;
 
 use axum::Router;
 use axum::extract::State;
@@ -19,7 +22,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
 use ferropost_domain::relay as rules;
-use ferropost_store::relay::{self as store, NewRelay, RelayChanges, RelayRow};
+use ferropost_domain::spf::TempFail;
+use ferropost_store::relay::{self as store, NewRelay, RelayChanges};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -30,6 +35,8 @@ use crate::de::{ApiQuery, opt_i64, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
 use crate::state::AppState;
+
+const LOOKUPS_AT_ONCE: usize = 20;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -193,35 +200,86 @@ fn domains_taken(state: &AppState, lang: &str, taken: &[String]) -> ApiError {
     ))
 }
 
-/// The SPF IP or include a relay needs: the configured ones, else the relay
-/// host itself (an IP address or a name).
-fn spf_target(row: &RelayRow) -> (String, String) {
-    if !row.ip.is_empty() || !row.host.is_empty() {
-        return (row.ip.clone(), row.host.clone());
+/// The SPF IP or include a relay needs: the configured ones, else for a
+/// server of one's own its address, or its name when that publishes SPF (an
+/// include of a name without a record makes the whole policy fail). Both
+/// empty when it is not known what the relay needs.
+async fn spf_target(
+    state: &AppState,
+    ip: &str,
+    host: &str,
+    relay_host: &str,
+    smtp_name: &str,
+) -> (String, String) {
+    if !ip.is_empty() || !host.is_empty() {
+        return (ip.to_owned(), host.to_owned());
     }
-    match row.relay_host.parse::<std::net::IpAddr>() {
-        Ok(_) => (row.relay_host.clone(), String::new()),
-        Err(_) => (String::new(), row.relay_host.clone()),
+    // A named provider's include is not its relay host.
+    if smtp_name != rules::GENERIC_NAME {
+        return Default::default();
+    }
+    if relay_host.parse::<std::net::IpAddr>().is_ok() {
+        return (relay_host.to_owned(), String::new());
+    }
+    match published_spf(state, relay_host).await {
+        Ok(Some(_)) => (String::new(), relay_host.to_owned()),
+        Ok(None) | Err(TempFail) => Default::default(),
     }
 }
 
-async fn spf_suggestion(state: &AppState, domain: &str, ip: &str, include: &str) -> DnsRecord {
-    let base = rules::server_spf(crate::edge::server_public_ip(state).await);
-    DnsRecord {
-        kind: "TXT".to_owned(),
-        host: domain.to_owned(),
-        value: rules::spf_with_relay(&base, ip, include),
+/// The record to suggest for `domain` and whether its published one lacks
+/// the relay. An empty record when the lookup failed.
+async fn spf_suggestion(
+    state: &AppState,
+    domain: &str,
+    published: Published,
+    ip: &str,
+    include: &str,
+) -> (DnsRecord, bool) {
+    let server = rules::server_spf(crate::edge::server_public_ip(state).await);
+    let published = published.as_ref().map(Option::as_deref).map_err(|e| *e);
+    match rules::spf_suggestion(published, &server, ip, include) {
+        Some((value, missing)) => (
+            DnsRecord {
+                kind: "TXT".to_owned(),
+                host: domain.to_owned(),
+                value,
+            },
+            missing,
+        ),
+        None => (DnsRecord::default(), false),
     }
 }
 
-async fn published_spf(state: &AppState, domain: &str) -> Option<String> {
+/// A domain's published SPF record; an error when the lookup failed.
+type Published = Result<Option<String>, TempFail>;
+
+/// Cached for a few minutes, failures excepted.
+async fn published_spf(state: &AppState, domain: &str) -> Published {
     let domain = domain.to_owned();
     state
         .caches
         .spf_records
-        .get_with(domain.clone(), async move {
+        .try_get_with(domain.clone(), async move {
             crate::dns::spf_record(&domain).await
         })
+        .await
+        .map_err(|err| *err)
+}
+
+/// The published records of many domains, looked up side by side: without
+/// DNS each one waits for its timeout.
+async fn published_all(state: &AppState, domains: Vec<String>) -> HashMap<String, Published> {
+    futures_util::stream::iter(domains)
+        .map(|domain| {
+            let state = state.clone();
+            async move {
+                let published = published_spf(&state, &domain).await;
+                (domain, published)
+            }
+        })
+        .buffer_unordered(LOOKUPS_AT_ONCE)
+        .collect()
         .await
 }
 
@@ -270,6 +328,8 @@ async fn list(
     let rows = store::list(pg, q.keyword.as_deref(), q.rtype.as_deref()).await?;
     let ids: Vec<i64> = rows.iter().map(|r| r.id).collect();
     let bindings = store::domains_of(pg, &ids).await?;
+    let bound: Vec<String> = bindings.iter().map(|(_, d)| d.clone()).collect();
+    let published = published_all(&state, bound).await;
     let mut list = Vec::with_capacity(rows.len());
     for row in &rows {
         let domains: Vec<String> = bindings
@@ -277,23 +337,14 @@ async fn list(
             .filter(|(id, _)| *id == row.id)
             .map(|(_, d)| d.clone())
             .collect();
-        let (ip, include) = spf_target(row);
-        // Named providers publish their own include, which the relay host
-        // is not; only check when it is known.
-        let checkable =
-            !row.ip.is_empty() || !row.host.is_empty() || row.smtp_name == rules::GENERIC_NAME;
+        let (ip, include) =
+            spf_target(&state, &row.ip, &row.host, &row.relay_host, &row.smtp_name).await;
         let mut spf_records = Vec::new();
         let mut check_spf = 0;
         for domain in &domains {
-            let record = spf_suggestion(&state, domain, &ip, &include).await;
-            let check = if checkable {
-                match published_spf(&state, domain).await {
-                    Some(published) if rules::spf_covers(&published, &ip, &include) => 0,
-                    _ => 1,
-                }
-            } else {
-                0
-            };
+            let found = published.get(domain).cloned().unwrap_or(Err(TempFail));
+            let (record, missing) = spf_suggestion(&state, domain, found, &ip, &include).await;
+            let check = i32::from(missing);
             check_spf |= check;
             spf_records.push(json!({"dns_record": record, "check": check}));
         }
@@ -433,7 +484,16 @@ async fn create(
             ),
         )
         .await;
-    let spf = spf_suggestion(&state, &domains[0], &relay.ip, &relay.host).await;
+    let (ip, include) = spf_target(
+        &state,
+        &relay.ip,
+        &relay.host,
+        &relay.relay_host,
+        &relay.smtp_name,
+    )
+    .await;
+    let published = published_spf(&state, &domains[0]).await;
+    let (spf, _) = spf_suggestion(&state, &domains[0], published, &ip, &include).await;
     Ok(WithSpf {
         success: true,
         code: 0,
@@ -630,8 +690,18 @@ async fn edit(
     let first = store::domains_of(pg, &[id]).await?.into_iter().next();
     let spf_record = match first {
         Some((_, domain)) => {
-            let (ip, include) = spf_target(&updated);
-            spf_suggestion(&state, &domain, &ip, &include).await
+            let (ip, include) = spf_target(
+                &state,
+                &updated.ip,
+                &updated.host,
+                &updated.relay_host,
+                &updated.smtp_name,
+            )
+            .await;
+            let published = published_spf(&state, &domain).await;
+            spf_suggestion(&state, &domain, published, &ip, &include)
+                .await
+                .0
         }
         None => DnsRecord::default(),
     };

@@ -61,8 +61,19 @@ rspamd_config:register_symbol({
   end,
 })
 
--- The domains hosted here are those rspamd signs for.
+-- The domains hosted here, from the file the core keeps. Those rspamd signs
+-- for are hosted too; domains sent through a relay are only in the file.
 local hosted = {}
+local list = io.open('/var/lib/rspamd/ferropost_domains', 'r')
+if list then
+  for line in list:lines() do
+    local domain = line:match('^%s*(%S+)')
+    if domain then
+      hosted[domain:lower()] = true
+    end
+  end
+  list:close()
+end
 local signing = rspamd_config:get_all_opt('dkim_signing')
 if signing and type(signing.domain) == 'table' then
   for domain in pairs(signing.domain) do

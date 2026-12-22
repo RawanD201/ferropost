@@ -71,6 +71,9 @@ struct CreateBody {
     create_type: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
     double_optin: Option<i64>,
+    /// Of the imported contacts: 1 confirmed, 0 not (campaigns skip them).
+    #[serde(default, deserialize_with = "opt_i64")]
+    status: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -91,6 +94,7 @@ async fn create(
 ) -> Result<ApiResponse<GroupId>, ApiError> {
     let create_type = validate::one_of("create_type", body.create_type, &[1, 2, 3])?;
     let double_optin = validate::optional_one_of("double_optin", body.double_optin, &[0, 1], 0)?;
+    let status = validate::optional_one_of("status", body.status, &[0, 1], 1)?;
     validate::optional_str_in("file_type", &body.file_type, FILE_TYPES)?;
     let file = body
         .file_data
@@ -149,7 +153,8 @@ async fn create(
     // Duplicates are skipped, so a file can be imported into an existing
     // group again.
     let imported =
-        ferropost_store::contacts::insert_new(&mut tx, group_id, 1, &contacts, now()).await?;
+        ferropost_store::contacts::insert_new(&mut tx, group_id, status as i32, &contacts, now())
+            .await?;
     tx.commit().await.map_err(anyhow::Error::from)?;
 
     let (log, msg) = if create_type == 2 {
@@ -485,7 +490,9 @@ async fn update(
         ("welcome_subject", &body.welcome_subject),
         ("confirm_subject", &body.confirm_subject),
     ] {
-        if let Some(value) = value.as_deref().filter(|v| !v.is_empty()) {
+        if let Some(value) = value.as_deref()
+            && (!value.is_empty() || clearable(column))
+        {
             changes.text.push((column, value));
         }
     }
@@ -542,7 +549,9 @@ async fn update_unsubscribe(
         ("unsubscribe_subject", &body.unsubscribe_subject),
         ("unsubscribe_redirect_url", &body.unsubscribe_redirect_url),
     ] {
-        if let Some(value) = value.as_deref().filter(|v| !v.is_empty()) {
+        if let Some(value) = value.as_deref()
+            && (!value.is_empty() || clearable(column))
+        {
             changes.text.push((column, value));
         }
     }
@@ -562,6 +571,12 @@ async fn update_unsubscribe(
         state.i18n.tr(&lang, "Group updated successfully", &[]),
         (),
     ))
+}
+
+/// Links and subjects have a default to go back to when they are emptied; an
+/// empty name or mail is not taken.
+fn clearable(column: &str) -> bool {
+    column.ends_with("_url") || column.ends_with("_subject") || column == "description"
 }
 
 /// Shared tail of both update endpoints. Returns the group's name before

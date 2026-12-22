@@ -30,8 +30,9 @@ pub struct Mailbox {
     pub quota_active: i32,
 }
 
-/// Local parts the console may create: letters, digits, `.`, `_`, `-`
-/// and `+`, not starting or ending with a dot.
+/// Local parts the console may create: letters, digits, `.`, `_` and `-`,
+/// not starting or ending with a dot. Not `+`: `ann+shop@` is mail for
+/// `ann@`, so a mailbox of that name would never get any.
 pub fn local_part_valid(local: &str) -> bool {
     !local.is_empty()
         && local.len() <= 64
@@ -40,7 +41,12 @@ pub fn local_part_valid(local: &str) -> bool {
         && !local.contains("..")
         && local
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'+'))
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Local parts of mailboxes that may exist: older versions allowed `+`.
+pub fn existing_local_part_valid(local: &str) -> bool {
+    local_part_valid(&local.replace('+', "_"))
 }
 
 /// The quota line of `maildirsize`: the limit when the quota is on, else 0.
@@ -342,12 +348,13 @@ mod tests {
 
     #[test]
     fn local_parts() {
-        for ok in ["john", "john.doe", "a_b-c", "news+1"] {
+        for ok in ["john", "john.doe", "a_b-c"] {
             assert!(local_part_valid(ok), "{ok}");
         }
-        for bad in ["", ".x", "x.", "a..b", "a b", "a@b", "ü"] {
+        for bad in ["", ".x", "x.", "a..b", "a b", "a@b", "ü", "news+1", "a#b"] {
             assert!(!local_part_valid(bad), "{bad}");
         }
+        assert!(existing_local_part_valid("news+1") && !existing_local_part_valid("a#b"));
     }
 
     #[test]

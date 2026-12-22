@@ -190,10 +190,14 @@ pub async fn tighten_keys(state: &AppState) -> Result<usize> {
     .map_err(|e| anyhow!("tighten DKIM keys: {e}"))?
 }
 
-/// Makes missing keys and writes rspamd's `dkim_signing.conf` for every
-/// domain except those sent through an active relay, whose provider signs
-/// them. Reloads rspamd when the file or a key changed, or when an earlier
-/// reload failed. Returns whether it did.
+/// The hosted domains, one per line, for `sender.lua`
+/// (`/var/lib/rspamd/ferropost_domains` in rspamd's container).
+const HOSTED_FILE: &str = "ferropost_domains";
+
+/// Makes missing keys, lists the hosted domains for rspamd, and writes its
+/// `dkim_signing.conf` for every domain except those sent through an active
+/// relay, whose provider signs them. Reloads rspamd when a file or a key
+/// changed, or when an earlier reload failed. Returns whether it did.
 pub async fn sync_signing(state: &AppState) -> Result<bool> {
     let _one = SIGNING.lock().await;
     let mut reload = reload_owed(state, RELOAD);
@@ -213,6 +217,18 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
             Err(err) => tracing::warn!(%domain, error = %format!("{err:#}"), "DKIM key not made"),
         }
     }
+    if state.config.rspamd_data_dir.is_dir() {
+        let path = state.config.rspamd_data_dir.join(HOSTED_FILE);
+        let mut hosted: Vec<String> = all.iter().map(|d| d.to_ascii_lowercase()).collect();
+        hosted.sort();
+        let content: String = hosted.iter().map(|d| format!("{d}\n")).collect();
+        if std::fs::read_to_string(&path).ok().as_ref() != Some(&content) {
+            owe_reload(state, RELOAD)?;
+            reload |= tokio::task::spawn_blocking(move || write_if_changed(&path, &content, None))
+                .await
+                .map_err(|e| anyhow!("write hosted domains: {e}"))??;
+        }
+    }
     let relayed = relay_store::relayed_domains(pg).await?;
     let domains: Vec<String> = all
         .into_iter()
@@ -227,7 +243,7 @@ pub async fn sync_signing(state: &AppState) -> Result<bool> {
         wanted.sort();
         let current = std::fs::read_to_string(&path).unwrap_or_default();
         let same = current.starts_with("sign_headers")
-            && current.contains("\nuse_esld = false;")
+            && current.contains(relay_rules::DKIM_RULES)
             && relay_rules::dkim_signed_domains(&current) == wanted;
         if !same {
             let content = relay_rules::dkim_signing_conf(&domains);

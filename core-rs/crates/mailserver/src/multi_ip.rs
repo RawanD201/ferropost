@@ -233,7 +233,11 @@ pub async fn check_address(
             "A record validation failed: The resolution result of domain '{domain}' does not contain the specified outbound IP '{outbound_ip}'"
         );
     }
-    let spf = crate::dns::spf_record(domain).await;
+    let Ok(spf) = crate::dns::spf_record(domain).await else {
+        return Ok(Some(format!(
+            "The SPF record of domain '{domain}' could not be looked up, try again later"
+        )));
+    };
     Ok(rules::spf_advice(
         spf.as_deref(),
         &outbound_ip.to_string(),

@@ -1,14 +1,12 @@
 # Ferropost core (`core-rs`)
 
-Ferropost is an email marketing platform and mail server derived from
-[BillionMail](https://github.com/aaPanel/BillionMail) and licensed, like it,
-under AGPL-3.0. `core-rs` is its core, written in Rust. It serves
-every route and job itself.
+Ferropost is a free email marketing platform and mail server, licensed under
+AGPL-3.0 (credits are in [`../NOTICE`](../NOTICE)). `core-rs` is its core,
+written in Rust. It serves every route and job itself.
 
 The `ferropost` binary is the whole core: it terminates HTTP/HTTPS on the
 console ports, serves the API, the console's files and Roundcube, and runs
-the background jobs. The Vue frontend (`../core/frontend`), the database
-schema and the API contract come from BillionMail.
+the background jobs. The console is a Vue app (`../core/frontend`).
 
 ```
 browser ─► ferropost :80/:443 ─┬─► native route (Rust)  ─► Postgres / Redis
@@ -44,17 +42,17 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 
 | Job | Notes |
 |---|---|
-| `maillog` | Follows `logs/postfix/mail.log` with a file cursor stored in the same transaction as the rows (exactly once; finishes the rotated file, `mail-<date>.log`, which stays uncompressed for a day; on an older install it starts where BillionMail stopped). Copies local deliveries every minute with a one-hour overlap. |
+| `maillog` | Follows `logs/postfix/mail.log` with a file cursor stored in the same transaction as the rows (exactly once; finishes the rotated file, `mail-<date>.log`, which stays uncompressed for a day; on an older install it starts where that one stopped). Copies local deliveries every minute with a one-hour overlap. |
 | `warmup` | Hourly (and at start-up): re-scores each sending IP in warmup and each of its eight provider groups from delivery, bounce, open, click and complaint data, then moves the warmup period and progress along. One aggregate query per score; a lock keeps a pass from running twice. |
 | `campaigns` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute, large ones less often (a second per thousand recipients, at most 15 minutes). Pausing and changing the speed act on this sender. |
 | `api_mail` | Sends mail queued through the send API (`api_mail_logs`) continuously, woken as soon as the API queues mail, with the same claim-and-settle queue as campaigns. |
-| `mailboxes` | At start-up lower-cases addresses and, once per install, writes missing `maildirsize` files. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). |
+| `mailboxes` | At start-up lower-cases addresses and, once per install, writes missing `maildirsize` files, and logs mailboxes with a `+` in the name, which get no mail. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). |
 | `relay` | At start-up runs a one-off `main.cf` migration for older installs (their marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result. Every 5 minutes also retries a Postfix update that failed. |
 | `mail_services` | Five seconds after start-up checks `main.cf` (server name, header checks that hide authenticated senders' IPs, a real `myhostname`) and reloads Postfix only if it changed. Every 5 minutes retries a BCC map update that failed. |
 | `ssl` | Every 12 hours renews certificates this server obtained with a third of their lifetime left (uploaded ones in their last week), obtains missing mail host certificates (a failed host is retried after a day), and at start-up gives Dovecot the certificates Postfix's SNI table lists. |
 | `multi_ip` | Three seconds after start-up replaces the host's SNAT rules (dedicated network → sending IP) in one privileged helper run, removing stale ones even when no dedicated IP is left. |
 | `blacklist` | Once a day (first pass ten minutes after start-up, then 24 hours after the last one, across restarts) checks every mail host's address on the DNS blocklists, three hours apart for up to eight domains, and mails the alert recipients about a listing. Honours the automatic-scan switch. |
-| `domains` | At start-up makes missing DKIM keys, rewrites rspamd's `dkim_signing.conf` only if it changed and makes existing private keys readable by rspamd only. Every 5 minutes checks every domain's DNS records (cached for the domain list) and makes keys that went missing. Every 5 minutes also retries an rspamd restart that failed. |
+| `domains` | At start-up makes missing DKIM keys, rewrites rspamd's `dkim_signing.conf` and its list of hosted domains (`rspamd-data/ferropost_domains`) only if they changed and makes existing private keys readable by rspamd only. Every 5 minutes checks every domain's DNS records (cached for the domain list) and makes keys that went missing. Every 5 minutes also retries an rspamd restart that failed. |
 | `askai` | Reads the brand site of every AskAI project not read yet, every 10 minutes (a new project is read at once). |
 | `log_maintenance` | Ten minutes after start-up and then daily, gzips the core's logs from before today, keeps the newest thirty of each kind and packs operation-log days older than a month into `.tar.gz`. fail2ban is told about each new day's access log as `ferropost` creates it. |
 | `statistics_retention` | Fifteen minutes after start-up and then daily, deletes delivery, open and click statistics older than the console's setting (two years by default, 0 keeps all), in small batches. Who was written to (`recipient_info`, `api_mail_logs`) stays: unsubscribe links are checked against it. |
@@ -72,7 +70,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/abnormal_recipient/*` (all 8 routes) | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
 | `/api/languages/get` (public), `/api/languages/set` | The console language. `set` needs a login (no permission). |
 | `/subscription/form` (public page) | Hosted form to subscribe to the groups marked as public. |
-| `/api/mailbox/*` (all 9 routes) | Create, batch create, update, delete, list, all, export, import. Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. |
+| `/api/mailbox/*` (all 9 routes) | Create, batch create, update, delete, list, all, export, import. Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. The mail of a deleted mailbox stays as `<name>#deleted-<time>`, where a new mailbox with that address does not see it. |
 | `/api/batch_mail/api/*` (all 7 routes) | Send-API keys (list, create, update, delete, stats) and queueing mail with one (`send`, `batch_send`: public, `x-api-key` header, error codes 1001–1005). |
 | `/api/unsubscribe/one_click` (public) | RFC 8058 target of the `List-Unsubscribe` header campaign mail now carries: a POST unsubscribes from the campaign's group, a GET shows the usual page. |
 | `/api/unsubscribe`, `/api/unsubscribe/user_group`, `/api/unsubscribe_new` (public) | Also accept older installs' links in people's inboxes, with extra checks. Listing an address's groups needs that address's unsubscribe link. The one-click route sends the group's "you're unsubscribed" mail with a resubscribe link. |
@@ -80,7 +78,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/pmta/<token>` (open pixel, click redirect) | Also accepts older installs' links. Counts an event and redirects only for mail this server sent, and only to `http`/`https`; stores the clicked URL; activity updates are immediate. |
 | `/api/overview`, `/api/overview/failed` | Three queries instead of one per tile and chart; buckets generated in the server time zone (`TZ`) with calendar months; campaign filter counts each message once. |
 | `/api/operation_log/*` (all 4 routes) | Usernames by join. Output logs are read backwards from the end, so a page costs only the lines returned and long lines no longer drop a whole file. |
-| `/api/relay/*` (all 6 routes) | SMTP relays: list, add, edit, delete, unbound domains, connection test. Writes `master.cf`, `main.cf`, `sasl_passwd` and the pgsql maps, reloading Postfix only when they change, and rspamd's DKIM signing (relayed domains are signed by the provider). |
+| `/api/relay/*` (all 6 routes) | SMTP relays: list, add, edit, delete, unbound domains, connection test. Writes `master.cf`, `main.cf`, `sasl_passwd` and the pgsql maps, reloading Postfix only when they change, and rspamd's DKIM signing (relayed domains are signed by the provider). The suggested SPF record is the published one with the relay added. |
 | `/api/services/*`, `/api/mail_bcc/*`, `/api/mail_forward/*`, `/api/postfix_queue/*` (all 19 routes) | Mail services: the editor for Postfix's, Dovecot's and rspamd's main configuration file (checked by the service before it stays), BCC rules and their Postfix maps, mail forwarding (`alias`), the deferred queue and Postfix's queue settings. |
 | `/api/ssl/apply_cert`, `/api/ssl/console_apply_cert`, `/api/ssl/get_cert_list`, `/api/domains/set_ssl`, `/api/domains/get_ssl`, `/.well-known/acme-challenge/*` | Mail host and console certificates: Let's Encrypt over HTTP-01 (challenges answered here), uploads, and installation in Postfix's and Dovecot's SNI. |
 | `/api/multi_ip_domain/apply`, `/api/multi_ip_domain/test` | Dedicated sending IPs: writes `docker-compose_addnetwork.yml` on the host and Postfix's transports (undone on failure), and checks a domain's address and SPF records for its IP. |
@@ -198,14 +196,21 @@ with `pull_policy: never`: it builds one when it is missing and never
 pulls it itself, so only `images.sh` can bring in a published one.
 `update.sh` gets every new image (mail services and core) while the old
 containers keep running, so a failed download or build stops nothing, then
-restarts; it exits with an error if the stack does not start. Before
-stopping anything it tags the image being replaced as
-`ferropost/core:previous` (the one before that is removed once the new
-version has started), so going back is, as root:
+restarts. Before
+stopping anything it tags the images being replaced as
+`ferropost/<name>:previous`, dumps the database to `backup/` (the last three
+are kept) and writes what to go back to in `backup/.rollback`. After the start
+it waits for the core to answer (at most five minutes) and for every container
+to stay up (at most three). If one does not, it exits with an error and prints
+the commands to go back. The images kept by the update before are removed only
+after a successful one.
 
-```bash
-docker tag ferropost/core:previous ferropost/core:local && docker compose up -d
-```
+`ferropost backup` and `ferropost restore` are in `ferropost.sh`; a new data
+folder has to be added to `BACKUP_FOLDERS` there.
+
+`checks.yml` checks formatting, clippy, the scripts and `docker-compose.yml`
+on pull requests and pushes to `main`. `tests.yml` runs the Rust and console
+tests, for pull requests and before `images.yml` publishes the core.
 
 An older core starts on a database a newer one migrated (`migrate` leaves
 migrations it does not know alone). That is safe while migrations only add
@@ -220,7 +225,9 @@ standalone `docker-compose` 2 or later). `install.sh` installs Docker from
 Docker's package repositories only; where that fails it stops and points to
 Docker's instructions. `.env`, `ferropost.conf` and the private keys are
 readable by root only; `update.sh` also applies this to older installs, so
-run `docker compose` as root.
+run `docker compose` as root. Roundcube's generated `config.inc.php` and
+`config.docker.inc.php` hold the database password too: readable by root and
+its web server's group (82).
 
 `ferropost fix_multi_ip` removes the dedicated IP networks from the current
 `docker-compose.yml`. `ferropost multi_ip` refuses a generated file made from
@@ -229,9 +236,9 @@ another version of it: apply the IPs in the console again first.
 The first build compiles every dependency; later ones recompile only
 Ferropost's crates (about six minutes on two desktop cores, longer on a slow
 server). The largest compiler process, for `ferropost-api`, needs about
-2.5 GB of memory, so a server with less free memory needs swap for the
-build; without it the build is killed, and an update leaves the running
-version in place. This is why the release profile keeps Cargo's defaults:
+2.5 GB of memory, so `images.sh` starts a build only with 3 GB of free memory and swap
+(`FERROPOST_BUILD=1` builds anyway); an update leaves the running version in
+place. This is why the release profile keeps Cargo's defaults:
 thin LTO with one codegen unit needed 3.8 GB.
 
 ## Adding a route
@@ -277,15 +284,20 @@ so mail is never lost or sent twice.
   password. A captcha works once.
 - **API token:** only the token issued last works, for a year unless another
   period is chosen. Only admins regenerate it. Tokens from before that have no
-  end; the console says so.
+  end; the console says so. It opens no rspamd interface: that needs a login
+  session.
 - **rspamd interface:** needs an admin's signed cookie bound to the login
   session. The console's cookies and token are not passed to rspamd.
+  The cookie lasts a day at most.
 - **Operation log:** keeps the request payload only, without headers, tokens,
   passwords or keys.
 - **Errors:** internal errors return a generic message and are logged.
   Business errors carry a code (400 rejected, 404 not found, 409 conflict).
   Empty lists are `[]`, and `page_size` is capped at 1000.
 - **Connections:** a client may hold 512 open, a trusted proxy any number.
+  An HTTP/2 connection may have 32 requests open. Public routes (sign-in,
+  subscribe, unsubscribe, tracking) take bodies up to 64 KB, which must arrive
+  within 30 seconds.
   One that sends nothing for 30 seconds is closed; HTTP/2
   connections are pinged every minute. Renewed per-domain certificates are
   loaded within 5 minutes, without a restart. Without a default certificate an
@@ -304,7 +316,7 @@ so mail is never lost or sent twice.
   "Public subscribe page" setting is on (off by default). A group's own
   subscribe form works either way.
 - **Subscribe form:** it is public, so it never changes an existing contact:
-  attributes (50 per submission, 1000 characters each, without `<` and `>`)
+  attributes (50 per submission, 1000 characters each, without `<` and `>`, 64 KB in all)
   are kept only for an address new to the group. One confirmation or welcome
   mail per address and group goes out per 10 minutes; `+tag` addresses, and
   Gmail ones that differ in dots, count as one. A client (an IPv6 one is its
@@ -333,11 +345,13 @@ so mail is never lost or sent twice.
 - **Campaigns:** the queue survives restarts. Right before each batch the
   sender leaves out people who unsubscribed, were blocked or left the group.
   Mail refused with a temporary error is tried up to six times; while Postfix
-  is down a campaign waits, and pauses after 15 minutes. A deleted template, a
+  is down, or refuses everyone for now, a campaign waits, and pauses after 15
+  minutes. An address stored in two letter cases gets one mail. A deleted template, a
   sender without a mailbox or too many failures pause it too. Mail carries
   one-click `List-Unsubscribe` headers, which Gmail and Yahoo require.
 - **Warmup** limits apply per provider group. A warmup campaign is refused
-  when the server's public IP is unknown. A finished warmup stays finished.
+  when the server's public IP is unknown. Recipients over the limit are put
+  off to a turn of their own, up to an hour ahead. A finished warmup stays finished.
 - **Send API:** a key sends only as mailboxes on its own domain. Expired keys
   are refused, and people who unsubscribed from the API's group are not
   mailed. Mail queued while Postfix is down waits up to 24 hours. An empty IP
@@ -363,10 +377,14 @@ so mail is never lost or sent twice.
   and deleting it (or its domain) end its open IMAP and POP3 sessions.
 - **Password guessing:** Dovecot asks the core before each IMAP, POP3 or SMTP
   login (`/__ferropost/login-policy`, with a key made from `REDISPASS`) and
-  reports wrong passwords; the webmail counts too. 20 different wrong
+  reports wrong passwords; the webmail counts too, through the Roundcube
+  plugin `ferropost_login` (`conf/webmail/plugins`), which reports each failed
+  sign-in to the core; five sign-ins per client are checked at a time. 20 different wrong
   passwords within an hour block the client for an hour. The same wrong
   password counts once. Private addresses and the Docker network are never
-  blocked. Without the core or Redis, logins go on.
+  blocked. Without the core or Redis, logins go on. With an IPv6
+  `BIND_ADDRESS`, Docker shows every client with an internal address, so these
+  limits do not apply; the default opens IPv4 only.
 - **Dovecot 2.4:** `conf/dovecot/dovecot.conf` holds all settings. The
   container and the core write `conf.d/ferropost/`; your own settings go in
   `conf.d/local.conf`.
@@ -375,7 +393,13 @@ so mail is never lost or sent twice.
   the envelope sender (`main.cf` says how to turn that off), rspamd that the
   `From:` line names the same address (`Dockerfiles/rspamd/sender.lua`). Mail
   from outside that shows a domain hosted here, or one whose DMARC policy asks
-  for it, goes to Junk unless SPF or DKIM proves it.
+  for it, goes to Junk unless SPF or DKIM proves it. Hosted domains include
+  those sent through a relay.
+- **Full mailboxes:** Postfix asks Dovecot (`quota-status`, port 10003) and
+  refuses mail for a full mailbox with 552. While Dovecot is away mail is
+  accepted and queued.
+- **Database connections:** Postfix's SQL maps go through `proxymap`
+  (`proxy:pgsql:`), which shares its connections between processes.
 - **Domains:** a dedicated address is checked before the domain is created.
   Deleting a domain removes its BCC rules, relay binding, dedicated address
   and signing; mail on disk and the DKIM keys stay, so the published records
@@ -385,7 +409,8 @@ so mail is never lost or sent twice.
   records fail.
 - **DKIM keys** are made here. An existing private key is never replaced; a
   missing public half is derived from it. Private keys belong to rspamd's user,
-  mode 0600.
+  mode 0600. Only mail of a signed-in user is signed, never mail that merely
+  comes from a private address.
 - **Certificates** are renewed with a third of their lifetime left, a failed
   host is retried after a day, and a host without an address record fails
   before Let's Encrypt is asked. An uploaded certificate is kept until its last
@@ -439,11 +464,9 @@ so mail is never lost or sent twice.
 - **Roundcube:** only `public_html/index.php` runs, and only `plugins`,
   `program` and `skins` are served (Roundcube addresses them through
   `static.php`), without scripts, hidden files and README/composer files. PHP
-  sees the visitor's own address.
+  sees the visitor's own address. Signing in works only with the login page's
+  plain form.
 - **Start-up:** applies the schema migrations, syncs the administrator's login
   from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (which `ferropost.sh change-password` relies
   on), issues the first API token, writes rspamd's controller password and
   makes a self-signed console certificate when there is none.
-
-BillionMail's video outreach and its reporting to aaPanel are not part of
-Ferropost.

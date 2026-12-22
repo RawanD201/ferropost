@@ -213,7 +213,7 @@ pub fn apply_master(content: &str, configs: &[DedicatedIp]) -> String {
     }
 }
 
-const RELAY_MAP: &str = "pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf";
+const RELAY_MAP: &str = "proxy:pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf";
 
 /// `main.cf` with a default `smtp_bind_address` and the relay map the
 /// dedicated transports rely on.
@@ -227,7 +227,8 @@ pub fn apply_main(content: &str, main_ip: &str) -> String {
         changes.push(("smtp_bind_address", main_ip.to_owned()));
     }
     match values.get("sender_dependent_relayhost_maps") {
-        Some(v) if v.contains(RELAY_MAP) => {}
+        // Older versions wrote it without `proxy:`.
+        Some(v) if v.contains(RELAY_MAP.trim_start_matches("proxy:")) => {}
         Some(v) if !v.trim().is_empty() => {
             changes.push((
                 "sender_dependent_relayhost_maps",
@@ -384,9 +385,11 @@ mod tests {
         let main = apply_main("myhostname = x\n", "172.66.1.100");
         assert_eq!(
             main,
-            "myhostname = x\nsmtp_bind_address = 172.66.1.100\nsender_dependent_relayhost_maps = pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf\n"
+            "myhostname = x\nsmtp_bind_address = 172.66.1.100\nsender_dependent_relayhost_maps = proxy:pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf\n"
         );
         assert_eq!(apply_main(&main, "172.66.1.100"), main);
+        let old = main.replace("proxy:", "");
+        assert_eq!(apply_main(&old, "172.66.1.100"), old, "not added twice");
     }
 
     #[test]

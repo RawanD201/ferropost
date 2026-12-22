@@ -26,6 +26,8 @@ const SENDER: &str = "news@example.test";
 #[derive(Clone, Default)]
 struct Gate {
     up: Arc<AtomicBool>,
+    /// Everyone is refused with a 451, as while Rspamd restarts.
+    busy: Arc<AtomicBool>,
     deferred: Arc<Mutex<HashSet<String>>>,
 }
 
@@ -65,6 +67,10 @@ impl Gate {
             }
             let upper = line.to_ascii_uppercase();
             if !data && upper.starts_with("RCPT TO:") {
+                if self.busy.load(Ordering::SeqCst) {
+                    to_client.write_all(b"451 4.7.1 try later\r\n").await?;
+                    continue;
+                }
                 lost |= upper.contains("LOST");
                 if upper.contains("DEFER")
                     && self
@@ -405,4 +411,57 @@ async fn delivery_problems() {
         3,
         "people left out no longer count as recipients"
     );
+
+    // --- Everyone is refused for a moment: the campaign waits, unpaused ---------
+    // The group has one address twice, in different letter case.
+    execute(
+        &h,
+        "INSERT INTO bm_contact_groups (id, name) VALUES (3, 'Many')",
+    )
+    .await;
+    execute(
+        &h,
+        "INSERT INTO bm_contacts (email, group_id, active, status)
+         SELECT 'many' || i || '@x.test', 3, 1, 1 FROM generate_series(1, 40) i
+         UNION ALL SELECT 'Many1@X.test', 3, 1, 1",
+    )
+    .await;
+    gate.busy.store(true, Ordering::SeqCst);
+    let mut many = create(now);
+    many["group_id"] = json!(3);
+    let r = post(&app, "/api/batch_mail/task/create", auth, many).await;
+    let id = r.body["data"]["id"].as_i64().expect("id");
+    let put_off = format!(
+        "SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 0 AND sent_time > 0"
+    );
+    let (stop, jobs) = spawn();
+    for _ in 0..100 {
+        if scalar(&h, &put_off).await >= 10 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let refused = scalar(&h, &put_off).await;
+    assert!((10..20).contains(&refused), "{refused} tried");
+    assert_eq!(
+        scalar(
+            &h,
+            &format!("SELECT (task_process * 10 + pause)::bigint FROM email_tasks WHERE id = {id}")
+        )
+        .await,
+        10,
+        "sending, not paused"
+    );
+    gate.busy.store(false, Ordering::SeqCst);
+    until(
+        &h,
+        &format!("SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 1"),
+        40 - refused,
+    )
+    .await;
+    let _ = stop.send(true);
+    for job in jobs {
+        job.await.expect("job");
+    }
 }

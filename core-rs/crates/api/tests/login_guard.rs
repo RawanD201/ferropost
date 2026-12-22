@@ -13,22 +13,34 @@ use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-/// PHP-FPM with a Roundcube that knows no password.
+/// PHP-FPM with a Roundcube that knows no password. Asked for a frame it
+/// answers 200 and reports the attempt in a header, as our plugin does.
 fn refusing_php_fpm(socket: &std::path::Path) {
     let listener = tokio::net::UnixListener::bind(socket).expect("bind socket");
     tokio::spawn(async move {
         while let Ok((mut stream, _)) = listener.accept().await {
             tokio::spawn(async move {
                 use tokio::io::AsyncWriteExt;
+                let mut form = Vec::new();
                 while let Ok(Some(record)) = fastcgi::read_record(&mut stream).await {
-                    if record.kind == STDIN && record.content.is_empty() {
-                        break;
+                    if record.kind == STDIN {
+                        if record.content.is_empty() {
+                            break;
+                        }
+                        form.extend(record.content);
                     }
                 }
-                let mut out = fastcgi::record(
-                    STDOUT,
-                    b"Status: 401 Unauthorized\r\nContent-Type: text/html\r\n\r\nLogin failed.",
-                );
+                let form = String::from_utf8_lossy(&form);
+                let head = if form.contains("_framed=1") {
+                    let password = form.rsplit('=').next().unwrap_or_default();
+                    format!("Status: 200 OK\r\nX-Ferropost-Login: failed {password}")
+                } else if form.contains("_token=old") {
+                    "Status: 401 Unauthorized\r\nX-Ferropost-Login: unchecked".to_owned()
+                } else {
+                    "Status: 401 Unauthorized".to_owned()
+                };
+                let answer = format!("{head}\r\nContent-Type: text/html\r\n\r\nLogin failed.");
+                let mut out = fastcgi::record(STDOUT, answer.as_bytes());
                 out.extend(fastcgi::record(END_REQUEST, &[0; 8]));
                 let _ = stream.write_all(&out).await;
             });
@@ -56,6 +68,7 @@ async fn request(
         tls: false,
     });
     let response = app.clone().oneshot(req).await.expect("infallible");
+    assert!(!response.headers().contains_key("x-ferropost-login"));
     let status = response.status();
     let body = response
         .into_body()
@@ -200,4 +213,50 @@ async fn login_guard() {
     )
     .await;
     assert_ne!(status, StatusCode::TOO_MANY_REQUESTS, "signed in already");
+
+    let post = |peer: &'static str, body: String| {
+        let app = app.clone();
+        async move { request(&app, peer, "/roundcube/", &form, body).await.0 }
+    };
+    // A wrong password counts whatever the status, and once.
+    for n in (0..19).chain([0, 1, 2]) {
+        let body = format!("_action=login&_framed=1&_user=ann&_pass=pw{n}");
+        assert_eq!(post("203.0.113.60:1", body).await, StatusCode::OK);
+    }
+    assert_eq!(ask("203.0.113.60").await, 0, "19 different ones");
+    let body = "_action=login&_framed=1&_user=ann&_pass=last".to_owned();
+    assert_eq!(post("203.0.113.60:1", body).await, StatusCode::OK);
+    assert_eq!(ask("203.0.113.60").await, -1);
+
+    // A sign-in refused before its password was checked does not count.
+    for n in 0..25 {
+        let body = format!("_action=login&_token=old&_user=ann&_pass=pw{n}");
+        assert_eq!(post("203.0.113.61:1", body).await, StatusCode::UNAUTHORIZED);
+    }
+    assert_eq!(ask("203.0.113.61").await, 0);
+
+    // A password behind a megabyte of something else.
+    let padded = |n: i32| format!("_x={}&_user=ann&_pass=pw{n}", "a".repeat(1_100_000));
+    assert_eq!(
+        post("203.0.113.60:1", padded(0)).await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    for n in 0..20 {
+        assert_eq!(
+            post("203.0.113.62:1", padded(n)).await,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+    assert_eq!(ask("203.0.113.62").await, -1);
+
+    // Many at once do not all get in before the block.
+    let burst = futures_util::future::join_all(
+        (0..60).map(|n| sign_in("203.0.113.63:1", format!("pw{n}"))),
+    )
+    .await;
+    let checked = burst
+        .iter()
+        .filter(|status| **status == StatusCode::UNAUTHORIZED)
+        .count();
+    assert!((20..=24).contains(&checked), "{checked}");
 }

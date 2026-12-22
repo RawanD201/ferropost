@@ -82,6 +82,27 @@ async fn ingests_mail_log() {
         "deferred"
     );
 
+    // A message to two people has one row: a bounce is about whom it names.
+    append(
+        &log,
+        "2025-11-15T10:00:03Z mail postfix/smtp[2]: Q2: to=<fine@gmail.com>, relay=mx.google.com[1.2.3.4]:25, delay=1, delays=0/0/0.5/0.5, dsn=2.0.0, status=sent (250 ok)\n",
+    );
+    drain(&tailer).await;
+    append(
+        &log,
+        "2025-11-15T10:00:04Z mail postfix/smtp[2]: Q2: to=<gone@ex.org>, relay=mx.ex.org[1.2.3.5]:25, delay=1, delays=0/0/0.5/0.5, dsn=5.1.1, status=bounced (no such user)\n",
+    );
+    drain(&tailer).await;
+    assert_eq!(
+        ferropost_store::abnormal::bounced_between(&pg, 1_763_200_800, 1_763_200_810)
+            .await
+            .expect("bounces")
+            .into_iter()
+            .map(|(recipient, _)| recipient)
+            .collect::<Vec<_>>(),
+        ["gone@ex.org"]
+    );
+
     // Nothing new: ticking again changes nothing.
     drain(&tailer).await;
     assert_eq!(

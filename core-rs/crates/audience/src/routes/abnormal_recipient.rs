@@ -355,6 +355,7 @@ async fn scan_group(state: AppState, group_id: i32, name: String, emails: Vec<St
                 &invalid,
                 source::GROUP_SCAN,
                 "Manual scanning group (MX check)",
+                store::BLOCKING_COUNT,
                 now(),
             )
             .await

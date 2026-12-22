@@ -142,7 +142,7 @@ async fn contact_extras() {
     let r = export(json!({"group_ids": [1, 2], "export_type": 1, "format": "txt", "include_unsubscribe": false})).await;
     assert_eq!(
         r.body,
-        json!(""),
+        json!("email,attributes,active,create_time\n"),
         "every merged address is unsubscribed somewhere, so none is exported"
     );
 

@@ -24,7 +24,7 @@ use ferropost_mailserver::routes::{
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::middleware::from_fn_with_state;
+use axum::middleware::{from_fn, from_fn_with_state};
 
 use crate::state::AppState;
 use crate::{auth, rbac};
@@ -80,6 +80,9 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(subscription_form::routes())
         .merge(languages::public_routes())
         .merge(sign_in::public_routes())
+        // Only for the routes above: the ones below read no body, or check
+        // who sent it.
+        .route_layer(from_fn(crate::body::small_body))
         // Authenticated by its own cookie (an iframe sends no token).
         .merge(crate::rspamd::routes())
         // Roundcube (PHP-FPM).

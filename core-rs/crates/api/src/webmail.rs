@@ -9,9 +9,10 @@
 //! instead of being buffered whole.
 
 use std::io;
+use std::sync::LazyLock;
 use std::time::Duration;
 
-use axum::body::{Body, Bytes};
+use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::{Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -20,7 +21,9 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
 use tokio::sync::{Semaphore, mpsc};
 
+use crate::conn::client_key;
 use crate::fastcgi::{self, END_REQUEST, STDERR, STDOUT};
+use crate::login_guard::{self, Places};
 use crate::state::AppState;
 use crate::static_files::{self, Caching};
 use crate::{ClientIp, ConnInfo};
@@ -33,6 +36,19 @@ const SMALL_BODY: usize = 1024 * 1024;
 /// Larger ones stream to PHP, only this many at a time: slow uploads can
 /// hold up other uploads, never the rest of the webmail.
 static UPLOADS: Semaphore = Semaphore::const_new(10);
+/// Requests of one client whose body is being read, and how long the first
+/// part (all of a small one) may take: it is held in memory.
+static BODIES: LazyLock<Places> = LazyLock::new(|| Places::new(32));
+const BODY_TIME: Duration = Duration::from_secs(180);
+/// Passwords of one client being checked at once. A wrong one counts only
+/// after the check, so many at once would all pass a block still to come.
+static SIGN_INS: LazyLock<Places> = LazyLock::new(|| Places::new(5));
+/// How long a request waits for its place.
+const PLACE_WAIT: Duration = Duration::from_secs(15);
+/// What the `ferropost_login` plugin (`conf/webmail/plugins`) answers a failed
+/// sign-in with: `failed <hash of name and password>`, or `unchecked` when
+/// the password was not looked at.
+const LOGIN_HEADER: &str = "x-ferropost-login";
 const CONNECT: Duration = Duration::from_secs(5);
 const READ: Duration = Duration::from_secs(300);
 
@@ -180,10 +196,17 @@ fn php_name(name: &str) -> String {
     name.trim_start_matches(' ').replace([' ', '.', '['], "_")
 }
 
+/// The kind of form the login page sends.
+fn is_plain_form(content_type: &str) -> bool {
+    content_type.starts_with("application/x-www-form-urlencoded")
+}
+
 /// Whether a form may hold a password to sign in with. An uploaded form is
-/// not looked into; blocked clients cannot send any.
+/// not looked into, nor one with more than the part read here; blocked
+/// clients cannot send any.
 fn may_sign_in(content_type: &str, body: &[u8]) -> bool {
-    !content_type.starts_with("application/x-www-form-urlencoded")
+    !is_plain_form(content_type)
+        || body.len() > SMALL_BODY
         || url::form_urlencoded::parse(body).any(|(name, _)| php_name(&name).starts_with("_pass"))
 }
 
@@ -203,6 +226,18 @@ fn login_of(body: &[u8]) -> (String, String) {
     }
 }
 
+/// The wrong password in Roundcube's answer, if there is one: what the
+/// plugin reports, else `sent` when the login page came back with a 401.
+fn wrong_password(head: &fastcgi::CgiHead, sent: String) -> Option<String> {
+    match head.headers.iter().find(|(name, _)| name == LOGIN_HEADER) {
+        Some((_, report)) => {
+            let report = report.to_str().unwrap_or_default();
+            report.strip_prefix("failed ").map(str::to_owned)
+        }
+        None => (head.status == StatusCode::UNAUTHORIZED).then_some(sent),
+    }
+}
+
 fn bad_gateway(err: &dyn std::fmt::Display) -> Response {
     tracing::warn!(error = %err, "webmail (PHP-FPM) unavailable");
     (StatusCode::BAD_GATEWAY, "Webmail is unavailable").into_response()
@@ -218,20 +253,52 @@ async fn php(state: &AppState, req: Request) -> Response {
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let mut body = req.into_body().into_data_stream();
-    let mut start = Vec::new();
-    while start.len() <= SMALL_BODY {
-        match body.next().await {
-            Some(Ok(chunk)) => start.extend_from_slice(&chunk),
-            Some(Err(_)) => return StatusCode::BAD_REQUEST.into_response(),
-            None => break,
-        }
-    }
     let ip = client.map(|c| c.0);
-    if post
+    // An address many people share is not limited.
+    let limited = ip
+        .filter(|ip| login_guard::is_counted(state, *ip))
+        .map(client_key);
+    let body_place = match &limited {
+        Some(client) if !req.body().is_end_stream() => {
+            match BODIES.take(client.clone(), PLACE_WAIT).await {
+                Some(place) => Some(place),
+                None => return StatusCode::TOO_MANY_REQUESTS.into_response(),
+            }
+        }
+        _ => None,
+    };
+    let mut body = req.into_body().into_data_stream();
+    let read = async {
+        let mut start: Vec<u8> = Vec::new();
+        while start.len() <= SMALL_BODY {
+            match body.next().await {
+                Some(Ok(chunk)) => start.extend_from_slice(&chunk),
+                Some(Err(_)) => return None,
+                None => break,
+            }
+        }
+        Some(start)
+    };
+    let start = match tokio::time::timeout(BODY_TIME, read).await {
+        Ok(Some(start)) => start,
+        Ok(None) => return StatusCode::BAD_REQUEST.into_response(),
+        Err(_) => return StatusCode::REQUEST_TIMEOUT.into_response(),
+    };
+    let sign_in = post && may_sign_in(&content_type, &start);
+    // Held until a wrong password is counted. Uploads need none: the plugin
+    // refuses to sign in with them.
+    let _sign_in_place = match limited {
+        Some(client) if sign_in && is_plain_form(&content_type) => {
+            match SIGN_INS.take(client, PLACE_WAIT).await {
+                Some(place) => Some(place),
+                None => return StatusCode::TOO_MANY_REQUESTS.into_response(),
+            }
+        }
+        _ => None,
+    };
+    if sign_in
         && let Some(ip) = ip
-        && may_sign_in(&content_type, &start)
-        && crate::login_guard::blocked(state, ip).await
+        && login_guard::blocked(state, ip).await
     {
         return (
             StatusCode::TOO_MANY_REQUESTS,
@@ -239,8 +306,11 @@ async fn php(state: &AppState, req: Request) -> Response {
         )
             .into_response();
     }
-    let attempt = post.then(|| login_of(&start));
+    let (login, mut password) = login_of(&start);
     let upload = if start.len() > SMALL_BODY {
+        // The password may be in the part not read here: an attempt of its
+        // own, not the same as every other that starts like this.
+        password = chrono::Utc::now().timestamp_micros().to_string();
         match tokio::time::timeout(READ, UPLOADS.acquire()).await {
             Ok(Ok(permit)) => Some(permit),
             _ => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
@@ -267,6 +337,7 @@ async fn php(state: &AppState, req: Request) -> Response {
         return bad_gateway(&err);
     }
     drop(start);
+    drop(body_place);
     while let Some(chunk) = if upload.is_some() {
         body.next().await
     } else {
@@ -316,11 +387,11 @@ async fn php(state: &AppState, req: Request) -> Response {
             _ => {}
         }
     };
-    // Roundcube's answer to a wrong password, and to nothing else.
-    if head.status == StatusCode::UNAUTHORIZED
-        && let (Some(ip), Some((login, password))) = (ip, attempt)
+    if post
+        && let Some(ip) = ip
+        && let Some(password) = wrong_password(&head, password)
     {
-        crate::login_guard::failed(state, ip, &login, &password).await;
+        login_guard::failed(state, ip, &login, &password).await;
     }
     let first = Bytes::copy_from_slice(&output[head.body_start..]);
     let (tx, mut rx) = mpsc::channel::<io::Result<Bytes>>(32);
@@ -358,6 +429,9 @@ async fn php(state: &AppState, req: Request) -> Response {
     )));
     *response.status_mut() = head.status;
     for (name, value) in head.headers {
+        if name == LOGIN_HEADER {
+            continue;
+        }
         response.headers_mut().append(name, value);
     }
     if !response.headers().contains_key(header::CONTENT_TYPE) {
@@ -387,11 +461,28 @@ mod tests {
         }
         assert!(!may_sign_in(form, b"_message=my+_pass=1&_to=x"));
         assert!(may_sign_in("multipart/form-data; boundary=x", b""));
+        let padded = format!("_x={}", "a".repeat(SMALL_BODY));
+        assert!(may_sign_in(form, padded.as_bytes()), "the rest is unknown");
         assert_eq!(
             login_of(b"_pass=x&_user=a%40b.test&_pass=y"),
             ("a@b.test".to_owned(), "y".to_owned())
         );
         assert_eq!(login_of(b"other").1, "other");
+    }
+
+    #[test]
+    fn failed_sign_ins() {
+        let wrong = |answer: &str| {
+            let head = fastcgi::split_headers(answer.as_bytes()).expect("headers");
+            wrong_password(&head, "sent".to_owned())
+        };
+        let reported = "Status: 200 OK\r\nX-Ferropost-Login: failed 0a1b\r\n\r\n";
+        assert_eq!(wrong(reported).as_deref(), Some("0a1b"));
+        let unchecked = "Status: 401 Unauthorized\r\nX-Ferropost-Login: unchecked\r\n\r\n";
+        assert_eq!(wrong(unchecked), None);
+        let page = "Status: 401 Unauthorized\r\nA: b\r\n\r\n";
+        assert_eq!(wrong(page).as_deref(), Some("sent"), "without the plugin");
+        assert_eq!(wrong("Status: 200 OK\r\nA: b\r\n\r\n"), None);
     }
 
     #[test]

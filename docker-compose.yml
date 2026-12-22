@@ -10,10 +10,18 @@ x-logging: &logging
     max-size: 10m
     max-file: "3"
 
+# With SELinux on, a Docker that labels its containers would keep them out of
+# the folders below. No effect elsewhere.
+x-security: &security
+  - label:disable
+
 services:
     pgsql:
       logging: *logging
+      security_opt: *security
       image: postgres:17.12-alpine
+      # Shared by Postfix, Dovecot, Roundcube and the core.
+      command: ["postgres", "-c", "max_connections=200"]
       hostname: pgsql
       volumes:
         - ./postgresql-data:/var/lib/postgresql/data
@@ -33,6 +41,7 @@ services:
 
     redis:
       logging: *logging
+      security_opt: *security
       image: redis:8.2.13-alpine
       hostname: redis
       entrypoint: ["/bin/sh","/redis-conf.sh"]
@@ -54,6 +63,7 @@ services:
 
     rspamd:
       logging: *logging
+      security_opt: *security
       image: ferropost/rspamd:local
       build: Dockerfiles/rspamd
       pull_policy: never
@@ -79,6 +89,7 @@ services:
 
     dovecot:
       logging: *logging
+      security_opt: *security
       image: ferropost/dovecot:local
       build: Dockerfiles/dovecot
       pull_policy: never
@@ -108,10 +119,10 @@ services:
         - HTTP_PORT=${HTTP_PORT:-80}
         - RETENTION_DAYS=${RETENTION_DAYS:-7}
       ports:
-        - "${IMAP_PORT:-143}:143"
-        - "${IMAPS_PORT:-993}:993"
-        - "${POP_PORT:-110}:110"
-        - "${POPS_PORT:-995}:995"
+        - "${BIND_ADDRESS:-0.0.0.0}:${IMAP_PORT:-143}:143"
+        - "${BIND_ADDRESS:-0.0.0.0}:${IMAPS_PORT:-993}:993"
+        - "${BIND_ADDRESS:-0.0.0.0}:${POP_PORT:-110}:110"
+        - "${BIND_ADDRESS:-0.0.0.0}:${POPS_PORT:-995}:995"
       restart: always
       ulimits:
         nproc: 65535
@@ -125,6 +136,7 @@ services:
 
     postfix:
       logging: *logging
+      security_opt: *security
       image: ferropost/postfix:local
       build: Dockerfiles/postfix
       pull_policy: never
@@ -154,9 +166,9 @@ services:
       cap_add:
         - NET_BIND_SERVICE
       ports:
-        - "${SMTP_PORT:-25}:25"
-        - "${SMTPS_PORT:-465}:465"
-        - "${SUBMISSION_PORT:-587}:587"
+        - "${BIND_ADDRESS:-0.0.0.0}:${SMTP_PORT:-25}:25"
+        - "${BIND_ADDRESS:-0.0.0.0}:${SMTPS_PORT:-465}:465"
+        - "${BIND_ADDRESS:-0.0.0.0}:${SUBMISSION_PORT:-587}:587"
       restart: always
       networks:
         ferropost-network:
@@ -166,6 +178,7 @@ services:
 
     webmail:
       logging: *logging
+      security_opt: *security
       image: roundcube/roundcubemail:1.7.7-fpm-alpine
       hostname: roundcube
       depends_on:
@@ -174,6 +187,7 @@ services:
         - postfix
       volumes:
         - ./webmail-data:/var/www/html
+        - ./conf/webmail/plugins/ferropost_login:/var/www/html/plugins/ferropost_login:ro
         - ./conf/webmail/mime.types:/var/roundcube/config/mime.types
         - ./conf/webmail:/var/roundcube/config
         - ./conf/php:/usr/local/etc
@@ -198,6 +212,7 @@ services:
 
     core:
       logging: *logging
+      security_opt: *security
       image: ferropost/core:local
       build:
         context: .
@@ -235,8 +250,8 @@ services:
         - NET_ADMIN
         - NET_RAW
       ports:
-        - "${HTTP_PORT:-80}:${HTTP_PORT:-80}"
-        - "${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+        - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:${HTTP_PORT:-80}"
+        - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
       restart: always
       ulimits:
         nofile:

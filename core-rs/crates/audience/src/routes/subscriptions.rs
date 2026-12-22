@@ -65,7 +65,7 @@ async fn unsubscribe_claims(
         )
         .await?
     {
-        tracing::info!(email = %claims.email, "legacy unsubscribe token refused: no matching delivery");
+        tracing::info!(email = ?claims.email, "legacy unsubscribe token refused: no matching delivery");
         return Err(invalid());
     }
     Ok(claims)
@@ -258,17 +258,16 @@ struct OneClickQuery {
 /// `List-Unsubscribe` header. Unsubscribes from the campaign's group.
 ///
 /// The provider only looks at the HTTP status, so unlike everywhere else a
-/// failure on our side is no 200: the reader would be told it worked.
+/// failure is no 200: the reader would be told it worked.
 async fn one_click(state: State<AppState>, lang: Lang, query: Query<OneClickQuery>) -> Response {
     let result = one_click_unsubscribe(state, lang, query).await;
-    let failed = matches!(
-        result,
-        Err(ApiError::Internal(_) | ApiError::Unavailable(_))
-    );
+    let status = match &result {
+        Ok(_) => StatusCode::OK,
+        Err(ApiError::Internal(_) | ApiError::Unavailable(_)) => StatusCode::SERVICE_UNAVAILABLE,
+        Err(_) => StatusCode::BAD_REQUEST,
+    };
     let mut response = result.into_response();
-    if failed {
-        *response.status_mut() = StatusCode::SERVICE_UNAVAILABLE;
-    }
+    *response.status_mut() = status;
     response
 }
 
@@ -424,17 +423,8 @@ async fn subscribe(
     limit_client(&state, ip).await?;
     // Mailbox providers ignore letter case: without this, `VICTIM@x.com`,
     // `Victim@x.com`... would each become a contact and get the group's
-    // mails. A contact stored with capitals is still found as typed.
-    let lower = email.to_ascii_lowercase();
-    let email = if email != lower
-        && ferropost_store::subscriptions::membership(pg, &email, group.id)
-            .await?
-            .is_some()
-    {
-        email
-    } else {
-        lower
-    };
+    // mails.
+    let email = email.to_ascii_lowercase();
     let host = base_url::global(&state).await;
     let joined = join_group(&state, &group, &email, attribs, &host).await?;
     Ok(match joined {

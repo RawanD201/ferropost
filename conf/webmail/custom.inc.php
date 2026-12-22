@@ -2,6 +2,10 @@
     $config['product_name'] = 'Ferropost';
     $config['mime_types'] = '/var/roundcube/config/mime.types';
     $config['plugins'] = array('password','userinfo','newmail_notifier','emoticons','zipdownload');
+    // Reports failed sign-ins to the core (docker-compose.yml mounts it).
+    if (is_readable('/var/www/html/plugins/ferropost_login/ferropost_login.php')) {
+        $config['plugins'][] = 'ferropost_login';
+    }
 
     // Dovecot and Postfix take passwords only over TLS. Their certificate is
     // for the public host name, never for the names on the Docker network.

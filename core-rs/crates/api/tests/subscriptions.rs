@@ -330,6 +330,15 @@ async fn subscribe_and_unsubscribe_flows() {
         let r = post(&app, "/api/unsubscribe", "", body.clone()).await;
         assert_eq!(r.body["success"], false, "{body}: {}", r.body);
     }
+    // Mailbox providers read the status only.
+    let r = post(
+        &app,
+        "/api/unsubscribe/one_click?jwt=garbage",
+        "",
+        json!({}),
+    )
+    .await;
+    assert_eq!(r.status, 400, "{}", r.body);
     let r = post(
         &app,
         "/api/unsubscribe",
@@ -462,7 +471,10 @@ async fn subscribe_and_unsubscribe_flows() {
         "name".to_owned(),
         json!("<a href=\"https://evil.test\">Win</a>"),
     )]);
-    attribs.extend((0..100).map(|i| (format!("x{i}"), json!("y".repeat(5000)))));
+    attribs.extend((0..100).map(|i| {
+        let length = if i == 0 { 5000 } else { 100 };
+        (format!("x{i}"), json!("y".repeat(length)))
+    }));
     for body in [
         json!({"email": "mal@x.test", "attribs": attribs}),
         json!({"email": "mal@x.test", "attribs": {"name": "Changed", "extra": "1"}}),

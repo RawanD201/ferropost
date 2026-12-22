@@ -208,17 +208,23 @@ async fn upsert_deliveries(
                              THEN EXCLUDED.{column} ELSE {table}.{column} END"
         )
     };
-    let updates = [
+    // A message to several people has one row: its status and the person it
+    // is about change together, or a bounce would count against another.
+    let mut columns = vec![
         "status",
+        "recipient",
         "delay",
         "delays",
         "dsn",
         "relay",
         "description",
         "log_time_millis",
-    ]
-    .map(newer)
-    .join(", ");
+    ];
+    if with_provider {
+        columns.push("mail_provider");
+    }
+    let updates: Vec<String> = columns.into_iter().map(newer).collect();
+    let updates = updates.join(", ");
     let (provider_col, provider_val) = if with_provider {
         (", mail_provider", ", unnest($10::text[])")
     } else {

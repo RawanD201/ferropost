@@ -512,6 +512,10 @@ async fn settings() {
         )
         .await;
         assert_eq!(r.body["code"], code, "{}", r.body);
+        assert!(
+            !r.headers.contains_key("set-cookie"),
+            "a token opens no rspamd session that outlives it"
+        );
     }
 
     // --- Reverse proxy --------------------------------------------------------------

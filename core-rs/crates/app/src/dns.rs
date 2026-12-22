@@ -97,19 +97,13 @@ pub async fn mail_domain(domain: &str) -> MailDomain {
 }
 
 /// The domain's published SPF record (`v=spf1 ...`), if any. A failed
-/// lookup counts as none; callers only use it for advice.
-pub async fn spf_record(domain: &str) -> Option<String> {
-    let name = fqdn(domain);
-    let lookup = tokio::time::timeout(
-        std::time::Duration::from_secs(4),
-        RESOLVER.txt_lookup(name.as_str()),
-    )
-    .await
-    .ok()?
-    .ok()?;
-    records(&lookup, text)
+/// lookup is an error: advice based on "no record" would replace a record
+/// that is there.
+pub async fn spf_record(domain: &str) -> Result<Option<String>, ferropost_domain::spf::TempFail> {
+    Ok(txt(domain)
+        .await?
         .into_iter()
-        .find(|text| text.trim_start().to_ascii_lowercase().starts_with("v=spf1"))
+        .find(|text| text.trim_start().to_ascii_lowercase().starts_with("v=spf1")))
 }
 
 /// A blocklist query: no record means not listed. Uses the system resolver

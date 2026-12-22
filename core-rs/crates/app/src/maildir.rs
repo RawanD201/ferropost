@@ -59,6 +59,31 @@ pub fn ensure(dir: &Path, quota: i64, quota_active: bool) -> io::Result<bool> {
     }
 }
 
+/// Renames a deleted mailbox's directory to `<name>#deleted-<time>`: a new
+/// mailbox with the same address must not open the old mail, and no mailbox
+/// name has a `#`. Returns the new path; `None` when there was no directory.
+pub fn set_aside(dir: &Path) -> io::Result<Option<PathBuf>> {
+    let Some(name) = dir.file_name() else {
+        return Ok(None);
+    };
+    let name = format!(
+        "{}#deleted-{}",
+        name.to_string_lossy(),
+        chrono::Utc::now().format("%Y%m%d%H%M%S")
+    );
+    let mut to = dir.with_file_name(&name);
+    let mut n = 1;
+    while to.exists() {
+        n += 1;
+        to = dir.with_file_name(format!("{name}-{n}"));
+    }
+    match std::fs::rename(dir, &to) {
+        Ok(()) => Ok(Some(to)),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err),
+    }
+}
+
 /// Bytes in use according to `maildirsize`, if readable.
 pub fn used(dir: &Path) -> Option<i64> {
     used_bytes(&std::fs::read_to_string(dir.join("maildirsize")).ok()?)
@@ -128,5 +153,28 @@ mod tests {
         );
         assert_eq!(used(&dir), Some(2048));
         assert_eq!(used(&root.path().join("missing")), None);
+    }
+
+    #[test]
+    fn sets_mail_aside() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let dir = root.path().join("john.doe");
+        assert_eq!(set_aside(&dir).expect("missing"), None);
+        let mut kept = Vec::new();
+        for mail in ["first", "second"] {
+            std::fs::create_dir(&dir).expect("create");
+            std::fs::write(dir.join("mail"), mail).expect("write");
+            let to = set_aside(&dir).expect("rename").expect("path");
+            assert!(!dir.exists());
+            let name = to.file_name().and_then(|n| n.to_str()).expect("name");
+            assert!(name.starts_with("john.doe#deleted-"), "{name}");
+            kept.push(to);
+        }
+        for (to, mail) in kept.iter().zip(["first", "second"]) {
+            assert_eq!(
+                std::fs::read_to_string(to.join("mail")).expect("read"),
+                mail
+            );
+        }
     }
 }

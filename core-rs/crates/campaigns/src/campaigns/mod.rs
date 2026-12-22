@@ -14,8 +14,8 @@
 //! warmup limits use the recipient's provider group; each campaign has one
 //! connection pool; whoever unsubscribed, was blocked or left the group
 //! since the campaign was created is skipped; and messages refused for now
-//! are tried again, while a mail server that is down only holds the
-//! campaign up.
+//! are tried again, while a mail server that is down, or refuses everyone
+//! for now, only holds the campaign up.
 
 pub mod compose;
 
@@ -43,7 +43,8 @@ pub const JOB: &str = "campaigns";
 
 const POLL: Duration = Duration::from_secs(5);
 const STATS_EVERY: Duration = Duration::from_secs(60);
-/// How often a mail server that went away is tried again.
+/// How often a mail server that went away, or refuses everyone for now, is
+/// tried again.
 const DOWN_RETRY: Duration = Duration::from_secs(5);
 /// How long a campaign waits for it before pausing.
 const DOWN_LIMIT: Duration = Duration::from_secs(15 * 60);
@@ -176,8 +177,12 @@ enum Outcome {
 /// What the finished submissions say about going on.
 #[derive(Default)]
 struct Health {
-    /// Consecutive messages refused.
+    /// Consecutive messages refused for good.
     failures: u32,
+    /// Consecutive messages refused for now.
+    deferrals: u32,
+    /// Since when everyone is refused for now (Rspamd is restarting, say).
+    refusing: Option<Instant>,
     /// Refusals so far, per recipient in the queue again.
     attempts: HashMap<i32, u32>,
     /// Since when the mail server is unreachable.
@@ -189,6 +194,8 @@ impl Health {
         match joined {
             Ok(Outcome::Sent) => {
                 self.failures = 0;
+                self.deferrals = 0;
+                self.refusing = None;
                 self.down = None;
             }
             Ok(Outcome::Unreachable) => {
@@ -196,10 +203,77 @@ impl Health {
             }
             Ok(Outcome::Deferred(id)) => {
                 *self.attempts.entry(id).or_default() += 1;
-                self.failures += 1;
+                self.deferrals += 1;
+                if self.deferrals >= CIRCUIT_BREAKER {
+                    self.refusing.get_or_insert_with(Instant::now);
+                }
             }
             Ok(Outcome::Failed) | Err(_) => self.failures += 1,
         }
+    }
+
+    /// Whether to wait before submitting more.
+    fn must_wait(&self) -> bool {
+        self.down.is_some() || self.deferrals >= CIRCUIT_BREAKER
+    }
+}
+
+/// Recipients at most this many seconds ahead get a turn of their own:
+/// limits rise from day to day.
+const TURNS_AHEAD: i64 = 3600;
+
+/// Providers whose warmup limit is reached. Their other recipients are put
+/// off without asking again, each to its own turn: a long list would
+/// otherwise come back every few minutes for a handful of places.
+#[derive(Default)]
+struct Held(HashMap<&'static str, Hold>);
+
+struct Hold {
+    /// Until when nobody is let through.
+    until: i64,
+    /// When the next recipient put off gets its turn.
+    turn: i64,
+    /// Seconds from one turn to the next.
+    every: i64,
+}
+
+impl Held {
+    /// The hourly limit is reached; it lets one through every so often.
+    fn hold(&mut self, provider: &'static str, now: i64, every: i64) -> i64 {
+        let turn = self
+            .0
+            .get(provider)
+            .map_or(now, |h| h.turn.clamp(now, now + TURNS_AHEAD))
+            + every;
+        self.0.insert(
+            provider,
+            Hold {
+                until: now + every,
+                turn,
+                every,
+            },
+        );
+        turn
+    }
+
+    /// The daily limit is reached.
+    fn until(&mut self, provider: &'static str, until: i64) -> i64 {
+        self.0.insert(
+            provider,
+            Hold {
+                until,
+                turn: until,
+                every: 0,
+            },
+        );
+        until
+    }
+
+    /// When a recipient at the provider gets its turn, while it is held.
+    fn later(&mut self, provider: &'static str, now: i64) -> Option<i64> {
+        let hold = self.0.get_mut(provider).filter(|h| h.until > now)?;
+        hold.turn = (hold.turn + hold.every).min(hold.until.max(now + TURNS_AHEAD));
+        Some(hold.turn)
     }
 }
 
@@ -235,6 +309,7 @@ async fn run(
     let mut mailer: Option<(String, usize, Submitter)> = None;
     let mut pace = Pace::default();
     let mut health = Health::default();
+    let mut held = Held::default();
     let mut rng = rand::make_rng::<rand::rngs::StdRng>();
 
     loop {
@@ -290,6 +365,29 @@ async fn run(
             }
             continue;
         }
+        if health.must_wait() {
+            while let Some(joined) = in_flight.join_next().await {
+                health.note(joined);
+            }
+            if health
+                .refusing
+                .is_some_and(|since| since.elapsed() > DOWN_LIMIT)
+            {
+                return halt(pg, task_id, "the mail server refuses every message for now").await;
+            }
+            tracing::warn!(
+                task_id,
+                "the mail server refuses every message for now; waiting"
+            );
+            let mut stop = shutdown.clone();
+            tokio::select! {
+                () = tokio::time::sleep(DOWN_RETRY) => {}
+                _ = stop.changed() => return Ok(()),
+            }
+            // One message then shows whether it is over.
+            health.deferrals = CIRCUIT_BREAKER - 1;
+            continue;
+        }
         // Read before every batch, so a campaign can never outrun limits
         // that were set after its worker started.
         let warmup_ip = match store::warmup_ip(pg, task_id).await? {
@@ -307,7 +405,7 @@ async fn run(
             while let Some(joined) = in_flight.join_next().await {
                 health.note(joined);
             }
-            if health.down.is_some() {
+            if health.must_wait() {
                 continue;
             }
             if health.failures >= CIRCUIT_BREAKER {
@@ -359,19 +457,25 @@ async fn run(
         };
         let contacts = store::contacts_for(pg, &emails, task.group_id).await?;
 
-        let mut batch = batch.into_iter().enumerate();
-        while let Some((n, (id, email))) = batch.next() {
+        let mut batch = batch.into_iter();
+        let mut later: Vec<(i32, i64)> = Vec::new();
+        while let Some((id, email)) = batch.next() {
             if *shutdown.borrow() {
                 return Ok(());
             }
-            while in_flight.len() >= concurrency {
+            let slots = if health.refusing.is_some() {
+                1
+            } else {
+                concurrency
+            };
+            while in_flight.len() >= slots {
                 if let Some(joined) = in_flight.join_next().await {
                     health.note(joined);
                 }
             }
-            if health.down.is_some() {
+            if health.must_wait() {
                 let mut rest = vec![id];
-                rest.extend(batch.map(|(_, (id, _))| id));
+                rest.extend(batch.map(|(id, _)| id));
                 store::release(pg, &rest).await?;
                 break;
             }
@@ -379,27 +483,28 @@ async fn run(
                 return halt(pg, task_id, "too many submissions failed in a row").await;
             }
             if let Some(ip) = &warmup_ip {
-                let admitted = ferropost_store::warmup::admit(
-                    pg,
-                    &state.store.redis,
-                    ip,
-                    provider_group(&email),
-                    now,
-                )
-                .await;
-                let retry_in = match admitted {
-                    Ok(Admission::Allow) => None,
-                    // Spread the retries.
-                    Ok(Admission::Wait(secs)) => Some(secs * 2 * (1 + n as i64 % 10)),
-                    Ok(Admission::DayFull(secs)) => Some(secs),
+                let provider = provider_group(&email);
+                if let Some(at) = held.later(provider, now) {
+                    later.push((id, at));
+                    continue;
+                }
+                let admitted =
+                    ferropost_store::warmup::admit(pg, &state.store.redis, ip, provider, now).await;
+                match admitted {
+                    Ok(Admission::Allow) => {}
+                    Ok(Admission::Wait(every)) => {
+                        later.push((id, held.hold(provider, now, every)));
+                        continue;
+                    }
+                    Ok(Admission::DayFull(left)) => {
+                        later.push((id, held.until(provider, now + left)));
+                        continue;
+                    }
                     Err(err) => {
                         tracing::warn!(task_id, error = %format!("{err:#}"), "warmup check failed");
-                        Some(300)
+                        later.push((id, now + 300));
+                        continue;
                     }
-                };
-                if let Some(secs) = retry_in {
-                    store::postpone(pg, id, now + secs).await?;
-                    continue;
                 }
             }
             pace.wait().await;
@@ -444,6 +549,7 @@ async fn run(
                 health.note(joined);
             }
         }
+        store::postpone_all(pg, &later).await?;
     }
 }
 
@@ -459,5 +565,45 @@ async fn refresh_stats(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
                 tracing::warn!(error = %format!("{err:#}"), "campaign stats refresh failed")
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refused_for_now_waits_and_refused_for_good_counts() {
+        let mut health = Health::default();
+        for id in 0..CIRCUIT_BREAKER {
+            assert!(!health.must_wait());
+            health.note(Ok(Outcome::Deferred(id as i32)));
+        }
+        assert!(health.must_wait() && health.refusing.is_some());
+        assert_eq!(health.failures, 0, "nothing that pauses the campaign");
+        health.note(Ok(Outcome::Sent));
+        assert!(!health.must_wait() && health.refusing.is_none());
+        health.note(Ok(Outcome::Failed));
+        assert_eq!(health.failures, 1);
+    }
+
+    #[test]
+    fn held_recipients_take_turns() {
+        let mut held = Held::default();
+        assert_eq!(held.later("google", 1000), None);
+        assert_eq!(held.hold("google", 1000, 36), 1036);
+        assert_eq!(held.later("google", 1000), Some(1072));
+        assert_eq!(held.later("google", 1035), Some(1108));
+        assert_eq!(held.later("yahoo", 1000), None, "only that provider");
+        // One place is free again; those after it keep their turns.
+        assert_eq!(held.later("google", 1036), None);
+        assert_eq!(held.hold("google", 1036, 36), 1144);
+        for _ in 0..1000 {
+            held.later("google", 1036);
+        }
+        assert_eq!(held.later("google", 1036), Some(1036 + TURNS_AHEAD));
+        assert_eq!(held.until("google", 90_000), 90_000);
+        assert_eq!(held.later("google", 80_000), Some(90_000));
+        assert_eq!(held.later("google", 90_000), None);
     }
 }

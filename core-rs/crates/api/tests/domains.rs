@@ -508,4 +508,20 @@ async fn domains() {
     )
     .await;
     assert_eq!(r.body["code"], 404, "{}", r.body);
+
+    // A domain that is also the mail host of another one keeps its own host.
+    sqlx::query(
+        "INSERT INTO domain (domain, a_record, create_time, active)
+         VALUES ('first.test', 'shared.test', 1, 1), ('shared.test', 'mail.shared.test', 1, 1)",
+    )
+    .execute(pg)
+    .await
+    .expect("shared host");
+    assert_eq!(
+        ferropost_store::domains::mail_hostname(pg, "shared.test")
+            .await
+            .expect("host")
+            .as_deref(),
+        Some("mail.shared.test")
+    );
 }

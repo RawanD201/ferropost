@@ -366,4 +366,12 @@ async fn web() {
     let offline = h.app(&[("FERROPOST_PHP_FPM_SOCKET", "/nonexistent/php.sock")]);
     let (status, _, _) = raw(&offline, "GET", "/roundcube/", &[], "").await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
+
+    // Public routes take small bodies only.
+    let large = format!("{{\"email\": \"{}\"}}", "x".repeat(70_000));
+    for path in ["/api/subscribe/submit", "/api/login"] {
+        let json = [("content-type", "application/json")];
+        let (_, _, body) = raw(&app, "POST", path, &json, &large).await;
+        assert!(body.contains("too large"), "{path}: {body}");
+    }
 }

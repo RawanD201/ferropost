@@ -8,11 +8,16 @@ if [ ! -f "/etc/ssl/mail/dh.pem" ] || [ ! -f "/etc/ssl/mail/cert.pem" ] || [ ! -
     cp -d -n /etc/ssl/ssl-self-signed/* /etc/ssl/mail/
 fi
 
-if ! grep -q "rotate_log.sh" /var/spool/cron/crontabs/root; then
+# cron does not pass the container's environment on: the time zone and the days
+# to keep logs go into the line. One of an older start is replaced.
+CRONTAB=/var/spool/cron/crontabs/root
+ROTATE="05 00 * * * TZ=${TZ//[^A-Za-z0-9_+\/:-]/} RETENTION_DAYS=${RETENTION_DAYS//[^0-9]/} bash /rotate_log.sh >> /var/log/mail/rotate_log.log 2>&1"
+if ! grep -qxF "${ROTATE}" "${CRONTAB}" 2>/dev/null; then
     chmod +x /rotate_log.sh
-    echo "05 00 * * * bash /rotate_log.sh >> /var/log/mail/rotate_log.log 2>&1" >> /var/spool/cron/crontabs/root
-    chmod 600 /var/spool/cron/crontabs/root
-    chown root:crontab /var/spool/cron/crontabs/root     
+    OTHER_JOBS=$(grep -v "rotate_log.sh" "${CRONTAB}" 2>/dev/null)
+    printf '%s\n' ${OTHER_JOBS:+"${OTHER_JOBS}"} "${ROTATE}" > "${CRONTAB}"
+    chmod 600 "${CRONTAB}"
+    chown root:crontab "${CRONTAB}"
     /usr/bin/supervisorctl restart cron
 fi
 

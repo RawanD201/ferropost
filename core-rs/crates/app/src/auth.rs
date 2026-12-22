@@ -320,8 +320,9 @@ pub async fn require_auth(
     }
     let roles = access.roles.clone();
 
-    // An admin's calls keep the cookie the rspamd interface needs fresh.
-    let rspamd_cookie = if roles.iter().any(|r| r == ADMIN_ROLE) {
+    // An admin's calls keep the cookie the rspamd interface needs fresh. An
+    // API token gets none: the cookie would outlive a replaced token.
+    let rspamd_cookie = if !claims.api_token && roles.iter().any(|r| r == ADMIN_ROLE) {
         let tls = req
             .extensions()
             .get::<crate::conn::ConnInfo>()

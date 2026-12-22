@@ -75,6 +75,15 @@ async fn start_up(state: AppState) {
         Ok(n) => tracing::info!(changed = n, "mailbox addresses lower-cased"),
         Err(err) => tracing::warn!(error = %format!("{err:#}"), "normalising mailboxes failed"),
     }
+    match store::usernames(&state.store.pg, None).await {
+        Ok(all) => {
+            let plus: Vec<String> = all.into_iter().filter(|u| u.contains('+')).collect();
+            if !plus.is_empty() {
+                tracing::warn!(mailboxes = ?plus, "mailboxes with a + in the name get no mail: it goes to the name before the +");
+            }
+        }
+        Err(err) => tracing::warn!(error = %format!("{err:#}"), "mailbox names not checked"),
+    }
     if let Err(err) = init_quota_files(&state).await {
         tracing::warn!(error = %format!("{err:#}"), "quota files not initialised");
     }

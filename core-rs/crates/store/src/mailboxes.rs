@@ -217,7 +217,8 @@ pub async fn update(
     Ok(Some((before, after)))
 }
 
-/// Deletes mailboxes; returns the addresses deleted. Mail on disk is kept.
+/// Deletes mailboxes; returns the addresses deleted. The caller
+/// puts their mail aside.
 pub async fn delete_many(pg: &PgPool, usernames: &[String]) -> Result<Vec<String>> {
     Ok(
         sqlx::query_scalar("DELETE FROM mailbox WHERE username = ANY($1) RETURNING username")

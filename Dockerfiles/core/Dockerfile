@@ -1,6 +1,6 @@
 # The Ferropost core image, built from this repository's source:
 #
-#   docker compose build core     (install.sh and update.sh run it)
+#   docker compose build core     (images.sh does it when it cannot download it)
 #
 # The build context is the repository root, and .dockerignore lets in only
 # what is copied below: on a server that folder also holds the mail, the
@@ -60,7 +60,8 @@ FROM ${RUNTIME_IMAGE}
 
 LABEL org.opencontainers.image.title="Ferropost core" \
       org.opencontainers.image.description="Ferropost's web console, API and background jobs" \
-      org.opencontainers.image.licenses="AGPL-3.0-only"
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/RawanD201/ferropost"
 
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
@@ -79,6 +80,7 @@ RUN apk add --no-cache \
     ipset \
     && rm -rf /var/cache/apk/*
 
+COPY LICENSE NOTICE /opt/ferropost/
 COPY Dockerfiles/core/stop-supervisor.sh /stop-supervisor.sh
 COPY Dockerfiles/core/core.sh /core.sh
 COPY Dockerfiles/core/restart_fail2ban.sh /restart_fail2ban.sh
