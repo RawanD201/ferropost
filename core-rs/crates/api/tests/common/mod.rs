@@ -285,7 +285,13 @@ pub async fn reset_schema(store: &Store) {
         sqlx::query(sql).execute(&store.pg).await.expect(sql);
     }
     sync_sequences(store).await;
-    let _: () = store.redis.flushall(false).await.expect("flush redis");
+    // Only this test's database: others may run next to it.
+    let flush = fred::types::CustomCommand::new_static("FLUSHDB", None::<u16>, false);
+    let _: () = store
+        .redis
+        .custom(flush, Vec::<String>::new())
+        .await
+        .expect("flush redis");
 }
 
 /// Moves every serial sequence past the highest seeded ID, so inserts made

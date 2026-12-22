@@ -22,7 +22,8 @@ pub mod webmail;
 // tests use.
 pub use ferropost_app::{
     access_log, audit, auth, base_url, body, conn, de, dns, docker, edge, envelope, fsio, lang,
-    maildir, postfix, postfix_queue, proxy, rbac, rspamd, state, system_mail, validate,
+    login_guard, maildir, postfix, postfix_queue, proxy, rbac, rspamd, state, system_mail,
+    validate,
 };
 
 // AskAI (its crawler is a job the server starts; its images are served here).

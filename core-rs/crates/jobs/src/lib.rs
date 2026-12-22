@@ -4,6 +4,7 @@
 pub mod abnormal;
 pub mod log_maintenance;
 pub mod maillog;
+pub mod statistics_retention;
 pub mod warmup;
 
 use std::time::Duration;
@@ -54,9 +55,16 @@ pub fn spawn(
     if config.runs_job(log_maintenance::JOB) {
         tasks.push(tokio::spawn(log_maintenance::run(
             config.root.join("../logs/core"),
-            shutdown,
+            shutdown.clone(),
         )));
         tracing::info!("log housekeeping job started");
+    }
+    if config.runs_job(statistics_retention::JOB) {
+        tasks.push(tokio::spawn(statistics_retention::run(
+            store.pg.clone(),
+            shutdown,
+        )));
+        tracing::info!("statistics retention job started");
     }
     tasks
 }

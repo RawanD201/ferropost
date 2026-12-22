@@ -1,6 +1,4 @@
-# Debian 12 on purpose: Debian 13 has Dovecot 2.4, which cannot read the
-# configuration in conf/dovecot. Debian 12 gets security updates until June 2028.
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV LC_ALL=C
@@ -11,25 +9,18 @@ COPY dovecot.sh /dovecot.sh
 COPY rotate_log.sh /rotate_log.sh
 
 # install dovecot
-RUN apt-get update && apt-get install -y --no-install-recommends --allow-downgrades --allow-remove-essential --allow-change-held-packages \
+RUN apt-get update && apt-get install -y --no-install-recommends \
 	dovecot-core \
-	dovecot-dev \
 	dovecot-pop3d \
 	dovecot-imapd \
 	dovecot-lmtpd \
 	dovecot-pgsql \
 	dovecot-sieve \
-	dovecot-ldap \
-	sasl2-bin \
-	libsasl2-modules \
-	postgresql-client \
 	ca-certificates \
 	curl \
-	sudo \
 	supervisor \
 	rsyslog \
 	tzdata \
-	telnet \
 	cron \
 	&& rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
 	&& mkdir -p /usr/lib/dovecot/sieve \

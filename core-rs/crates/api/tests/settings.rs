@@ -459,7 +459,46 @@ async fn settings() {
     assert!(!audit_text(&h).await.contains("PRIVATE KEY"));
 
     // --- API token ------------------------------------------------------------------
-    let r = post(&app, "/api/settings/regenerate_api_token", auth, json!({})).await;
+    let c = config(&app, auth).await;
+    assert!(c["api_doc_swagger"]["api_token_expires"].is_i64());
+    let regenerate = |body: Value| {
+        let app = app.clone();
+        async move { post(&app, "/api/settings/regenerate_api_token", auth, body).await }
+    };
+    for bad in [-1, 3651] {
+        assert_eq!(regenerate(json!({"days": bad})).await.body["code"], 412);
+    }
+    let r = regenerate(json!({"days": 0})).await;
+    assert_eq!(r.body["data"]["expires"], 0, "{}", r.body);
+    let r = regenerate(json!({"days": 30})).await;
+    let ends = r.body["data"]["expires"].as_i64().expect("expires");
+    let month = chrono::Utc::now().timestamp() + 30 * 86_400;
+    assert!((month - 60..=month).contains(&ends), "{ends}");
+    let r = regenerate(json!({})).await;
+    let ends = r.body["data"]["expires"].as_i64().expect("expires");
+    assert!(ends > month + 300 * 86_400, "a year unless asked otherwise");
+    let c = config(&app, auth).await;
+    assert_eq!(c["api_doc_swagger"]["api_token_expires"], ends);
+
+    // How long statistics are kept.
+    assert_eq!(c["statistics_days"], 730);
+    for (days, code) in [
+        (json!(30), 412),
+        (json!(null), 412),
+        (json!(0), 0),
+        (json!("90"), 0),
+    ] {
+        let r = post(
+            &app,
+            "/api/settings/set_statistics_days",
+            auth,
+            json!({"days": days}),
+        )
+        .await;
+        assert_eq!(r.body["code"], code, "{days}: {}", r.body);
+    }
+    assert_eq!(config(&app, auth).await["statistics_days"], 90);
+
     let fresh = r.body["data"]["api_token"]
         .as_str()
         .expect("token")

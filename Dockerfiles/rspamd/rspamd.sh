@@ -27,4 +27,12 @@ db = "0";
 password = "${REDISPASS}";
 EOF
 
+# Docker shows visitors it cannot name (IPv6) with an address of its own
+# network, which is not a private one: SPF would be checked against it.
+NETWORK=${IPV4_NETWORK:-172.66.1}
+if ! grep -qs '^[[:space:]]*local_addrs' /etc/rspamd/local.d/options.inc; then
+    mkdir -p /etc/rspamd/override.d
+    echo "local_addrs = [192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, fd00::/8, 169.254.0.0/16, fe80::/10, ${NETWORK}.0/24];" > /etc/rspamd/override.d/options.inc
+fi
+
 exec "$@"

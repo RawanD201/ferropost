@@ -346,5 +346,6 @@
     "04f33e88d2d8d4ac4363336c24933c84": "无法获得联系人计数：{}",
     "8f759823dbe04188a1dae3c8d1d3f45e": "无效的IP地址：{}",
     "da3a6cce34026ab87459baff83a10664": "删除成功，但同步配置失败：{}",
-    "2c7330c6de7f21f0a1f0674aeffed4cc": "postuper -d失败：{}"
+    "2c7330c6de7f21f0a1f0674aeffed4cc": "postuper -d失败：{}",
+    "1cfdee3e48a349d9bdc758411aec679c": "天数必须在 {} 到 {} 之间"
 }

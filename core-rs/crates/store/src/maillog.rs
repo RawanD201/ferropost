@@ -319,3 +319,50 @@ pub async fn aggregate_local(pg: &PgPool, now_millis: i64) -> Result<u64> {
     tx.commit().await?;
     Ok(added)
 }
+
+/// The tables [`delete_before`] empties, all with a time and an index on it.
+pub const STATISTICS: [&str; 9] = [
+    "mailstat_send_mails",
+    "mailstat_receive_mails",
+    "mailstat_deferred_mails",
+    "mailstat_message_ids",
+    "mailstat_senders",
+    "mailstat_removed",
+    "mailstat_opened",
+    "mailstat_clicked",
+    "mailstat_complaints",
+];
+
+/// Option holding how many days statistics are kept; 0 is forever.
+const RETENTION_OPTION: &str = "statistics_days";
+pub const DEFAULT_RETENTION_DAYS: u32 = 730;
+
+pub async fn retention_days(pg: &PgPool) -> Result<u32> {
+    Ok(crate::options::get(pg, RETENTION_OPTION)
+        .await?
+        .and_then(|days| days.trim().parse().ok())
+        .unwrap_or(DEFAULT_RETENTION_DAYS))
+}
+
+pub async fn set_retention_days(pg: &PgPool, days: u32) -> Result<()> {
+    crate::options::set(pg, RETENTION_OPTION, &days.to_string()).await
+}
+
+/// Deletes up to `limit` rows of a [`STATISTICS`] table older than
+/// `before_millis` and returns how many.
+pub async fn delete_before(
+    pg: &PgPool,
+    table: &'static str,
+    before_millis: i64,
+    limit: i64,
+) -> Result<u64> {
+    let done = sqlx::query(&format!(
+        "DELETE FROM {table} WHERE ctid = ANY(ARRAY(
+            SELECT ctid FROM {table} WHERE log_time_millis < $1 LIMIT $2))"
+    ))
+    .bind(before_millis)
+    .bind(limit)
+    .execute(pg)
+    .await?;
+    Ok(done.rows_affected())
+}

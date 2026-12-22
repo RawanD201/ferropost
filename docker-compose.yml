@@ -61,6 +61,7 @@ services:
       depends_on:
         - redis
       environment:
+        - IPV4_NETWORK=${IPV4_NETWORK:-172.66.1}
         - TZ=${TZ}
         - REDISPASS=${REDISPASS}
         - RETENTION_DAYS=${RETENTION_DAYS:-7}
@@ -104,6 +105,7 @@ services:
         - TZ=${TZ}
         - FERROPOST_HOSTNAME=${FERROPOST_HOSTNAME}
         - REDISPASS=${REDISPASS}
+        - HTTP_PORT=${HTTP_PORT:-80}
         - RETENTION_DAYS=${RETENTION_DAYS:-7}
       ports:
         - "${IMAP_PORT:-143}:143"

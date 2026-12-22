@@ -27,78 +27,22 @@ pub fn sni_map_put(content: &str, host: &str, key_path: &str, cert_path: &str) -
     out
 }
 
-const BEGIN: &str = "#DOMAIN_SSL_BEGIN_";
-const END: &str = "#DOMAIN_SSL_END_";
-
-/// Dovecot's SNI block for `host` in `conf.d/10-ssl.conf`, replaced in
-/// place or appended.
-pub fn dovecot_sni_put(content: &str, host: &str, cert_path: &str, key_path: &str) -> String {
-    let block = format!(
-        "{BEGIN}{host}\nlocal_name {host} {{\n    ssl_cert = < {cert_path}\n    ssl_key = < {key_path}\n}}\n{END}{host}\n"
-    );
-    let begin = format!("{BEGIN}{host}");
-    let end = format!("{END}{host}");
-    let mut out = String::with_capacity(content.len() + block.len());
-    let mut inside = false;
-    let mut placed = false;
-    for line in content.split_inclusive('\n') {
-        let text = line.trim();
-        if !inside && text == begin {
-            inside = true;
-            if !placed {
-                out.push_str(&block);
-                placed = true;
-            }
+/// Dovecot's certificates by host name (`conf.d/ferropost/tls-hosts.conf`),
+/// made from Postfix's table so that both serve the same ones. A name or
+/// path that could end a setting is left out.
+pub fn dovecot_hosts(sni_map: &str) -> String {
+    let mut out = String::from("# Written by the core from Postfix's vmail_ssl.map\n");
+    for line in sni_map.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        let [host, key, cert] = fields[..] else {
+            continue;
+        };
+        if host.starts_with('#') || line.contains(['{', '}', '"', '\\', '$', '%']) {
             continue;
         }
-        if inside {
-            if text == end {
-                inside = false;
-            }
-            continue;
-        }
-        out.push_str(line);
-    }
-    if !placed {
-        if !out.is_empty() && !out.ends_with('\n') {
-            out.push('\n');
-        }
-        out.push('\n');
-        out.push_str(&block);
-    }
-    out
-}
-
-/// Moves the per-host blocks after every global setting (Dovecot reads
-/// `local_name` sections last anyway, but a global `ssl_cert` after them
-/// would be taken for the last host).
-pub fn fix_dovecot_ssl(content: &str) -> String {
-    let mut main: Vec<&str> = Vec::new();
-    let mut blocks: Vec<&str> = vec!["\n"];
-    let mut inside = false;
-    for row in content.split_inclusive('\n') {
-        let text = row.trim();
-        if text.starts_with(END) {
-            inside = false;
-            blocks.push(row);
-            continue;
-        }
-        if inside || text.starts_with(BEGIN) {
-            inside = true;
-            blocks.push(row);
-            continue;
-        }
-        main.push(row);
-    }
-    while main.last().is_some_and(|r| r.trim().is_empty()) && main.len() > 1 {
-        main.pop();
-    }
-    let mut out: String = main.concat();
-    if blocks.len() > 1 {
-        if !out.is_empty() && !out.ends_with('\n') {
-            out.push('\n');
-        }
-        out.push_str(&blocks.concat());
+        out.push_str(&format!(
+            "local_name {host} {{\n  ssl_server_cert_file = {cert}\n  ssl_server_key_file = {key}\n}}\n"
+        ));
     }
     out
 }
@@ -134,34 +78,16 @@ mod tests {
     }
 
     #[test]
-    fn dovecot_blocks() {
-        let base = "ssl = required\nssl_cert = </etc/ssl/mail/cert.pem\n";
-        let one = dovecot_sni_put(base, "mail.a.test", "/a/full.pem", "/a/key.pem");
+    fn dovecot_certificates() {
+        assert_eq!(dovecot_hosts("").lines().count(), 1);
+        let hosts =
+            dovecot_hosts("mail.a.test /a/key.pem /a/full.pem\n\n# x y z\nbad{ /k /c\nshort /k\n");
         assert_eq!(
-            one,
-            "ssl = required\nssl_cert = </etc/ssl/mail/cert.pem\n\n#DOMAIN_SSL_BEGIN_mail.a.test\nlocal_name mail.a.test {\n    ssl_cert = < /a/full.pem\n    ssl_key = < /a/key.pem\n}\n#DOMAIN_SSL_END_mail.a.test\n"
+            hosts.split_once('\n').map(|(_, rest)| rest),
+            Some(
+                "local_name mail.a.test {\n  ssl_server_cert_file = /a/full.pem\n  ssl_server_key_file = /a/key.pem\n}\n"
+            )
         );
-        let two = dovecot_sni_put(&one, "mail.b.test", "/b/full.pem", "/b/key.pem");
-        let again = dovecot_sni_put(&two, "mail.a.test", "/a/new.pem", "/a/key.pem");
-        assert_eq!(again.matches("#DOMAIN_SSL_BEGIN_").count(), 2);
-        assert!(again.contains("ssl_cert = < /a/new.pem") && !again.contains("/a/full.pem"));
-        assert_eq!(
-            again.len(),
-            two.len() + "new".len() - "full".len(),
-            "no blank lines added"
-        );
-    }
-
-    #[test]
-    fn dovecot_fix_moves_host_blocks_last() {
-        let mixed = "a = 1\n#DOMAIN_SSL_BEGIN_x\nlocal_name x {\n}\n#DOMAIN_SSL_END_x\n\nb = 2\n\n";
-        let fixed = fix_dovecot_ssl(mixed);
-        assert_eq!(
-            fixed,
-            "a = 1\n\nb = 2\n\n#DOMAIN_SSL_BEGIN_x\nlocal_name x {\n}\n#DOMAIN_SSL_END_x\n"
-        );
-        assert_eq!(fix_dovecot_ssl(&fixed), fixed, "idempotent");
-        assert_eq!(fix_dovecot_ssl("a = 1\n"), "a = 1\n");
     }
 
     #[test]

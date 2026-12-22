@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
@@ -175,6 +175,34 @@ fn parameters(state: &AppState, req: &Request) -> Vec<(String, String)> {
     params
 }
 
+/// The form field a PHP script sees under `name`.
+fn php_name(name: &str) -> String {
+    name.trim_start_matches(' ').replace([' ', '.', '['], "_")
+}
+
+/// Whether a form may hold a password to sign in with. An uploaded form is
+/// not looked into; blocked clients cannot send any.
+fn may_sign_in(content_type: &str, body: &[u8]) -> bool {
+    !content_type.starts_with("application/x-www-form-urlencoded")
+        || url::form_urlencoded::parse(body).any(|(name, _)| php_name(&name).starts_with("_pass"))
+}
+
+/// The name and password in a sign-in form.
+fn login_of(body: &[u8]) -> (String, String) {
+    // Of a repeated field, PHP takes the last one.
+    let field = |wanted: &str| {
+        url::form_urlencoded::parse(body)
+            .filter(|(name, _)| php_name(name) == wanted)
+            .last()
+            .map(|(_, value)| value.into_owned())
+    };
+    match (field("_user"), field("_pass")) {
+        (Some(user), Some(pass)) => (user, pass),
+        // Sent in another form: each body is an attempt of its own.
+        _ => (String::new(), String::from_utf8_lossy(body).into_owned()),
+    }
+}
+
 fn bad_gateway(err: &dyn std::fmt::Display) -> Response {
     tracing::warn!(error = %err, "webmail (PHP-FPM) unavailable");
     (StatusCode::BAD_GATEWAY, "Webmail is unavailable").into_response()
@@ -182,6 +210,14 @@ fn bad_gateway(err: &dyn std::fmt::Display) -> Response {
 
 async fn php(state: &AppState, req: Request) -> Response {
     let params = parameters(state, &req);
+    let client = req.extensions().get::<ClientIp>().copied();
+    let post = req.method() == Method::POST;
+    let content_type = req
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     let mut body = req.into_body().into_data_stream();
     let mut start = Vec::new();
     while start.len() <= SMALL_BODY {
@@ -191,6 +227,19 @@ async fn php(state: &AppState, req: Request) -> Response {
             None => break,
         }
     }
+    let ip = client.map(|c| c.0);
+    if post
+        && let Some(ip) = ip
+        && may_sign_in(&content_type, &start)
+        && crate::login_guard::blocked(state, ip).await
+    {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too many wrong passwords. Try again in an hour.",
+        )
+            .into_response();
+    }
+    let attempt = post.then(|| login_of(&start));
     let upload = if start.len() > SMALL_BODY {
         match tokio::time::timeout(READ, UPLOADS.acquire()).await {
             Ok(Ok(permit)) => Some(permit),
@@ -267,6 +316,12 @@ async fn php(state: &AppState, req: Request) -> Response {
             _ => {}
         }
     };
+    // Roundcube's answer to a wrong password, and to nothing else.
+    if head.status == StatusCode::UNAUTHORIZED
+        && let (Some(ip), Some((login, password))) = (ip, attempt)
+    {
+        crate::login_guard::failed(state, ip, &login, &password).await;
+    }
     let first = Bytes::copy_from_slice(&output[head.body_start..]);
     let (tx, mut rx) = mpsc::channel::<io::Result<Bytes>>(32);
     tokio::spawn(async move {
@@ -317,6 +372,27 @@ async fn php(state: &AppState, req: Request) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sign_in_forms() {
+        let form = "application/x-www-form-urlencoded; charset=utf-8";
+        for body in [
+            "_user=a&_pass=b",
+            "%5Fpass=b",
+            ".pass=b",
+            "+_pass=b",
+            "_pass[]=b",
+        ] {
+            assert!(may_sign_in(form, body.as_bytes()), "{body}");
+        }
+        assert!(!may_sign_in(form, b"_message=my+_pass=1&_to=x"));
+        assert!(may_sign_in("multipart/form-data; boundary=x", b""));
+        assert_eq!(
+            login_of(b"_pass=x&_user=a%40b.test&_pass=y"),
+            ("a@b.test".to_owned(), "y".to_owned())
+        );
+        assert_eq!(login_of(b"other").1, "other");
+    }
 
     #[test]
     fn public_files() {

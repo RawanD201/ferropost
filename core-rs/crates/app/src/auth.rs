@@ -106,7 +106,7 @@ pub struct JwtVerifier {
 impl JwtVerifier {
     pub fn new(secret: &str) -> Self {
         let mut validation = Validation::new(Algorithm::HS256);
-        // API tokens carry no `exp`; it is still enforced whenever present.
+        // API tokens may carry no `exp`; it is still enforced whenever present.
         validation.required_spec_claims.clear();
         validation.validate_exp = true;
         validation.validate_nbf = true;
@@ -135,11 +135,11 @@ impl JwtVerifier {
         (claims.sub.as_deref() == Some(REFRESH_SUBJECT) && claims.exp.is_some()).then_some(claims)
     }
 
-    /// A new API token for `account_id`: no expiry, so it stays valid until
-    /// the next one is issued.
-    pub fn issue_api_token(&self, account_id: i64, username: &str) -> String {
+    /// A new API token for `account_id`, valid for `days` (0: no expiry) or
+    /// until the next one is issued.
+    pub fn issue_api_token(&self, account_id: i64, username: &str, days: u32) -> String {
         let now = chrono::Utc::now().timestamp();
-        let claims = serde_json::json!({
+        let mut claims = serde_json::json!({
             "accountId": account_id,
             "username": username,
             "roles": [ADMIN_ROLE],
@@ -150,8 +150,22 @@ impl JwtVerifier {
             "sub": API_SUBJECT,
             "jti": random_hex(32),
         });
+        if days > 0 {
+            claims["exp"] = (now + i64::from(days) * 86_400).into();
+        }
         jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.signing)
             .unwrap_or_default()
+    }
+
+    /// When an API token ends, also one that already did; `None` for a token
+    /// without expiry.
+    pub fn api_token_expiry(&self, token: &str) -> Option<i64> {
+        let mut validation = self.validation.clone();
+        validation.validate_exp = false;
+        jsonwebtoken::decode::<Claims>(token, &self.key, &validation)
+            .ok()?
+            .claims
+            .exp
     }
 
     /// Issues an access and refresh token, tied to `sid`.
@@ -268,6 +282,8 @@ pub async fn api_token_current(state: &AppState, token: &str) -> Result<bool, Ap
 
 /// Option holding the API token.
 pub const API_TOKEN_OPTION: &str = "API_TOKEN";
+/// How long a new API token is valid unless the console asks otherwise.
+pub const API_TOKEN_DAYS: u32 = 365;
 
 /// Route layer for every authenticated API route.
 pub async fn require_auth(

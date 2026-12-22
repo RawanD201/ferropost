@@ -93,7 +93,7 @@ pub async fn admin_account(state: &AppState) -> Result<()> {
     rbac::grant_role(pg, id, role).await
 }
 
-/// The API token, issued once.
+/// The API token, issued once: one that ended is replaced in the console.
 pub async fn api_token(state: &AppState) -> Result<()> {
     let pg = &state.store.pg;
     if options::get_string(pg, crate::auth::API_TOKEN_OPTION)
@@ -109,7 +109,9 @@ pub async fn api_token(state: &AppState) -> Result<()> {
     let account = rbac::account_by_id(pg, id)
         .await?
         .context("administrator account vanished")?;
-    let token = state.jwt.issue_api_token(id, &account.username);
+    let token = state
+        .jwt
+        .issue_api_token(id, &account.username, crate::auth::API_TOKEN_DAYS);
     options::set_string(pg, crate::auth::API_TOKEN_OPTION, &token).await?;
     state.caches.api_token.invalidate_all();
     Ok(())

@@ -47,6 +47,12 @@ pub async fn edge(State(state): State<AppState>, mut req: Request, next: Next) -
         return (StatusCode::OK, "ok").into_response();
     }
 
+    // Asked for every mail login: not logged, or fail2ban would count it.
+    if req.uri().path() == crate::login_guard::PATH && crate::login_guard::is_dovecot(&state, &req)
+    {
+        return crate::login_guard::answer(&state, req).await;
+    }
+
     let ip = client_ip(peer, req.headers(), &state.config.trusted_proxies);
     req.extensions_mut().insert(ClientIp(ip));
 

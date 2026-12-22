@@ -51,8 +51,12 @@ export interface SystemInfo {
 		api_doc_enabled: boolean
 		api_doc_url: string
 		api_token: string
+		/** Unix time, 0 for a token without an end */
+		api_token_expires: number
 		swagger_url: string
 	}
+	/** 0 keeps everything */
+	statistics_days: number
 	blacklist_config: {
 		auto_scan_enabled: boolean
 		alert_enabled: boolean

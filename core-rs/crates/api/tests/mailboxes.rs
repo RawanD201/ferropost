@@ -471,36 +471,19 @@ async fn mailboxes() {
     .await
     .expect("upper");
 
-    // The one-time Dovecot quota setup, on a copy of the shipped files.
-    let conf = h.root.path().join("conf/dovecot");
-    std::fs::create_dir_all(conf.join("conf.d")).expect("conf");
-    let shipped = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../conf/dovecot");
-    for file in [
-        "dovecot.conf",
-        "conf.d/20-pop3.conf",
-        "conf.d/90-quota.conf",
-    ] {
-        std::fs::copy(shipped.join(file), conf.join(file)).expect(file);
+    // Missing size files are written once per installation.
+    let size = vmail.join("example.test/ann/maildirsize");
+    for there in [true, false] {
+        std::fs::remove_file(&size).expect("rm");
+        ferropost_api::mailbox_jobs::init_quota_files(&state)
+            .await
+            .expect("quota files");
+        assert_eq!(size.exists(), there);
+        if there {
+            assert_eq!(read(&size), "2000S\n0 0\n");
+        }
     }
-    std::fs::remove_file(vmail.join("example.test/ann/maildirsize")).expect("rm");
-    ferropost_api::mailbox_jobs::init_quota_plugin(&state)
-        .await
-        .expect("quota plugin");
-    assert!(read(&conf.join("dovecot.conf")).contains("mail_plugins = quota"));
-    assert!(read(&conf.join("conf.d/20-pop3.conf")).contains("  mail_plugins = $mail_plugins"));
-    assert!(read(&conf.join("conf.d/90-quota.conf")).ends_with("plugin {\n  quota = maildir\n}\n"));
-    assert!(read(&conf.join("conf.d/dovecot-sql.conf.ext")).starts_with("driver = pgsql\n"));
-    assert_eq!(
-        read(&vmail.join("example.test/ann/maildirsize")),
-        "2000S\n0 0\n"
-    );
     assert!(h.core_dir().join("data/quota_init_done.mark").exists());
-    // Done once: a second run leaves the files alone.
-    std::fs::write(conf.join("dovecot.conf"), "edited").expect("edit");
-    ferropost_api::mailbox_jobs::init_quota_plugin(&state)
-        .await
-        .expect("second run");
-    assert_eq!(read(&conf.join("dovecot.conf")), "edited");
 
     let changed = ferropost_store::mailboxes::normalise_case(pg)
         .await

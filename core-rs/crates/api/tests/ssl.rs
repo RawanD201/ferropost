@@ -42,15 +42,21 @@ async fn ssl() {
     let pg = &h.store.pg;
     let ssl_dir = h.root.path().join("ssl");
     let postfix = h.root.path().join("conf/postfix");
-    let conf_d = h.root.path().join("conf/dovecot/conf.d");
-    std::fs::create_dir_all(&postfix).expect("postfix");
-    std::fs::create_dir_all(&conf_d).expect("dovecot");
-    let dovecot = conf_d.join("10-ssl.conf");
+    std::fs::create_dir_all(postfix.join("conf")).expect("postfix");
+    let dovecot = h
+        .root
+        .path()
+        .join("conf/dovecot/conf.d/ferropost/tls-hosts.conf");
+    let old = h.root.path().join("old.pem");
+    std::fs::write(&old, "").expect("old.pem");
     std::fs::write(
-        &dovecot,
-        "ssl = required\n#DOMAIN_SSL_BEGIN_old.test\nlocal_name old.test {\n}\n#DOMAIN_SSL_END_old.test\nssl_cert = </etc/ssl/mail/cert.pem\n",
+        postfix.join("conf/vmail_ssl.map"),
+        format!(
+            "old.test {0} {0}\ngone.test /nonexistent/key.pem /nonexistent/cert.pem\n",
+            old.display()
+        ),
     )
-    .expect("10-ssl.conf");
+    .expect("vmail_ssl.map");
     for (domain, at) in [("example.test", 1), ("other.test", 2)] {
         sqlx::query("INSERT INTO domain (domain, create_time, active) VALUES ($1, $2, 1)")
             .bind(domain)
@@ -69,18 +75,18 @@ async fn ssl() {
     let admin = bearer(&token(1, "access_token", "admin-ssl"));
     let auth = admin.as_str();
 
-    // --- Dovecot's SNI blocks go last ----------------------------------------------
-    assert!(
-        ferropost_api::mail_tls::fix_dovecot(&state)
-            .await
-            .expect("tidy")
-    );
-    assert!(read(&dovecot).ends_with("#DOMAIN_SSL_END_old.test\n"));
-    assert!(
-        !ferropost_api::mail_tls::fix_dovecot(&state)
-            .await
-            .expect("again")
-    );
+    // --- Dovecot gets the certificates Postfix has, if they are there -----------------
+    for changed in [true, false] {
+        assert_eq!(
+            ferropost_api::mail_tls::sync_dovecot(&state)
+                .await
+                .expect("sync"),
+            changed
+        );
+    }
+    let hosts = read(&dovecot);
+    assert!(hosts.contains("local_name old.test {\n") && !hosts.contains("gone.test"));
+    std::fs::remove_file(postfix.join("conf/vmail_ssl.map")).expect("map");
 
     // --- Installing a certificate ----------------------------------------------------
     let (chain, key) = cert("mail.example.test");
@@ -124,7 +130,7 @@ async fn ssl() {
     let conf = read(&dovecot);
     assert!(
         conf.contains(&format!(
-            "#DOMAIN_SSL_BEGIN_mail.example.test\nlocal_name mail.example.test {{\n    ssl_cert = < {ssl}/mail.example.test/fullchain.pem\n"
+            "local_name mail.example.test {{\n  ssl_server_cert_file = {ssl}/mail.example.test/fullchain.pem\n"
         )),
         "{conf}"
     );

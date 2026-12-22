@@ -24,6 +24,7 @@ ferropost-store.workspace = true
 futures-util.workspace = true
 hex.workspace = true
 hmac.workspace = true
+url.workspace = true
 ipnet.workspace = true
 pwhash.workspace = true
 rand.workspace = true

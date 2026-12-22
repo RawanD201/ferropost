@@ -100,6 +100,24 @@ export const setApiDocEnabled = (params: { api_doc_enabled: boolean }) => {
 	})
 }
 
+export const regenerateApiToken = (params: { days: number }) => {
+	return instance.post('/settings/regenerate_api_token', params, {
+		fetchOptions: {
+			loading: t('settings.api.loading.setting'),
+			successMessage: true,
+		},
+	})
+}
+
+export const setStatisticsDays = (params: { days: number }) => {
+	return instance.post('/settings/set_statistics_days', params, {
+		fetchOptions: {
+			loading: t('settings.api.loading.setting'),
+			successMessage: true,
+		},
+	})
+}
+
 export const setBlacklistAutoScan = (params: { enabled: boolean }) => {
 	return instance.post('/settings/set_blacklist_auto_scan', params, {
 		fetchOptions: {

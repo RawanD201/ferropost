@@ -1618,7 +1618,15 @@
 					"disable": "Hide the API documentation",
 					"enableContent": "Everyone who can open the console address can read the documentation.",
 					"disableContent": "The documentation addresses stop working."
-				}
+				},
+				"expires": "Valid until {date}",
+				"expired": "This token ended on {date}. Programs that use it get no access.",
+				"endsSoon": "Ends soon: programs that use it lose access after {date}",
+				"never": "This token never ends. Make a new one with an end date.",
+				"renew": "Make a new token",
+				"renewContent": "The current token stops working at once. Programs that use it need the new one.",
+				"validFor": "Valid for",
+				"forever": "No end date"
 			},
 			"alerts": {
 				"scan": "Daily check",
@@ -1649,6 +1657,14 @@
 				"title": "Trash",
 				"help": "Deleted mail stays in the Trash folder this long.",
 				"day": "days"
+			},
+			"statistics": {
+				"title": "Statistics",
+				"help": "Delivery, open and click data older than this is deleted every day. Reports of older campaigns then show no results.",
+				"days": "{n} days",
+				"years": "{n} years",
+				"year": "1 year",
+				"forever": "Keep everything"
 			}
 		},
 		"api": {

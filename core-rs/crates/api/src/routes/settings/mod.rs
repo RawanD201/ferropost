@@ -173,8 +173,10 @@ async fn system_config(
             "api_doc_enabled": ferropost_store::options::get_bool(pg, access::API_DOC_ENABLED)
                 .await?
                 .unwrap_or(false),
+            "api_token_expires": state.jwt.api_token_expiry(&api_token).unwrap_or(0),
             "api_token": api_token,
         },
+        "statistics_days": ferropost_store::maillog::retention_days(pg).await?,
         "blacklist_config": {
             "auto_scan_enabled": ferropost_store::options::get_bool(pg, alerts::AUTO_SCAN)
                 .await?

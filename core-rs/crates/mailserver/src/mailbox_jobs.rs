@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ferropost_domain::mailboxes::{new_maildirsize, quota_alert, quota_alert_mail};
 use ferropost_store::mailboxes as store;
 use tokio::sync::watch;
@@ -75,8 +75,8 @@ async fn start_up(state: AppState) {
         Ok(n) => tracing::info!(changed = n, "mailbox addresses lower-cased"),
         Err(err) => tracing::warn!(error = %format!("{err:#}"), "normalising mailboxes failed"),
     }
-    if let Err(err) = init_quota_plugin(&state).await {
-        tracing::warn!(error = %format!("{err:#}"), "quota plugin initialisation failed");
+    if let Err(err) = init_quota_files(&state).await {
+        tracing::warn!(error = %format!("{err:#}"), "quota files not initialised");
     }
 }
 
@@ -171,26 +171,15 @@ pub async fn send_quota_alerts(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-// ---- quota plugin (one-time) ---------------------------------------------------
+// ---- quota files (one-time) ----------------------------------------------------
 
-/// Enables Dovecot's maildir quota once per installation (guarded by a
-/// marker file): loads the plugin, writes
-/// `maildirsize` for every mailbox and recounts.
-pub async fn init_quota_plugin(state: &AppState) -> Result<()> {
+/// Writes the `maildirsize` of every mailbox without one, once per
+/// installation (guarded by a marker file), and has Dovecot count them.
+pub async fn init_quota_files(state: &AppState) -> Result<()> {
     let marker = state.config.root.join("data/quota_init_done.mark");
     if marker.exists() {
         return Ok(());
     }
-    let conf = state.config.dovecot_conf_dir.clone();
-    if !conf.is_dir() {
-        anyhow::bail!("dovecot conf dir not found: {}", conf.display());
-    }
-    let db = &state.config.database;
-    let sql = sql_conf(&db.name, &db.user, &db.password);
-    tokio::task::spawn_blocking(move || configure_dovecot(&conf, &sql))
-        .await
-        .context("configure dovecot")??;
-
     let pg = &state.store.pg;
     let rows = store::quota_rows(pg, false).await?;
     for (username, local, domain, _, quota, quota_active) in &rows {
@@ -225,12 +214,7 @@ pub async fn init_quota_plugin(state: &AppState) -> Result<()> {
             chrono::Utc::now().format("%Y-%m-%d %H:%M:%S")
         ),
     )?;
-    if let Err(err) =
-        crate::docker::exec_ok(&state.config.dovecot_container, &["dovecot", "reload"]).await
-    {
-        tracing::warn!(error = %format!("{err:#}"), "dovecot reload failed");
-    }
-    tracing::info!("quota plugin initialised");
+    tracing::info!("quota files initialised");
     Ok(())
 }
 
@@ -240,174 +224,8 @@ fn write_if_missing(dir: &Path, content: &str) -> std::io::Result<()> {
     if !file.exists() {
         std::fs::write(&file, content)?;
     }
-    for path in [dir, file.as_path()] {
+    for path in dir.parent().into_iter().chain([dir, file.as_path()]) {
         let _ = std::os::unix::fs::chown(path, Some(150), Some(8));
     }
     Ok(())
-}
-
-fn configure_dovecot(conf: &Path, sql: &str) -> Result<()> {
-    let main = conf.join("dovecot.conf");
-    let content = std::fs::read_to_string(&main).context("read dovecot.conf")?;
-    std::fs::write(&main, with_quota_plugin(&content))?;
-    let pop3 = conf.join("conf.d/20-pop3.conf");
-    std::fs::write(
-        &pop3,
-        pop3_with_plugins(std::fs::read_to_string(&pop3).ok().as_deref()),
-    )?;
-    let quota = conf.join("conf.d/90-quota.conf");
-    if let Some(updated) = quota_conf(std::fs::read_to_string(&quota).ok().as_deref()) {
-        std::fs::write(&quota, updated)?;
-    }
-    // It holds the database password; Dovecot opens it as root.
-    crate::fsio::write_atomic(
-        &conf.join("conf.d/dovecot-sql.conf.ext"),
-        sql.as_bytes(),
-        0o600,
-    )?;
-    Ok(())
-}
-
-/// Adds `quota` to `mail_plugins`.
-pub fn with_quota_plugin(content: &str) -> String {
-    let mut found = false;
-    let lines: Vec<String> = content
-        .lines()
-        .map(|line| {
-            let trimmed = line.trim_start();
-            if trimmed.starts_with("mail_plugins")
-                && trimmed["mail_plugins".len()..]
-                    .trim_start()
-                    .starts_with('=')
-            {
-                found = true;
-                if line.contains("quota") {
-                    return line.to_owned();
-                }
-                return format!("{line} quota");
-            }
-            line.to_owned()
-        })
-        .collect();
-    let mut out = lines.join("\n");
-    if content.ends_with('\n') {
-        out.push('\n');
-    }
-    if found {
-        return out;
-    }
-    match content.find("!include") {
-        Some(at) => format!("{}mail_plugins = quota\n{}", &content[..at], &content[at..]),
-        None => format!("mail_plugins = quota\n{content}"),
-    }
-}
-
-/// POP3 loads the global plugins too.
-pub fn pop3_with_plugins(content: Option<&str>) -> String {
-    let Some(content) = content else {
-        return "protocol pop3 {\n  mail_plugins = $mail_plugins\n}\n".to_owned();
-    };
-    if content.contains("\n  mail_plugins = $mail_plugins")
-        || content.contains("\n\tmail_plugins = $mail_plugins")
-    {
-        return content.to_owned();
-    }
-    let content = content.replace(
-        "#mail_plugins = $mail_plugins",
-        "  mail_plugins = $mail_plugins",
-    );
-    if content.contains("mail_plugins = $mail_plugins") {
-        return content;
-    }
-    content.replacen(
-        "protocol pop3 {",
-        "protocol pop3 {\n  mail_plugins = $mail_plugins",
-        1,
-    )
-}
-
-/// Turns on the maildir quota backend, or `None` when it already is.
-pub fn quota_conf(content: Option<&str>) -> Option<String> {
-    let Some(content) = content else {
-        return Some("plugin {\n  quota = maildir\n}\n".to_owned());
-    };
-    let mentioned = content.contains("quota = maildir");
-    if mentioned && !content.contains("#quota = maildir") && !content.contains("/*quota = maildir")
-    {
-        return None;
-    }
-    if content.contains("plugin {") && !mentioned {
-        Some(content.replacen("plugin {", "plugin {\n  quota = maildir", 1))
-    } else {
-        Some(format!("{content}\nplugin {{\n  quota = maildir\n}}\n"))
-    }
-}
-
-/// Dovecot's SQL settings.
-pub fn sql_conf(db_name: &str, db_user: &str, db_password: &str) -> String {
-    format!(
-        "driver = pgsql\n\
-         connect = host=pgsql dbname={db_name} user={db_user} password={db_password}\n\
-         default_pass_scheme = MD5-CRYPT\n\
-         user_query = SELECT '/var/vmail/%d/%n' as home, 'maildir:/var/vmail/%d/%n' as mail, 150 AS uid, 8 AS gid, 'maildir:storage=' || quota AS quota FROM mailbox WHERE username = '%u' AND active = 1\n\
-         password_query = SELECT username as user, password, '/var/vmail/%d/%n' as userdb_home, 'maildir:/var/vmail/%d/%n' as userdb_mail, 150 as userdb_uid, 8 as userdb_gid FROM mailbox WHERE username = '%u' AND active = 1\n"
-    )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dovecot_conf_edits() {
-        assert_eq!(
-            with_quota_plugin("protocols = imap\n!include conf.d/*.conf\n"),
-            "protocols = imap\nmail_plugins = quota\n!include conf.d/*.conf\n"
-        );
-        assert_eq!(
-            with_quota_plugin("mail_plugins = acl\n"),
-            "mail_plugins = acl quota\n"
-        );
-        assert_eq!(
-            with_quota_plugin("mail_plugins = quota acl\n"),
-            "mail_plugins = quota acl\n"
-        );
-        assert_eq!(with_quota_plugin("x = 1"), "mail_plugins = quota\nx = 1");
-
-        let shipped = "protocol pop3 {\n  # comment\n  #mail_plugins = $mail_plugins\n}\n";
-        assert_eq!(
-            pop3_with_plugins(Some(shipped)),
-            "protocol pop3 {\n  # comment\n    mail_plugins = $mail_plugins\n}\n"
-        );
-        assert_eq!(
-            pop3_with_plugins(Some("protocol pop3 {\n}\n")),
-            "protocol pop3 {\n  mail_plugins = $mail_plugins\n}\n"
-        );
-        assert_eq!(
-            pop3_with_plugins(None),
-            "protocol pop3 {\n  mail_plugins = $mail_plugins\n}\n"
-        );
-
-        assert_eq!(quota_conf(Some("plugin {\n  quota = maildir\n}\n")), None);
-        // The shipped file only has it commented out: a block is appended.
-        assert_eq!(
-            quota_conf(Some("plugin {\n  #quota = maildir:User quota\n}\n")),
-            Some(
-                "plugin {\n  #quota = maildir:User quota\n}\n\nplugin {\n  quota = maildir\n}\n"
-                    .to_owned()
-            )
-        );
-        assert_eq!(
-            quota_conf(Some("plugin {\n}\n")),
-            Some("plugin {\n  quota = maildir\n}\n".to_owned())
-        );
-        assert_eq!(
-            quota_conf(Some("# nothing\n")),
-            Some("# nothing\n\nplugin {\n  quota = maildir\n}\n".to_owned())
-        );
-        assert!(
-            sql_conf("db", "u", "p").contains("connect = host=pgsql dbname=db user=u password=p\n")
-        );
-        assert!(sql_conf("db", "u", "p").contains("WHERE username = '%u' AND active = 1\n"));
-    }
 }

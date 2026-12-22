@@ -41,6 +41,7 @@ import ProxySettings from './components/ProxySettings.vue'
 import PortSettings from './components/PortSettings.vue'
 import TimezoneSettings from './components/TimezoneSettings.vue'
 import RetentionSettings from './components/RetentionSettings.vue'
+import StatisticsSettings from './components/StatisticsSettings.vue'
 import ApiSettings from './components/ApiSettings.vue'
 import BlocklistScanSettings from './components/BlocklistScanSettings.vue'
 import BlocklistAlertSettings from './components/BlocklistAlertSettings.vue'
@@ -65,7 +66,7 @@ const sections = [
 	{
 		key: 'system',
 		icon: 'i-lucide-server-cog',
-		parts: [PortSettings, TimezoneSettings, RetentionSettings, ApiSettings],
+		parts: [PortSettings, TimezoneSettings, RetentionSettings, StatisticsSettings, ApiSettings],
 	},
 	{
 		key: 'alerts',

@@ -16,22 +16,64 @@ if ! grep -q "rotate_log.sh" /var/spool/cron/crontabs/root; then
     /usr/bin/supervisorctl restart cron
 fi
 
-# The database password: for root only, which is how Dovecot opens this file.
-SQL_CONF=/etc/dovecot/conf.d/dovecot-sql.conf.ext
-touch "${SQL_CONF}"
-chmod 600 "${SQL_CONF}"
-cat <<EOF > "${SQL_CONF}"
-driver = pgsql
-connect = host=pgsql dbname=${DBNAME} user=${DBUSER} password=${DBPASS}
+CONF_DIR=/etc/dovecot/conf.d/ferropost
+mkdir -p "${CONF_DIR}"
 
-default_pass_scheme = MD5-CRYPT
+# These hold passwords and keys: for root only, which is how Dovecot reads its
+# configuration.
+umask 077
 
-user_query = SELECT '/var/vmail/%d/%n' as home, 'maildir:/var/vmail/%d/%n' as mail, 150 AS uid, 8 AS gid, 'maildir:storage=' || quota AS quota FROM mailbox WHERE username = '%u' AND active = 1
+# A value between double quotes in Dovecot's configuration.
+Quote() {
+    local value=${1//\\/\\\\}
+    printf '"%s"' "${value//\"/\\\"}"
+}
 
-password_query = SELECT username as user, password, '/var/vmail/%d/%n' as userdb_home, 'maildir:/var/vmail/%d/%n' as userdb_mail, 150 as userdb_uid, 8 as userdb_gid FROM mailbox WHERE username = '%u' AND active = 1
-
-
+# "%{user}" is escaped by the driver before it goes into a query.
+cat <<EOF > "${CONF_DIR}/database.conf"
+sql_driver = pgsql
+pgsql pgsql {
+  parameters {
+    dbname = $(Quote "${DBNAME}")
+    user = $(Quote "${DBUSER}")
+    password = $(Quote "${DBPASS}")
+  }
+}
+passdb sql {
+  default_password_scheme = MD5-CRYPT
+  query = SELECT username AS user, password FROM mailbox WHERE username = '%{user}' AND active = 1
+}
+userdb sql {
+  query = SELECT 150 AS uid, 8 AS gid, CASE WHEN COALESCE(quota_active, 1) = 1 AND quota > 0 THEN quota || 'B' ELSE 'unlimited' END AS quota_storage_size FROM mailbox WHERE username = '%{user}' AND active = 1
+  iterate_query = SELECT username AS user FROM mailbox WHERE active = 1
+}
 EOF
+
+# Before each login (Postfix's too) Dovecot asks the core whether the client
+# tried too many wrong passwords. When the core does not answer, logins go on.
+if [ -n "${REDISPASS}" ]; then
+    KEY=$(printf '%s' "ferropost login policy:${REDISPASS}" | sha256sum | cut -d' ' -f1)
+    NONCE=$(printf '%s' "ferropost login nonce:${REDISPASS}" | sha256sum | cut -c1-32)
+    cat <<EOF > "${CONF_DIR}/login-policy.conf"
+auth_policy_server_url = http://core:${HTTP_PORT:-80}/__ferropost/login-policy
+auth_policy_server_api_header = "Authorization: Bearer ${KEY}"
+auth_policy_hash_nonce = ${NONCE}
+auth_policy_check_after_auth = no
+auth_policy_request_attributes {
+  login = %{requested_username}
+  pwhash = %{hashed_password}
+  remote = %{remote_ip}
+  protocol = %{protocol}
+}
+EOF
+else
+    : > "${CONF_DIR}/login-policy.conf"
+fi
+
+# The core fills this one.
+[ -f "${CONF_DIR}/tls-hosts.conf" ] || : > "${CONF_DIR}/tls-hosts.conf"
+
+umask 022
 
 chmod +x /usr/lib/dovecot/sieve/sa-learn-spam.sh
 chmod +x /usr/lib/dovecot/sieve/sa-learn-ham.sh

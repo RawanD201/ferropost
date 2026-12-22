@@ -9772,6 +9772,21 @@
   "/api/settings/regenerate_api_token": {
    "post": {
     "summary": "Regenerate token",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "days": {
+          "type": "integer",
+          "description": "How long the token is valid; 0 is forever."
+         }
+        }
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "The envelope"
@@ -10014,6 +10029,39 @@
          },
          "privateKey": {
           "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "settings"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/settings/set_statistics_days": {
+   "post": {
+    "summary": "Set statistics days",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "days": {
+          "type": "integer",
+          "description": "0 keeps everything."
          }
         }
        }

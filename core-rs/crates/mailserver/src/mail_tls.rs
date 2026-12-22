@@ -15,7 +15,7 @@
 //!   failed-validation limit.
 //! - An uploaded certificate is shown and kept until its last week.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -196,14 +196,17 @@ async fn place(state: &AppState, host: &str, chain: &str, key: &str, uploaded: b
     let key_path = dir.join("privkey.pem");
     let previous = tokio::fs::read_to_string(&cert_path).await.ok();
     let sni_map = conf(state, "conf/vmail_ssl.map");
-    let dovecot = state.config.dovecot_conf_dir.join("conf.d/10-ssl.conf");
+    let dovecot = dovecot_hosts_file(state);
     let (host_owned, chain_owned, key_owned) = (host.to_owned(), chain.to_owned(), key.to_owned());
     tokio::task::spawn_blocking(move || -> Result<()> {
         let _one = CONFIG_FILES.lock().unwrap_or_else(|e| e.into_inner());
         std::fs::create_dir_all(&dir)?;
         crate::fsio::write_atomic(&key_path, key_owned.as_bytes(), 0o600)?;
         crate::fsio::write_atomic(&cert_path, chain_owned.as_bytes(), 0o644)?;
-        let (key_text, cert_text) = (key_path.display().to_string(), cert_path.display().to_string());
+        let (key_text, cert_text) = (
+            key_path.display().to_string(),
+            cert_path.display().to_string(),
+        );
         if let Some(conf) = sni_map.parent() {
             std::fs::create_dir_all(conf)?;
         }
@@ -212,23 +215,11 @@ async fn place(state: &AppState, host: &str, chain: &str, key: &str, uploaded: b
             // Not taken for empty: that would drop every other host.
             read => read.with_context(|| format!("read {}", sni_map.display()))?,
         };
-        write_if_changed(
-            &sni_map,
-            &rules::sni_map_put(&map, &host_owned, &key_text, &cert_text),
-            Some(0o600),
-        )?;
+        let map = rules::sni_map_put(&map, &host_owned, &key_text, &cert_text);
+        write_if_changed(&sni_map, &map, Some(0o600))?;
         // `postmap -F` copies the private keys into the compiled map.
         protect_map(&sni_map)?;
-        match std::fs::read_to_string(&dovecot) {
-            Ok(conf) => {
-                write_if_changed(
-                    &dovecot,
-                    &rules::dovecot_sni_put(&conf, &host_owned, &cert_text, &key_text),
-                    None,
-                )?;
-            }
-            Err(_) => tracing::warn!(path = %dovecot.display(), "Dovecot SSL config missing; SNI block not written"),
-        }
+        write_dovecot_hosts(&dovecot, &map)?;
         Ok(())
     })
     .await
@@ -481,18 +472,44 @@ pub async fn renew_all(state: &AppState) -> Result<()> {
     Ok(())
 }
 
-/// Tidies Dovecot's SNI blocks; reloads Dovecot when that changed something.
-pub async fn fix_dovecot(state: &AppState) -> Result<bool> {
-    let path = state.config.dovecot_conf_dir.join("conf.d/10-ssl.conf");
+/// Dovecot's certificates by host name, which `dovecot.conf` includes.
+fn dovecot_hosts_file(state: &AppState) -> PathBuf {
+    state
+        .config
+        .dovecot_conf_dir
+        .join("conf.d/ferropost/tls-hosts.conf")
+}
+
+fn write_dovecot_hosts(path: &Path, sni_map: &str) -> Result<bool> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    // Dovecot does not start with a certificate file missing.
+    let there: Vec<&str> = sni_map
+        .lines()
+        .filter(|line| {
+            line.split_whitespace()
+                .skip(1)
+                .all(|f| Path::new(f).is_file())
+        })
+        .collect();
+    write_if_changed(path, &rules::dovecot_hosts(&there.join("\n")), Some(0o600))
+}
+
+/// Gives Dovecot the certificates Postfix has (an install from before
+/// Dovecot 2.4 kept them elsewhere); reloads it when that changed something.
+pub async fn sync_dovecot(state: &AppState) -> Result<bool> {
+    let path = dovecot_hosts_file(state);
+    let sni_map = conf(state, "conf/vmail_ssl.map");
     let changed = tokio::task::spawn_blocking(move || -> Result<bool> {
         let _one = CONFIG_FILES.lock().unwrap_or_else(|e| e.into_inner());
-        let Ok(content) = std::fs::read_to_string(&path) else {
+        let Ok(map) = std::fs::read_to_string(&sni_map) else {
             return Ok(false);
         };
-        write_if_changed(&path, &rules::fix_dovecot_ssl(&content), None)
+        write_dovecot_hosts(&path, &map)
     })
     .await
-    .map_err(|e| anyhow!("tidy Dovecot SSL config: {e}"))??;
+    .map_err(|e| anyhow!("write Dovecot's certificates: {e}"))??;
     if changed {
         crate::docker::exec_ok(&state.config.dovecot_container, &["dovecot", "reload"]).await?;
     }
@@ -510,8 +527,8 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
             () = tokio::time::sleep(Duration::from_secs(5)) => {}
             _ = shutdown.changed() => return,
         }
-        if let Err(err) = fix_dovecot(&state).await {
-            tracing::warn!(error = %format!("{err:#}"), "Dovecot SSL config not tidied");
+        if let Err(err) = sync_dovecot(&state).await {
+            tracing::warn!(error = %format!("{err:#}"), "Dovecot's certificates not written");
         }
         // Earlier versions left the compiled map, private keys included,
         // readable by everyone.
