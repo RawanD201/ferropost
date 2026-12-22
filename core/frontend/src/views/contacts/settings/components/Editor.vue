@@ -3,7 +3,6 @@
 		<div class="flex justify-end gap-8px mb-8px">
 			<bt-file-upload
 				class="w-auto!"
-				:is-upload="false"
 				mode="button"
 				:accept="['html']"
 				@change="handleFileUpload">

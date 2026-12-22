@@ -15,9 +15,16 @@ const i18n = createI18n({
 	},
 })
 
+/**
+ * @description Whether the console is translated into a language
+ */
+export const hasLanguage = (locale: string) =>
+	(i18n.global.availableLocales as string[]).includes(locale)
+
 // 提供切换语言的方法
 export const setLanguage = (locale: string) => {
 	i18n.global.locale.value = locale as 'en' | 'zh' | 'ja'
+	document.documentElement.lang = locale
 }
 
 export default i18n

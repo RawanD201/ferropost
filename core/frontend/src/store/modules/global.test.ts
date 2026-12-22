@@ -59,6 +59,22 @@ describe('GlobalStore', () => {
       expect(store.langList[0].name).toBe('zh')
     })
 
+    it('keeps to the languages the console is translated into', async () => {
+      const store = useGlobalStore()
+      mockGetLanguages.mockResolvedValue({
+        current_language: 'tr',
+        available_languages: [
+          { cn: 'English', name: 'en' },
+          { cn: 'Turkish', name: 'tr' },
+        ],
+      })
+
+      await store.getLang()
+
+      expect(store.lang).toBe('en')
+      expect(store.langList.map(item => item.name)).toEqual(['en'])
+    })
+
     it('does not fetch if langList is already populated', async () => {
       const store = useGlobalStore()
       store.langList = [{ cn: 'English', name: 'en' }]

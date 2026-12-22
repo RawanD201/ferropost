@@ -29,7 +29,7 @@
 		<!-- Data Details Area -->
 		<div class="detail-row">
 			<n-card class="send-today-card" :title="$t('overview.sendStats')">
-				<send-today-stats :data="sendMail" @show-fail="handleShowFail" />
+				<send-today-stats :data="sendMail" :start="chartStart" @show-fail="handleShowFail" />
 			</n-card>
 			<n-card class="provider-table-card" :title="$t('overview.mailProviders')">
 				<provider-table v-model:value="providers" />
@@ -38,7 +38,11 @@
 
 		<!-- Bottom Rate Charts Area -->
 		<div class="rate-charts-card">
-			<rate-chart-panel :bounce="bounceRate" :click="clickRate" :open="openRate" />
+			<rate-chart-panel
+				:bounce="bounceRate"
+				:click="clickRate"
+				:open="openRate"
+				:start="chartStart" />
 		</div>
 
 		<fail-modal />
@@ -49,6 +53,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import { getDayTimeRange, isArray, isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
+import { useLatestRequest } from '@/hooks/useLatestRequest'
 import { getOverviewInfo } from '@/api/modules/overview'
 import type { MailOverview, MailProvider, RateData } from './types'
 
@@ -64,6 +69,11 @@ const { t } = useI18n()
 const domain = ref('')
 
 const dateRange = ref(getDayTimeRange())
+
+// Start of the range the charts show
+const chartStart = ref(dateRange.value[0])
+
+const startRequest = useLatestRequest()
 
 const providers = ref<MailProvider[]>([])
 
@@ -137,13 +147,17 @@ const updateRateData = (dashboard: MailOverview['dashboard']) => {
 
 // Function to fetch overview data
 async function fetchOverviewData() {
+	const isLatest = startRequest()
+	const [start, end] = dateRange.value
 	const res = await getOverviewInfo({
 		domain: domain.value,
-		start_time: Math.floor(dateRange.value[0] / 1000),
-		end_time: Math.floor(dateRange.value[1] / 1000),
+		start_time: Math.floor(start / 1000),
+		end_time: Math.floor(end / 1000),
 	})
 
+	if (!isLatest()) return
 	if (isObject<MailOverview>(res)) {
+		chartStart.value = start
 		updateRateData(res.dashboard)
 
 		providers.value = isArray(res.mail_providers) ? res.mail_providers : []
@@ -167,7 +181,7 @@ onMounted(() => {
 // One ruled strip instead of loose cards
 .metrics-cards {
 	display: grid;
-	grid-template-columns: repeat(5, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 	margin-bottom: 16px;
 	background: var(--color-bg-1);
 	border: 1px solid var(--color-border-1);
@@ -177,14 +191,18 @@ onMounted(() => {
 
 .detail-row {
 	display: grid;
-	grid-template-columns: 3fr 2fr;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 	gap: 16px;
 	margin-bottom: 16px;
+
+	@media (max-width: 860px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .rate-charts-card {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 	gap: 16px;
 }
 </style>

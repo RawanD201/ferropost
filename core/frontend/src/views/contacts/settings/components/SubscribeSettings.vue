@@ -77,6 +77,7 @@
 <script lang="ts" setup>
 import { saveSubscribeSetting } from '@/api/modules/contacts/group'
 import { useContext } from '../hooks/useContext'
+import type { GroupInfo } from '../types/base'
 
 import OptionSwitch from '@/views/market/components/OptionSwitch.vue'
 import SettingSection from '../../components/SettingSection.vue'
@@ -110,29 +111,37 @@ const listTypeOptions = [
 
 const { groupInfo, getInfo } = useContext()
 
-const handleSave = async () => {
-	await saveSubscribeSetting(toRaw(form))
-	getInfo()
+const fillForm = (info: GroupInfo) => {
+	form.group_id = info.id
+	form.double_optin = info.double_optin
+	form.public_form = info.public_form
+	form.welcome_subject = info.welcome_subject
+	form.send_welcome_email = info.send_welcome_email
+	form.welcome_mail_html = info.welcome_mail_html
+	form.welcome_mail_drag = info.welcome_mail_drag
+	form.success_url = info.success_url
+	form.confirm_subject = info.confirm_subject
+	form.confirm_mail_html = info.confirm_mail_html
+	form.confirm_mail_drag = info.confirm_mail_drag
+	form.confirm_url = info.confirm_url
+	form.already_url = info.already_url
+	sender.value = info.sender
 }
 
-watchEffect(() => {
-	if (groupInfo.value) {
-		form.group_id = groupInfo.value.id
-		form.double_optin = groupInfo.value.double_optin
-		form.public_form = groupInfo.value.public_form
-		form.welcome_subject = groupInfo.value.welcome_subject
-		form.send_welcome_email = groupInfo.value.send_welcome_email
-		form.welcome_mail_html = groupInfo.value.welcome_mail_html
-		form.welcome_mail_drag = groupInfo.value.welcome_mail_drag
-		form.success_url = groupInfo.value.success_url
-		form.confirm_subject = groupInfo.value.confirm_subject
-		form.confirm_mail_html = groupInfo.value.confirm_mail_html
-		form.confirm_mail_drag = groupInfo.value.confirm_mail_drag
-		form.confirm_url = groupInfo.value.confirm_url
-		form.already_url = groupInfo.value.already_url
-		sender.value = groupInfo.value.sender
-	}
-})
+const handleSave = async () => {
+	await saveSubscribeSetting(toRaw(form))
+	await getInfo()
+	if (groupInfo.value) fillForm(groupInfo.value)
+}
+
+// Later answers do not fill the form: another tab's save must not undo edits here
+watch(
+	groupInfo,
+	info => {
+		if (info && info.id !== form.group_id) fillForm(info)
+	},
+	{ immediate: true }
+)
 </script>
 
 <style lang="scss" scoped>

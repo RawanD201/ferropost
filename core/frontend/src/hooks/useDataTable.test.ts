@@ -184,4 +184,41 @@ describe('useDataTable', () => {
     batchProps.value.onUpdateCheckedRowKeys([1, 2, 3])
     expect(tableKeys.value).toEqual([1, 2, 3])
   })
+
+  it('ignores an answer that a newer request replaced', async () => {
+    const answers: ((value: unknown) => void)[] = []
+    const fetchFn = vi.fn(() => new Promise<unknown>(resolve => answers.push(resolve)))
+    const { tableData, tableProps, fetchTable } = useDataTable({
+      params: { page: 1, page_size: 10 },
+      immediate: false,
+      fetchFn,
+    })
+
+    const older = fetchTable()
+    const newer = fetchTable()
+    answers[1]({ list: [{ id: 2 }], total: 1 })
+    await newer
+    answers[0]({ list: [{ id: 1 }], total: 1 })
+    await older
+
+    expect(tableData.value).toEqual([{ id: 2 }])
+    expect(tableProps.value.loading).toBe(false)
+  })
+
+  it('steps back when the page no longer exists', async () => {
+    const fetchFn = vi.fn(async ({ page }: { page: number }) => ({
+      list: page === 1 ? [{ id: 1 }] : [],
+      total: 10,
+    }))
+    const { tableData, tableParams, fetchTable } = useDataTable({
+      params: { page: 2, page_size: 10 },
+      immediate: false,
+      fetchFn,
+    })
+
+    await fetchTable()
+
+    expect(tableParams.value.page).toBe(1)
+    expect(tableData.value).toEqual([{ id: 1 }])
+  })
 })

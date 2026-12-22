@@ -72,6 +72,10 @@ const getGroupOptions = async () => {
 	}
 }
 
+let logsTimer: number | undefined
+
+onUnmounted(() => clearTimeout(logsTimer))
+
 const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {
@@ -87,7 +91,7 @@ const [Modal, modalApi] = useModal({
 			group_id: form.group_id || 0,
 			oper: form.oper,
 		})
-		setTimeout(() => {
+		logsTimer = window.setTimeout(() => {
 			const { showLogs } = modalApi.getState<{ showLogs: () => void }>()
 			showLogs()
 		}, 1500)

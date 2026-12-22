@@ -116,6 +116,12 @@
         [hidden] {
             display: none !important;
         }
+        .source {
+            display: inline-block;
+            margin-top: 24px;
+            color: var(--muted);
+            font-size: 12px;
+        }
     </style>
 </head>
 <body>
@@ -131,6 +137,7 @@
         <h1>Nothing has changed</h1>
         <p>You are still subscribed. You can close this page.</p>
     </div>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
 </main>
 <script>
     const jwt = new URLSearchParams(window.location.search).get('jwt');

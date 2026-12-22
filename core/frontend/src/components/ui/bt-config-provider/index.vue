@@ -12,7 +12,7 @@
 
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { enUS, zhCN, jaJP, deDE, dateEnUS, dateZhCN, dateJaJP, dateDeDE, darkTheme } from 'naive-ui'
+import { enUS, zhCN, jaJP, dateEnUS, dateZhCN, dateJaJP, darkTheme } from 'naive-ui'
 import { useGlobalStore, useThemeStore } from '@/store'
 
 const globalStore = useGlobalStore()
@@ -34,10 +34,6 @@ const langMap = {
 		locale: jaJP,
 		dateLocale: dateJaJP,
 	},
-	de: {
-		locale: deDE,
-		dateLocale: dateDeDE,
-	},
 }
 
 const themeRef = computed(() => {
@@ -47,13 +43,10 @@ const themeRef = computed(() => {
 	return null
 })
 
-const locale = computed(() => {
-	const langObj = langMap[lang.value as keyof typeof langMap]
-	return langObj.locale
-})
+// This component holds the whole console: an unknown language must not stop it
+const messages = computed(() => langMap[lang.value as keyof typeof langMap] ?? langMap.en)
 
-const dateLocale = computed(() => {
-	const langObj = langMap[lang.value as keyof typeof langMap]
-	return langObj.dateLocale
-})
+const locale = computed(() => messages.value.locale)
+
+const dateLocale = computed(() => messages.value.dateLocale)
 </script>

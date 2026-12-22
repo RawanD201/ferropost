@@ -64,6 +64,10 @@ export const useModal = (options: ModalApiOptions = {}) => {
 					onUpdate:show={val => {
 						show.value = val ?? false
 					}}
+					onAfterLeave={() => {
+						// Once it is out of sight; not when it was opened again meanwhile
+						if (!show.value) options.onChangeState?.(false)
+					}}
 				/>
 			)
 		},

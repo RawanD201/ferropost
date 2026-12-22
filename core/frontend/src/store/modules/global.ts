@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { hasLanguage } from '@/i18n'
 import { isObject } from '@/utils'
 import { getLanguages, setLanguage as setLanguageApi } from '@/api/modules/public'
 
@@ -26,8 +27,8 @@ export default defineStore('GlobalStore', () => {
 
 		const res = await getLanguages()
 		if (isObject<LangResponse>(res)) {
-			lang.value = res.current_language
-			langList.value = res.available_languages
+			lang.value = hasLanguage(res.current_language) ? res.current_language : 'en'
+			langList.value = res.available_languages.filter(item => hasLanguage(item.name))
 		}
 	}
 

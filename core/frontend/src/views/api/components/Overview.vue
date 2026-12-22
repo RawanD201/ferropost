@@ -75,7 +75,7 @@ onMounted(() => {
 <style lang="scss" scoped>
 .metrics {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 	margin-bottom: 20px;
 	background: var(--color-bg-1);
 	border: 1px solid var(--color-border-1);

@@ -77,7 +77,7 @@ async fn get_languages(
     let current =
         ferropost_store::options::get(&state.store.pg, ferropost_store::options::CURRENT_LANGUAGE)
             .await?
-            .filter(|v| !v.trim().is_empty())
+            .filter(|v| state.i18n.supports(v))
             .unwrap_or_else(|| lang.clone());
     Ok(ApiResponse::ok(
         state

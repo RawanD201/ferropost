@@ -89,7 +89,15 @@ const columns: DataTableColumns<SmtpService> = [
 		minWidth: 170,
 		render: row => (
 			<div class="flex items-center gap-10px">
-				<img src={providerLogo(row.smtp_name)} alt="" class="w-20px h-20px shrink-0" />
+				{providerLogo(row.smtp_name) ? (
+					<img src={providerLogo(row.smtp_name)} alt="" class="w-20px h-20px shrink-0" />
+				) : (
+					<i
+						class={[
+							row.smtp_name === 'local' ? 'i-lucide-server' : 'i-lucide-mail',
+							'text-20px text-desc shrink-0',
+						]}></i>
+				)}
 				<span class="truncate text-basic" title={`${row.smtp_name}: ${row.remark}`}>
 					{row.remark || row.smtp_name}
 				</span>

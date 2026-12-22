@@ -1,5 +1,6 @@
 import { isNumber } from 'lodash-es'
 import { isArray, isObject } from '@/utils'
+import { useLatestRequest } from './useLatestRequest'
 
 interface TableParams {
 	page: number
@@ -24,22 +25,34 @@ export const useTableData = <T, K extends TableParams>(options: UseTableDataOpti
 
 	const tableParams = ref<K>(params)
 
+	const startRequest = useLatestRequest()
+
 	// Get table data
-	const getTableData = async (resetPage = false) => {
+	const getTableData = async (resetPage = false): Promise<void> => {
 		if (resetPage) {
-			params.page = 1
+			tableParams.value.page = 1
 		}
 
 		if (fetchFn) {
+			const isLatest = startRequest()
 			loadingRef.value = true
 			try {
 				const res = await fetchFn(tableParams.value)
+				if (!isLatest()) return
 				if (isObject<{ list: T[]; total: number }>(res)) {
 					tableList.value = isArray(res.list) ? res.list : []
 					tableTotal.value = isNumber(res.total) ? res.total : 0
+
+					// The last row of the last page was deleted
+					const { page, page_size } = tableParams.value
+					const lastPage = Math.max(1, Math.ceil(tableTotal.value / page_size))
+					if (tableList.value.length === 0 && page > lastPage) {
+						tableParams.value.page = lastPage
+						await getTableData()
+					}
 				}
 			} finally {
-				loadingRef.value = false
+				if (isLatest()) loadingRef.value = false
 			}
 		}
 	}

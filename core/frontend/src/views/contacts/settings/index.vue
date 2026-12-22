@@ -2,13 +2,13 @@
 	<div class="p-24px">
 		<page-head :title="groupInfo?.name || '--'" @back="onBack"></page-head>
 		<n-tabs v-model:value="activeTab" type="line" class="settings-tabs">
-			<n-tab-pane name="form" :tab="$t('contacts.settings.tabs.subscribeForm')">
+			<n-tab-pane display-directive="show:lazy" name="form" :tab="$t('contacts.settings.tabs.subscribeForm')">
 				<subscribe-form />
 			</n-tab-pane>
-			<n-tab-pane name="subscribe" :tab="$t('contacts.settings.tabs.subscribeSettings')">
+			<n-tab-pane display-directive="show:lazy" name="subscribe" :tab="$t('contacts.settings.tabs.subscribeSettings')">
 				<subscribe-settings />
 			</n-tab-pane>
-			<n-tab-pane name="unsubscribe" :tab="$t('contacts.settings.tabs.unsubscribeSettings')">
+			<n-tab-pane display-directive="show:lazy" name="unsubscribe" :tab="$t('contacts.settings.tabs.unsubscribeSettings')">
 				<unsubscribe-settings />
 			</n-tab-pane>
 		</n-tabs>

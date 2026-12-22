@@ -10,31 +10,11 @@ vi.mock('@/api', () => ({
   },
 }))
 
-import { uploadFile, getLanguages, setLanguage } from './public'
+import { getLanguages, setLanguage } from './public'
 
 describe('public API', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('uploadFile calls POST /file/upload with multipart headers', () => {
-    const formData = new FormData()
-    uploadFile(formData)
-    expect(mockPost).toHaveBeenCalledWith('/file/upload', formData, expect.objectContaining({
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }))
-  })
-
-  it('uploadFile passes onUploadProgress callback', () => {
-    const formData = new FormData()
-    const progressFn = vi.fn()
-    uploadFile(formData, progressFn)
-    // Verify the config includes onUploadProgress
-    const call = mockPost.mock.calls[0]
-    expect(call[2]).toHaveProperty('onUploadProgress')
-    // Invoke it and check the callback fires
-    call[2].onUploadProgress({ loaded: 50, total: 100 })
-    expect(progressFn).toHaveBeenCalledWith({ loaded: 50, total: 100 })
   })
 
   it('getLanguages calls GET /languages/get', () => {

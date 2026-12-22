@@ -10,7 +10,7 @@ use crate::state::AppState;
 /// Resolved language of the current request.
 ///
 /// Order: `?lang=`, the console default (`bm_options.CurrentLanguage`), the
-/// browser's `Accept-Language` when a pack exists, then English. Reading
+/// browser's `Accept-Language`, both when a pack exists, then English. Reading
 /// the language never writes it to the database.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lang(pub String);
@@ -35,7 +35,11 @@ impl FromRequestParts<AppState> for Lang {
                     ferropost_store::options::CURRENT_LANGUAGE,
                 )
                 .await
-                .map(|v| v.as_deref().and_then(normalize_language))
+                .map(|v| {
+                    v.as_deref()
+                        .and_then(normalize_language)
+                        .filter(|lang| state.i18n.supports(lang))
+                })
             })
             .await
             .unwrap_or_else(|e| {

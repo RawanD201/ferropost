@@ -113,8 +113,8 @@ const getTableData = async (domain: string, startTime: number, endTime: number) 
 		loading.value = true
 		const res = await getFailedList({
 			domain,
-			start_time: startTime / 1000,
-			end_time: endTime / 1000,
+			start_time: Math.floor(startTime / 1000),
+			end_time: Math.floor(endTime / 1000),
 		})
 		tableData.value = isArray<Failed>(res) ? res : []
 	} finally {

@@ -7,7 +7,7 @@
 		@confirm="onConfirm">
 		<div class="py-8px">
 			<p class="mb-12px text-default leading-20px">{{ $t('mailbox.form.importHelp') }}</p>
-			<bt-file-upload :is-upload="false" :accept="['csv']" @change="handleChangeFile">
+			<bt-file-upload :accept="['csv']" @change="handleChangeFile">
 			</bt-file-upload>
 		</div>
 	</bt-modal>

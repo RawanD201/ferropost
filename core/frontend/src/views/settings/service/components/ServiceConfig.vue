@@ -12,6 +12,7 @@
 <script lang="ts" setup>
 import { isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
+import { useLatestRequest } from '@/hooks/useLatestRequest'
 import { getServiceConfig, saveServiceConfig } from '@/api/modules/settings'
 import type { DockerService } from '../types/common'
 
@@ -27,22 +28,31 @@ const title = computed(() => {
 	return t('settings.service.editTitle', { name: name.value })
 })
 
+// Whether the editor has the service's current text; nothing is saved before
+const loaded = ref(false)
+
+const startRequest = useLatestRequest()
+
 const getConfig = async () => {
+	const isLatest = startRequest()
+	loaded.value = false
 	loading.value = true
 	try {
 		const res = await getServiceConfig({ service_type: name.value })
-		if (isObject<{ content: string }>(res)) {
+		if (isLatest() && isObject<{ content: string }>(res)) {
 			content.value = res.content
+			loaded.value = true
 		}
 	} catch {
 		// Without the current text nothing may be saved over it
-		modalApi.close()
+		if (isLatest()) modalApi.close()
 	} finally {
-		loading.value = false
+		if (isLatest()) loading.value = false
 	}
 }
 
 const saveConfig = async () => {
+	if (!loaded.value) return false
 	await saveServiceConfig({
 		service_type: name.value,
 		content: content.value,
@@ -61,6 +71,10 @@ const [Modal, modalApi] = useModal({
 			name.value = row.Names[0].trim()
 			getConfig()
 		} else {
+			// An answer still on its way belongs to a closed editor
+			startRequest()
+			loaded.value = false
+			loading.value = false
 			name.value = ''
 			content.value = ''
 		}

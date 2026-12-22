@@ -14,7 +14,6 @@
 				<n-form-item :label="t('contacts.group.form.file')" path="file_data" :show-feedback="false">
 					<div class="flex-1">
 						<bt-file-upload
-							:is-upload="false"
 							:max-size="10"
 							:accept="['csv']"
 							@change="handleChangeFile">

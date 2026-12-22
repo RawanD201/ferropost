@@ -2,6 +2,12 @@
 	"name": "frontend",
 	"version": "1.0.0",
 	"private": true,
+	"license": "AGPL-3.0-only",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/RawanD201/ferropost.git",
+		"directory": "core/frontend"
+	},
 	"type": "module",
 	"scripts": {
 		"build": "rsbuild build",

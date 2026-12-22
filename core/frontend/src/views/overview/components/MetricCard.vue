@@ -43,10 +43,10 @@ defineProps({
 	color: inherit;
 	font: inherit;
 	text-align: left;
-
-	& + & {
-		border-left: 1px solid var(--color-border-1);
-	}
+	// Rules to the right and below, also when the strip wraps; its edge hides the last ones
+	box-shadow:
+		1px 0 0 var(--color-border-1),
+		0 1px 0 var(--color-border-1);
 
 	&.clickable {
 		cursor: pointer;

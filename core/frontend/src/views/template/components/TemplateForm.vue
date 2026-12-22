@@ -19,7 +19,6 @@
 					<bt-file-upload
 						v-if="form.add_type === 0"
 						mode="button"
-						:is-upload="false"
 						:accept="['html']"
 						@change="handleFileUpload">
 						{{ $t('market.template.uploadHtml') }}

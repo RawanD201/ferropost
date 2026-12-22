@@ -35,6 +35,17 @@ export async function getProjectDetail(domainStr: string) {
 }
 
 /**
+ * @description Read only the knowledge files again: the other fields can have unsaved edits
+ */
+async function getKnowledgeBase(domain: string) {
+	const { knowledge_base } = getEditDomainStoreData()
+	const res = (await instance.post('/askai/project/get_base_info', { domain })) as {
+		knowledge_base?: KnowledgeBase[]
+	}
+	knowledge_base.value = res.knowledge_base || []
+}
+
+/**
  * @description Update project detail
  */
 export async function updateProjectDetail(domainStr: string) {
@@ -64,7 +75,7 @@ export async function updateProjectDetail(domainStr: string) {
  */
 export async function createKnowledgeBase(domain: string) {
 	try {
-		const { knowledgeTitle, knowledgeContent, hasGotProjectDetail } = getEditDomainStoreData()
+		const { knowledgeTitle, knowledgeContent } = getEditDomainStoreData()
 		await instance.post(
 			'/askai/project/create_knowledge_base_file',
 			{
@@ -74,8 +85,7 @@ export async function createKnowledgeBase(domain: string) {
 			},
 			instanceOptions
 		)
-		hasGotProjectDetail.value = false
-		await getProjectDetail(domain)
+		await getKnowledgeBase(domain)
 		closeKnowledgeModal()
 	} catch (error) {
 		console.warn(error)
@@ -86,8 +96,7 @@ export async function createKnowledgeBase(domain: string) {
  * @description Update knowledge base
  */
 export async function updateKnowledgeBase(domain: string) {
-	const { activeKnowledge, hasGotProjectDetail, knowledgeTitle, knowledgeContent } =
-		getEditDomainStoreData()
+	const { activeKnowledge, knowledgeTitle, knowledgeContent } = getEditDomainStoreData()
 	try {
 		await instance.post(
 			'/askai/project/modify_knowledge_base_file',
@@ -99,8 +108,7 @@ export async function updateKnowledgeBase(domain: string) {
 			},
 			instanceOptions
 		)
-		hasGotProjectDetail.value = false
-		await getProjectDetail(domain)
+		await getKnowledgeBase(domain)
 		closeKnowledgeModal()
 	} catch (error) {
 		console.warn(error)
@@ -145,15 +153,13 @@ export function openEditKnowledge(knowledge: KnowledgeBase) {
  * @description Delete knowledge base
  */
 export async function deleteKnowledgeBase(domain: string, knowledge: KnowledgeBase) {
-	const { hasGotProjectDetail } = getEditDomainStoreData()
 	try {
 		await instance.post(
 			'/askai/project/remove_knowledge_base_file',
 			{ domain, kid: knowledge.kid },
 			instanceOptions
 		)
-		hasGotProjectDetail.value = false
-		await getProjectDetail(domain)
+		await getKnowledgeBase(domain)
 	} catch (error) {
 		console.warn(error)
 	}

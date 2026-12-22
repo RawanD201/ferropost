@@ -32,7 +32,8 @@ export function addTemplate(params: TemplateForm) {
 	})
 }
 
-export function updateTemplate(params: TemplateForm & { id: number }) {
+// A field that is not given stays as it is
+export function updateTemplate(params: Partial<TemplateForm> & { id: number }) {
 	return instance.post('/email_template/update', params, {
 		fetchOptions: {
 			loading: t('market.template.loading.updating'),

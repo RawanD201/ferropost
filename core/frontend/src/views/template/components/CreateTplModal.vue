@@ -220,7 +220,7 @@ function jumpToDomainEdit() {
 function renderLabel(option: SelectOption) {
 	return (
 		<span class="flex items-center gap-6px">
-			{option.hasbrandinfo ? <i class="i-domain:brand-info w-4 h-4"></i> : null}
+			{option.hasbrandinfo ? <i class="i-lucide-sparkles text-16px"></i> : null}
 			{option.domain}
 		</span>
 	)

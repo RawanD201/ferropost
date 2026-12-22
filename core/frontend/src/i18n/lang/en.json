@@ -48,6 +48,10 @@
 		"table": {
 			"total": "{count} in total",
 			"selected": "{count} selected"
+		},
+		"request": {
+			"unreachable": "The server cannot be reached. Check the connection and try again",
+			"failed": "The server answered with error {status}. Try again"
 		}
 	},
 	"components": {
@@ -56,8 +60,7 @@
 		},
 		"upload": {
 			"error": {
-				"fileSizeExceeded": "{fileName} is larger than {maxSize} MB",
-				"uploadFailed": "Upload failed. Try again"
+				"fileSizeExceeded": "{fileName} is larger than {maxSize} MB"
 			},
 			"prompt": {
 				"dragText": "Drop a file here or click to choose one",
@@ -111,7 +114,8 @@
 			"campaigns": "Campaigns",
 			"server": "Mail server",
 			"system": "System"
-		}
+		},
+		"sourceCode": "Source code"
 	},
 	"login": {
 		"form": {
@@ -1333,8 +1337,8 @@
 		},
 		"delete": {
 			"title": "Delete mailbox",
-			"confirm": "Delete {name} and its mail?",
-			"batchConfirm": "Delete {count} mailboxes and their mail?"
+			"confirm": "Delete {name}? Its mail stays on the server, but a new mailbox with this address does not see it.",
+			"batchConfirm": "Delete {count} mailboxes? Their mail stays on the server, but new mailboxes with these addresses do not see it."
 		},
 		"loginInfo": {
 			"template": "WebMail: {webmail}\nUsername: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"

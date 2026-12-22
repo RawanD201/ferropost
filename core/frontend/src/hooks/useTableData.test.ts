@@ -137,4 +137,42 @@ describe('useTableData', () => {
       expect(result.tableTotal.value).toBe(0)
     })
   })
+
+  it('ignores an answer that a newer request replaced', async () => {
+    const answers: ((value: unknown) => void)[] = []
+    const fetchFn = vi.fn(() => new Promise<unknown>(resolve => answers.push(resolve)))
+    const { loading, tableList, getTableData } = useTableData({
+      params: { page: 1, page_size: 10 },
+      fetchFn,
+    })
+
+    const older = getTableData()
+    const newer = getTableData()
+    answers[0]({ list: ['old'], total: 1 })
+    await older
+    expect(tableList.value).toEqual([])
+    expect(loading.value).toBe(true)
+
+    answers[1]({ list: ['new'], total: 1 })
+    await newer
+    expect(tableList.value).toEqual(['new'])
+    expect(loading.value).toBe(false)
+  })
+
+  it('steps back when the page no longer exists', async () => {
+    const fetchFn = vi.fn(async ({ page }: { page: number }) => ({
+      list: page === 2 ? ['last'] : [],
+      total: 11,
+    }))
+    const { loading, tableList, tableParams, getTableData } = useTableData({
+      params: { page: 3, page_size: 10 },
+      fetchFn,
+    })
+
+    await getTableData()
+
+    expect(tableParams.value.page).toBe(2)
+    expect(tableList.value).toEqual(['last'])
+    expect(loading.value).toBe(false)
+  })
 })

@@ -5,8 +5,8 @@
 </template>
 
 <script setup lang="ts">
-import { formatTime } from '@/utils'
 import { useChartTheme } from '@/hooks/useChartTheme'
+import { getAxisLabel } from '../utils'
 
 const { chartName, dateType, chartData } = defineProps({
 	chartName: {
@@ -39,7 +39,7 @@ const chartOptions = computed(() => {
 			...theme.categoryAxis,
 			axisLabel: {
 				...theme.categoryAxis.axisLabel,
-				formatter: (val: string) => formatTime(val, dateType === 'hourly' ? 'HH:mm' : 'yyyy-MM-dd'),
+				formatter: (val: string) => getAxisLabel(dateType, val),
 			},
 		},
 		yAxis: {

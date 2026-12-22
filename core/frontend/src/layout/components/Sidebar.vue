@@ -33,10 +33,20 @@
 			<a
 				v-show="!isCollapse"
 				class="version"
-				href="https://github.com/RawanD201/ferropost/releases"
+				:href="`${REPOSITORY_URL}/releases`"
 				target="_blank"
 				rel="noopener">
 				{{ version }}
+			</a>
+			<a
+				class="source"
+				:href="REPOSITORY_URL"
+				target="_blank"
+				rel="noopener"
+				:aria-label="t('layout.sourceCode')"
+				:title="t('layout.sourceCode')">
+				<i v-if="isCollapse" class="i-lucide-code-xml"></i>
+				<template v-else>{{ t('layout.sourceCode') }}</template>
 			</a>
 			<button
 				type="button"
@@ -56,6 +66,7 @@ import { useMenuStore, useGlobalStore } from '@/store'
 import { menuList } from '@/router/router'
 import { getVersionInfo } from '@/api/modules/settings'
 import { isObject } from '@/utils'
+import { REPOSITORY_URL } from '@/config/links'
 import { groupMenus, navIcons } from '../navigation'
 
 const { t } = useI18n()
@@ -198,15 +209,16 @@ onMounted(() => {
 .foot {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	height: 48px;
+	gap: 12px;
+	min-height: 48px;
 	padding: 0 12px 0 22px;
 	flex-shrink: 0;
 	border-top: 1px solid var(--color-nav-border);
 
 	&.collapse {
-		justify-content: center;
-		padding: 0;
+		flex-direction: column;
+		gap: 0;
+		padding: 7px 0;
 	}
 }
 
@@ -220,8 +232,25 @@ onMounted(() => {
 	}
 }
 
+.source {
+	font-size: 12px;
+	color: var(--color-nav-label);
+	white-space: nowrap;
+
+	&:hover {
+		color: var(--color-nav-active-text);
+	}
+
+	.collapse & {
+		display: inline-flex;
+		padding: 8px;
+		font-size: 17px;
+	}
+}
+
 .collapse-btn {
 	display: inline-flex;
+	margin-left: auto;
 	padding: 8px;
 	border: none;
 	border-radius: var(--radius);
@@ -229,6 +258,10 @@ onMounted(() => {
 	color: var(--color-nav-text);
 	font-size: 17px;
 	cursor: pointer;
+
+	.collapse & {
+		margin-left: 0;
+	}
 
 	&:hover {
 		background: var(--color-nav-hover);

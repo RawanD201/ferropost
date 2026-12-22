@@ -165,7 +165,8 @@ export async function sendChat(store: TemplateStore, e?: KeyboardEvent) {
 	const chatRecordKey = `${questionContent.value}_+_${chatRecord.value.size}`
 	chatRecord.value.set(chatRecordKey, [])
 	currentChatRecordKey.value = chatRecordKey
-	let chatContent = questionContent.value
+	const question = questionContent.value
+	let chatContent = question
 	questionContent.value = ''
 	// Split string array
 	let resultArray: string[] = []
@@ -247,6 +248,11 @@ export async function sendChat(store: TemplateStore, e?: KeyboardEvent) {
 		})
 	} catch (error) {
 		console.warn(error)
+		// Nothing was answered: the question goes back to the field, to be sent again
+		if (!answerText) {
+			chatRecord.value.delete(chatRecordKey)
+			if (!questionContent.value) questionContent.value = question
+		}
 	} finally {
 		isChat.value = false
 		generateShow.value = false

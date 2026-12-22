@@ -24,12 +24,17 @@
 
 <script setup lang="ts">
 import { PropType } from 'vue'
-import { formatTime } from '@/utils'
+import { getChartTime } from '../utils'
 import { MailOverview } from '../types'
 
 import LineChart from './LineChart.vue'
 
-const { open, click, bounce } = defineProps({
+const { open, click, bounce, start } = defineProps({
+	// Start of the shown range in milliseconds
+	start: {
+		type: Number,
+		required: true,
+	},
 	bounce: {
 		type: Object as PropType<MailOverview['bounce_rate_chart']>,
 		required: true,
@@ -44,36 +49,21 @@ const { open, click, bounce } = defineProps({
 	},
 })
 
-const getChartTime = (type: string, x: number) => {
-	let date = new Date()
-	let format = ''
-	if (type === 'hourly') {
-		date.setMinutes(0)
-		date.setSeconds(0)
-		date.setHours(x)
-		format = 'yyyy-MM-dd HH:mm'
-	} else if (type === 'daily') {
-		date = new Date(x * 1000)
-		format = 'yyyy-MM-dd'
-	}
-	return formatTime(date, format)
-}
-
 const openRateData = computed(() => {
 	return open.data.map(item => {
-		return [getChartTime(open.column_type, item.x), item.open_rate] as [string, number]
+		return [getChartTime(open.column_type, item.x, start), item.open_rate] as [string, number]
 	})
 })
 
 const clickRateData = computed(() => {
 	return click.data.map(item => {
-		return [getChartTime(click.column_type, item.x), item.click_rate] as [string, number]
+		return [getChartTime(click.column_type, item.x, start), item.click_rate] as [string, number]
 	})
 })
 
 const bounceRateData = computed(() => {
 	return bounce.data.map(item => {
-		return [getChartTime(bounce.column_type, item.x), item.bounce_rate] as [string, number]
+		return [getChartTime(bounce.column_type, item.x, start), item.bounce_rate] as [string, number]
 	})
 })
 </script>

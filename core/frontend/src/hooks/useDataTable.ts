@@ -1,6 +1,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { DataTableCreateRowKey, DataTableRowKey, DataTableRowData } from 'naive-ui'
 import { isArray, isNumber, isObject } from '@/utils'
+import { useLatestRequest } from './useLatestRequest'
 
 type TableParams = {
 	[key: string]: any
@@ -44,27 +45,43 @@ export const useDataTable = <T = DataTableRowData, K = TableParams>(
 		return tableParams.value
 	}
 
-	// 防抖的数据获取
-	const debouncedFetch = useDebounceFn(async (resetPage = false) => {
+	const startRequest = useLatestRequest()
+
+	const fetchData = async (resetPage = false): Promise<void> => {
 		if (resetPage) {
 			tableParams.value.page = 1
 		}
 
+		const isLatest = startRequest()
 		loadingRef.value = true
 
 		try {
 			const params = getParams()
 			const response = await fetchFn(params)
+			if (!isLatest()) return
 
 			if (isObject<{ list: T[]; total: number }>(response)) {
 				tableData.value = isArray(response.list) ? response.list : []
 				tableTotal.value = isNumber(response.total) ? response.total : 0
+
+				// The last row of the last page was deleted
+				const { page, page_size } = tableParams.value
+				const lastPage = Math.max(1, Math.ceil(tableTotal.value / page_size))
+				if (tableData.value.length === 0 && page > lastPage) {
+					tableParams.value.page = lastPage
+					await fetchData()
+				}
 			}
 		} finally {
-			tableKeys.value = []
-			loadingRef.value = false
+			if (isLatest()) {
+				tableKeys.value = []
+				loadingRef.value = false
+			}
 		}
-	}, 300)
+	}
+
+	// 防抖的数据获取
+	const debouncedFetch = useDebounceFn(fetchData, 300)
 
 	// 核心方法
 	const fetchTable = (resetPage = false) => debouncedFetch(resetPage)

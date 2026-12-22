@@ -8,7 +8,7 @@ export interface ModalApiOptions {
 	 */
 	component?: Component
 	/**
-	 * @description Modal state change callback
+	 * @description Called with true when the modal opens and with false after it has closed
 	 */
 	onChangeState?: (isOpen: boolean) => void
 	/**

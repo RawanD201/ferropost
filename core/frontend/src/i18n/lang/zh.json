@@ -48,6 +48,10 @@
 		"table": {
 			"total": "共 {count} 条",
 			"selected": "已选 {count} 条"
+		},
+		"request": {
+			"unreachable": "无法连接服务器，请检查网络后重试",
+			"failed": "服务器返回错误 {status}，请重试"
 		}
 	},
 	"components": {
@@ -56,8 +60,7 @@
 		},
 		"upload": {
 			"error": {
-				"fileSizeExceeded": "{fileName} 超过 {maxSize} MB",
-				"uploadFailed": "上传失败，请重试"
+				"fileSizeExceeded": "{fileName} 超过 {maxSize} MB"
 			},
 			"prompt": {
 				"dragText": "将文件拖到此处，或点击选择",
@@ -111,7 +114,8 @@
 			"campaigns": "营销",
 			"server": "邮件服务器",
 			"system": "系统"
-		}
+		},
+		"sourceCode": "源代码"
 	},
 	"login": {
 		"form": {
@@ -1151,7 +1155,7 @@
 				"aiDescription": "AI 模型会读取您的网站，收集徽标、颜色、图片和内容用于邮件模板，之后均可修改。",
 				"specifyDomain": "网站",
 				"createNow": "读取网站",
-				"brandInfo": "Brand information",
+				"brandInfo": "品牌信息",
 				"fillDomain": "请输入网站地址",
 				"fillValidDomain": "请输入有效的网站地址，例如 https://example.com",
 				"dedicatedIp": "域名专用IP",
@@ -1333,8 +1337,8 @@
 		},
 		"delete": {
 			"title": "删除邮箱",
-			"confirm": "确定删除 {name} 及其邮件？",
-			"batchConfirm": "确定删除 {count} 个邮箱及其邮件？"
+			"confirm": "确定删除 {name}？其邮件会保留在服务器上，但使用此地址新建的邮箱看不到这些邮件。",
+			"batchConfirm": "确定删除 {count} 个邮箱？其邮件会保留在服务器上，但使用这些地址新建的邮箱看不到这些邮件。"
 		},
 		"loginInfo": {
 			"template": "WebMail: {webmail}\n用户名: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"

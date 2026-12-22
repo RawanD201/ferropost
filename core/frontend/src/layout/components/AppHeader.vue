@@ -48,6 +48,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { useUserStore, useGlobalStore, useThemeStore } from '@/store'
+import { REPOSITORY_URL } from '@/config/links'
 import { navGroups } from '../navigation'
 import InstanceSwitcher from './InstanceSwitcher.vue'
 
@@ -81,7 +82,7 @@ const langOptions = computed(() =>
 )
 
 const handleGoIssues = () => {
-	window.open('https://github.com/RawanD201/ferropost/issues')
+	window.open(`${REPOSITORY_URL}/issues`)
 }
 
 const handleSetTheme = () => {

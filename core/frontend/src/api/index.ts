@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig } from 'axios'
+import i18n from '@/i18n'
 import router from '@/router'
 import { useUserStore } from '@/store'
 import { apiUrlPrefix, isObject, Message } from '@/utils'
@@ -7,6 +8,7 @@ interface FetchOptions {
 	prefix: string
 	loading: string
 	loadFn?: () => void
+	/** The answer is text, given to the caller as it is; an error is still handled here */
 	cancelResInterceptor?: boolean
 	successMessage?: boolean
 }
@@ -88,23 +90,50 @@ instance.interceptors.request.use(config => {
 	return config
 })
 
+// One message for all requests that fail together
+const showFailure = (status?: number) => {
+	const { t } = i18n.global
+	const text = status ? t('common.request.failed', { status }) : t('common.request.unreachable')
+	Message.error(text, { id: 'request-failed', close: true })
+}
+
+/**
+ * @description The body of an answer. A request for a file or for text gets the
+ * server's errors in that form too, so they are read as JSON here.
+ */
+const readBody = async (body: unknown) => {
+	let text = ''
+	if (body instanceof Blob && body.type.includes('application/json')) {
+		text = await body.text()
+	} else if (typeof body === 'string' && body.startsWith('{')) {
+		text = body
+	}
+	if (!text) return body
+	try {
+		return JSON.parse(text)
+	} catch {
+		return body
+	}
+}
+
 // 成功、失败处理
 instance.interceptors.response.use(
-	response => {
+	async response => {
 		removeController(response.config)
 
 		const fetchOptions = response.config.fetchOptions as FetchOptions | undefined
+		response.data = await readBody(response.data)
 		const { code, data, msg, success } = response.data || {}
 
-		if (fetchOptions?.cancelResInterceptor) {
-			return Promise.resolve(data)
+		if (fetchOptions?.cancelResInterceptor && success !== false) {
+			return Promise.resolve(response.data)
 		}
 
 		if (fetchOptions?.loadFn) {
 			fetchOptions.loadFn()
 		}
 
-		if (response.data.type === 'application/octet-stream') {
+		if (response.data?.type === 'application/octet-stream') {
 			const url = window.URL.createObjectURL(new Blob([response.data]))
 			const link = document.createElement('a')
 			link.href = url
@@ -143,6 +172,8 @@ instance.interceptors.response.use(
 		error.config?.fetchOptions?.loadFn?.()
 		if (!axios.isCancel(error)) {
 			removeController(error.config || {})
+			// The browser drops running requests when the page is left
+			if (error.message !== 'Request aborted') showFailure(error.response?.status)
 		}
 		return Promise.reject(error)
 	}

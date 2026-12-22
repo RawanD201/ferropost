@@ -13,7 +13,7 @@
 				</n-form-item>
 				<n-form-item :label="t('market.task.createGroup.email')" path="file_data">
 					<div class="flex-1">
-						<bt-file-upload :is-upload="false" :accept="['csv']" @change="handleChangeFile">
+						<bt-file-upload :accept="['csv']" @change="handleChangeFile">
 						</bt-file-upload>
 						<csv-example />
 					</div>

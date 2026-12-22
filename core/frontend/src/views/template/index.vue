@@ -109,13 +109,8 @@ const saveRename = async (row: Template) => {
 	if (name === row.temp_name) return cancelRename()
 	renaming.saving = true
 	try {
-		await updateTemplate({
-			id: row.id,
-			temp_name: name,
-			add_type: row.add_type,
-			html_content: row.html_content,
-			drag_data: row.drag_data,
-		})
+		// Only the name: this row's content can be older than what is saved
+		await updateTemplate({ id: row.id, temp_name: name })
 		row.temp_name = name
 		cancelRename()
 	} finally {

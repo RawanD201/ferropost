@@ -93,6 +93,8 @@ const stopAutoRefresh = () => {
 	isAutoRefreshing.value = false
 }
 
+onUnmounted(stopAutoRefresh)
+
 const [Modal] = useModal({
 	onChangeState: isOpen => {
 		if (isOpen) {

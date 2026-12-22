@@ -27,7 +27,7 @@
 						</n-radio-group>
 						<div class="mt-8px">
 							<template v-if="form.import_type === 1">
-								<bt-file-upload :is-upload="false" :accept="['csv']" @change="handleChangeFile">
+								<bt-file-upload :accept="['csv']" @change="handleChangeFile">
 								</bt-file-upload>
 								<csv-example />
 							</template>

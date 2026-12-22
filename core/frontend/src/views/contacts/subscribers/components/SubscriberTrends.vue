@@ -12,6 +12,7 @@
 import { isArray, isObject } from '@/utils'
 import { getSubscriberTrend } from '@/api/modules/contacts/subscribers'
 import { useChartTheme } from '@/hooks/useChartTheme'
+import { useLatestRequest } from '@/hooks/useLatestRequest'
 import type { SubscriberParams, SubscriberTrend } from '../interface'
 
 const { params } = defineProps({
@@ -70,7 +71,10 @@ const chartOptions = computed(() => {
 	}
 })
 
+const startRequest = useLatestRequest()
+
 const getData = async () => {
+	const isLatest = startRequest()
 	try {
 		loading.value = true
 		const res = await getSubscriberTrend({
@@ -80,6 +84,7 @@ const getData = async () => {
 			time_interval: params.time_interval,
 			tags: params.tags.join(','),
 		})
+		if (!isLatest()) return
 		if (
 			isObject<{
 				time_granularity: string
@@ -94,7 +99,7 @@ const getData = async () => {
 			}
 		}
 	} finally {
-		loading.value = false
+		if (isLatest()) loading.value = false
 	}
 }
 

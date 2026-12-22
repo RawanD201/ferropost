@@ -48,6 +48,10 @@
 			"hours": "時間",
 			"minutes": "分",
 			"seconds": "秒"
+		},
+		"request": {
+			"unreachable": "サーバーに接続できません。接続を確認してもう一度お試しください",
+			"failed": "サーバーがエラー {status} を返しました。もう一度お試しください"
 		}
 	},
 	"components": {
@@ -56,8 +60,7 @@
 		},
 		"upload": {
 			"error": {
-				"fileSizeExceeded": "{fileName} は {maxSize} MB を超えています",
-				"uploadFailed": "アップロードに失敗しました。もう一度お試しください"
+				"fileSizeExceeded": "{fileName} は {maxSize} MB を超えています"
 			},
 			"prompt": {
 				"dragText": "ここにファイルをドロップ、またはクリックして選択",
@@ -111,7 +114,8 @@
 			"campaigns": "キャンペーン",
 			"server": "メールサーバー",
 			"system": "システム"
-		}
+		},
+		"sourceCode": "ソースコード"
 	},
 	"login": {
 		"form": {
@@ -1333,8 +1337,8 @@
 		},
 		"delete": {
 			"title": "メールボックス削除",
-			"confirm": "{name} とそのメールを削除しますか？",
-			"batchConfirm": "{count} 個のメールボックスとそのメールを削除しますか？"
+			"confirm": "{name} を削除しますか？メールはサーバーに残りますが、同じアドレスで作り直したメールボックスには表示されません。",
+			"batchConfirm": "{count} 個のメールボックスを削除しますか？メールはサーバーに残りますが、同じアドレスで作り直したメールボックスには表示されません。"
 		},
 		"loginInfo": {
 			"template": "WebMail: {webmail}\nユーザー名: {username}\nPOP サービス [ アドレス: {mx} ポート: 110/995 ]\nIMAP サービス [ アドレス: {mx} ポート: 143/993 ]\nSMTP サービス [ アドレス: {mx} ポート: 25/465/587 ]"

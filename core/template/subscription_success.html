@@ -118,6 +118,12 @@
         .button.plain {
             margin-top: 24px;
         }
+        .source {
+            display: inline-block;
+            margin-top: 24px;
+            color: var(--muted);
+            font-size: 12px;
+        }
     </style>
 </head>
 <body>
@@ -126,6 +132,7 @@
     <p>If your subscription still needs to be confirmed, you will get an email at <strong>{{.EmailAddress}}</strong>. Open the link in it to finish signing up.</p>
     <p>If it does not arrive, look in your spam folder.</p>
     <a href="/subscription/form" class="button plain">Back to the form</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
 </main>
 </body>
 </html>

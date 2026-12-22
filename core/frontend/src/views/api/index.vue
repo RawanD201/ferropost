@@ -14,7 +14,7 @@
 				<n-button type="primary" @click="handleAdd">
 					{{ $t('api.createNew') }}
 				</n-button>
-				<bt-help href="https://github.com/RawanD201/ferropost" :text="$t('common.actions.help')">
+				<bt-help :href="REPOSITORY_URL" :text="$t('common.actions.help')">
 				</bt-help>
 			</template>
 			<template #toolsRight>
@@ -56,6 +56,7 @@
 </template>
 
 <script lang="tsx" setup>
+import { REPOSITORY_URL } from '@/config/links'
 import { DataTableColumns, NButton, NTag } from 'naive-ui'
 import { confirm } from '@/utils'
 import { useDataTable } from '@/hooks/useDataTable'

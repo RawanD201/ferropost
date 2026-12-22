@@ -56,11 +56,15 @@
 					</n-button>
 				</n-form-item>
 			</n-form>
+			<a class="source" :href="REPOSITORY_URL" target="_blank" rel="noopener">
+				{{ t('layout.sourceCode') }}
+			</a>
 		</main>
 	</div>
 </template>
 
 <script lang="ts" setup>
+import { REPOSITORY_URL } from '@/config/links'
 import { useUserStore } from '@/store'
 import { isObject } from '@/utils'
 import { getValidateCode, login } from '@/api/modules/user'
@@ -211,6 +215,17 @@ getCode()
 	margin-bottom: 28px;
 	font-size: 14px;
 	color: var(--color-text-2);
+}
+
+.source {
+	display: inline-block;
+	margin-top: 28px;
+	font-size: 12px;
+	color: var(--color-text-3);
+
+	&:hover {
+		color: var(--color-text-2);
+	}
 }
 
 .code {

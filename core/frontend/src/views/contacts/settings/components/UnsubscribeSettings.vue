@@ -35,6 +35,7 @@
 <script lang="ts" setup>
 import { saveUnsubscribeSetting } from '@/api/modules/contacts/group'
 import { useContext } from '../hooks/useContext'
+import type { GroupInfo } from '../types/base'
 import OptionSwitch from '@/views/market/components/OptionSwitch.vue'
 import SettingSection from '../../components/SettingSection.vue'
 import Editor from './Editor.vue'
@@ -52,22 +53,30 @@ const form = reactive({
 	unsubscribe_mail_drag: '',
 })
 
-const handleSave = async () => {
-	await saveUnsubscribeSetting(toRaw(form))
-	getInfo()
+const fillForm = (info: GroupInfo) => {
+	form.group_id = info.id
+	form.unsubscribe_subject = info.unsubscribe_subject
+	form.unsubscribe_redirect_url = info.unsubscribe_redirect_url
+	form.send_unsubscribe_email = info.send_unsubscribe_email
+	form.unsubscribe_mail_html = info.unsubscribe_mail_html
+	form.unsubscribe_mail_drag = info.unsubscribe_mail_drag
+	sender.value = info.sender
 }
 
-watchEffect(() => {
-	if (groupInfo.value) {
-		form.group_id = groupInfo.value.id
-		form.unsubscribe_subject = groupInfo.value.unsubscribe_subject
-		form.unsubscribe_redirect_url = groupInfo.value.unsubscribe_redirect_url
-		form.send_unsubscribe_email = groupInfo.value.send_unsubscribe_email
-		form.unsubscribe_mail_html = groupInfo.value.unsubscribe_mail_html
-		form.unsubscribe_mail_drag = groupInfo.value.unsubscribe_mail_drag
-		sender.value = groupInfo.value.sender
-	}
-})
+const handleSave = async () => {
+	await saveUnsubscribeSetting(toRaw(form))
+	await getInfo()
+	if (groupInfo.value) fillForm(groupInfo.value)
+}
+
+// Later answers do not fill the form: another tab's save must not undo edits here
+watch(
+	groupInfo,
+	info => {
+		if (info && info.id !== form.group_id) fillForm(info)
+	},
+	{ immediate: true }
+)
 </script>
 
 <style lang="scss" scoped>
