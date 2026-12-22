@@ -132,6 +132,8 @@ jobs:
     needs: keys
     if: needs.keys.outputs.images != '[]'
     strategy:
+      # One failed upload does not stop the other images.
+      fail-fast: false
       matrix:
         image: ${{ fromJSON(needs.keys.outputs.images) }}
         arch: [amd64, arm64]
@@ -159,9 +161,9 @@ jobs:
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # The registry sometimes refuses a push that works a moment later.
-          for try in 1 2 3; do
+          for try in 1 2 3 4 5 6; do
             docker push "$IMAGE" && exit 0
-            sleep $((try * 15))
+            sleep $((try * 30))
           done
           exit 1
 
