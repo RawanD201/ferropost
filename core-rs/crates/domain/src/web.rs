@@ -88,6 +88,7 @@ pub fn whitelist_exempt(path: &str) -> bool {
         || path.starts_with("/media/")
         || path.starts_with(SES_EVENTS)
         || is_webmail(path)
+        || crate::mail_apps::is_mail_app_path(path)
 }
 
 /// Webmail: its users are not the admins who know the safe path. It has its
@@ -101,6 +102,7 @@ pub fn safe_entrance_exempt(path: &str) -> bool {
     PUBLIC_EXACT_PATHS.contains(&path)
         || PUBLIC_PREFIXES.iter().any(|p| path.starts_with(p))
         || is_webmail(path)
+        || crate::mail_apps::is_mail_app_path(path)
 }
 
 /// Normalises a configured SafePath value: strips one leading `/`.
@@ -146,6 +148,8 @@ mod tests {
         }
         let ses = "/api/ses/events/x";
         assert!(safe_entrance_exempt(ses) && whitelist_exempt(ses));
+        let app = "/Autodiscover/Autodiscover.xml";
+        assert!(safe_entrance_exempt(app) && whitelist_exempt(app));
         assert!(!safe_entrance_exempt("/subscription/other"));
         assert!(!safe_entrance_exempt("/api/tags/list"));
         assert!(safe_entrance_exempt("/roundcube") && safe_entrance_exempt("/roundcube/"));

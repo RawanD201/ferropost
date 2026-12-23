@@ -62,6 +62,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Automatic replies while you are away, set up in the webmail under *Settings > Out of Office*
 - Automatic deletion of old mail in Trash and Junk, off unless you turn it on
 - DKIM keys, and a check of each domain's DNS records
+- Mail apps find their settings: Thunderbird and others, Outlook for Windows, and a profile for Apple Mail (not yet tested with the apps themselves)
 - One click sets the DNS records of domains at Cloudflare (not yet tested against a live Cloudflare account)
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
@@ -148,6 +149,8 @@ The data is kept in the folder you cloned, so do not delete it after the install
    | PTR | Your server's IP address | Must name the mail server. Set it at your hosting provider, not in the domain's DNS. |
 
    If the domain's DNS is at Cloudflare, connect your account under *Settings > General > Address and certificate*. The records window then sets everything except the PTR record for you.
+
+   Two more records are optional (`autoconfig` and `_autodiscover._tcp`). With them, mail apps set themselves up from the address and password.
 
 4. **Create a mailbox** under *Mailboxes*. For webmail, open `/roundcube` on the console's address.
 5. **Send a test mail** from the webmail to an address at another provider, and reply to it. Check that both arrive.

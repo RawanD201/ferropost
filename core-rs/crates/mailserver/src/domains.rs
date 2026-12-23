@@ -13,6 +13,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow, bail};
 use ferropost_domain::domains::{self as rules, DnsRecords, Setup};
 use ferropost_domain::mail::mx_hostname_fallback;
+use ferropost_domain::mail_apps;
 use ferropost_domain::settings::is_valid_hostname;
 use ferropost_domain::spf::{self, SpfResult};
 use ferropost_store::mailboxes::NewMailbox;
@@ -72,11 +73,12 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
         dkim: dkim.as_deref(),
         dkim_short: dkim_short.as_deref(),
         receives_mail,
+        https_port: state.config.https_port,
     };
     let sending = setup.sending_ip().map(|ip| ip.to_canonical());
     let mut records = rules::expected(&setup);
     let (dkim_value, short_value) = (records.dkim.value.clone(), records.dkim_short.value.clone());
-    let (a, mx, spf, published_spf, dkim, dkim_short, dmarc, ptr) = tokio::join!(
+    let (a, mx, spf, published_spf, dkim, dkim_short, dmarc, ptr, autoconfig, autodiscover) = tokio::join!(
         async {
             match sending {
                 Some(ip) => crate::dns::addresses(&host)
@@ -112,7 +114,30 @@ pub async fn check(state: &AppState, domain: &str) -> DnsRecords {
                 None => false,
             }
         },
+        async {
+            let ours = [sending, server_ip.map(|ip| ip.to_canonical())];
+            let name = format!("{}.{domain}", mail_apps::THUNDERBIRD_HOST);
+            receives_mail
+                && crate::dns::addresses(&name)
+                    .await
+                    .is_ok_and(|found| found.iter().any(|a| ours.contains(&Some(a.to_canonical()))))
+        },
+        async {
+            let name = format!("{}.{domain}", mail_apps::OUTLOOK_SERVICE);
+            receives_mail
+                && crate::dns::srv(&name).await.is_ok_and(|found| {
+                    found.iter().any(|(port, target)| {
+                        *port == state.config.https_port && rules::same_host(target, &host)
+                    })
+                })
+        },
     );
+    if let Some(record) = &mut records.autoconfig {
+        record.valid = autoconfig;
+    }
+    if let Some(record) = &mut records.autodiscover {
+        record.valid = autodiscover;
+    }
     records.a.valid = a;
     if let Some(record) = &mut records.mx {
         record.valid = mx;

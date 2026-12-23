@@ -6,6 +6,7 @@ pub mod blocklist;
 pub mod cloudflare;
 pub mod docker_api;
 pub mod domains;
+pub mod mail_apps;
 pub mod mail_bcc;
 pub mod mail_forward;
 pub mod mail_services;

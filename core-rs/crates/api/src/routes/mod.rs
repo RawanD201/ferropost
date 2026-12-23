@@ -21,8 +21,8 @@ use ferropost_campaigns::routes::{
     campaign_stats, campaign_test_mail, campaigns, overview, send_api, tracking,
 };
 use ferropost_mailserver::routes::{
-    blocklist, cloudflare, docker_api, domains, mail_bcc, mail_forward, mail_services, mailboxes,
-    multi_ip, postfix_queue, received_mail, relay, ses_events, ssl,
+    blocklist, cloudflare, docker_api, domains, mail_apps, mail_bcc, mail_forward, mail_services,
+    mailboxes, multi_ip, postfix_queue, received_mail, relay, ses_events, ssl,
 };
 
 use axum::Router;
@@ -91,6 +91,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(languages::public_routes())
         .merge(sign_in::public_routes())
         .merge(two_step::public_routes())
+        // Mail apps looking for their servers.
+        .merge(mail_apps::routes())
         // Only for the routes above: the ones below read no body, or check
         // who sent it.
         .route_layer(from_fn(crate::body::small_body))

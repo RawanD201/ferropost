@@ -12,6 +12,7 @@ pub mod contacts;
 pub mod domains;
 pub mod groups;
 pub mod mail;
+pub mod mail_apps;
 pub mod mail_services;
 pub mod mailboxes;
 pub mod maillog;

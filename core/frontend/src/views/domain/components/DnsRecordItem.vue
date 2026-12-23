@@ -2,9 +2,9 @@
 	<section class="record">
 		<div>
 			<h3 class="record-title">{{ title }}</h3>
-			<div class="record-status" :class="valid ? 'text-success' : 'text-warning'">
-				<i :class="valid ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"></i>
-				{{ valid ? $t('domain.dns.status.ok') : $t('domain.dns.status.notSet') }}
+			<div class="record-status" :class="status.color">
+				<i :class="status.icon"></i>
+				{{ status.text }}
 			</div>
 			<p class="record-help">{{ help }}</p>
 			<slot></slot>
@@ -33,7 +33,7 @@
 <script lang="ts" setup>
 import CopyValue from './CopyValue.vue'
 
-defineProps<{
+const props = defineProps<{
 	title: string
 	help: string
 	type: string
@@ -41,7 +41,25 @@ defineProps<{
 	value: string
 	valid: boolean
 	priority?: string
+	/** Works without it too */
+	optional?: boolean
 }>()
+
+const { t } = useI18n()
+
+const status = computed(() => {
+	if (props.valid) {
+		return { color: 'text-success', icon: 'i-lucide-circle-check', text: t('domain.dns.status.ok') }
+	}
+	if (props.optional) {
+		return { color: 'text-desc', icon: 'i-lucide-circle-dashed', text: t('domain.dns.status.optional') }
+	}
+	return {
+		color: 'text-warning',
+		icon: 'i-lucide-circle-alert',
+		text: t('domain.dns.status.notSet'),
+	}
+})
 </script>
 
 <style lang="scss" scoped>

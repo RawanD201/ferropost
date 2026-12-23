@@ -195,7 +195,24 @@ impl Cloudflare {
         match step.kind.as_str() {
             "MX" => record["priority"] = json!(rules::MX_PRIORITY),
             // The proxy only carries web traffic.
-            "A" | "AAAA" => record["proxied"] = json!(false),
+            "A" | "AAAA" | "CNAME" => record["proxied"] = json!(false),
+            // `priority weight port target`, which Cloudflare wants apart.
+            "SRV" => {
+                let parts: Vec<&str> = step.value.split_whitespace().collect();
+                let [priority, weight, port, target] = parts.as_slice() else {
+                    bail!("not an SRV value: {}", step.value);
+                };
+                let number = |text: &str| text.parse::<u16>().context("SRV value");
+                record["data"] = json!({
+                    "priority": number(priority)?,
+                    "weight": number(weight)?,
+                    "port": number(port)?,
+                    "target": target,
+                });
+                if let Some(fields) = record.as_object_mut() {
+                    fields.remove("content");
+                }
+            }
             _ => {}
         }
         match (step.action, &step.id) {

@@ -1113,7 +1113,8 @@
 			"verify": "检查记录",
 			"status": {
 				"ok": "已验证",
-				"notSet": "缺失或不一致"
+				"notSet": "缺失或不一致",
+				"optional": "可选"
 			},
 			"table": {
 				"recordType": "类型",
@@ -1158,7 +1159,19 @@
 				"ptr": {
 					"title": "反向 DNS",
 					"help": "请在提供服务器或 IP 地址的服务商处设置，而不是在域名的 DNS 中。"
+				},
+				"autoconfig": {
+					"title": "Thunderbird 等",
+					"help": "Thunderbird、K-9 Mail 和 FairEmail 通过它找到服务器。需要本服务器的 80 端口。"
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "Windows 版 Outlook 通过它找到服务器。邮件服务器名称需要有效证书。"
 				}
+			},
+			"apps": {
+				"title": "邮件应用自动设置",
+				"help": "有了这些记录，用户只需输入邮箱地址和密码。没有它们邮件也能正常使用。"
 			}
 		},
 		"ssl": {
@@ -1419,7 +1432,7 @@
 			"batchConfirm": "确定删除 {count} 个邮箱？其邮件会保留在服务器上，但使用这些地址新建的邮箱看不到这些邮件。"
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\n用户名: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
+			"template": "网页邮箱：{webmail}\n用户名：{username}\n收件：IMAP，{mx}，端口 993，SSL/TLS（POP3：端口 995）\n发件：SMTP，{mx}，端口 465，SSL/TLS\niPhone、iPad 和 Mac：在 Safari 中打开 {apple} 即可设置“邮件”"
 		},
 		"api": {
 			"loading": {

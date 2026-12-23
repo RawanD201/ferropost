@@ -1113,7 +1113,8 @@
 			"verify": "Check records",
 			"status": {
 				"ok": "Verified",
-				"notSet": "Missing or different"
+				"notSet": "Missing or different",
+				"optional": "Optional"
 			},
 			"table": {
 				"recordType": "Type",
@@ -1158,7 +1159,19 @@
 				"ptr": {
 					"title": "Reverse DNS",
 					"help": "Set this at the company that provides the server or its IP address, not in the domain's DNS."
+				},
+				"autoconfig": {
+					"title": "Thunderbird and others",
+					"help": "Thunderbird, K-9 Mail and FairEmail find the servers through it. It needs port 80 of this server."
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "Outlook for Windows finds the servers through it. The mail server name needs a valid certificate."
 				}
+			},
+			"apps": {
+				"title": "Set up mail apps by themselves",
+				"help": "With these records, people only enter their address and password. Mail works without them too."
 			}
 		},
 		"ssl": {
@@ -1419,7 +1432,7 @@
 			"batchConfirm": "Delete {count} mailboxes? Their mail stays on the server, but new mailboxes with these addresses do not see it."
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\nUsername: {username}\nPOP service [ Address: {mx} Port: 110/995 ]\nIMAP service [ Address: {mx} Port: 143/993 ]\nSMTP service [ Address: {mx} Port: 25/465/587 ]"
+			"template": "Webmail: {webmail}\nUsername: {username}\nIncoming mail: IMAP, {mx}, port 993, SSL/TLS (POP3: port 995)\nOutgoing mail: SMTP, {mx}, port 465, SSL/TLS\niPhone, iPad and Mac: open {apple} in Safari to set up Mail"
 		},
 		"api": {
 			"loading": {

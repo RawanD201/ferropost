@@ -7,7 +7,7 @@ use hickory_resolver::config::{GOOGLE, NameServerConfig, ResolverConfig, Resolve
 use hickory_resolver::lookup::Lookup;
 use hickory_resolver::net::NetError;
 use hickory_resolver::net::runtime::TokioRuntimeProvider;
-use hickory_resolver::proto::rr::RData;
+use hickory_resolver::proto::rr::{RData, RecordType};
 
 static RESOLVER: LazyLock<TokioResolver> = LazyLock::new(|| {
     TokioResolver::builder_tokio()
@@ -234,6 +234,19 @@ fn either<T, E>(a: Result<Vec<T>, E>, b: Result<Vec<T>, E>) -> Result<Vec<T>, E>
 pub async fn mx_hosts(name: &str) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
     answer(RESOLVER.mx_lookup(fqdn(name)), |data| match data {
         RData::MX(mx) => Some(mx.exchange.to_ascii().trim_end_matches('.').to_owned()),
+        _ => None,
+    })
+    .await
+}
+
+/// The ports and hosts of `name`'s SRV records, hosts without the final dot.
+pub async fn srv(name: &str) -> Result<Vec<(u16, String)>, ferropost_domain::spf::TempFail> {
+    let lookup = RESOLVER.lookup(fqdn(name), RecordType::SRV);
+    answer(lookup, |data| match data {
+        RData::SRV(srv) => Some((
+            srv.port,
+            srv.target.to_ascii().trim_end_matches('.').to_owned(),
+        )),
         _ => None,
     })
     .await

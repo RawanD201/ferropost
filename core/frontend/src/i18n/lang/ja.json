@@ -1077,7 +1077,8 @@
 			"verify": "レコードを確認",
 			"status": {
 				"ok": "確認済み",
-				"notSet": "未設定または不一致"
+				"notSet": "未設定または不一致",
+				"optional": "任意"
 			},
 			"table": {
 				"recordType": "タイプ",
@@ -1122,7 +1123,19 @@
 				"ptr": {
 					"title": "逆引き DNS",
 					"help": "ドメインの DNS ではなく、サーバーまたは IP アドレスの提供元で設定します。"
+				},
+				"autoconfig": {
+					"title": "Thunderbird など",
+					"help": "Thunderbird、K-9 Mail、FairEmail がサーバーを見つけるために使います。このサーバーのポート 80 が必要です。"
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "Windows 版 Outlook がサーバーを見つけるために使います。メールサーバー名に有効な証明書が必要です。"
 				}
+			},
+			"apps": {
+				"title": "メールアプリの自動設定",
+				"help": "これらのレコードがあれば、アドレスとパスワードの入力だけで設定できます。なくてもメールは使えます。"
 			}
 		},
 		"ssl": {
@@ -1419,7 +1432,7 @@
 			"batchConfirm": "{count} 個のメールボックスを削除しますか？メールはサーバーに残りますが、同じアドレスで作り直したメールボックスには表示されません。"
 		},
 		"loginInfo": {
-			"template": "WebMail: {webmail}\nユーザー名: {username}\nPOP サービス [ アドレス: {mx} ポート: 110/995 ]\nIMAP サービス [ アドレス: {mx} ポート: 143/993 ]\nSMTP サービス [ アドレス: {mx} ポート: 25/465/587 ]"
+			"template": "Webメール: {webmail}\nユーザー名: {username}\n受信: IMAP、{mx}、ポート 993、SSL/TLS (POP3: ポート 995)\n送信: SMTP、{mx}、ポート 465、SSL/TLS\niPhone、iPad、Mac: Safari で {apple} を開くと「メール」を設定できます"
 		},
 		"api": {
 			"loading": {

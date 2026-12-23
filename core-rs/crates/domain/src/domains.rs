@@ -5,6 +5,8 @@ use std::net::IpAddr;
 
 use serde::{Deserialize, Serialize};
 
+use crate::mail_apps;
+
 /// Mailboxes made with every new domain.
 pub const SYSTEM_MAILBOXES: [&str; 5] = ["abuse", "postmaster", "admin", "noreply", "support"];
 
@@ -42,6 +44,12 @@ pub struct DnsRecords {
     pub mx: Option<DnsRecord>,
     pub a: DnsRecord,
     pub ptr: DnsRecord,
+    /// Leads mail apps to their settings. Nice to have, and `None` when
+    /// another server holds the mailboxes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autoconfig: Option<DnsRecord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autodiscover: Option<DnsRecord>,
 }
 
 /// What the records are made from.
@@ -58,6 +66,8 @@ pub struct Setup<'a> {
     pub dkim_short: Option<&'a str>,
     /// Whether this server receives the domain's mail.
     pub receives_mail: bool,
+    /// The console's HTTPS port, where mail apps ask.
+    pub https_port: u16,
 }
 
 impl Setup<'_> {
@@ -136,6 +146,20 @@ pub fn expected(setup: &Setup<'_>) -> DnsRecords {
             &sending.map(|ip| ip.to_string()).unwrap_or_default(),
             setup.mail_host.to_owned(),
         ),
+        autoconfig: setup.receives_mail.then(|| {
+            record(
+                "CNAME",
+                mail_apps::THUNDERBIRD_HOST,
+                setup.mail_host.to_owned(),
+            )
+        }),
+        autodiscover: setup.receives_mail.then(|| {
+            record(
+                "SRV",
+                mail_apps::OUTLOOK_SERVICE,
+                mail_apps::srv_value(setup.https_port, setup.mail_host),
+            )
+        }),
     }
 }
 
@@ -322,6 +346,7 @@ mod tests {
             dkim: Some("v=DKIM1; k=rsa; p=AAAA"),
             dkim_short: None,
             receives_mail: true,
+            https_port: 443,
         }
     }
 
@@ -353,6 +378,19 @@ mod tests {
             ("short._domainkey", "")
         );
         assert!(!r.spf.valid);
+        let app = |r: &Option<DnsRecord>| r.clone().map(|r| (r.kind, r.host, r.value));
+        assert_eq!(
+            app(&r.autodiscover),
+            Some((
+                "SRV".into(),
+                "_autodiscover._tcp".into(),
+                "0 1 443 mail.ex.test".into()
+            ))
+        );
+        assert_eq!(
+            app(&r.autoconfig),
+            Some(("CNAME".into(), "autoconfig".into(), "mail.ex.test".into()))
+        );
 
         let d = expected(&setup(Some("203.0.113.7")));
         assert_eq!(
@@ -379,6 +417,7 @@ mod tests {
             send_only.mx, None,
             "its MX record belongs to another provider"
         );
+        assert_eq!((send_only.autoconfig, send_only.autodiscover), (None, None));
 
         let theirs = "v=spf1 include:_spf.x.com ~all";
         let ips = ["198.51.100.1", "203.0.113.7"].map(|ip| ip.parse().expect("ip"));

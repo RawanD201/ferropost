@@ -14,7 +14,7 @@ export interface CloudflareAccount {
 }
 
 export interface CloudflareStep {
-	record: 'a' | 'mx' | 'spf' | 'dkim' | 'dmarc'
+	record: 'a' | 'mx' | 'spf' | 'dkim' | 'dmarc' | 'autoconfig' | 'autodiscover'
 	/** `manual`: left to a person, for `reason` */
 	action: 'add' | 'change' | 'manual'
 	type: string

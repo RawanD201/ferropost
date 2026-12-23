@@ -61,7 +61,8 @@ pub enum Reason {
 /// One step for a domain's zone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Step {
-    /// Which of the domain's records: `a`, `mx`, `spf`, `dkim`, `dmarc`.
+    /// Which of the domain's records: `a`, `mx`, `spf`, `dkim`, `dmarc`,
+    /// `autoconfig`, `autodiscover`.
     pub record: &'static str,
     pub action: Action,
     #[serde(rename = "type")]
@@ -138,12 +139,16 @@ fn in_zone(name: &str, zone: &str) -> bool {
 
 /// The names whose records [`plan`] has to see.
 pub fn names(domain: &str, records: &DnsRecords) -> Vec<String> {
-    vec![
-        records.a.host.clone(),
-        domain.to_owned(),
-        format!("{}.{domain}", records.dkim.host),
-        format!("{}.{domain}", records.dmarc.host),
-    ]
+    let mut names = vec![records.a.host.clone(), domain.to_owned()];
+    let own = [&records.dkim, &records.dmarc].into_iter();
+    let apps = [&records.autoconfig, &records.autodiscover];
+    for record in own.chain(apps.into_iter().flatten()) {
+        names.push(format!("{}.{domain}", record.host));
+    }
+    if records.autodiscover.is_some() {
+        names.push(format!("autodiscover.{domain}"));
+    }
+    names
 }
 
 /// A name's records, sorted out.
@@ -213,7 +218,7 @@ pub fn plan(
     ips: &[IpAddr],
     existing: &[Existing],
 ) -> Vec<Step> {
-    let mut steps = Vec::new();
+    let mut steps: Vec<Step> = Vec::new();
     let found = |kind, name| Found {
         kind,
         name,
@@ -285,6 +290,25 @@ pub fn plan(
             steps.push(at.step("dmarc", &records.dmarc.value, &current));
         }
     }
+
+    // Nice to have: only where nothing is, and not when the mailboxes are
+    // at another service.
+    let elsewhere = steps.iter().any(|s| s.reason == Some(Reason::OtherMail));
+    let taken = |name: &str| existing.iter().any(|r| same_host(&r.name, name));
+    for (key, record) in [
+        ("autoconfig", &records.autoconfig),
+        ("autodiscover", &records.autodiscover),
+    ] {
+        let Some(record) = record.as_ref().filter(|r| !r.valid && !elsewhere) else {
+            continue;
+        };
+        let name = format!("{}.{domain}", record.host);
+        // An `autodiscover` host is another service's way for Outlook.
+        let other = key == "autodiscover" && taken(&format!("autodiscover.{domain}"));
+        if !taken(&name) && !other {
+            steps.push(found(&record.kind, name).step(key, &record.value, &[]));
+        }
+    }
     steps
 }
 
@@ -309,6 +333,7 @@ mod tests {
             dkim: Some("v=DKIM1; k=rsa; p=AAAA"),
             dkim_short: None,
             receives_mail: true,
+            https_port: 443,
         })
     }
 
@@ -351,6 +376,13 @@ mod tests {
                 ("spf", Action::Add, "TXT", "ex.test"),
                 ("dkim", Action::Add, "TXT", "default._domainkey.ex.test"),
                 ("dmarc", Action::Add, "TXT", "_dmarc.ex.test"),
+                ("autoconfig", Action::Add, "CNAME", "autoconfig.ex.test"),
+                (
+                    "autodiscover",
+                    Action::Add,
+                    "SRV",
+                    "_autodiscover._tcp.ex.test"
+                ),
             ]
         );
     }
@@ -369,6 +401,8 @@ mod tests {
                 "\"v=DKIM1; k=rsa; p=AA\" \"AA\"",
             ),
             existing("TXT", "_dmarc.ex.test", "v=DMARC1; p=none"),
+            existing("A", "autoconfig.ex.test", "192.0.2.1"),
+            existing("CNAME", "autodiscover.ex.test", "autodiscover.outlook.com"),
         ];
         assert_eq!(planned(&r, &there), []);
 
@@ -382,6 +416,7 @@ mod tests {
             record.valid = true;
         }
         valid.mx = None;
+        (valid.autoconfig, valid.autodiscover) = (None, None);
         assert_eq!(planned(&valid, &[]), [], "seen in DNS, with the short key");
     }
 
@@ -398,6 +433,7 @@ mod tests {
             (Action::Manual, Some(Reason::OtherMail), &None)
         );
         assert_eq!(mx.current, ["aspmx.l.google.com"]);
+        assert!(step(&steps, "autoconfig").is_none(), "mailboxes elsewhere");
         let spf = step(&steps, "spf").expect("spf");
         assert_eq!(spf.action, Action::Change);
         assert_eq!(

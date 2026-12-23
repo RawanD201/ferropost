@@ -5,10 +5,13 @@ export const dnsRecordNames = ['a', 'mx', 'spf', 'dkim', 'dmarc', 'ptr'] as cons
 
 export type DnsRecordName = (typeof dnsRecordNames)[number]
 
-export const isRecordValid = (records: DomainDnsRecords, name: DnsRecordName) => {
+export const isRecordValid = (records: DomainDnsRecords, name: DnsRecordName | (typeof appRecordNames)[number]) => {
 	if (name === 'dkim') return !!(records.dkim?.valid || records.dkim_short?.valid)
 	return !!records[name]?.valid
 }
+
+/** Lead mail apps to their settings; not counted as missing */
+export const appRecordNames = ['autoconfig', 'autodiscover'] as const
 
 /** No MX record is asked for when another server receives the domain's mail */
 export const neededRecords = (records: DomainDnsRecords, receivesMail: boolean) =>

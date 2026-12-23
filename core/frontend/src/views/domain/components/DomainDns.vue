@@ -41,6 +41,14 @@
 				</div>
 			</dns-record-item>
 		</div>
+		<template v-if="appItems.length">
+			<div class="apps">
+				<h3 class="apps-title">{{ t('domain.dns.apps.title') }}</h3>
+				<p class="apps-help">{{ t('domain.dns.apps.help') }}</p>
+			</div>
+			<dns-record-item v-for="item in appItems" :key="item.name" v-bind="item" optional>
+			</dns-record-item>
+		</template>
 	</modal>
 </template>
 
@@ -48,7 +56,7 @@
 import { isObject } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { freshDnsRecord } from '@/api/modules/domain'
-import { countMissingRecords, isRecordValid, neededRecords } from '../dns'
+import { appRecordNames, countMissingRecords, isRecordValid, neededRecords } from '../dns'
 import type { DomainDnsRecords, MailDomain } from '../interface'
 
 import DnsRecordItem from './DnsRecordItem.vue'
@@ -71,9 +79,24 @@ const total = computed(() => needed.value.length)
 
 const missing = computed(() => countMissingRecords(records.value, receivesMail.value))
 
+const appItems = computed(() =>
+	appRecordNames.flatMap(name => {
+		const record = records.value[name]
+		if (!record) return []
+		return {
+			...record,
+			name,
+			title: t(`domain.dns.records.${name}.title`),
+			help: t(`domain.dns.records.${name}.help`),
+		}
+	})
+)
+
 // The PTR record is not in the domain's DNS
 const settable = computed(() =>
-	needed.value.some(name => name !== 'ptr' && !isRecordValid(records.value, name))
+	[...needed.value, ...appItems.value.map(item => item.name)].some(
+		name => name !== 'ptr' && !isRecordValid(records.value, name)
+	)
 )
 
 // Starts the Cloudflare part afresh each time
@@ -147,5 +170,22 @@ const [Modal, modalApi] = useModal({
 	gap: 6px;
 	font-size: 14px;
 	font-weight: 600;
+}
+
+.apps {
+	padding-top: 20px;
+	border-top: 1px solid var(--color-border-1);
+}
+
+.apps-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--color-text-1);
+}
+
+.apps-help {
+	margin: 4px 0 0;
+	color: var(--color-text-2);
 }
 </style>

@@ -123,6 +123,7 @@ const copyLogin = (row: MailBox) =>
 			webmail: `${window.location.origin}/roundcube`,
 			username: row.username,
 			mx: row.mx,
+			apple: `${window.location.origin}/mail/apple.mobileconfig?emailaddress=${encodeURIComponent(row.username)}`,
 		})
 	)
 
