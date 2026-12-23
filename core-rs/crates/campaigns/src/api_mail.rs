@@ -186,6 +186,7 @@ struct ApiContext {
     contacts: HashMap<String, ContactData>,
     /// Who left the group after the mail was queued.
     unsubscribed: HashSet<String>,
+    unsubscribe_text: String,
 }
 
 /// The connection for one sender mailbox, or why it cannot send. Only this
@@ -247,6 +248,7 @@ async fn send_batch(
                     group,
                     contacts,
                     unsubscribed,
+                    unsubscribe_text: crate::campaigns::unsubscribe_text(state).await,
                 })
             }
             None => None,
@@ -388,7 +390,7 @@ fn compose(
     } else {
         given.html.as_str()
     };
-    let content = prepare_content(template, api.unsubscribe == 1);
+    let content = prepare_content(template, api.unsubscribe == 1, &ctx.unsubscribe_text);
     let group = ctx.group.unwrap_or(0);
     let jwt = (api.unsubscribe == 1).then(|| {
         issue_unsubscribe(

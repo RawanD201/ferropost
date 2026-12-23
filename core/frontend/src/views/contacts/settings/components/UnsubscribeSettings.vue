@@ -22,6 +22,7 @@
 				<n-form-item :label="$t('contacts.settings.content')" :show-feedback="false">
 					<editor v-model:value="form.unsubscribe_mail_html"></editor>
 				</n-form-item>
+				<p class="hint">{{ $t('contacts.settings.ownLanguage') }}</p>
 			</template>
 		</setting-section>
 		<div class="save">
@@ -80,6 +81,11 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+.hint {
+	margin: 10px 0 0;
+	color: var(--color-text-3);
+}
+
 // The form is long: saving stays in reach
 .save {
 	position: sticky;

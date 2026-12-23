@@ -18,6 +18,8 @@ import EditorCanvas from './components/layout/Canvas.vue'
 import EditorMenu from './components/menu/index.vue'
 import ConfigTabs from './components/sidebar/ConfigTabs.vue'
 
+const { t } = useI18n()
+
 const configRef = defineModel<string>('config')
 
 const htmlRef = defineModel<string>('html')
@@ -36,9 +38,12 @@ setSaveFn(save)
 
 onMounted(() => {
 	if (!configRef.value) {
-		configRef.value = dragData
-		htmlRef.value = dragHtml
-		setData(dragData)
+		// The start of a new mail holds one text: the unsubscribe link
+		const link = t('template.editor.fields.unsubscribeText')
+		const data = dragData.replace('>Unsubscribe<', `>${link}<`)
+		configRef.value = data
+		htmlRef.value = dragHtml.replace('>Unsubscribe<', `>${link}<`)
+		setData(data)
 	} else {
 		setData(configRef.value)
 	}

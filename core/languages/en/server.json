@@ -402,5 +402,18 @@
     "26e1970a666ac9f4653d3bfdacdf6b3a": "{} has no mailbox, or one imported without a password the server can use",
     "3453cbe91ca319b09a61b814de83c8a1": "The mail server does not answer",
     "3f47f946968b746238129813297cd1fc": "The mail server refuses every mail for now",
-    "b46289cf221c837a62d48561f398731d": "Too many mails in a row could not be sent"
+    "b46289cf221c837a62d48561f398731d": "Too many mails in a row could not be sent",
+    "4182c8f19d40c7ca236a5f4f83faeb6b": "Unsubscribe",
+    "92b89250aff56df9a9b43a01af30c957": "Welcome Aboard!",
+    "b78675b050fd212a6fe7f3e36c5c6d16": "Confirm Your Subscription",
+    "e77e32dae83de3def59c48d4e12c38a7": "You're unsubscribed",
+    "83218ac34c1834c26781fe4bde918ee4": "Welcome",
+    "332b9d815fbf18d2eb7ad0ea59dcd33e": "Thank you for joining our mailing list.",
+    "c0e14e5239449bdf02953546ed3f33a8": "Confirm your subscription",
+    "44c01cbe7dd64a3c21cbb76ecc0ac709": "Please confirm that you want to receive our emails.",
+    "70d9be9b139893aa6c69b5e77e614311": "Confirm",
+    "182bcfeed47bd81bd39f4f01f25775b7": "If you did not sign up, you can ignore this email.",
+    "f2ab5e9ffa7a88b3ee47a6bd994e07d0": "You are unsubscribed",
+    "3460ad0ea9c6c979fc88ad8a16b6c2be": "You will no longer receive emails from this mailing list. If this was a mistake, you can join again.",
+    "a6598659b992ea9afac3e524a9529407": "Subscribe again"
 }

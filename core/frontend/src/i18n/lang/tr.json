@@ -667,6 +667,7 @@
 				"dashed": "Kesikli",
 				"link": "Bağlantı adresi",
 				"newTab": "Yeni sekmede aç",
+				"unsubscribeText": "Abonelikten çık",
 				"unsubscribe": "Abonelikten çıkma bağlantısı",
 				"columnName": "{n}. sütun",
 				"addColumn": "Sütun ekle",
@@ -914,6 +915,7 @@
 				"enable": "Veda e-postası gönder"
 			},
 			"emailSubject": "Konu",
+			"ownLanguage": "Konuyu ve içeriği değiştirmediğiniz sürece herkes bu e-postayı kendi dilinde alır.",
 			"content": "İçerik"
 		},
 		"suspend": {

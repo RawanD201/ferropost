@@ -41,6 +41,16 @@ impl Translator {
         is_language_code(lang) && self.dir.join(lang).join("server.json").is_file()
     }
 
+    /// The languages there is a pack for.
+    pub fn languages(&self) -> Vec<String> {
+        std::fs::read_dir(&self.dir)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+            .filter(|lang| self.supports(lang))
+            .collect()
+    }
+
     fn pack(&self, lang: &str) -> Option<Pack> {
         if !is_language_code(lang) {
             return None;
@@ -143,6 +153,7 @@ mod tests {
         );
         assert!(tr.supports("zh"));
         assert!(!tr.supports("ja"));
+        assert_eq!(tr.languages(), ["zh"]);
         let packs = tr.packs.read().expect("lock");
         assert_eq!(packs.len(), 1, "only packs that exist are kept");
     }

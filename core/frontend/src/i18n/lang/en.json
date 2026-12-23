@@ -667,6 +667,7 @@
 				"dashed": "Dashed",
 				"link": "Link address",
 				"newTab": "Open in a new tab",
+				"unsubscribeText": "Unsubscribe",
 				"unsubscribe": "Unsubscribe link",
 				"columnName": "Column {n}",
 				"addColumn": "Add column",
@@ -914,6 +915,7 @@
 				"enable": "Send a goodbye email"
 			},
 			"emailSubject": "Subject",
+			"ownLanguage": "While you leave the subject and content as they are, each person gets this email in their own language.",
 			"content": "Content"
 		},
 		"suspend": {

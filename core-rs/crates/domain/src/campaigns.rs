@@ -150,34 +150,39 @@ pub fn list_progress(sent: i32, recipients: i32) -> i32 {
     if progress >= 98 { 100 } else { progress }
 }
 
-const UNSUBSCRIBE_BUTTON: &str = r#"<div style="padding: 16px 0; text-align: center"><a href="{{ UnsubscribeURL . }}" style="color: #ccc; font-size: 12px">Unsubscribe</a></div>"#;
+fn unsubscribe_link(text: &str) -> String {
+    format!(
+        r#"<div style="padding: 16px 0; text-align: center"><a href="{{{{ UnsubscribeURL . }}}}" style="color: #ccc; font-size: 12px">{text}</a></div>"#
+    )
+}
 
-/// Adds an unsubscribe link before `</body>` (or `</html>`), or wraps a
+/// Adds an unsubscribe link, named `text`, before `</body>` (or `</html>`), or wraps a
 /// fragment in a page with one, unless it already has the link.
-pub fn add_unsubscribe_button(content: &str) -> String {
+pub fn add_unsubscribe_button(content: &str, text: &str) -> String {
     if content.contains("{{ UnsubscribeURL . }}") {
         return content.to_owned();
     }
+    let link = unsubscribe_link(text);
     for close in ["</body>", "</html>"] {
         if content.contains(close) {
-            return content.replacen(close, &format!("{UNSUBSCRIBE_BUTTON}{close}"), 1);
+            return content.replacen(close, &format!("{link}{close}"), 1);
         }
     }
     format!(
-        r#"<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div style="width: 100%; max-width: 600px; margin: 0 auto;">{content}{UNSUBSCRIBE_BUTTON}</div></body></html>"#
+        r#"<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div style="width: 100%; max-width: 600px; margin: 0 auto;">{content}{link}</div></body></html>"#
     )
 }
 
 /// The template as a campaign sends it: with an unsubscribe link when the
-/// campaign offers one.
-pub fn prepare_content(content: &str, unsubscribe: bool) -> String {
+/// campaign offers one, named `text`.
+pub fn prepare_content(content: &str, unsubscribe: bool, text: &str) -> String {
     if !unsubscribe {
         return content.to_owned();
     }
     let content = if content.contains("__UNSUBSCRIBE_URL__") {
         content.to_owned()
     } else {
-        add_unsubscribe_button(content)
+        add_unsubscribe_button(content, text)
     };
     content.replace("__UNSUBSCRIBE_URL__", "{{ UnsubscribeURL . }}")
 }
@@ -240,29 +245,31 @@ mod tests {
 
     #[test]
     fn adds_unsubscribe_button() {
+        let link = unsubscribe_link("Abmelden");
+        assert!(link.contains("{{ UnsubscribeURL . }}") && link.contains(">Abmelden</a>"));
         let body = "<html><body><p>Hi</p></body></html>";
         assert_eq!(
-            add_unsubscribe_button(body),
-            format!("<html><body><p>Hi</p>{UNSUBSCRIBE_BUTTON}</body></html>")
+            add_unsubscribe_button(body, "Abmelden"),
+            format!("<html><body><p>Hi</p>{link}</body></html>")
         );
         assert_eq!(
-            add_unsubscribe_button("<html>x</html>"),
-            format!("<html>x{UNSUBSCRIBE_BUTTON}</html>")
+            add_unsubscribe_button("<html>x</html>", "Abmelden"),
+            format!("<html>x{link}</html>")
         );
-        let fragment = add_unsubscribe_button("<p>Hi</p>");
+        let fragment = add_unsubscribe_button("<p>Hi</p>", "Abmelden");
         assert!(fragment.starts_with("<!DOCTYPE html>") && fragment.contains("<p>Hi</p><div"));
         let has = "<a href=\"{{ UnsubscribeURL . }}\">x</a>";
-        assert_eq!(add_unsubscribe_button(has), has);
+        assert_eq!(add_unsubscribe_button(has, "Abmelden"), has);
     }
 
     #[test]
     fn content_preparation() {
-        assert_eq!(prepare_content("<p>x</p>", false), "<p>x</p>");
+        assert_eq!(prepare_content("<p>x</p>", false, "x"), "<p>x</p>");
         assert_eq!(
-            prepare_content("<a href=\"__UNSUBSCRIBE_URL__\">u</a>", true),
+            prepare_content("<a href=\"__UNSUBSCRIBE_URL__\">u</a>", true, "x"),
             "<a href=\"{{ UnsubscribeURL . }}\">u</a>"
         );
-        assert!(prepare_content("<body>x</body>", true).contains("{{ UnsubscribeURL . }}"));
+        assert!(prepare_content("<body>x</body>", true, "x").contains("{{ UnsubscribeURL . }}"));
         assert_eq!(
             restore_unknown_tags("Hi [__.Foo__] and [__x_y__]"),
             "Hi {{.Foo}} and [__x_y__]"

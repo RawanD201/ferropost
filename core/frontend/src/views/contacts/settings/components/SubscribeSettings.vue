@@ -26,6 +26,7 @@
 			<n-form-item :label="$t('contacts.settings.content')" :show-feedback="false">
 				<editor v-model:value="form.confirm_mail_html"></editor>
 			</n-form-item>
+			<p class="hint">{{ $t('contacts.settings.ownLanguage') }}</p>
 			<p class="hint">
 				{{ $t('contacts.settings.subscribeSettings.confirmEmail.linkTip') }}
 				<code>{{ `\{\{ ConfirmURL . \}\}` }}</code>
@@ -47,6 +48,7 @@
 				<n-form-item :label="$t('contacts.settings.content')" :show-feedback="false">
 					<editor v-model:value="form.welcome_mail_html"></editor>
 				</n-form-item>
+				<p class="hint">{{ $t('contacts.settings.ownLanguage') }}</p>
 				<p class="hint">
 					{{ $t('contacts.settings.subscribeSettings.welcomeEmail.templateVariablesTip') }}
 					<code>{{ `\{\{ .Subscriber.Email \}\}` }}</code>

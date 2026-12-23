@@ -667,6 +667,7 @@
 				"dashed": "Gestrichelt",
 				"link": "Linkadresse",
 				"newTab": "In neuem Tab öffnen",
+				"unsubscribeText": "Abmelden",
 				"unsubscribe": "Abmeldelink",
 				"columnName": "Spalte {n}",
 				"addColumn": "Spalte hinzufügen",
@@ -914,6 +915,7 @@
 				"enable": "Abschieds-E-Mail senden"
 			},
 			"emailSubject": "Betreff",
+			"ownLanguage": "Solange Sie Betreff und Inhalt nicht ändern, bekommt jede Person diese E-Mail in ihrer Sprache.",
 			"content": "Inhalt"
 		},
 		"suspend": {

@@ -79,8 +79,11 @@ async fn render(
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(lang, "Template not found", &[])))?;
 
-    let content = add_unsubscribe_button(&template.content)
-        .replace("__UNSUBSCRIBE_URL__", "{{ UnsubscribeURL . }}");
+    let content = add_unsubscribe_button(
+        &template.content,
+        &crate::campaigns::unsubscribe_text(state).await,
+    )
+    .replace("__UNSUBSCRIBE_URL__", "{{ UnsubscribeURL . }}");
     let base = crate::base_url::global(state).await;
     let keys = state.token_keys().await?;
     let jwt = issue_unsubscribe(

@@ -667,6 +667,7 @@
 				"dashed": "破線",
 				"link": "リンク先",
 				"newTab": "新しいタブで開く",
+				"unsubscribeText": "購読を解除",
 				"unsubscribe": "配信停止リンク",
 				"columnName": "列 {n}",
 				"addColumn": "列を追加",
@@ -905,6 +906,7 @@
 				}
 			},
 			"emailSubject": "件名",
+			"ownLanguage": "件名と内容を変更しない限り、このメールは受け取る人の言語で届きます。",
 			"content": "本文",
 			"unsubscribeSettings": {
 				"redirectTitle": "購読解除後のページ",

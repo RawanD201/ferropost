@@ -535,7 +535,11 @@ async fn run(
             batch.retain(|(_, email)| mailable.contains(email));
         }
 
-        let content = prepare_content(&template.content, task.unsubscribe == 1);
+        let content = prepare_content(
+            &template.content,
+            task.unsubscribe == 1,
+            &unsubscribe_text(state).await,
+        );
         let mut base_urls = Vec::new();
         for sender in &from {
             base_urls.push(crate::base_url::for_sender(state, &sender.address).await);
@@ -663,6 +667,13 @@ async fn refresh_stats(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
             }
         }
     }
+}
+
+/// Name of the link added to mails without one: in the console's language,
+/// as the reader's is not known.
+pub(crate) async fn unsubscribe_text(state: &AppState) -> String {
+    let lang = crate::lang::console(state).await.unwrap_or_default();
+    state.i18n.tr(&lang, "Unsubscribe", &[])
 }
 
 #[cfg(test)]

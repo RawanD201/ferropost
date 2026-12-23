@@ -20,7 +20,7 @@ use crate::body::ApiBody;
 use crate::conn::{ClientIp, client_key};
 use crate::de::{i64_list, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
-use crate::lang::Lang;
+use crate::lang::{Lang, VisitorLang};
 use crate::state::AppState;
 use crate::system_mail::{self, SystemMail};
 use crate::{base_url, templates};
@@ -180,6 +180,7 @@ struct Unsubscribed {
 async fn unsubscribe_one(
     State(state): State<AppState>,
     Lang(lang): Lang,
+    VisitorLang(reader): VisitorLang,
     ApiBody(body): ApiBody<UnsubscribeOneBody>,
 ) -> Result<ApiResponse<Unsubscribed>, ApiError> {
     let jwt = crate::validate::required("jwt", &body.jwt)?;
@@ -211,8 +212,14 @@ async fn unsubscribe_one(
     .await?;
 
     if was_subscribed && group.send_unsubscribe_email == 1 {
-        let mut html = non_empty(&group.unsubscribe_mail_html)
-            .unwrap_or_else(|| templates::default_mail(&state, templates::Kind::Unsubscribe).0);
+        let (subject, mut html) = templates::group_mail(
+            &state,
+            templates::Kind::Unsubscribe,
+            &reader,
+            &group.unsubscribe_subject,
+            &group.unsubscribe_mail_html,
+        )
+        .await;
         if html.contains("{{ ResubscribeLink . }}") {
             let sender = ferropost_store::subscriptions::task_sender(pg, claims.task_id)
                 .await?
@@ -229,8 +236,7 @@ async fn unsubscribe_one(
             &state,
             SystemMail {
                 to: claims.email.clone(),
-                subject: non_empty(&group.unsubscribe_subject)
-                    .unwrap_or_else(|| "You're unsubscribed".to_owned()),
+                subject,
                 html,
                 confirm_url: None,
             },
@@ -396,6 +402,7 @@ pub(crate) async fn limit_client(state: &AppState, ip: ClientIp) -> Result<(), A
 /// come in the query string or the body.
 async fn subscribe(
     State(state): State<AppState>,
+    VisitorLang(reader): VisitorLang,
     Extension(ip): Extension<ClientIp>,
     Query(query): Query<SubscribeParams>,
     ApiBody(body): ApiBody<SubscribeParams>,
@@ -426,7 +433,7 @@ async fn subscribe(
     // mails.
     let email = email.to_ascii_lowercase();
     let host = base_url::global(&state).await;
-    let joined = join_group(&state, &group, &email, attribs, &host).await?;
+    let joined = join_group(&state, &group, &email, attribs, &host, &reader).await?;
     Ok(match joined {
         Joined::Already => page(&group.already_url, &host, "already_subscribed.html"),
         Joined::Pending => page(&group.confirm_url, &host, "subscribe_confirm.html"),
@@ -467,6 +474,7 @@ pub(crate) async fn join_group(
     email: &str,
     attribs: serde_json::Map<String, serde_json::Value>,
     host: &str,
+    reader: &str,
 ) -> Result<Joined, ApiError> {
     let pg = &state.store.pg;
     let attribs = form_attributes(attribs);
@@ -487,7 +495,7 @@ pub(crate) async fn join_group(
                 now(),
             )
             .await?;
-            send_confirmation(state, group, email, host).await?;
+            send_confirmation(state, group, email, host, reader).await?;
             return Ok(Joined::Pending);
         }
         _ => {}
@@ -499,7 +507,7 @@ pub(crate) async fn join_group(
         && group.send_welcome_email == 1
         && may_welcome(state, group, email).await
     {
-        send_welcome(state, group, email);
+        send_welcome(state, group, email, reader).await;
     }
     Ok(Joined::Subscribed)
 }
@@ -539,6 +547,7 @@ async fn send_confirmation(
     group: &ContactGroup,
     email: &str,
     host: &str,
+    reader: &str,
 ) -> Result<(), ApiError> {
     if !may_mail(state, "confirm", group, email)
         .await
@@ -548,14 +557,20 @@ async fn send_confirmation(
         return Ok(());
     }
     let token = subscribe_token(state, email, &group.token).await?;
+    let (subject, html) = templates::group_mail(
+        state,
+        templates::Kind::Confirm,
+        reader,
+        &group.confirm_subject,
+        &group.confirm_mail_html,
+    )
+    .await;
     system_mail::spawn(
         state,
         SystemMail {
             to: email.to_owned(),
-            subject: non_empty(&group.confirm_subject)
-                .unwrap_or_else(|| "Confirm Your Subscription".to_owned()),
-            html: non_empty(&group.confirm_mail_html)
-                .unwrap_or_else(|| templates::default_mail(state, templates::Kind::Confirm).0),
+            subject,
+            html,
             confirm_url: Some(format!("{host}/api/subscribe/confirm?token={token}")),
         },
     );
@@ -573,15 +588,21 @@ async fn may_welcome(state: &AppState, group: &ContactGroup, email: &str) -> boo
         })
 }
 
-fn send_welcome(state: &AppState, group: &ContactGroup, email: &str) {
+async fn send_welcome(state: &AppState, group: &ContactGroup, email: &str, reader: &str) {
+    let (subject, html) = templates::group_mail(
+        state,
+        templates::Kind::Welcome,
+        reader,
+        &group.welcome_subject,
+        &group.welcome_mail_html,
+    )
+    .await;
     system_mail::spawn(
         state,
         SystemMail {
             to: email.to_owned(),
-            subject: non_empty(&group.welcome_subject)
-                .unwrap_or_else(|| "Welcome Aboard!".to_owned()),
-            html: non_empty(&group.welcome_mail_html)
-                .unwrap_or_else(|| templates::default_mail(state, templates::Kind::Welcome).0),
+            subject,
+            html,
             confirm_url: None,
         },
     );
@@ -600,6 +621,7 @@ struct ConfirmQuery {
 async fn confirm(
     State(state): State<AppState>,
     Lang(lang): Lang,
+    VisitorLang(reader): VisitorLang,
     Query(q): Query<ConfirmQuery>,
 ) -> Result<Response, ApiError> {
     let keys = state.token_keys().await?;
@@ -633,7 +655,7 @@ async fn confirm(
     }
     ferropost_store::subscriptions::confirm(pg, &claims.email, group.id, now()).await?;
     if group.send_welcome_email == 1 {
-        send_welcome(&state, &group, &claims.email);
+        send_welcome(&state, &group, &claims.email, &reader).await;
     }
     Ok(page(&group.success_url, &host, "subscribe_success.html"))
 }

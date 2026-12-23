@@ -21,6 +21,7 @@ use sha2::Sha256;
 use super::subscriptions::{join_group, limit_client};
 use crate::conn::ClientIp;
 use crate::envelope::ApiError;
+use crate::lang::VisitorLang;
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -132,6 +133,7 @@ fn form_fields(body: &[u8]) -> Vec<(String, String)> {
 async fn submit(
     State(state): State<AppState>,
     Extension(ip): Extension<ClientIp>,
+    VisitorLang(reader): VisitorLang,
     body: Bytes,
 ) -> Result<Response, ApiError> {
     let fields = form_fields(&body);
@@ -168,7 +170,7 @@ async fn submit(
             .await?
             .filter(|g| g.public_form == 1)
         {
-            join_group(&state, &group, &email, attribs.clone(), &host).await?;
+            join_group(&state, &group, &email, attribs.clone(), &host, &reader).await?;
         }
     }
     page(

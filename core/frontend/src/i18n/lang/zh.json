@@ -667,6 +667,7 @@
 				"dashed": "虚线",
 				"link": "链接地址",
 				"newTab": "在新标签页打开",
+				"unsubscribeText": "退订",
 				"unsubscribe": "退订链接",
 				"columnName": "第 {n} 栏",
 				"addColumn": "添加栏",
@@ -914,6 +915,7 @@
 				"enable": "发送退订邮件"
 			},
 			"emailSubject": "主题",
+			"ownLanguage": "只要不修改主题和内容，每个人都会收到其所用语言的邮件。",
 			"content": "内容"
 		},
 		"suspend": {

@@ -402,5 +402,18 @@
     "26e1970a666ac9f4653d3bfdacdf6b3a": "{} hat kein Postfach oder eines, das ohne ein für den Server nutzbares Passwort importiert wurde",
     "3453cbe91ca319b09a61b814de83c8a1": "Der Mailserver antwortet nicht",
     "3f47f946968b746238129813297cd1fc": "Der Mailserver lehnt derzeit jede E-Mail ab",
-    "b46289cf221c837a62d48561f398731d": "Zu viele E-Mails nacheinander konnten nicht gesendet werden"
+    "b46289cf221c837a62d48561f398731d": "Zu viele E-Mails nacheinander konnten nicht gesendet werden",
+    "4182c8f19d40c7ca236a5f4f83faeb6b": "Abmelden",
+    "92b89250aff56df9a9b43a01af30c957": "Herzlich willkommen!",
+    "b78675b050fd212a6fe7f3e36c5c6d16": "Bitte bestätigen Sie Ihre Anmeldung",
+    "e77e32dae83de3def59c48d4e12c38a7": "Sie sind abgemeldet",
+    "83218ac34c1834c26781fe4bde918ee4": "Willkommen",
+    "332b9d815fbf18d2eb7ad0ea59dcd33e": "Danke, dass Sie sich für unsere Mailingliste angemeldet haben.",
+    "c0e14e5239449bdf02953546ed3f33a8": "Anmeldung bestätigen",
+    "44c01cbe7dd64a3c21cbb76ecc0ac709": "Bitte bestätigen Sie, dass Sie unsere E-Mails erhalten möchten.",
+    "70d9be9b139893aa6c69b5e77e614311": "Bestätigen",
+    "182bcfeed47bd81bd39f4f01f25775b7": "Wenn Sie sich nicht angemeldet haben, können Sie diese E-Mail ignorieren.",
+    "f2ab5e9ffa7a88b3ee47a6bd994e07d0": "Sie sind abgemeldet",
+    "3460ad0ea9c6c979fc88ad8a16b6c2be": "Sie erhalten keine E-Mails dieser Mailingliste mehr. Falls das ein Versehen war, können Sie sich wieder anmelden.",
+    "a6598659b992ea9afac3e524a9529407": "Wieder anmelden"
 }

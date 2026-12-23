@@ -23,6 +23,14 @@ fn header(mail: &SinkMail, name: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Whether the mail's own unsubscribe link is in the console's language.
+fn german_link(mail: &SinkMail) -> bool {
+    mail_parser::MessageParser::default()
+        .parse(&mail.data)
+        .and_then(|m| m.body_html(0).map(|html| html.contains(">Abmelden</a>")))
+        .unwrap_or_default()
+}
+
 fn files(mail: &SinkMail) -> Vec<(String, usize)> {
     let parsed = mail_parser::MessageParser::default()
         .parse(&mail.data)
@@ -48,7 +56,7 @@ async fn campaign_senders() {
         "INSERT INTO domain (domain, create_time, active) VALUES
             ('example.test', 100, 1), ('second.test', 100, 1)",
         "INSERT INTO bm_options (name, value) VALUES
-            ('reverse_proxy_domain', 'https://news.example.test')",
+            ('reverse_proxy_domain', 'https://news.example.test'), ('CurrentLanguage', 'de')",
         "INSERT INTO email_templates (id, temp_name, content) VALUES
             (1, 'News', '<html><body><p>Hello</p></body></html>')",
         "INSERT INTO bm_contacts (email, group_id, active, status, attribs)
@@ -73,6 +81,14 @@ async fn campaign_senders() {
         .expect("mailbox");
     }
     sync_sequences(&h.store).await;
+    // The console is in German; the pack holds "Unsubscribe" only.
+    let pack = h.core_dir().join("languages/de");
+    std::fs::create_dir_all(&pack).expect("mkdir");
+    std::fs::write(
+        pack.join("server.json"),
+        r#"{"4182c8f19d40c7ca236a5f4f83faeb6b": "Abmelden"}"#,
+    )
+    .expect("language pack");
     let state = h.state(&[("FERROPOST_RUST_JOBS", "campaigns")]);
     let app = ferropost_api::app(state.clone());
     let auth = bearer(&token(1, "access_token", "admin-senders"));
@@ -193,6 +209,7 @@ async fn campaign_senders() {
         .expect("test mail");
     assert_eq!(header(test, "Reply-To"), "sales@example.test");
     assert_eq!(files(test), [("offer.pdf".to_owned(), 3)]);
+    assert!(german_link(test));
 
     // --- Sending -------------------------------------------------------------
     sqlx::query("UPDATE email_tasks SET start_time = $1 WHERE id = $2")
@@ -230,6 +247,7 @@ async fn campaign_senders() {
         assert!(header(mail, "Message-ID").contains(domain));
         assert_eq!(header(mail, "Reply-To"), "sales@example.test");
         assert_eq!(files(mail).len(), 2);
+        assert!(german_link(mail));
         *turns.entry(mail.login.clone()).or_default() += 1;
     }
     assert_eq!(

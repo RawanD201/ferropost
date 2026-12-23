@@ -667,6 +667,7 @@
 				"dashed": "Nét đứt",
 				"link": "Địa chỉ liên kết",
 				"newTab": "Mở trong thẻ mới",
+				"unsubscribeText": "Hủy đăng ký",
 				"unsubscribe": "Liên kết hủy đăng ký",
 				"columnName": "Cột {n}",
 				"addColumn": "Thêm cột",
@@ -914,6 +915,7 @@
 				"enable": "Gửi email tạm biệt"
 			},
 			"emailSubject": "Tiêu đề",
+			"ownLanguage": "Nếu bạn giữ nguyên tiêu đề và nội dung, mỗi người sẽ nhận email này bằng ngôn ngữ của họ.",
 			"content": "Nội dung"
 		},
 		"suspend": {

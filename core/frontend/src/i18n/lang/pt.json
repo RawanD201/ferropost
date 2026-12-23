@@ -667,6 +667,7 @@
 				"dashed": "Tracejada",
 				"link": "Endereço do link",
 				"newTab": "Abrir em nova aba",
+				"unsubscribeText": "Cancelar inscrição",
 				"unsubscribe": "Link para cancelar a inscrição",
 				"columnName": "Coluna {n}",
 				"addColumn": "Adicionar coluna",
@@ -914,6 +915,7 @@
 				"enable": "Enviar e-mail de despedida"
 			},
 			"emailSubject": "Assunto",
+			"ownLanguage": "Enquanto você não alterar o assunto e o conteúdo, cada pessoa recebe este e-mail no próprio idioma.",
 			"content": "Conteúdo"
 		},
 		"suspend": {

@@ -675,7 +675,10 @@ async fn info(
     Lang(lang): Lang,
     ApiQuery(q): ApiQuery<InfoQuery>,
 ) -> Result<ApiResponse<GroupListItem>, ApiError> {
-    use crate::templates::{Kind, default_mail, subscribe_form_code};
+    use crate::templates::{
+        Kind, default_mail, default_subject, is_default_mail, is_default_subject,
+        subscribe_form_code,
+    };
     let id = validate::id("group_id", q.group_id)?;
     let pg = &state.store.pg;
     ferropost_store::groups::backfill_tokens(pg).await?;
@@ -689,15 +692,15 @@ async fn info(
             *value = default;
         }
     };
-    if g.welcome_mail_html.is_empty() {
-        (g.welcome_mail_html, g.welcome_mail_drag) = default_mail(&state, Kind::Welcome);
+    if is_default_mail(&state, Kind::Welcome, &g.welcome_mail_html) {
+        (g.welcome_mail_html, g.welcome_mail_drag) = default_mail(&state, Kind::Welcome, &lang);
     }
-    if g.confirm_mail_html.is_empty() {
-        (g.confirm_mail_html, g.confirm_mail_drag) = default_mail(&state, Kind::Confirm);
+    if is_default_mail(&state, Kind::Confirm, &g.confirm_mail_html) {
+        (g.confirm_mail_html, g.confirm_mail_drag) = default_mail(&state, Kind::Confirm, &lang);
     }
-    if g.unsubscribe_mail_html.is_empty() {
+    if is_default_mail(&state, Kind::Unsubscribe, &g.unsubscribe_mail_html) {
         (g.unsubscribe_mail_html, g.unsubscribe_mail_drag) =
-            default_mail(&state, Kind::Unsubscribe);
+            default_mail(&state, Kind::Unsubscribe, &lang);
     }
     fill(&mut g.success_url, format!("{host}/subscribe_success.html"));
     fill(&mut g.confirm_url, format!("{host}/subscribe_confirm.html"));
@@ -713,12 +716,15 @@ async fn info(
         &mut g.subscribe_form,
         subscribe_form_code(&state, &host, &g.token),
     );
-    fill(&mut g.welcome_subject, "Welcome Aboard!".to_owned());
-    fill(
-        &mut g.confirm_subject,
-        "Confirm Your Subscription".to_owned(),
-    );
-    fill(&mut g.unsubscribe_subject, "You're unsubscribed".to_owned());
+    for (kind, subject) in [
+        (Kind::Welcome, &mut g.welcome_subject),
+        (Kind::Confirm, &mut g.confirm_subject),
+        (Kind::Unsubscribe, &mut g.unsubscribe_subject),
+    ] {
+        if is_default_subject(&state, kind, subject) {
+            *subject = default_subject(&state, kind, &lang);
+        }
+    }
 
     let domain = ferropost_store::subscriptions::default_sender_domain(pg)
         .await?
