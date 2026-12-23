@@ -57,12 +57,14 @@ futures-util = { version = "0.3", default-features = false }
 aes = "0.9"
 cbc = { version = "0.2", features = ["alloc"] }
 base64 = "0.23"
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
 mail-parser = { version = "1", features = ["full_encoding"] }
 rust_xlsxwriter = "0.107"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+webpki-roots = "1"
 rustls-pki-types = { version = "1", features = ["std"] }
 rcgen = "0.14"
 x509-parser = "0.18"

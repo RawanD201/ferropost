@@ -382,5 +382,8 @@
     "f76ef417e9aa31fd099da01240dbac75": "Spam süzgeci yanıt vermedi. Birazdan yeniden deneyin",
     "da3226b8c6ca02d2202960497a891733": "Bir kampanyanın dosyaları toplam 5 MB'ı aşamaz",
     "cbb96b1c3d0d6d6221b2a8dc988607de": "Ekli bir dosya artık yok. Yeniden ekleyin",
-    "0912dd7c451e90ad480e9e2c0eb6351a": "{} bu sunucunun gönderim yapabileceği bir posta kutusu değil"
+    "0912dd7c451e90ad480e9e2c0eb6351a": "{} bu sunucunun gönderim yapabileceği bir posta kutusu değil",
+    "4b024404198d9dbaf0a5332f94e62835": "Bu posta kutusuna zaten posta kopyalanıyor",
+    "e921c51a7e7b6cb25dcd95264bcfe7f5": "Kopyalama başladı",
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopyalama durduruldu"
 }

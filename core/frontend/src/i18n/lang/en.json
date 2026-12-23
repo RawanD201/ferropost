@@ -1484,7 +1484,36 @@
 			"text": "Add a mailbox to send and receive mail at one of your domains.",
 			"noMatch": "No mailbox matches"
 		},
-		"noLimit": "no limit"
+		"noLimit": "no limit",
+		"copy": {
+			"action": "Copy old mail",
+			"title": "Copy mail from another server",
+			"help": "Copies the mail of a mailbox on another server into {mailbox}. Nothing is changed or deleted there. You can copy again later: only new mail is added.",
+			"security": "Encryption",
+			"username": "Username there",
+			"password": "Password there",
+			"passwordHelp": "Used once and not stored. Gmail, Yahoo and iCloud need an app password. Outlook.com and Microsoft 365 do not allow signing in with a password.",
+			"start": "Start copying",
+			"stop": "Stop",
+			"background": "You can close this window, the copying goes on.",
+			"detail": "Details: {text}",
+			"skipped": "Messages over 100 MB that were left out: {count}",
+			"state": {
+				"waiting": "Waiting for other copies to finish",
+				"looking": "Looking through the folders…",
+				"running": "Copied {copied} of {total} messages",
+				"done": "Done. Messages copied: {count}",
+				"nothing": "Done. There was no new mail.",
+				"stopped": "Stopped after {copied} of {total} messages. Copy again to go on from there."
+			},
+			"problem": {
+				"unreachable": "The server cannot be reached. Check its name, the port and the encryption.",
+				"certificate": "The server's certificate cannot be verified. Check the server's name, or accept the certificate below.",
+				"login": "The server refused the username or the password.",
+				"full": "The mail needs {size}, more than this mailbox has left. Raise its storage limit first.",
+				"other": "The mail could not be copied."
+			}
+		}
 	},
 	"smtp": {
 		"title": "SMTP relays",

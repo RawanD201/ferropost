@@ -71,7 +71,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/abnormal_recipient/*` (all 8 routes) | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
 | `/api/languages/get` (public), `/api/languages/set` | The console language. `set` needs a login (no permission). |
 | `/subscription/form` (public page) | Hosted form to subscribe to the groups marked as public. |
-| `/api/mailbox/*` (all 9 routes) | Create, batch create, update, delete, list, all, export, import. Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. The mail of a deleted mailbox stays as `<name>#deleted-<time>`, where a new mailbox with that address does not see it. |
+| `/api/mailbox/*` (all 12 routes) | Create, batch create, update, delete, list, all, export, import, and copying the mail of a mailbox on another IMAP server (start, stop, status). Keeps the maildir and its quota file in step with the database and asks Dovecot to recount usage. The mail of a deleted mailbox stays as `<name>#deleted-<time>`, where a new mailbox with that address does not see it. |
 | `/api/received_mail/*` (all 3 routes) | The mail in Inbox and Junk of all mailboxes, newest first: list and search, one message, one attachment. Read from the maildirs and never changed, so mail stays unread for its owner. Administrators only; opening a message goes to the operation log. |
 | `/api/batch_mail/api/*` (all 7 routes) | Send-API keys (list, create, update, delete, stats) and queueing mail with one (`send`, `batch_send`: public, `x-api-key` header, error codes 1001–1006). A call may give its own `subject`, `html`, `reply_to` and `attachments` (10 files, 10 MB together, and 1 GB over all recipients of the call); the API's subject and template are used otherwise. |
 | `/api/unsubscribe/one_click` (public) | RFC 8058 target of the `List-Unsubscribe` header campaign mail now carries: a POST unsubscribes from the campaign's group, a GET shows the usual page. |
@@ -446,6 +446,12 @@ so mail is never lost or sent twice.
   joins the main network at `<IPV4_NETWORK>.100`.
 - **Configuration editor:** a saved `main.cf`, `dovecot.conf` or `rspamd.conf`
   is checked by its service and put back when it fails. Ten backups are kept.
+- **Copied mail** is read over IMAP, always encrypted, and written straight into
+  the maildir with its date and flags. Nothing changes on the other server.
+  The place reached in each folder is kept (table `mail_copy_folders`), so a
+  later copy adds only new mail. The password is never stored, so a restart of
+  the core ends a copy, and it goes on when someone starts it again. Three
+  copies run at a time; messages over 100 MB are left out.
 - **Forwarded mail** from outside that leaves the server again gets a return
   address on a domain of this server (`bounce-<random>@…`, table
   `forwarded_senders`), because the next server checks SPF against it. Postfix

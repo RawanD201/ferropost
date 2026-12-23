@@ -382,5 +382,8 @@
     "f76ef417e9aa31fd099da01240dbac75": "Der Spamfilter hat nicht geantwortet. Versuchen Sie es gleich noch einmal",
     "da3226b8c6ca02d2202960497a891733": "Die Dateien einer Kampagne dürfen zusammen nicht größer als 5 MB sein",
     "cbb96b1c3d0d6d6221b2a8dc988607de": "Eine angehängte Datei gibt es nicht mehr. Hängen Sie sie erneut an",
-    "0912dd7c451e90ad480e9e2c0eb6351a": "{} ist kein Postfach, von dem dieser Server senden kann"
+    "0912dd7c451e90ad480e9e2c0eb6351a": "{} ist kein Postfach, von dem dieser Server senden kann",
+    "4b024404198d9dbaf0a5332f94e62835": "In dieses Postfach werden bereits E-Mails kopiert",
+    "e921c51a7e7b6cb25dcd95264bcfe7f5": "Kopieren gestartet",
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopieren gestoppt"
 }

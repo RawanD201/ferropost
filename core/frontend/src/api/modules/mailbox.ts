@@ -82,3 +82,26 @@ export const importMailbox = (params: { file_data: string; file_type: string }) 
 		},
 	})
 }
+
+/** Copies the mail of a mailbox on another server into one here */
+export const copyMail = (params: {
+	mailbox: string
+	host: string
+	port: number | null
+	security: string
+	username: string
+	password: string
+	any_certificate: boolean
+}) => {
+	return instance.post('/mailbox/copy_mail', params, {
+		fetchOptions: { successMessage: true },
+	})
+}
+
+export const stopMailCopy = (mailbox: string) => {
+	return instance.post('/mailbox/copy_mail_stop', { mailbox })
+}
+
+export const getMailCopy = (mailbox: string) => {
+	return instance.get('/mailbox/copy_mail_status', { params: { mailbox } })
+}

@@ -86,6 +86,10 @@ async fn every(
 }
 
 async fn start_up(state: AppState) {
+    let now = chrono::Utc::now().timestamp();
+    if let Err(err) = ferropost_store::mail_copies::interrupt_all(&state.store.pg, now).await {
+        tracing::warn!(error = %format!("{err:#}"), "interrupted mail copies not marked");
+    }
     match store::normalise_case(&state.store.pg).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(changed = n, "mailbox addresses lower-cased"),

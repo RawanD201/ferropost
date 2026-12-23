@@ -1484,7 +1484,36 @@
 			"text": "Adicione uma caixa para enviar e receber e-mails em um dos seus domínios.",
 			"noMatch": "Nenhuma caixa corresponde"
 		},
-		"noLimit": "sem limite"
+		"noLimit": "sem limite",
+		"copy": {
+			"action": "Copiar e-mails antigos",
+			"title": "Copiar e-mails de outro servidor",
+			"help": "Copia os e-mails de uma caixa em outro servidor para {mailbox}. Nada é alterado ou excluído lá. Você pode copiar de novo depois: só os e-mails novos são adicionados.",
+			"security": "Criptografia",
+			"username": "Nome de usuário lá",
+			"password": "Senha de lá",
+			"passwordHelp": "Usada uma vez e não guardada. Gmail, Yahoo e iCloud exigem uma senha de aplicativo. Outlook.com e Microsoft 365 não permitem entrar com senha.",
+			"start": "Iniciar cópia",
+			"stop": "Parar",
+			"background": "Você pode fechar esta janela, a cópia continua.",
+			"detail": "Detalhes: {text}",
+			"skipped": "Mensagens acima de 100 MB ignoradas: {count}",
+			"state": {
+				"waiting": "Esperando outras cópias terminarem",
+				"looking": "Examinando as pastas…",
+				"running": "{copied} de {total} mensagens copiadas",
+				"done": "Concluído. Mensagens copiadas: {count}",
+				"nothing": "Concluído. Não havia e-mails novos.",
+				"stopped": "Parou depois de {copied} de {total} mensagens. Copie de novo para continuar daí."
+			},
+			"problem": {
+				"unreachable": "Não foi possível acessar o servidor. Verifique o nome, a porta e a criptografia.",
+				"certificate": "O certificado do servidor não pode ser verificado. Verifique o nome do servidor ou aceite o certificado abaixo.",
+				"login": "O servidor recusou o nome de usuário ou a senha.",
+				"full": "Os e-mails precisam de {size}, mais do que resta nesta caixa. Aumente antes o limite de armazenamento.",
+				"other": "Não foi possível copiar os e-mails."
+			}
+		}
 	},
 	"smtp": {
 		"title": "Relays SMTP",

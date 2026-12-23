@@ -1484,7 +1484,36 @@
 			"text": "Fügen Sie ein Postfach hinzu, um E-Mails unter einer Ihrer Domains zu senden und zu empfangen.",
 			"noMatch": "Kein Postfach passt"
 		},
-		"noLimit": "kein Limit"
+		"noLimit": "kein Limit",
+		"copy": {
+			"action": "Alte E-Mails kopieren",
+			"title": "E-Mails von einem anderen Server kopieren",
+			"help": "Kopiert die E-Mails eines Postfachs auf einem anderen Server nach {mailbox}. Dort wird nichts geändert oder gelöscht. Sie können später erneut kopieren: Nur neue E-Mails kommen hinzu.",
+			"security": "Verschlüsselung",
+			"username": "Benutzername dort",
+			"password": "Passwort dort",
+			"passwordHelp": "Wird einmal verwendet und nicht gespeichert. Gmail, Yahoo und iCloud brauchen ein App-Passwort. Outlook.com und Microsoft 365 erlauben keine Anmeldung mit Passwort.",
+			"start": "Kopieren starten",
+			"stop": "Stoppen",
+			"background": "Sie können dieses Fenster schließen, das Kopieren läuft weiter.",
+			"detail": "Einzelheiten: {text}",
+			"skipped": "Ausgelassene Nachrichten über 100 MB: {count}",
+			"state": {
+				"waiting": "Wartet, bis andere Kopien fertig sind",
+				"looking": "Ordner werden durchgesehen …",
+				"running": "{copied} von {total} Nachrichten kopiert",
+				"done": "Fertig. Kopierte Nachrichten: {count}",
+				"nothing": "Fertig. Es gab keine neuen E-Mails.",
+				"stopped": "Nach {copied} von {total} Nachrichten gestoppt. Kopieren Sie erneut, um dort weiterzumachen."
+			},
+			"problem": {
+				"unreachable": "Der Server ist nicht erreichbar. Prüfen Sie Name, Port und Verschlüsselung.",
+				"certificate": "Das Zertifikat des Servers kann nicht geprüft werden. Prüfen Sie den Namen des Servers oder nehmen Sie das Zertifikat unten an.",
+				"login": "Der Server hat den Benutzernamen oder das Passwort abgelehnt.",
+				"full": "Die E-Mails brauchen {size}, mehr als in diesem Postfach frei ist. Erhöhen Sie zuerst sein Speicherlimit.",
+				"other": "Die E-Mails konnten nicht kopiert werden."
+			}
+		}
 	},
 	"smtp": {
 		"title": "SMTP-Relays",

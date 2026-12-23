@@ -15,6 +15,7 @@ pub mod certs;
 pub mod cloudflare;
 pub mod dkim;
 pub mod domains;
+pub mod mail_copy;
 pub mod mail_tls;
 pub mod mailbox_jobs;
 mod master_cf;

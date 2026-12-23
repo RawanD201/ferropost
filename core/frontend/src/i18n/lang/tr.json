@@ -1484,7 +1484,36 @@
 			"text": "Alan adlarınızdan birinde posta göndermek ve almak için posta kutusu ekleyin.",
 			"noMatch": "Eşleşen posta kutusu yok"
 		},
-		"noLimit": "sınır yok"
+		"noLimit": "sınır yok",
+		"copy": {
+			"action": "Eski postaları kopyala",
+			"title": "Başka bir sunucudan posta kopyala",
+			"help": "Başka bir sunucudaki posta kutusunun postalarını {mailbox} kutusuna kopyalar. Orada hiçbir şey değiştirilmez veya silinmez. Daha sonra yeniden kopyalayabilirsiniz: yalnızca yeni postalar eklenir.",
+			"security": "Şifreleme",
+			"username": "Oradaki kullanıcı adı",
+			"password": "Oradaki parola",
+			"passwordHelp": "Bir kez kullanılır ve saklanmaz. Gmail, Yahoo ve iCloud için uygulama parolası gerekir. Outlook.com ve Microsoft 365 parolayla girişe izin vermez.",
+			"start": "Kopyalamayı başlat",
+			"stop": "Durdur",
+			"background": "Bu pencereyi kapatabilirsiniz, kopyalama sürer.",
+			"detail": "Ayrıntı: {text}",
+			"skipped": "Atlanan 100 MB üzeri ileti: {count}",
+			"state": {
+				"waiting": "Diğer kopyaların bitmesi bekleniyor",
+				"looking": "Klasörlere bakılıyor…",
+				"running": "{total} iletiden {copied} tanesi kopyalandı",
+				"done": "Tamamlandı. Kopyalanan ileti: {count}",
+				"nothing": "Tamamlandı. Yeni posta yoktu.",
+				"stopped": "{total} iletiden {copied} tanesinden sonra durdu. Oradan sürdürmek için yeniden kopyalayın."
+			},
+			"problem": {
+				"unreachable": "Sunucuya ulaşılamıyor. Adını, bağlantı noktasını ve şifrelemeyi denetleyin.",
+				"certificate": "Sunucunun sertifikası doğrulanamıyor. Sunucu adını denetleyin veya aşağıdan sertifikayı kabul edin.",
+				"login": "Sunucu kullanıcı adını veya parolayı kabul etmedi.",
+				"full": "Postalar {size} yer istiyor, bu posta kutusunda o kadar yer yok. Önce depolama sınırını yükseltin.",
+				"other": "Postalar kopyalanamadı."
+			}
+		}
 	},
 	"smtp": {
 		"title": "SMTP aktarıcıları",

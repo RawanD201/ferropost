@@ -382,5 +382,8 @@
     "f76ef417e9aa31fd099da01240dbac75": "The spam filter did not answer. Try again in a moment",
     "da3226b8c6ca02d2202960497a891733": "The files of a campaign must not be larger than 5 MB together",
     "cbb96b1c3d0d6d6221b2a8dc988607de": "An attached file no longer exists. Attach it again",
-    "0912dd7c451e90ad480e9e2c0eb6351a": "{} is not a mailbox this server can send from"
+    "0912dd7c451e90ad480e9e2c0eb6351a": "{} is not a mailbox this server can send from",
+    "4b024404198d9dbaf0a5332f94e62835": "Mail is already being copied into this mailbox",
+    "e921c51a7e7b6cb25dcd95264bcfe7f5": "Copying started",
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Copying stopped"
 }

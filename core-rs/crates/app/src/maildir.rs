@@ -17,7 +17,8 @@ pub fn dir(state: &AppState, domain: &str, local_part: &str) -> PathBuf {
     state.config.vmail_dir.join(domain).join(local_part)
 }
 
-fn chown(path: &Path) {
+/// Gives a file to Dovecot.
+pub fn chown(path: &Path) {
     // Possible only as root (the container); ignored in development.
     let _ = std::os::unix::fs::chown(path, Some(OWNER.0), Some(OWNER.1));
 }

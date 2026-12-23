@@ -1484,7 +1484,36 @@
 			"text": "添加邮箱，即可使用您的域名收发邮件。",
 			"noMatch": "没有匹配的邮箱"
 		},
-		"noLimit": "不限"
+		"noLimit": "不限",
+		"copy": {
+			"action": "复制旧邮件",
+			"title": "从其他服务器复制邮件",
+			"help": "将其他服务器上某个邮箱的邮件复制到 {mailbox}。那边的内容不会被更改或删除。以后可以再次复制：只会添加新邮件。",
+			"security": "加密方式",
+			"username": "对方服务器的用户名",
+			"password": "对方服务器的密码",
+			"passwordHelp": "仅使用一次，不会保存。Gmail、Yahoo 和 iCloud 需要应用专用密码。Outlook.com 和 Microsoft 365 不允许使用密码登录。",
+			"start": "开始复制",
+			"stop": "停止",
+			"background": "您可以关闭此窗口，复制会继续进行。",
+			"detail": "详细信息：{text}",
+			"skipped": "因超过 100 MB 而跳过的邮件：{count}",
+			"state": {
+				"waiting": "正在等待其他复制完成",
+				"looking": "正在查看文件夹…",
+				"running": "已复制 {copied} / {total} 封邮件",
+				"done": "已完成。复制的邮件：{count}",
+				"nothing": "已完成。没有新邮件。",
+				"stopped": "在复制 {copied} / {total} 封邮件后停止。再次复制即可从该处继续。"
+			},
+			"problem": {
+				"unreachable": "无法连接到服务器。请检查名称、端口和加密方式。",
+				"certificate": "无法验证服务器的证书。请检查服务器名称，或在下方接受该证书。",
+				"login": "服务器拒绝了用户名或密码。",
+				"full": "邮件需要 {size}，超过此邮箱的剩余空间。请先提高其存储上限。",
+				"other": "无法复制邮件。"
+			}
+		}
 	},
 	"smtp": {
 		"title": "SMTP 中继",

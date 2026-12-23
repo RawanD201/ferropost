@@ -45,6 +45,7 @@
 				</batch-add-modal>
 				<created-modal ref="createdRef"></created-modal>
 				<import-modal ref="importRef" @refresh="fetchTable"></import-modal>
+				<copy-modal></copy-modal>
 				<export-modal ref="exportRef"></export-modal>
 			</template>
 		</bt-table-layout>
@@ -63,6 +64,7 @@ import { CreatedMailbox, MailBox, MailBoxParams } from './interface'
 
 import RowActions from '@/components/base/bt-row-actions/index.vue'
 import DomainSelect from './components/DomainSelect.vue'
+import MailboxCopy from './components/MailboxCopy.vue'
 import MailboxForm from './components/MailboxForm.vue'
 import BatchAddModal from './components/MailboxBatchAdd.vue'
 import CreatedModal from './components/MailboxCreated.vue'
@@ -183,6 +185,11 @@ const columns: DataTableColumns<MailBox> = [
 					{ key: 'copy', label: t('mailbox.actions.copyLogin'), onClick: () => copyLogin(row) },
 					{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
 					{
+						key: 'copy-mail',
+						label: t('mailbox.copy.action'),
+						onClick: () => handleCopyMail(row),
+					},
+					{
 						key: 'delete',
 						label: t('common.actions.delete'),
 						danger: true,
@@ -202,6 +209,16 @@ const [FormModal, formModalApi] = useModal({
 		created: showCreated,
 	},
 })
+
+const [CopyModal, copyModalApi] = useModal({
+	component: MailboxCopy,
+	state: { mailbox: '' },
+})
+
+const handleCopyMail = (row: MailBox) => {
+	copyModalApi.setState({ mailbox: row.username })
+	copyModalApi.open()
+}
 
 const handleAdd = () => {
 	formModalApi.setState({ isEdit: false, row: null })

@@ -579,6 +579,9 @@ async fn delete(
             &[],
         )));
     }
+    for email in &emails {
+        crate::mail_copy::stop(&state, email).await?;
+    }
     let deleted = store::delete_many(&state.store.pg, &emails).await?;
     set_mail_aside(&state, deleted.clone()).await;
     crate::maildir::end_sessions(&state, deleted.clone());

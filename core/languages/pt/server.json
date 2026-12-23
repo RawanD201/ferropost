@@ -382,5 +382,8 @@
     "f76ef417e9aa31fd099da01240dbac75": "O filtro de spam não respondeu. Tente de novo em instantes",
     "da3226b8c6ca02d2202960497a891733": "Os arquivos de uma campanha não podem somar mais de 5 MB",
     "cbb96b1c3d0d6d6221b2a8dc988607de": "Um arquivo anexado não existe mais. Anexe-o de novo",
-    "0912dd7c451e90ad480e9e2c0eb6351a": "{} não é uma caixa de e-mail de onde este servidor possa enviar"
+    "0912dd7c451e90ad480e9e2c0eb6351a": "{} não é uma caixa de e-mail de onde este servidor possa enviar",
+    "4b024404198d9dbaf0a5332f94e62835": "Já há e-mails sendo copiados para esta caixa",
+    "e921c51a7e7b6cb25dcd95264bcfe7f5": "Cópia iniciada",
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Cópia parada"
 }

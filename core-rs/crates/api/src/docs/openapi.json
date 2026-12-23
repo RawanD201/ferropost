@@ -9160,6 +9160,123 @@
     ]
    }
   },
+  "/api/mailbox/copy_mail": {
+   "post": {
+    "summary": "Start",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "mailbox": {
+          "type": "string",
+          "description": "The mailbox here."
+         },
+         "host": {
+          "type": "string",
+          "description": "The other mail server: a host name or an IP address."
+         },
+         "port": {
+          "type": "integer",
+          "description": "993 for `tls`, 143 for `starttls` when left out."
+         },
+         "security": {
+          "type": "string",
+          "description": "`tls` or `starttls`."
+         },
+         "username": {
+          "type": "string",
+          "description": "The user name there; the mailbox's address when left out."
+         },
+         "password": {
+          "type": "string",
+          "description": "The password there."
+         },
+         "any_certificate": {
+          "type": "boolean",
+          "description": "Goes on when the certificate there cannot be verified."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "mailbox"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/mailbox/copy_mail_status": {
+   "get": {
+    "summary": "Status",
+    "description": "The mailbox's last copy; `null` when there was none.",
+    "parameters": [
+     {
+      "name": "mailbox",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "mailbox"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/mailbox/copy_mail_stop": {
+   "post": {
+    "summary": "Stop",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "mailbox": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "mailbox"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/mailbox/create": {
    "post": {
     "summary": "Create",

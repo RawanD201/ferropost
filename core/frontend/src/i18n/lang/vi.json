@@ -1484,7 +1484,36 @@
 			"text": "Thêm hộp thư để gửi và nhận thư bằng một trong các tên miền của bạn.",
 			"noMatch": "Không có hộp thư nào khớp"
 		},
-		"noLimit": "không giới hạn"
+		"noLimit": "không giới hạn",
+		"copy": {
+			"action": "Sao chép thư cũ",
+			"title": "Sao chép thư từ máy chủ khác",
+			"help": "Sao chép thư của một hộp thư trên máy chủ khác vào {mailbox}. Không có gì bị thay đổi hay xóa ở đó. Sau này bạn có thể sao chép lại: chỉ thư mới được thêm vào.",
+			"security": "Mã hóa",
+			"username": "Tên đăng nhập ở đó",
+			"password": "Mật khẩu ở đó",
+			"passwordHelp": "Chỉ dùng một lần và không được lưu. Gmail, Yahoo và iCloud cần mật khẩu ứng dụng. Outlook.com và Microsoft 365 không cho đăng nhập bằng mật khẩu.",
+			"start": "Bắt đầu sao chép",
+			"stop": "Dừng",
+			"background": "Bạn có thể đóng cửa sổ này, việc sao chép vẫn tiếp tục.",
+			"detail": "Chi tiết: {text}",
+			"skipped": "Số thư trên 100 MB bị bỏ qua: {count}",
+			"state": {
+				"waiting": "Đang chờ các lần sao chép khác hoàn tất",
+				"looking": "Đang xem các thư mục…",
+				"running": "Đã sao chép {copied} trên {total} thư",
+				"done": "Hoàn tất. Số thư đã sao chép: {count}",
+				"nothing": "Hoàn tất. Không có thư mới.",
+				"stopped": "Đã dừng sau {copied} trên {total} thư. Hãy sao chép lại để tiếp tục từ đó."
+			},
+			"problem": {
+				"unreachable": "Không kết nối được với máy chủ. Hãy kiểm tra tên, cổng và cách mã hóa.",
+				"certificate": "Không kiểm tra được chứng chỉ của máy chủ. Hãy kiểm tra tên máy chủ hoặc chấp nhận chứng chỉ ở bên dưới.",
+				"login": "Máy chủ từ chối tên đăng nhập hoặc mật khẩu.",
+				"full": "Thư cần {size}, nhiều hơn phần còn trống của hộp thư này. Hãy tăng giới hạn dung lượng trước.",
+				"other": "Không sao chép được thư."
+			}
+		}
 	},
 	"smtp": {
 		"title": "Máy chủ chuyển tiếp SMTP",
