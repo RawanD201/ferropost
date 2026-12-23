@@ -419,6 +419,36 @@
 				"pausing": "キャンペーンを一時停止中...",
 				"resuming": "送信を再開中...",
 				"sendingTest": "テストメールを送信中..."
+			},
+			"recipients": {
+				"title": "宛先",
+				"search": "アドレスを検索",
+				"empty": "該当する宛先はありません",
+				"opens": "開封",
+				"clicks": "クリック",
+				"sent": "送信日時",
+				"result": "結果",
+				"exporting": "ファイルを作成しています...",
+				"exportHint": "このファイルをグループにインポートすると、もう一度送信できます。",
+				"filters": {
+					"all": "すべて",
+					"delivered": "配信済み",
+					"opened": "開封済み",
+					"not_opened": "未開封",
+					"clicked": "クリック済み",
+					"bounced": "バウンス",
+					"not_sent": "未送信"
+				},
+				"results": {
+					"waiting": "待機中",
+					"sent": "送信済み",
+					"delivered": "配信済み",
+					"bounced": "バウンス",
+					"failed": "失敗",
+					"skipped": "対象外"
+				},
+				"skippedHint": "キャンペーン作成後に配信停止または停止リストに入りました",
+				"sentHint": "相手のサーバーからまだ応答がありません"
 			}
 		},
 		"template": {
@@ -1848,7 +1878,8 @@
 		"test": {
 			"title": "API キーをテスト",
 			"text": "アドレスを入力し、ターミナルでコマンドを実行すると 1 通送信されます。",
-			"command": "コマンド"
+			"command": "コマンド",
+			"own": "リクエストに \"subject\"、\"html\"、\"reply_to\" を加えると、キーの件名とテンプレートの代わりに使われます。件名と本文ではテンプレート変数を使えます。"
 		}
 	},
 	"logs": {

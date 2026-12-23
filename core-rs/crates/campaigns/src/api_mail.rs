@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{prepare_content, unsubscribe_page_url};
-use ferropost_domain::send_api::campaign_id;
+use ferropost_domain::send_api::{Content, campaign_id};
 use ferropost_domain::templates::EmailTemplate;
 use ferropost_sender::smtp::{
     Outgoing, SmtpConfig, SubmitError, Submitter, decode_mailbox_password,
@@ -105,6 +105,9 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
         Ok(())
     })
     .await;
+    if let Err(err) = store::drop_contents(&pg, None).await {
+        tracing::warn!(error = %format!("{err:#}"), "removing sent API contents failed");
+    }
     let mut health = Health::default();
     let mut wait = IDLE;
     loop {
@@ -114,6 +117,8 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
         match store::claim(&pg, BATCH, chrono::Utc::now().timestamp()).await {
             Ok(batch) if !batch.is_empty() => {
                 let mut in_flight = JoinSet::new();
+                let mut contents: Vec<i64> = batch.iter().filter_map(|r| r.content_id).collect();
+                contents.dedup();
                 let result =
                     send_batch(&state, batch, &mut health, &mut in_flight, &shutdown).await;
                 // Submissions record their own outcome; wait for them before
@@ -123,6 +128,12 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
                 }
                 if let Err(err) = &result {
                     tracing::warn!(error = %format!("{err:#}"), "API mail batch failed");
+                }
+                // What this misses goes at the next start.
+                if !contents.is_empty()
+                    && let Err(err) = store::drop_contents(&pg, Some(&contents)).await
+                {
+                    tracing::warn!(error = %format!("{err:#}"), "removing sent API contents failed");
                 }
                 if result.is_ok() && !health.down {
                     wait = IDLE;
@@ -250,6 +261,9 @@ async fn send_batch(
 
     let keys = state.token_keys().await?;
     let mut rng = rand::make_rng::<rand::rngs::StdRng>();
+    // The content of the call the last message came from. A batch's contents
+    // together could be hundreds of megabytes.
+    let mut current: (Option<i64>, Content) = Default::default();
     for row in batch {
         if *shutdown.borrow() {
             break; // the next start releases the rest
@@ -278,10 +292,17 @@ async fn send_batch(
         else {
             continue;
         };
+        if row.content_id != current.0 {
+            let content = match row.content_id {
+                Some(id) => store::content(pg, id).await?.unwrap_or_default(),
+                None => Content::default(),
+            };
+            current = (row.content_id, content);
+        }
         let base_url = crate::base_url::for_sender(state, &row.addresser).await;
         let message = compose(
             ctx,
-            &row,
+            (&row, &current.1),
             &base_url,
             &keys,
             &state.tracking_key,
@@ -345,7 +366,7 @@ async fn submit(
 /// group the address is in, and adds RFC 8058 headers.
 fn compose(
     ctx: &ApiContext,
-    row: &Queued,
+    (row, given): (&Queued, &Content),
     base_url: &str,
     keys: &TokenKeys,
     tracking_key: &[u8; 32],
@@ -353,7 +374,11 @@ fn compose(
     rng: &mut impl rand::Rng,
 ) -> Outgoing {
     let api = &ctx.api;
-    let template = ctx.template.as_ref().map_or("", |t| t.content.as_str());
+    let template = if given.html.is_empty() {
+        ctx.template.as_ref().map_or("", |t| t.content.as_str())
+    } else {
+        given.html.as_str()
+    };
     let content = prepare_content(template, api.unsubscribe == 1);
     let group = ctx.group.unwrap_or(0);
     let jwt = (api.unsubscribe == 1).then(|| {
@@ -393,7 +418,19 @@ fn compose(
         ..RenderData::default()
     };
     let html = personalise(&content, &data, rng);
-    let subject = personalise(&api.subject, &data, rng);
+    let subject = if given.subject.is_empty() {
+        &api.subject
+    } else {
+        &given.subject
+    };
+    let subject = personalise(subject, &data, rng);
+    let mut headers = match &jwt {
+        Some(jwt) if group > 0 => list_unsubscribe(base_url, jwt),
+        _ => Vec::new(),
+    };
+    if !given.reply_to.is_empty() {
+        headers.push(("Reply-To".to_owned(), given.reply_to.clone()));
+    }
     let message_id = format!("<{}>", row.message_id);
     let tracker = Tracker::new(
         base_url,
@@ -415,10 +452,7 @@ fn compose(
         to: vec![row.recipient.clone()],
         subject,
         html,
-        headers: match &jwt {
-            Some(jwt) if group > 0 => list_unsubscribe(base_url, jwt),
-            _ => Vec::new(),
-        },
+        headers,
         message_id,
     }
 }

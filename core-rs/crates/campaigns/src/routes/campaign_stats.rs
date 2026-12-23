@@ -1,11 +1,15 @@
 //! Campaign statistics: `overview`, `send_count` and `stat_chart` of
 //! `/api/batch_mail/task/`, and `/api/batch_mail/tracking/*`.
 
+use anyhow::Context;
 use axum::Router;
 use axum::extract::State;
+use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use chrono::TimeZone;
 use ferropost_domain::overview::rate;
-use ferropost_domain::paging::Page;
+use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_store::campaigns::{self as store, LogFilter};
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +28,11 @@ pub fn routes() -> Router<AppState> {
         .route("/api/batch_mail/task/stat_chart", get(stat_chart))
         .route("/api/batch_mail/tracking/logs", get(logs))
         .route("/api/batch_mail/tracking/mail_provider", get(mail_provider))
+        .route("/api/batch_mail/tracking/recipients", get(recipients))
+        .route(
+            "/api/batch_mail/tracking/export_recipients",
+            get(export_recipients),
+        )
 }
 
 #[derive(Debug, Deserialize)]
@@ -245,6 +254,118 @@ async fn logs(
 }
 
 #[derive(Debug, Deserialize)]
+struct RecipientsQuery {
+    #[serde(default, deserialize_with = "opt_i64")]
+    task_id: Option<i64>,
+    #[serde(default, deserialize_with = "opt_string")]
+    result: Option<String>,
+    #[serde(default, deserialize_with = "opt_string")]
+    keyword: Option<String>,
+    #[serde(default, deserialize_with = "opt_i64")]
+    page: Option<i64>,
+    #[serde(default, deserialize_with = "opt_i64")]
+    page_size: Option<i64>,
+}
+
+impl RecipientsQuery {
+    /// The result to filter by; all recipients when none is given.
+    fn result(&self) -> Result<&str, ApiError> {
+        match self.result.as_deref().map(str::trim) {
+            None | Some("") => Ok("all"),
+            Some(_) => validate::str_one_of("result", &self.result, store::RESULT_FILTERS),
+        }
+    }
+
+    fn keyword(&self) -> &str {
+        self.keyword.as_deref().unwrap_or_default().trim()
+    }
+}
+
+/// Who a campaign went to, and who received, opened and clicked it.
+async fn recipients(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    ApiQuery(q): ApiQuery<RecipientsQuery>,
+) -> Result<ApiResponse<Page<store::RecipientResult>>, ApiError> {
+    let id = validate::id("task_id", q.task_id)?;
+    load(&state, &lang, id).await?;
+    let page = PageRequest::new(
+        q.page.filter(|p| *p > 0).unwrap_or(1),
+        q.page_size.filter(|p| *p > 0).unwrap_or(20).min(1000),
+    );
+    let (total, list) =
+        store::recipient_results(&state.store.pg, id, q.result()?, q.keyword(), page).await?;
+    Ok(ApiResponse::ok(
+        state.i18n.tr(&lang, "Success", &[]),
+        Page { total, list },
+    ))
+}
+
+/// The same list as a CSV file, all pages. Contacts can be imported from it.
+async fn export_recipients(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    ApiQuery(q): ApiQuery<RecipientsQuery>,
+) -> Result<Response, ApiError> {
+    let id = validate::id("task_id", q.task_id)?;
+    load(&state, &lang, id).await?;
+    let result = q.result()?;
+    let all = PageRequest {
+        limit: i64::MAX,
+        offset: 0,
+    };
+    let (_, rows) = store::recipient_results(&state.store.pg, id, result, q.keyword(), all).await?;
+    let name = format!("campaign_{id}_{result}.csv");
+    // A million rows keep a processor busy for a while.
+    let csv = tokio::task::spawn_blocking(move || recipients_csv(&rows))
+        .await
+        .map_err(anyhow::Error::from)??;
+    Ok((
+        [
+            (CONTENT_TYPE, "application/octet-stream".to_owned()),
+            (CONTENT_DISPOSITION, format!("attachment; filename={name}")),
+        ],
+        csv,
+    )
+        .into_response())
+}
+
+/// `YYYY-MM-DD HH:MM:SS` in the server's time zone, empty for 0.
+fn written_time(at: i64) -> String {
+    match chrono::Local.timestamp_opt(at, 0).single() {
+        Some(t) if at > 0 => t.format("%Y-%m-%d %H:%M:%S").to_string(),
+        _ => String::new(),
+    }
+}
+
+fn recipients_csv(rows: &[store::RecipientResult]) -> anyhow::Result<Vec<u8>> {
+    let mut writer = csv::Writer::from_writer(Vec::new());
+    writer.write_record([
+        "email", "result", "sent", "opened", "opens", "clicked", "clicks", "reason",
+    ])?;
+    for row in rows {
+        // The reason comes from someone else's server; a spreadsheet would
+        // run one that looks like a formula.
+        let reason = if row.reason.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+            format!("'{}", row.reason)
+        } else {
+            row.reason.clone()
+        };
+        writer.write_record([
+            row.recipient.clone(),
+            row.status.clone(),
+            written_time(row.sent_time),
+            written_time(row.opened_time),
+            row.opens.to_string(),
+            written_time(row.clicked_time),
+            row.clicks.to_string(),
+            reason,
+        ])?;
+    }
+    writer.into_inner().context("finish csv")
+}
+
+#[derive(Debug, Deserialize)]
 struct ProviderQuery {
     #[serde(default, deserialize_with = "opt_i64")]
     task_id: Option<i64>,
@@ -272,4 +393,31 @@ async fn mail_provider(
             .map(|(domain, count)| DomainCount { domain, count })
             .collect(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exported_recipients() {
+        let row = |recipient: &str, reason: &str| store::RecipientResult {
+            recipient: recipient.into(),
+            status: "bounced".into(),
+            sent_time: 0,
+            reason: reason.into(),
+            opens: 0,
+            opened_time: 0,
+            clicks: 0,
+            clicked_time: 0,
+        };
+        let csv = recipients_csv(&[row("a@x.com", "550 no, \"never\""), row("b@x.com", "=1+1")])
+            .expect("csv");
+        assert_eq!(
+            String::from_utf8(csv).expect("utf8"),
+            "email,result,sent,opened,opens,clicked,clicks,reason\n\
+             a@x.com,bounced,,,0,,0,\"550 no, \"\"never\"\"\"\n\
+             b@x.com,bounced,,,0,,0,'=1+1\n"
+        );
+    }
 }

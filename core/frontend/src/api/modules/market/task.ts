@@ -127,6 +127,29 @@ export function getMailProvider(params: { task_id: number; status: number }) {
 	return instance.get('/batch_mail/tracking/mail_provider', { params })
 }
 
+interface RecipientsParams {
+	task_id: number
+	/** One of the `market.task.recipients.filters` */
+	result: string
+	keyword: string
+}
+
+/** Who a campaign went to, and who received, opened and clicked it */
+export function getTaskRecipients(params: RecipientsParams & { page: number; page_size: number }) {
+	return instance.get('/batch_mail/tracking/recipients', { params })
+}
+
+/** The same list as a CSV file */
+export function exportTaskRecipients(params: RecipientsParams) {
+	return instance.get('/batch_mail/tracking/export_recipients', {
+		params,
+		responseType: 'blob',
+		fetchOptions: {
+			loading: t('market.task.recipients.exporting'),
+		},
+	})
+}
+
 export function getMailProviderLogs(params: {
 	page: number
 	page_size: number

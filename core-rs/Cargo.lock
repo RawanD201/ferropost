@@ -1133,6 +1133,7 @@ dependencies = [
  "anyhow",
  "axum",
  "chrono",
+ "csv",
  "ferropost-app",
  "ferropost-domain",
  "ferropost-sender",

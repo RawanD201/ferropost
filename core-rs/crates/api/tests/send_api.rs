@@ -238,6 +238,46 @@ async fn send_api() {
     )
     .await;
     assert_eq!(r.body["code"], 0, "same-domain sender: {}", r.body);
+    // A call's own subject, content and reply address.
+    for (own, msg) in [
+        (
+            json!({"subject": "a\nBcc: x@x.test"}),
+            "The subject must be one line of at most 500 characters",
+        ),
+        (
+            json!({"html": "x".repeat((1 << 20) + 1)}),
+            "The html must not be larger than 1 MB",
+        ),
+        (
+            json!({"reply_to": "nobody"}),
+            "The reply_to is not an email address",
+        ),
+    ] {
+        let mut body = json!({"recipient": "own@x.test"});
+        body.as_object_mut()
+            .expect("object")
+            .extend(own.as_object().expect("object").clone());
+        let r = api_post(&app, url, &shop_key, body).await;
+        assert_eq!(
+            (r.body["code"].clone(), r.body["msg"].clone()),
+            (json!(1006), json!(msg))
+        );
+    }
+    let r = api_post(
+        &app,
+        "/api/batch_mail/api/batch_send",
+        &group_key,
+        json!({"recipients": ["own1@x.test", "own2@x.test"], "attribs": {"code": "77"},
+            "subject": "Code {{.API.code}}", "html": "<p>For {{.Subscriber.Email}}: {{.API.code}}</p>",
+            "reply_to": "help@example.test"}),
+    )
+    .await;
+    assert_eq!(r.body["code"], 0, "{}", r.body);
+    assert_eq!(
+        scalar(&h, "SELECT COUNT(*) FROM api_mail_contents").await,
+        1,
+        "stored once for all recipients"
+    );
     // Without its own group the API files recipients in api_group_<id>.
     assert_eq!(
         scalar(
@@ -334,6 +374,23 @@ async fn send_api() {
         job.await.expect("job");
     }
 
+    for to in ["own1@x.test", "own2@x.test"] {
+        let mails = mail_to(&h, to);
+        assert_eq!(mails.len(), 1, "{to}");
+        let mail = &mails[0];
+        assert_eq!(mail.subject(), Some("Code 77"));
+        let html = mail.body_html(0).expect("html").into_owned();
+        assert!(html.contains(&format!("For {to}: 77")), "{html}");
+        assert!(!html.contains("shop.example"), "not the template: {html}");
+        let reply = mail.reply_to().and_then(|a| a.first()).expect("reply-to");
+        assert_eq!(reply.address(), Some("help@example.test"));
+    }
+    assert_eq!(
+        scalar(&h, "SELECT COUNT(*) FROM api_mail_contents").await,
+        0,
+        "removed once sent"
+    );
+
     let ray = mail_to(&h, "r1@x.test");
     assert_eq!(ray.len(), 1);
     let ray = &ray[0];
@@ -424,7 +481,7 @@ async fn send_api() {
         false,
     )
     .await;
-    assert_eq!(r.body["data"]["total_send"], 4, "{}", r.body);
+    assert_eq!(r.body["data"]["total_send"], 6, "{}", r.body);
 
     // --- Unsubscribe links in API mail of older installs --------------------------
     let legacy = ferropost_sender::tokens::issue_unsubscribe(

@@ -1,6 +1,7 @@
 //! The send API: API keys tied to a template, and the queue of messages
 //! sent through them (`api_mail_logs`).
 
+use crate::contacts::is_valid_email;
 use crate::tracking::API_CAMPAIGN_FLOOR;
 
 /// `api_mail_logs.status`.
@@ -20,11 +21,58 @@ pub mod code {
     pub const BAD_RECIPIENT: i32 = 1003;
     pub const NO_TEMPLATE: i32 = 1004;
     pub const NOT_QUEUED: i32 = 1005;
+    pub const BAD_CONTENT: i32 = 1006;
 }
 
 /// Campaign ID that tracking events of an API's mail carry.
 pub fn campaign_id(api_id: i32) -> i64 {
     API_CAMPAIGN_FLOOR + i64::from(api_id)
+}
+
+/// What a call sends instead of the API's own subject and template. Empty:
+/// the API's own; no reply address: replies go to the sender.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Content {
+    pub subject: String,
+    pub html: String,
+    pub reply_to: String,
+}
+
+/// Longest subject of a call, in characters.
+const MAX_SUBJECT: usize = 500;
+/// Largest `html` of a call, in bytes.
+const MAX_HTML: usize = 1 << 20;
+
+impl Content {
+    /// Cleans the values of a call; the error says which one is unusable.
+    pub fn new(
+        subject: Option<&str>,
+        html: Option<&str>,
+        reply_to: Option<&str>,
+    ) -> Result<Self, &'static str> {
+        let given = |v: Option<&str>| v.map(str::trim).unwrap_or_default().to_owned();
+        let content = Self {
+            subject: given(subject),
+            html: given(html),
+            reply_to: given(reply_to),
+        };
+        if content.subject.chars().count() > MAX_SUBJECT
+            || content.subject.contains(char::is_control)
+        {
+            return Err("The subject must be one line of at most 500 characters");
+        }
+        if content.html.len() > MAX_HTML {
+            return Err("The html must not be larger than 1 MB");
+        }
+        if !content.reply_to.is_empty() && !is_valid_email(&content.reply_to) {
+            return Err("The reply_to is not an email address");
+        }
+        Ok(content)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.subject.is_empty() && self.html.is_empty() && self.reply_to.is_empty()
+    }
 }
 
 /// Contact group collecting the recipients of an API without its own group.
@@ -65,6 +113,22 @@ pub fn clean_whitelist(ips: &[String]) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contents() {
+        let c = Content::new(Some(" Hi "), None, Some("help@ex.com")).expect("content");
+        assert_eq!((c.subject.as_str(), c.html.as_str()), ("Hi", ""));
+        assert!(!c.is_empty());
+        assert!(
+            Content::new(None, Some("  "), None)
+                .expect("blank")
+                .is_empty()
+        );
+        assert!(Content::new(Some("a\r\nBcc: x@ex.com"), None, None).is_err());
+        assert!(Content::new(Some(&"x".repeat(501)), None, None).is_err());
+        assert!(Content::new(None, Some(&"x".repeat(MAX_HTML + 1)), None).is_err());
+        assert!(Content::new(None, None, Some("a@ex.com\nBcc: b@ex.com")).is_err());
+    }
 
     #[test]
     fn rules() {

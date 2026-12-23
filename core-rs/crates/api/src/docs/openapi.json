@@ -4918,6 +4918,18 @@
          },
          "attribs": {
           "type": "object"
+         },
+         "subject": {
+          "type": "string",
+          "description": "Instead of the API's subject; may use the same variables."
+         },
+         "html": {
+          "type": "string",
+          "description": "Instead of the API's template; may use the same variables."
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "Where replies go, instead of to the sender."
          }
         }
        }
@@ -5158,6 +5170,18 @@
          },
          "attribs": {
           "type": "object"
+         },
+         "subject": {
+          "type": "string",
+          "description": "Instead of the API's subject; may use the same variables."
+         },
+         "html": {
+          "type": "string",
+          "description": "Instead of the API's template; may use the same variables."
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "Where replies go, instead of to the sender."
          }
         }
        }
@@ -5784,6 +5808,62 @@
     ]
    }
   },
+  "/api/batch_mail/tracking/export_recipients": {
+   "get": {
+    "summary": "Export recipients",
+    "description": "The same list as a CSV file, all pages. Contacts can be imported from it.",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "result",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "batch_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/batch_mail/tracking/logs": {
    "get": {
     "summary": "Logs",
@@ -5853,6 +5933,62 @@
      },
      {
       "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "batch_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/batch_mail/tracking/recipients": {
+   "get": {
+    "summary": "Recipients",
+    "description": "Who a campaign went to, and who received, opened and clicked it.",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "result",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
       "in": "query",
       "schema": {
        "type": "integer"

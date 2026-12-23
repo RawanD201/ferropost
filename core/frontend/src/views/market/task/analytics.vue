@@ -35,6 +35,10 @@
 				:start="chartStart" />
 		</div>
 
+		<n-card class="mt-16px" :title="$t('market.task.recipients.title')">
+			<task-recipients :task-id="id" />
+		</n-card>
+
 		<fail-modal />
 	</div>
 </template>
@@ -47,6 +51,7 @@ import { getTaskDetails, getTaskOverview } from '@/api/modules/market/task'
 import type { MailOverview, MailProvider, RateData } from '@/views/overview/types'
 
 import PageHead from '../components/PageHead.vue'
+import TaskRecipients from './components/TaskRecipients.vue'
 import TaskStatus from './components/TaskStatus.vue'
 import MetricCard from '@/views/overview/components/MetricCard.vue'
 import ProviderTable from '@/views/overview/components/ProviderTable.vue'

@@ -11,6 +11,7 @@
 			<n-form-item :label="$t('api.test.command')" :show-feedback="false">
 				<bt-code :code="commandRef" language="bash"></bt-code>
 			</n-form-item>
+			<p class="m-0 pt-12px text-desc">{{ $t('api.test.own') }}</p>
 		</bt-form>
 	</modal>
 </template>

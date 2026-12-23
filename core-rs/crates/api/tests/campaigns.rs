@@ -633,6 +633,67 @@ async fn campaigns() {
             r.body
         );
     }
+    // --- Who received, opened and clicked it -----------------------------------
+    for (table, url) in [("opened", ""), ("opened", ""), ("clicked", ", url")] {
+        let value = if url.is_empty() {
+            ""
+        } else {
+            ", 'https://x.test/'"
+        };
+        sqlx::query(&format!(
+            "INSERT INTO mailstat_{table} (campaign_id, log_time_millis, recipient, message_id,
+                 postfix_message_id{url}) VALUES ($1, $2, 'a@x.test', $3, 'P1'{value})"
+        ))
+        .bind(first as i32)
+        .bind(at)
+        .bind(&ann.message_id)
+        .execute(pg)
+        .await
+        .expect("event");
+    }
+    for (filter, want) in [
+        ("", vec!["a@x.test", "b@x.test"]),
+        ("&result=delivered", vec!["a@x.test"]),
+        ("&result=opened", vec!["a@x.test"]),
+        ("&result=clicked", vec!["a@x.test"]),
+        ("&result=not_opened", vec![]),
+        ("&result=bounced", vec!["b@x.test"]),
+        ("&result=not_sent", vec![]),
+        ("&keyword=B@", vec!["b@x.test"]),
+        ("&keyword=%25", vec![]),
+        ("&page=2&page_size=1", vec!["b@x.test"]),
+    ] {
+        let r = call(
+            &app,
+            &format!("/api/batch_mail/tracking/recipients?task_id={first}{filter}"),
+            &[("authorization", auth)],
+            false,
+        )
+        .await;
+        let got: Vec<&str> = r.body["data"]["list"]
+            .as_array()
+            .expect("list")
+            .iter()
+            .filter_map(|x| x["recipient"].as_str())
+            .collect();
+        assert_eq!(got, want, "{filter}: {}", r.body);
+        if filter == "&result=clicked" {
+            let row = &r.body["data"]["list"][0];
+            assert_eq!(
+                (&row["status"], &row["opens"], &row["clicks"]),
+                (&json!("delivered"), &json!(2), &json!(1))
+            );
+            assert_eq!(row["clicked_time"], now);
+        }
+    }
+    let r = call(
+        &app,
+        &format!("/api/batch_mail/tracking/recipients?task_id={first}&result=odd"),
+        &[("authorization", auth)],
+        false,
+    )
+    .await;
+    assert_eq!(r.body["code"], 412, "{}", r.body);
     let r = call(
         &app,
         &format!("/api/batch_mail/tracking/mail_provider?task_id={first}&status=-1"),

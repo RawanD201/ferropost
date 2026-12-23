@@ -419,6 +419,36 @@
 				"relay": "Server",
 				"delay": "Seconds",
 				"delays": "Delay by step"
+			},
+			"recipients": {
+				"title": "Recipients",
+				"search": "Search an address",
+				"empty": "No recipients here",
+				"opens": "Opened",
+				"clicks": "Clicked",
+				"sent": "Sent",
+				"result": "Result",
+				"exporting": "Writing the file...",
+				"exportHint": "Import the file into a group to write to these people again.",
+				"filters": {
+					"all": "Everyone",
+					"delivered": "Delivered",
+					"opened": "Opened",
+					"not_opened": "Not opened",
+					"clicked": "Clicked",
+					"bounced": "Bounced",
+					"not_sent": "Not sent"
+				},
+				"results": {
+					"waiting": "Waiting",
+					"sent": "Sent",
+					"delivered": "Delivered",
+					"bounced": "Bounced",
+					"failed": "Failed",
+					"skipped": "Left out"
+				},
+				"skippedHint": "Unsubscribed or suspended after the campaign was created",
+				"sentHint": "Their server has not answered yet"
 			}
 		},
 		"template": {
@@ -1871,7 +1901,8 @@
 		"test": {
 			"title": "Test API key",
 			"text": "Enter an address and run the command in a terminal. It sends one mail.",
-			"command": "Command"
+			"command": "Command",
+			"own": "Add \"subject\", \"html\" or \"reply_to\" to a call to use them instead of the key's own subject and template. Both may use the template variables."
 		}
 	}
 }

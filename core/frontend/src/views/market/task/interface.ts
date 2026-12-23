@@ -76,3 +76,16 @@ export interface TaskStatusDetails {
 	description: string
 	log_time: number
 }
+
+/** A recipient of a campaign and what became of their message */
+export interface TaskRecipient {
+	recipient: string
+	status: 'waiting' | 'sent' | 'delivered' | 'bounced' | 'failed' | 'skipped'
+	/** Unix seconds; 0 when it has not happened */
+	sent_time: number
+	reason: string
+	opens: number
+	opened_time: number
+	clicks: number
+	clicked_time: number
+}

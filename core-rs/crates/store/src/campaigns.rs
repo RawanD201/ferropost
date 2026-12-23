@@ -603,6 +603,113 @@ pub async fn delivery_log(
     Ok((total, list))
 }
 
+/// A recipient of a campaign and what became of their message.
+#[derive(Debug, Clone, serde::Serialize, sqlx::FromRow)]
+pub struct RecipientResult {
+    pub recipient: String,
+    /// `waiting`, `sent` (no answer of their server yet), `delivered`,
+    /// `bounced`, `failed` (not handed to the mail server) or `skipped`
+    /// (unsubscribed or blocked since the campaign was created).
+    pub status: String,
+    /// Unix seconds, 0 while waiting.
+    pub sent_time: i64,
+    /// What the recipient's server answered to a mail it refused.
+    pub reason: String,
+    pub opens: i64,
+    /// Unix seconds of the first open, 0 for none.
+    pub opened_time: i64,
+    pub clicks: i64,
+    /// Unix seconds of the first click, 0 for none.
+    pub clicked_time: i64,
+}
+
+/// The values `recipient_results` can be filtered by.
+pub const RESULT_FILTERS: &[&str] = &[
+    "all",
+    "delivered",
+    "bounced",
+    "opened",
+    "not_opened",
+    "clicked",
+    "not_sent",
+];
+
+fn result_filter(result: &str) -> &'static str {
+    match result {
+        "delivered" => "status = 'delivered'",
+        "bounced" => "status = 'bounced'",
+        "opened" => "opens > 0",
+        "not_opened" => "status = 'delivered' AND opens = 0",
+        "clicked" => "clicks > 0",
+        "not_sent" => "status IN ('waiting', 'failed', 'skipped')",
+        _ => "TRUE",
+    }
+}
+
+/// A page of a campaign's recipients in address order, and how many match.
+/// A click proves an open: many mail programs block the open's picture.
+pub async fn recipient_results(
+    pg: &PgPool,
+    task_id: i32,
+    result: &str,
+    keyword: &str,
+    page: PageRequest,
+) -> Result<(i64, Vec<RecipientResult>)> {
+    let results = format!(
+        "WITH delivery AS (
+             SELECT DISTINCT ON (ri.id) ri.id, sm.status, sm.dsn, sm.description
+               FROM {CAMPAIGN_DELIVERIES} WHERE ri.task_id = $1
+              ORDER BY ri.id, sm.log_time_millis DESC),
+         opened AS (
+             SELECT recipient, COUNT(*) AS n, MIN(log_time) AS first
+               FROM mailstat_opened WHERE campaign_id = $1 GROUP BY recipient),
+         clicked AS (
+             SELECT recipient, COUNT(*) AS n, MIN(log_time) AS first
+               FROM mailstat_clicked WHERE campaign_id = $1 GROUP BY recipient),
+         results AS (
+             SELECT ri.recipient,
+                    CASE WHEN ri.is_sent = {failed} THEN 'failed'
+                         WHEN ri.is_sent = {SKIPPED} THEN 'skipped'
+                         WHEN ri.is_sent IS DISTINCT FROM {sent} THEN 'waiting'
+                         WHEN d.status = 'bounced' THEN 'bounced'
+                         WHEN d.status = 'sent' AND d.dsn LIKE '2.%' THEN 'delivered'
+                         ELSE 'sent' END AS status,
+                    CASE WHEN ri.is_sent = {sent} THEN ri.sent_time ELSE 0 END::bigint AS sent_time,
+                    CASE WHEN d.status = 'bounced' THEN d.description ELSE '' END AS reason,
+                    GREATEST(COALESCE(o.n, 0), COALESCE(SIGN(c.n)::bigint, 0)) AS opens,
+                    COALESCE(LEAST(o.first, c.first), 0)::bigint AS opened_time,
+                    COALESCE(c.n, 0) AS clicks,
+                    COALESCE(c.first, 0)::bigint AS clicked_time
+               FROM recipient_info ri
+               LEFT JOIN delivery d ON d.id = ri.id
+               LEFT JOIN opened o ON o.recipient = ri.recipient
+               LEFT JOIN clicked c ON c.recipient = ri.recipient
+              WHERE ri.task_id = $1 AND ($2 = '' OR ri.recipient ILIKE $3))",
+        failed = recipient::FAILED,
+        sent = recipient::SENT,
+    );
+    let filter = result_filter(result);
+    let total: i64 = sqlx::query_scalar(&format!(
+        "{results} SELECT COUNT(*) FROM results WHERE {filter}"
+    ))
+    .bind(task_id)
+    .bind(keyword)
+    .bind(like_contains(keyword))
+    .fetch_one(pg)
+    .await?;
+    let list = sqlx::query_as(&format!(
+        "{results} SELECT * FROM results WHERE {filter} ORDER BY recipient LIMIT $4 OFFSET $5"
+    ))
+    .bind(task_id)
+    .bind(keyword)
+    .bind(like_contains(keyword))
+    .bind(page.limit)
+    .bind(page.offset)
+    .fetch_all(pg)
+    .await?;
+    Ok((total, list))
+}
+
 /// Deliveries per recipient domain, most first.
 pub async fn deliveries_by_domain(
     pg: &PgPool,

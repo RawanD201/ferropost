@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ferropost_domain::paging::PageRequest;
-use ferropost_domain::send_api::{api_group_name, campaign_id, status};
+use ferropost_domain::send_api::{Content, api_group_name, campaign_id, status};
 use ferropost_domain::tracking::API_CAMPAIGN_FLOOR;
 use sqlx::PgPool;
 
@@ -304,6 +304,13 @@ pub async fn update(
 /// Deletes an API with its whitelist and queue.
 pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<ApiKey>> {
     let mut tx = pg.begin().await?;
+    sqlx::query(
+        "DELETE FROM api_mail_contents WHERE id IN
+             (SELECT content_id FROM api_mail_logs WHERE api_id = $1)",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query("DELETE FROM api_mail_logs WHERE api_id = $1")
         .bind(id)
         .execute(&mut *tx)
@@ -405,17 +412,31 @@ pub async fn enqueue(
     addresser: &str,
     messages: &[(String, String)],
     attribs: &serde_json::Value,
+    content: &Content,
     now: i32,
 ) -> Result<u64> {
     let mut tx = pg.begin().await?;
+    let content_id: Option<i64> = if content.is_empty() || messages.is_empty() {
+        None
+    } else {
+        sqlx::query_scalar(
+            "INSERT INTO api_mail_contents (subject, html, reply_to) VALUES ($1, $2, $3)
+             RETURNING id",
+        )
+        .bind(&content.subject)
+        .bind(&content.html)
+        .bind(&content.reply_to)
+        .fetch_optional(&mut *tx)
+        .await?
+    };
     let mut queued = 0;
     for chunk in messages.chunks(5000) {
         let recipients: Vec<&str> = chunk.iter().map(|(r, _)| r.as_str()).collect();
         let ids: Vec<&str> = chunk.iter().map(|(_, m)| m.as_str()).collect();
         queued += sqlx::query(
             "INSERT INTO api_mail_logs (api_id, recipient, message_id, addresser, status,
-                 error_message, send_time, create_time, attribs)
-             SELECT $1, r, m, $2, 0, '', 0, $3, $4 FROM unnest($5::text[], $6::text[]) AS q(r, m)",
+                 error_message, send_time, create_time, attribs, content_id)
+             SELECT $1, r, m, $2, 0, '', 0, $3, $4, $7 FROM unnest($5::text[], $6::text[]) AS q(r, m)",
         )
         .bind(api_id)
         .bind(addresser)
@@ -423,6 +444,7 @@ pub async fn enqueue(
         .bind(attribs)
         .bind(&recipients)
         .bind(&ids)
+        .bind(content_id)
         .execute(&mut *tx)
         .await?
         .rows_affected();
@@ -441,6 +463,35 @@ pub struct Queued {
     pub message_id: String,
     pub attribs: serde_json::Value,
     pub create_time: i32,
+    pub content_id: Option<i64>,
+}
+
+/// The content a call gave; `None` when it is gone.
+pub async fn content(pg: &PgPool, id: i64) -> Result<Option<Content>> {
+    let row: Option<(String, String, String)> =
+        sqlx::query_as("SELECT subject, html, reply_to FROM api_mail_contents WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pg)
+            .await?;
+    Ok(row.map(|(subject, html, reply_to)| Content {
+        subject,
+        html,
+        reply_to,
+    }))
+}
+
+/// Removes contents no queued mail needs any more: of `ids`, or of all.
+pub async fn drop_contents(pg: &PgPool, ids: Option<&[i64]>) -> Result<u64> {
+    Ok(sqlx::query(
+        "DELETE FROM api_mail_contents c
+          WHERE ($1::bigint[] IS NULL OR c.id = ANY($1))
+            AND NOT EXISTS (SELECT 1 FROM api_mail_logs l
+                             WHERE l.content_id = c.id AND l.status IN (0, 1))",
+    )
+    .bind(ids)
+    .execute(pg)
+    .await?
+    .rows_affected())
 }
 
 /// Claims up to `limit` messages that may be sent now, oldest first. Mail of
@@ -456,7 +507,7 @@ pub async fn claim(pg: &PgPool, limit: i64, now: i64) -> Result<Vec<Queued>> {
                  FOR UPDATE SKIP LOCKED) c
           WHERE l.id = c.id
          RETURNING l.id, l.api_id, l.recipient, l.addresser, l.message_id,
-                   COALESCE(l.attribs, '{}'::jsonb) AS attribs, l.create_time",
+                   COALESCE(l.attribs, '{}'::jsonb) AS attribs, l.create_time, l.content_id",
     )
     .bind(limit)
     .bind(now)

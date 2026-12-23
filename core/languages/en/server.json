@@ -341,5 +341,8 @@
     "b104eae45f917509239ce3f38d4a3c69": "Two-step sign-in is on already",
     "8b37621d92d83248822a8a2c00e08cbf": "The code does not match. Check that the time on your phone is right",
     "5ac16edd79f04f8cf9738a391fb01d03": "Two-step sign-in is on",
-    "ec55795d8c0224249b88f244d2b6e03f": "Two-step sign-in is off"
+    "ec55795d8c0224249b88f244d2b6e03f": "Two-step sign-in is off",
+    "49a5bad59840b84a68f7bac0064a7188": "The subject must be one line of at most 500 characters",
+    "7571a98651442446b96b9a907506a490": "The html must not be larger than 1 MB",
+    "da2b81736e532007afafcfc055eadd98": "The reply_to is not an email address"
 }

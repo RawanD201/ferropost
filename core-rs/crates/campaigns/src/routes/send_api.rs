@@ -20,7 +20,7 @@ use ferropost_domain::audit::LogType;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::overview::rate;
 use ferropost_domain::paging::Page;
-use ferropost_domain::send_api::{clean_whitelist, code, key_valid, sender_allowed};
+use ferropost_domain::send_api::{Content, clean_whitelist, code, key_valid, sender_allowed};
 use ferropost_store::send_api::{self as store, ApiKey, ApiSettings};
 use serde::{Deserialize, Serialize};
 
@@ -524,6 +524,18 @@ fn attributes(raw: &Option<serde_json::Map<String, serde_json::Value>>) -> serde
     )
 }
 
+/// The subject, content and reply address a call gives itself.
+fn content(
+    state: &AppState,
+    lang: &str,
+    subject: &Option<String>,
+    html: &Option<String>,
+    reply_to: &Option<String>,
+) -> Result<Content, ApiError> {
+    Content::new(subject.as_deref(), html.as_deref(), reply_to.as_deref())
+        .map_err(|why| ApiError::Coded(code::BAD_CONTENT, state.i18n.tr(lang, why, &[])))
+}
+
 /// Adds the recipients to the API's group and queues mail for those who
 /// may get it; returns how many were queued.
 async fn queue(
@@ -533,6 +545,7 @@ async fn queue(
     addresser: &str,
     recipients: &[String],
     attribs: &serde_json::Value,
+    content: &Content,
 ) -> Result<u64, ApiError> {
     let pg = &state.store.pg;
     let description = state
@@ -548,7 +561,7 @@ async fn queue(
             (r, id.trim_matches(['<', '>']).to_owned())
         })
         .collect();
-    let queued = store::enqueue(pg, api.id, addresser, &messages, attribs, now()).await?;
+    let queued = store::enqueue(pg, api.id, addresser, &messages, attribs, content, now()).await?;
     if queued > 0 {
         state.api_mail_queued.notify_one();
     }
@@ -563,6 +576,15 @@ struct SendBody {
     recipient: Option<String>,
     #[serde(default)]
     attribs: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Instead of the API's subject; may use the same variables.
+    #[serde(default, deserialize_with = "opt_string")]
+    subject: Option<String>,
+    /// Instead of the API's template; may use the same variables.
+    #[serde(default, deserialize_with = "opt_string")]
+    html: Option<String>,
+    /// Where replies go, instead of to the sender.
+    #[serde(default, deserialize_with = "opt_string")]
+    reply_to: Option<String>,
 }
 
 async fn send(
@@ -578,6 +600,7 @@ async fn send(
             state.i18n.tr(&lang, "Invalid recipient", &[]),
         ));
     }
+    let content = content(&state, &lang, &body.subject, &body.html, &body.reply_to)?;
     let addresser = sender(&state, &lang, &api, &body.addresser).await?;
     let queued = queue(
         &state,
@@ -586,6 +609,7 @@ async fn send(
         &addresser,
         &[recipient.to_owned()],
         &attributes(&body.attribs),
+        &content,
     )
     .await?;
     if queued == 0 {
@@ -622,6 +646,15 @@ struct BatchBody {
     recipients: Option<Vec<String>>,
     #[serde(default)]
     attribs: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Instead of the API's subject; may use the same variables.
+    #[serde(default, deserialize_with = "opt_string")]
+    subject: Option<String>,
+    /// Instead of the API's template; may use the same variables.
+    #[serde(default, deserialize_with = "opt_string")]
+    html: Option<String>,
+    /// Where replies go, instead of to the sender.
+    #[serde(default, deserialize_with = "opt_string")]
+    reply_to: Option<String>,
 }
 
 async fn batch_send(
@@ -671,8 +704,18 @@ async fn batch_send(
             ),
         ));
     }
+    let content = content(&state, &lang, &body.subject, &body.html, &body.reply_to)?;
     let addresser = sender(&state, &lang, &api, &body.addresser).await?;
-    let queued = queue(&state, &lang, &api, &addresser, &recipients, &attribs).await?;
+    let queued = queue(
+        &state,
+        &lang,
+        &api,
+        &addresser,
+        &recipients,
+        &attribs,
+        &content,
+    )
+    .await?;
     if queued == 0 {
         return Err(ApiError::Coded(
             code::BAD_RECIPIENT,
