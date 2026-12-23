@@ -130,6 +130,10 @@ pub fn parse_line(line: &str, ignored: &Ignored, now: i64) -> Option<(i64, Event
     let line = line.trim();
     let time = line_time_millis(line, now)?;
     let tagged = LINE.captures(line)?;
+    // The detour of forwarded mail inside Postfix is no delivery.
+    if line[..tagged.get(2)?.start()].contains(" postfix/forward/") {
+        return None;
+    }
     let (program, message) = (tagged.get(1)?.as_str(), tagged.get(2)?.as_str());
     let event = match program {
         "lmtp" => Event::Received(delivery(message, ignored, false)?),
@@ -544,6 +548,25 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_detour_of_forwarded_mail_is_no_delivery() {
+        let line = |program: &str, relay: &str| {
+            format!(
+                "Nov 15 10:00:02 mail postfix/{program}[7]: Q1: to=<out@ex.org>, \
+                 orig_to=<fw@ex.com>, relay={relay}, delay=0.1, delays=0/0/0/0.1, dsn=2.0.0, \
+                 status=sent (250 2.0.0 Ok: queued as Q2)"
+            )
+        };
+        let now = 1_763_200_000;
+        let detour = line("forward/smtp", "127.0.0.1[127.0.0.1]:10025");
+        assert_eq!(parse_line(&detour, &Ignored::default(), now), None);
+        let out = line("smtp", "mx.ex.org[192.0.2.1]:25");
+        assert!(matches!(
+            parse_line(&out, &Ignored::default(), now),
+            Some((_, Event::Sent(_)))
+        ));
     }
 
     #[test]

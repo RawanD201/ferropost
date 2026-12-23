@@ -374,3 +374,13 @@ pub async fn delete_before(
     .await?;
     Ok(done.rows_affected())
 }
+
+/// Deletes return addresses of forwarded mail unused for 30 days.
+pub async fn delete_old_forwards(pg: &PgPool) -> Result<u64> {
+    Ok(
+        sqlx::query("DELETE FROM forwarded_senders WHERE used_at < now() - interval '30 days'")
+            .execute(pg)
+            .await?
+            .rows_affected(),
+    )
+}

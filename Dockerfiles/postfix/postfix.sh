@@ -55,6 +55,16 @@ Write_Map pgsql_sender_login_maps.cf \
 Write_Map pgsql_sender_login_alias_domain_maps.cf \
     "SELECT m.username FROM mailbox m, alias_domain d WHERE d.alias_domain = '%d' AND m.username = '%u' || '@' || d.target_domain AND m.active = 1 AND d.active = 1 UNION SELECT a.goto FROM alias a, alias_domain d WHERE d.alias_domain = '%d' AND a.address = '%u' || '@' || d.target_domain AND a.active = 1 AND d.active = 1"
 
+# Forwarded mail (functions of the core's database schema): whether it takes the
+# detour, its return address, and where bounces to that address go.
+SERVER_NAME="${FERROPOST_HOSTNAME:-mail.example.com}"
+Write_Map pgsql_forward_transport_maps.cf \
+    "SELECT 'forward:[127.0.0.1]:10025' WHERE forward_domain('%s', '${SERVER_NAME}') IS NOT NULL"
+Write_Map pgsql_forward_sender_maps.cf \
+    "SELECT r FROM forward_sender('%s', '${SERVER_NAME}') r WHERE r IS NOT NULL"
+Write_Map pgsql_forward_bounce_maps.cf \
+    "SELECT f.sender FROM forwarded_senders f WHERE f.token = '%u' AND EXISTS (SELECT 1 FROM domain WHERE domain = '%d')"
+
 # The maps the core writes (relays) hold the password too.
 chown root:postfix /etc/postfix/sql/*.cf
 chmod 640 /etc/postfix/sql/*.cf

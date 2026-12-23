@@ -68,7 +68,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - One click sets the DNS records of domains at Cloudflare (not yet tested against a live Cloudflare account)
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
-- Mail forwarding (many addresses at once), automatic BCC and catch-all addresses
+- Mail forwarding (many addresses at once), automatic BCC and catch-all addresses; mail forwarded to another provider gets a return address on your domain, so it passes SPF there
 - Bounce and spam-complaint reports from Amazon SES, which block those addresses (not yet tested with a real Amazon account)
 - SMTP relays and dedicated IP addresses per domain
 - Blocklist checks with alerts by mail

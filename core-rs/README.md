@@ -446,6 +446,15 @@ so mail is never lost or sent twice.
   joins the main network at `<IPV4_NETWORK>.100`.
 - **Configuration editor:** a saved `main.cf`, `dovecot.conf` or `rspamd.conf`
   is checked by its service and put back when it fails. Ten backups are kept.
+- **Forwarded mail** from outside that leaves the server again gets a return
+  address on a domain of this server (`bounce-<random>@…`, table
+  `forwarded_senders`), because the next server checks SPF against it. Postfix
+  does it with SQL functions (migration 0012) in a detour of its own
+  (`forward` and `127.0.0.1:10025` in `master.cf`); `From` and the DKIM
+  signature stay, as do copies delivered here. Bounces go back to the original
+  sender, whose address Postfix's maps turn to lower case. With several domains
+  the oldest one that forwards is used. Unused return addresses go after 30
+  days.
 - **BCC, forwarding and the queue:** addresses, queue IDs and queue times are
   checked before they reach Postfix. An address has one active BCC rule per
   type, since Postfix copies to one address per key.

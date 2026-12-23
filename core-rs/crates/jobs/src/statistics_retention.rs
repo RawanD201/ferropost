@@ -3,6 +3,9 @@
 //!
 //! Who a campaign or the send API wrote to stays: the unsubscribe links in
 //! those messages are checked against it.
+//!
+//! Return addresses of forwarded mail go 30 days after their last use: no
+//! bounce comes that late.
 
 use std::time::Duration;
 
@@ -52,6 +55,9 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
                 Err(err) => tracing::warn!(error = %format!("{err:#}"), "old statistics not deleted"),
             },
             _ = shutdown.changed() => return,
+        }
+        if let Err(err) = ferropost_store::maillog::delete_old_forwards(&pg).await {
+            tracing::warn!(error = %format!("{err:#}"), "old return addresses not deleted");
         }
     }
 }

@@ -63,8 +63,15 @@ inet_protocols = all
 # Sql configuration. Through proxymap: its few database connections serve all
 # processes, else each smtpd would hold one per map.
 virtual_mailbox_domains = proxy:pgsql:/etc/postfix/sql/pgsql_virtual_domains_maps.cf
-virtual_alias_maps = proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_domain_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_domain_catchall_maps.cf
+virtual_alias_maps = proxy:pgsql:/etc/postfix/sql/pgsql_forward_bounce_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_domain_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_domain_catchall_maps.cf
 virtual_mailbox_maps = proxy:pgsql:/etc/postfix/sql/pgsql_virtual_mailbox_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_virtual_alias_domain_mailbox_maps.cf
+
+# Mail from outside that is forwarded to another server takes a detour through
+# the services "forward" and 127.0.0.1:10025 (master.cf), where it gets a return
+# address on a domain of this server. Otherwise it fails the next server's SPF
+# check. The core adds its relay map to this line at the end of the file.
+sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_forward_transport_maps.cf
+forward_destination_concurrency_limit = 5
 
 # dovecot rspamd
 smtpd_sasl_type = dovecot

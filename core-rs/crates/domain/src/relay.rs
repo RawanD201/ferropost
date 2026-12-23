@@ -256,13 +256,14 @@ fn ensure_smtps(content: &str) -> String {
 }
 
 /// The SQL maps go through `proxymap`, which shares its database connections
-/// between Postfix's processes.
+/// between Postfix's processes. The first transport map is that of forwarded
+/// mail, which `main.cf` sets for servers without relays.
 fn main_block() -> String {
     format!(
         "{MAIN_BEGIN}
 sender_dependent_relayhost_maps = hash:/etc/postfix/conf/sender_relay_maps_primary, proxy:pgsql:/etc/postfix/sql/pgsql_sender_relay_maps.cf
 smtp_sasl_password_maps = hash:/etc/postfix/conf/sasl_passwd_primary, hash:/etc/postfix/conf/sasl_passwd
-sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf
+sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_forward_transport_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf
 {MAIN_END}"
     )
 }
@@ -738,7 +739,7 @@ mod tests {
     fn main_cf_block() {
         let on = apply_main("a = 1\n", true);
         assert!(on.contains(
-            "sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf\n"
+            "sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_forward_transport_maps.cf, proxy:pgsql:/etc/postfix/sql/pgsql_sender_transport_maps.cf\n"
         ));
         assert_eq!(apply_main(&on, true), on);
         // The block of an older version, which did not use `proxy:`.
