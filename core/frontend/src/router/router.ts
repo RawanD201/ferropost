@@ -10,6 +10,7 @@ const routesReflectList = [
 	'Contacts',
 	'MailDomain',
 	'MailBoxes',
+	'Received mail',
 	'SMTP',
 	'Logs',
 	'Settings',

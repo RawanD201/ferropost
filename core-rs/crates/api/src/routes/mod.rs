@@ -22,7 +22,7 @@ use ferropost_campaigns::routes::{
 };
 use ferropost_mailserver::routes::{
     blocklist, docker_api, domains, mail_bcc, mail_forward, mail_services, mailboxes, multi_ip,
-    postfix_queue, relay, ses_events, ssl,
+    postfix_queue, received_mail, relay, ses_events, ssl,
 };
 
 use axum::Router;
@@ -49,6 +49,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(campaign_stats::routes())
         .merge(campaign_test_mail::routes())
         .merge(mailboxes::routes())
+        .merge(received_mail::routes())
         .merge(abnormal_recipient::routes())
         .merge(send_api::routes())
         .merge(settings::routes())

@@ -28,6 +28,7 @@ pub const MODULES: &[&str] = &[
     "askai",
     "tags",
     "webhooks",
+    "received_mail",
 ];
 
 /// Role name that bypasses every permission check.

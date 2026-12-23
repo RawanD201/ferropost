@@ -58,6 +58,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 **Mail server**
 
 - SMTP, IMAP and POP3 mailboxes with storage limits, and Roundcube webmail
+- Received mail of all mailboxes on one page, for administrators
 - Automatic replies while you are away, set up in the webmail under *Settings > Out of Office*
 - Automatic deletion of old mail in Trash and Junk, off unless you turn it on
 - DKIM keys, and a check of each domain's DNS records

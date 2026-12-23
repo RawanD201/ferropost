@@ -370,5 +370,6 @@
     "94ece7e7df2910e183341dd5f20aeec6": "An attachment is empty",
     "3aed5d929b873be011ecad555dce9616": "A mail can have at most 10 attachments",
     "7fe3b43c117b0253feee7466fdc7e95e": "The attachments must not be larger than 10 MB together",
-    "f182c0e1c9ebb8043ba56e954e2d21e0": "The attachments are too large for this many recipients"
+    "f182c0e1c9ebb8043ba56e954e2d21e0": "The attachments are too large for this many recipients",
+    "d35c27198e641cfce26a59f4bc2c476c": "The message is not there any more: it was moved or deleted"
 }

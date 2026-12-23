@@ -110,7 +110,8 @@
 			"operationLogs": "操作日志",
 			"errorLogs": "服务器日志",
 			"webhooks": "Webhooks",
-			"users": "用户"
+			"users": "用户",
+			"received": "收到的邮件"
 		},
 		"groups": {
 			"campaigns": "营销",
@@ -2010,6 +2011,36 @@
 			"text": "输入地址并在终端运行该命令，它会发送一封邮件。",
 			"command": "命令",
 			"own": "在请求中加入 \"subject\"、\"html\" 或 \"reply_to\"，即可替代该密钥自带的主题和模板。主题和内容都可以使用模板变量。加入 \"attachments\"（包含 \"filename\" 和 base64 编码的 \"content\"）即可附带文件。"
+		}
+	},
+	"received": {
+		"from": "发件人",
+		"to": "收件人",
+		"cc": "抄送",
+		"replyTo": "回复至",
+		"subject": "主题",
+		"mailbox": "邮箱",
+		"size": "大小",
+		"time": "接收时间",
+		"noSubject": "（无主题）",
+		"allMailboxes": "所有邮箱",
+		"search": "搜索发件人或主题",
+		"searched": "已搜索最新的 {count} 封邮件",
+		"downloading": "正在下载...",
+		"imagesBlocked": "未加载来自互联网的图片：它们会让发件人知道邮件已被打开。",
+		"folders": {
+			"all": "收件箱和垃圾邮件",
+			"inbox": "收件箱",
+			"junk": "垃圾邮件"
+		},
+		"tabs": {
+			"html": "邮件",
+			"text": "纯文本",
+			"headers": "邮件头"
+		},
+		"empty": {
+			"title": "没有邮件",
+			"text": "您的邮箱收到的邮件会显示在这里。在此阅读不会将其标记为已读。"
 		}
 	}
 }

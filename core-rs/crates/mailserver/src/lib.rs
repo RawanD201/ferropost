@@ -18,6 +18,7 @@ pub mod mail_tls;
 pub mod mailbox_jobs;
 mod master_cf;
 pub mod multi_ip;
+pub mod received;
 pub mod relay;
 pub mod routes;
 pub mod service_config;

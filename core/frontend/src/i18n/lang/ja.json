@@ -110,7 +110,8 @@
 			"errorLogs": "サーバーログ",
 			"sendApi": "送信 API",
 			"webhooks": "Webhooks",
-			"users": "ユーザー"
+			"users": "ユーザー",
+			"received": "受信メール"
 		},
 		"groups": {
 			"campaigns": "キャンペーン",
@@ -2010,6 +2011,36 @@
 		},
 		"error": {
 			"description": "Ferropost コアが書き込んだ最新のログです。警告とエラーも含まれます。"
+		}
+	},
+	"received": {
+		"from": "差出人",
+		"to": "宛先",
+		"cc": "Cc",
+		"replyTo": "返信先",
+		"subject": "件名",
+		"mailbox": "メールボックス",
+		"size": "サイズ",
+		"time": "受信日時",
+		"noSubject": "（件名なし）",
+		"allMailboxes": "すべてのメールボックス",
+		"search": "差出人または件名を検索",
+		"searched": "新しい {count} 件を検索しました",
+		"downloading": "ダウンロードしています...",
+		"imagesBlocked": "インターネット上の画像は読み込みません。開封したことが差出人に伝わるためです。",
+		"folders": {
+			"all": "受信トレイと迷惑メール",
+			"inbox": "受信トレイ",
+			"junk": "迷惑メール"
+		},
+		"tabs": {
+			"html": "メール",
+			"text": "テキスト",
+			"headers": "ヘッダー"
+		},
+		"empty": {
+			"title": "メールはありません",
+			"text": "メールボックスに届いたメールがここに表示されます。ここで読んでも既読にはなりません。"
 		}
 	}
 }

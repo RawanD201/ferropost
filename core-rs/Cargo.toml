@@ -57,6 +57,7 @@ futures-util = { version = "0.3", default-features = false }
 aes = "0.9"
 cbc = { version = "0.2", features = ["alloc"] }
 base64 = "0.23"
+mail-parser = { version = "1", features = ["full_encoding"] }
 rust_xlsxwriter = "0.107"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 

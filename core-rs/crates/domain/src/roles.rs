@@ -206,6 +206,8 @@ mod tests {
             (false, "/api/docker_api/restart", &[Admin]),
             (false, "/api/webhooks/create", &[Admin]),
             (false, "/api/account/create", &[Admin]),
+            // Other people's mail.
+            (true, "/api/received_mail/list", &[Admin]),
             (true, "/api/operation_log/list", &[Admin]),
             (true, "/api/something/new", &[Admin]),
             (true, "/api/overviews", &[Admin]),

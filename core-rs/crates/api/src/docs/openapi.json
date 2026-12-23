@@ -9722,6 +9722,162 @@
     ]
    }
   },
+  "/api/received_mail/attachment": {
+   "get": {
+    "summary": "Attachment",
+    "parameters": [
+     {
+      "name": "mailbox",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "folder",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "index",
+      "in": "query",
+      "description": "Which attachment, from 0.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "received_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/received_mail/detail": {
+   "get": {
+    "summary": "Detail",
+    "parameters": [
+     {
+      "name": "mailbox",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "folder",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "index",
+      "in": "query",
+      "description": "Which attachment, from 0.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "received_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/received_mail/list": {
+   "get": {
+    "summary": "List",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "mailbox",
+      "in": "query",
+      "description": "One mailbox; all when left out.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "folder",
+      "in": "query",
+      "description": "`inbox` or `junk`; both when left out.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "description": "Part of the sender or subject.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "received_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/refresh-token": {
    "post": {
     "summary": "Refresh",

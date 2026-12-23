@@ -7,7 +7,7 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
 	{ titleKey: '', keys: ['overview'] },
 	{ titleKey: 'layout.groups.campaigns', keys: ['market', 'template', 'contacts', 'api'] },
-	{ titleKey: 'layout.groups.server', keys: ['domain', 'mailbox', 'smtp'] },
+	{ titleKey: 'layout.groups.server', keys: ['domain', 'mailbox', 'received', 'smtp'] },
 	{ titleKey: 'layout.groups.system', keys: ['logs', 'settings'] },
 ]
 
@@ -19,6 +19,7 @@ export const navIcons: Record<string, string> = {
 	api: 'i-lucide-braces',
 	domain: 'i-lucide-globe',
 	mailbox: 'i-lucide-inbox',
+	received: 'i-lucide-mail-open',
 	smtp: 'i-lucide-route',
 	logs: 'i-lucide-scroll-text',
 	settings: 'i-lucide-sliders-horizontal',

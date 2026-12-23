@@ -11,6 +11,7 @@ pub mod mail_services;
 pub mod mailboxes;
 pub mod multi_ip;
 pub mod postfix_queue;
+pub mod received_mail;
 pub mod relay;
 pub mod ses_events;
 pub mod ssl;
