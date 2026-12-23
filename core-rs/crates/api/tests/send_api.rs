@@ -252,6 +252,14 @@ async fn send_api() {
             json!({"reply_to": "nobody"}),
             "The reply_to is not an email address",
         ),
+        (
+            json!({"attachments": [{"filename": "../a", "content": "aGk="}]}),
+            "Each attachment needs a filename of at most 200 characters, without a path",
+        ),
+        (
+            json!({"attachments": [{"filename": "a.pdf", "content": "%"}]}),
+            "The content of an attachment is not base64",
+        ),
     ] {
         let mut body = json!({"recipient": "own@x.test"});
         body.as_object_mut()
@@ -263,13 +271,18 @@ async fn send_api() {
             (json!(1006), json!(msg))
         );
     }
+    // Larger than what other public routes take.
+    let file: Vec<u8> = (0..3_000_000u32).map(|i| (i * 7 % 251) as u8).collect();
+    let big = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &file);
     let r = api_post(
         &app,
         "/api/batch_mail/api/batch_send",
         &group_key,
         json!({"recipients": ["own1@x.test", "own2@x.test"], "attribs": {"code": "77"},
             "subject": "Code {{.API.code}}", "html": "<p>For {{.Subscriber.Email}}: {{.API.code}}</p>",
-            "reply_to": "help@example.test"}),
+            "reply_to": "help@example.test", "attachments": [
+                {"filename": "Fáktura.pdf", "content": big},
+                {"filename": "notes", "content": "aGVsbG8=", "content_type": "text/x-notes"}]}),
     )
     .await;
     assert_eq!(r.body["code"], 0, "{}", r.body);
@@ -384,6 +397,16 @@ async fn send_api() {
         assert!(!html.contains("shop.example"), "not the template: {html}");
         let reply = mail.reply_to().and_then(|a| a.first()).expect("reply-to");
         assert_eq!(reply.address(), Some("help@example.test"));
+        let files: Vec<_> = mail.attachments().collect();
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].attachment_name(), Some("Fáktura.pdf"));
+        assert!(files[0].is_content_type("application", "pdf"));
+        assert!(
+            *files[0].decoded() == file[..],
+            "the file arrives unchanged"
+        );
+        assert!(files[1].is_content_type("text", "x-notes"));
+        assert_eq!(*files[1].decoded(), *b"hello");
     }
     assert_eq!(
         scalar(&h, "SELECT COUNT(*) FROM api_mail_contents").await,

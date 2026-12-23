@@ -174,6 +174,7 @@ async fn set_alert_settings(
             html: html.clone(),
             headers: Vec::new(),
             message_id: ferropost_sender::smtp::message_id(&settings.sender_email),
+            attachments: std::sync::Arc::default(),
         };
         if let Err(err) = mailer.send(&mail).await {
             tracing::warn!(%to, error = %format!("{err:#}"), "alert test mail not sent");

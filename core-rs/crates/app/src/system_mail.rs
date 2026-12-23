@@ -80,6 +80,7 @@ pub async fn send(state: &AppState, mail: SystemMail) -> Result<()> {
         subject: render(&mail.subject, &data),
         html: render(&html, &html_data),
         headers: Vec::new(),
+        attachments: std::sync::Arc::default(),
     };
     let mut waits = RETRY_AFTER.into_iter();
     loop {

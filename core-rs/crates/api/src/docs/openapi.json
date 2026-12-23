@@ -5148,6 +5148,26 @@
          "reply_to": {
           "type": "string",
           "description": "Where replies go, instead of to the sender."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "At most 10 files, 10 MB together."
          }
         }
        }
@@ -5400,6 +5420,26 @@
          "reply_to": {
           "type": "string",
           "description": "Where replies go, instead of to the sender."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "At most 10 files, 10 MB together."
          }
         }
        }

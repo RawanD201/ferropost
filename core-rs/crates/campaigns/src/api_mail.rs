@@ -34,6 +34,10 @@ pub const JOB: &str = "api_mail";
 const BATCH: i64 = 200;
 /// Concurrent submissions.
 const CONCURRENCY: usize = 20;
+/// The same for mail with more than [`LARGE`] bytes attached: each message
+/// being sent is held in memory.
+const CONCURRENCY_LARGE: usize = 4;
+const LARGE: usize = 1 << 20;
 /// Connections per sender mailbox.
 const CONNECTIONS: usize = 5;
 const IDLE: Duration = Duration::from_secs(2);
@@ -309,7 +313,12 @@ async fn send_batch(
             now,
             &mut rng,
         );
-        while in_flight.len() >= CONCURRENCY {
+        let concurrency = if current.1.attached() > LARGE {
+            CONCURRENCY_LARGE
+        } else {
+            CONCURRENCY
+        };
+        while in_flight.len() >= concurrency {
             if let Some(joined) = in_flight.join_next().await {
                 health.note(joined);
             }
@@ -454,5 +463,6 @@ fn compose(
         html,
         headers,
         message_id,
+        attachments: given.attachments.clone(),
     }
 }

@@ -12,6 +12,7 @@
 use std::collections::HashSet;
 
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::extract::{FromRequestParts, State};
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
@@ -20,7 +21,9 @@ use ferropost_domain::audit::LogType;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::overview::rate;
 use ferropost_domain::paging::Page;
-use ferropost_domain::send_api::{Content, clean_whitelist, code, key_valid, sender_allowed};
+use ferropost_domain::send_api::{
+    Attachment, Content, clean_whitelist, code, key_valid, sender_allowed,
+};
 use ferropost_store::send_api::{self as store, ApiKey, ApiSettings};
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +52,8 @@ pub fn public_routes() -> Router<AppState> {
     Router::new()
         .route("/api/batch_mail/api/send", post(send))
         .route("/api/batch_mail/api/batch_send", post(batch_send))
+        // 10 MB of attachments in base64, the html and many recipients.
+        .route_layer(DefaultBodyLimit::max(20 << 20))
 }
 
 // ---- console -----------------------------------------------------------------
@@ -524,16 +529,40 @@ fn attributes(raw: &Option<serde_json::Map<String, serde_json::Value>>) -> serde
     )
 }
 
-/// The subject, content and reply address a call gives itself.
+#[derive(Debug, Deserialize)]
+struct AttachmentBody {
+    #[serde(default)]
+    filename: String,
+    /// The file in base64.
+    #[serde(default)]
+    content: String,
+    /// Found from the file name when left out.
+    #[serde(default, deserialize_with = "opt_string")]
+    content_type: Option<String>,
+}
+
+/// What a call gives itself, for `recipients` people.
 fn content(
     state: &AppState,
     lang: &str,
-    subject: &Option<String>,
-    html: &Option<String>,
-    reply_to: &Option<String>,
+    (subject, html, reply_to): (&Option<String>, &Option<String>, &Option<String>),
+    attachments: &Option<Vec<AttachmentBody>>,
+    recipients: usize,
 ) -> Result<Content, ApiError> {
-    Content::new(subject.as_deref(), html.as_deref(), reply_to.as_deref())
-        .map_err(|why| ApiError::Coded(code::BAD_CONTENT, state.i18n.tr(lang, why, &[])))
+    let checked = || {
+        let mut content = Content::new(subject.as_deref(), html.as_deref(), reply_to.as_deref())?;
+        let files = attachments
+            .iter()
+            .flatten()
+            .map(|a| Attachment::new(&a.filename, &a.content, a.content_type.as_deref()))
+            .collect::<Result<_, _>>()?;
+        content.attach(files)?;
+        if !content.fits(recipients) {
+            return Err("The attachments are too large for this many recipients");
+        }
+        Ok(content)
+    };
+    checked().map_err(|why| ApiError::Coded(code::BAD_CONTENT, state.i18n.tr(lang, why, &[])))
 }
 
 /// Adds the recipients to the API's group and queues mail for those who
@@ -585,6 +614,9 @@ struct SendBody {
     /// Where replies go, instead of to the sender.
     #[serde(default, deserialize_with = "opt_string")]
     reply_to: Option<String>,
+    /// At most 10 files, 10 MB together.
+    #[serde(default)]
+    attachments: Option<Vec<AttachmentBody>>,
 }
 
 async fn send(
@@ -600,7 +632,8 @@ async fn send(
             state.i18n.tr(&lang, "Invalid recipient", &[]),
         ));
     }
-    let content = content(&state, &lang, &body.subject, &body.html, &body.reply_to)?;
+    let own = (&body.subject, &body.html, &body.reply_to);
+    let content = content(&state, &lang, own, &body.attachments, 1)?;
     let addresser = sender(&state, &lang, &api, &body.addresser).await?;
     let queued = queue(
         &state,
@@ -655,6 +688,9 @@ struct BatchBody {
     /// Where replies go, instead of to the sender.
     #[serde(default, deserialize_with = "opt_string")]
     reply_to: Option<String>,
+    /// At most 10 files, 10 MB together.
+    #[serde(default)]
+    attachments: Option<Vec<AttachmentBody>>,
 }
 
 async fn batch_send(
@@ -704,7 +740,8 @@ async fn batch_send(
             ),
         ));
     }
-    let content = content(&state, &lang, &body.subject, &body.html, &body.reply_to)?;
+    let own = (&body.subject, &body.html, &body.reply_to);
+    let content = content(&state, &lang, own, &body.attachments, recipients.len())?;
     let addresser = sender(&state, &lang, &api, &body.addresser).await?;
     let queued = queue(
         &state,

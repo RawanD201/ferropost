@@ -2009,7 +2009,7 @@
 			"title": "Test API key",
 			"text": "Enter an address and run the command in a terminal. It sends one mail.",
 			"command": "Command",
-			"own": "Add \"subject\", \"html\" or \"reply_to\" to a call to use them instead of the key's own subject and template. Both may use the template variables."
+			"own": "Add \"subject\", \"html\" or \"reply_to\" to a call to use them instead of the key's own subject and template. Both may use the template variables. Add \"attachments\" with a \"filename\" and the file's \"content\" in base64 to send files along."
 		}
 	}
 }

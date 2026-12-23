@@ -363,5 +363,12 @@
     "adf6fd1d6a83c2436fff25cb1d7f2c5c": "User deleted",
     "7a420700155eb846fa0ad33d6afbaa53": "The user does not exist",
     "ac3fbad46702755ad22888aef66cd93a": "The main administrator can only be changed in the general settings",
-    "a116cb53d7f34050b933158ad9f5223c": "You cannot change your own user here"
+    "a116cb53d7f34050b933158ad9f5223c": "You cannot change your own user here",
+    "4a40026295014382ea730363ce781375": "Each attachment needs a filename of at most 200 characters, without a path",
+    "7402edb3f126f4f99a876299c76be57d": "The content_type of an attachment is not valid",
+    "9429b92915840a67085f7c76a1f59b9b": "The content of an attachment is not base64",
+    "94ece7e7df2910e183341dd5f20aeec6": "An attachment is empty",
+    "3aed5d929b873be011ecad555dce9616": "A mail can have at most 10 attachments",
+    "7fe3b43c117b0253feee7466fdc7e95e": "The attachments must not be larger than 10 MB together",
+    "f182c0e1c9ebb8043ba56e954e2d21e0": "The attachments are too large for this many recipients"
 }

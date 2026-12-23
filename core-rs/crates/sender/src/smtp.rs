@@ -11,8 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use ferropost_domain::send_api::Attachment;
 use lettre::message::header::{HeaderName, HeaderValue};
-use lettre::message::{Mailbox, MultiPart};
+use lettre::message::{Attachment as Part, Mailbox, MultiPart};
 use lettre::transport::smtp::PoolConfig;
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{AsyncSmtpConnection, Tls, TlsParameters};
@@ -32,6 +33,7 @@ pub struct Outgoing {
     /// Extra headers such as `List-Unsubscribe`.
     pub headers: Vec<(String, String)>,
     pub message_id: String,
+    pub attachments: Arc<[Attachment]>,
 }
 
 /// `<unix-millis.32-hex@sender-domain>`.
@@ -87,10 +89,20 @@ pub fn build(mail: &Outgoing) -> Result<Message> {
         let name = HeaderName::new_from_ascii(name.clone()).context("invalid header name")?;
         builder = builder.raw_header(HeaderValue::new(name, value.clone()));
     }
-    Ok(builder.multipart(MultiPart::alternative_plain_html(
-        html_to_text(&mail.html),
-        mail.html.clone(),
-    ))?)
+    let text = MultiPart::alternative_plain_html(html_to_text(&mail.html), mail.html.clone());
+    if mail.attachments.is_empty() {
+        return Ok(builder.multipart(text)?);
+    }
+    let mut parts = MultiPart::mixed().multipart(text);
+    for file in mail.attachments.iter() {
+        let content_type = file
+            .content_type
+            .parse()
+            .with_context(|| format!("invalid type of attachment {:?}", file.filename))?;
+        parts = parts
+            .singlepart(Part::new(file.filename.clone()).body(file.data.clone(), content_type));
+    }
+    Ok(builder.multipart(parts)?)
 }
 
 /// A plain-text rendering of the HTML for the `text/plain` part.
@@ -516,6 +528,7 @@ mod tests {
                 .into(),
             headers: vec![("List-Unsubscribe".into(), "<https://u.example/1>".into())],
             message_id: "<1.abc@ex.com>".into(),
+            attachments: Arc::default(),
         }
     }
 

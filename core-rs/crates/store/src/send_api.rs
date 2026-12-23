@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ferropost_domain::paging::PageRequest;
-use ferropost_domain::send_api::{Content, api_group_name, campaign_id, status};
+use ferropost_domain::send_api::{Attachment, Content, api_group_name, campaign_id, status};
 use ferropost_domain::tracking::API_CAMPAIGN_FLOOR;
 use sqlx::PgPool;
 
@@ -429,6 +429,20 @@ pub async fn enqueue(
         .fetch_optional(&mut *tx)
         .await?
     };
+    if let Some(content_id) = content_id {
+        for file in content.attachments.iter() {
+            sqlx::query(
+                "INSERT INTO api_mail_attachments (content_id, filename, content_type, data)
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(content_id)
+            .bind(&file.filename)
+            .bind(&file.content_type)
+            .bind(&file.data)
+            .execute(&mut *tx)
+            .await?;
+        }
+    }
     let mut queued = 0;
     for chunk in messages.chunks(5000) {
         let recipients: Vec<&str> = chunk.iter().map(|(r, _)| r.as_str()).collect();
@@ -473,10 +487,28 @@ pub async fn content(pg: &PgPool, id: i64) -> Result<Option<Content>> {
             .bind(id)
             .fetch_optional(pg)
             .await?;
-    Ok(row.map(|(subject, html, reply_to)| Content {
+    let Some((subject, html, reply_to)) = row else {
+        return Ok(None);
+    };
+    let files: Vec<(String, String, Vec<u8>)> = sqlx::query_as(
+        "SELECT filename, content_type, data FROM api_mail_attachments
+          WHERE content_id = $1 ORDER BY id",
+    )
+    .bind(id)
+    .fetch_all(pg)
+    .await?;
+    Ok(Some(Content {
         subject,
         html,
         reply_to,
+        attachments: files
+            .into_iter()
+            .map(|(filename, content_type, data)| Attachment {
+                filename,
+                content_type,
+                data,
+            })
+            .collect(),
     }))
 }
 

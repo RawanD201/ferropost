@@ -170,6 +170,7 @@ impl Composer<'_> {
             html,
             headers,
             message_id: id,
+            attachments: std::sync::Arc::default(),
         }
     }
 }

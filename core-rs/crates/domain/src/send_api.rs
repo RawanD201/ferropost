@@ -1,6 +1,10 @@
 //! The send API: API keys tied to a template, and the queue of messages
 //! sent through them (`api_mail_logs`).
 
+use std::sync::Arc;
+
+use base64::Engine;
+
 use crate::contacts::is_valid_email;
 use crate::tracking::API_CAMPAIGN_FLOOR;
 
@@ -36,6 +40,100 @@ pub struct Content {
     pub subject: String,
     pub html: String,
     pub reply_to: String,
+    pub attachments: Arc<[Attachment]>,
+}
+
+/// A file sent along with a mail.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attachment {
+    pub filename: String,
+    pub content_type: String,
+    pub data: Vec<u8>,
+}
+
+const MAX_ATTACHMENTS: usize = 10;
+/// Most a call's attachments may hold together, in bytes.
+pub const MAX_ATTACHED: usize = 10 << 20;
+/// Every recipient's mail holds the attachments, and all of it can wait in
+/// Postfix's queue: the most one call may put there, in bytes.
+const MAX_ATTACHED_TOTAL: usize = 1 << 30;
+
+/// The type of a file, from its name.
+fn guessed_type(filename: &str) -> &'static str {
+    let extension = filename.rsplit_once('.').map_or("", |(_, e)| e);
+    match extension.to_ascii_lowercase().as_str() {
+        "pdf" => "application/pdf",
+        "txt" => "text/plain",
+        "csv" => "text/csv",
+        "html" | "htm" => "text/html",
+        "ics" => "text/calendar",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "zip" => "application/zip",
+        "json" => "application/json",
+        "xml" => "application/xml",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _ => "application/octet-stream",
+    }
+}
+
+/// `type/subtype`, without parameters; not a type that holds other parts.
+fn is_file_type(content_type: &str) -> bool {
+    let token = |t: &str| {
+        !t.is_empty()
+            && t.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"!#$&^_.+-".contains(&b))
+    };
+    content_type.len() <= 127
+        && content_type.split_once('/').is_some_and(|(kind, sub)| {
+            token(kind)
+                && token(sub)
+                && !kind.eq_ignore_ascii_case("multipart")
+                && !kind.eq_ignore_ascii_case("message")
+        })
+}
+
+impl Attachment {
+    /// A file as a call gives it: its content in base64, which may have
+    /// line breaks.
+    pub fn new(
+        filename: &str,
+        content: &str,
+        content_type: Option<&str>,
+    ) -> Result<Self, &'static str> {
+        let filename = filename.trim();
+        if filename.is_empty()
+            || filename.chars().count() > 200
+            || filename.contains(|c: char| c.is_control() || c == '/' || c == '\\')
+        {
+            return Err(
+                "Each attachment needs a filename of at most 200 characters, without a path",
+            );
+        }
+        let content_type = content_type
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .unwrap_or_else(|| guessed_type(filename));
+        if !is_file_type(content_type) {
+            return Err("The content_type of an attachment is not valid");
+        }
+        let encoded: String = content.split_ascii_whitespace().collect();
+        let data = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .map_err(|_| "The content of an attachment is not base64")?;
+        if data.is_empty() {
+            return Err("An attachment is empty");
+        }
+        Ok(Self {
+            filename: filename.to_owned(),
+            content_type: content_type.to_owned(),
+            data,
+        })
+    }
 }
 
 /// Longest subject of a call, in characters.
@@ -55,6 +153,7 @@ impl Content {
             subject: given(subject),
             html: given(html),
             reply_to: given(reply_to),
+            attachments: Arc::default(),
         };
         if content.subject.chars().count() > MAX_SUBJECT
             || content.subject.contains(char::is_control)
@@ -70,8 +169,33 @@ impl Content {
         Ok(content)
     }
 
+    /// Adds the files of a call.
+    pub fn attach(&mut self, files: Vec<Attachment>) -> Result<(), &'static str> {
+        if files.len() > MAX_ATTACHMENTS {
+            return Err("A mail can have at most 10 attachments");
+        }
+        self.attachments = files.into();
+        if self.attached() > MAX_ATTACHED {
+            return Err("The attachments must not be larger than 10 MB together");
+        }
+        Ok(())
+    }
+
+    /// Size of the attachments, in bytes.
+    pub fn attached(&self) -> usize {
+        self.attachments.iter().map(|a| a.data.len()).sum()
+    }
+
+    /// Whether the attachments are small enough for this many recipients.
+    pub fn fits(&self, recipients: usize) -> bool {
+        self.attached().saturating_mul(recipients) <= MAX_ATTACHED_TOTAL
+    }
+
     pub fn is_empty(&self) -> bool {
-        self.subject.is_empty() && self.html.is_empty() && self.reply_to.is_empty()
+        self.subject.is_empty()
+            && self.html.is_empty()
+            && self.reply_to.is_empty()
+            && self.attachments.is_empty()
     }
 }
 
@@ -128,6 +252,48 @@ mod tests {
         assert!(Content::new(Some(&"x".repeat(501)), None, None).is_err());
         assert!(Content::new(None, Some(&"x".repeat(MAX_HTML + 1)), None).is_err());
         assert!(Content::new(None, None, Some("a@ex.com\nBcc: b@ex.com")).is_err());
+    }
+
+    #[test]
+    fn attachments() {
+        let a = Attachment::new(" Fáktura.PDF ", "aGVs\r\nbG8=", None).expect("file");
+        assert_eq!(
+            (
+                a.filename.as_str(),
+                a.content_type.as_str(),
+                a.data.as_slice()
+            ),
+            ("Fáktura.PDF", "application/pdf", b"hello".as_slice())
+        );
+        let typed = |t: &str| Attachment::new("a", "aGk=", Some(t)).map(|a| a.content_type);
+        assert_eq!(typed("").as_deref(), Ok("application/octet-stream"));
+        assert_eq!(typed("text/x-log").as_deref(), Ok("text/x-log"));
+        for bad in [
+            "text",
+            "text/plain\r\nBcc: x",
+            "multipart/mixed",
+            "Message/rfc822",
+            "a/b; c=d",
+        ] {
+            assert!(typed(bad).is_err(), "{bad}");
+        }
+        for name in ["", "../x", "a\\b", "a\nb"] {
+            assert!(Attachment::new(name, "aGk=", None).is_err(), "{name:?}");
+        }
+        assert!(Attachment::new("a", "not base64!", None).is_err());
+        assert!(Attachment::new("a", "", None).is_err());
+
+        let file = |size: usize| Attachment {
+            filename: "a".into(),
+            content_type: "text/plain".into(),
+            data: vec![0; size],
+        };
+        let mut c = Content::default();
+        c.attach(vec![file(MAX_ATTACHED)]).expect("just fits");
+        assert!(!c.is_empty());
+        assert!(c.fits(102) && !c.fits(103));
+        assert!(c.attach(vec![file(MAX_ATTACHED), file(1)]).is_err());
+        assert!(c.attach(vec![file(1); 11]).is_err());
     }
 
     #[test]

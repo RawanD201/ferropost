@@ -120,6 +120,7 @@ async fn send_test(
             subject: rendered_subject.clone(),
             html,
             headers: Vec::new(),
+            attachments: std::sync::Arc::default(),
         })
         .await
         .map_err(|e| {

@@ -264,6 +264,7 @@ pub async fn alert(state: &AppState, result: &CheckResult) -> Result<()> {
             html: html.clone(),
             headers: Vec::new(),
             message_id: ferropost_sender::smtp::message_id(&settings.sender_email),
+            attachments: std::sync::Arc::default(),
         };
         if let Err(err) = mailer.send(&mail).await {
             tracing::warn!(%to, error = %format!("{err:#}"), "blocklist alert not sent");
