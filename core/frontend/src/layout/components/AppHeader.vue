@@ -7,6 +7,9 @@
 		</n-breadcrumb>
 
 		<div class="actions">
+			<n-tag v-if="userStore.account?.role === 'viewer'" size="small" :bordered="false">
+				{{ t('layout.account.viewOnly') }}
+			</n-tag>
 			<n-button quaternary :title="t('layout.header.submit')" @click="handleGoIssues">
 				<template #icon><i class="i-lucide-life-buoy"></i></template>
 				{{ t('layout.header.submit') }}
@@ -33,6 +36,7 @@
 				</n-button>
 			</n-dropdown>
 			<instance-switcher />
+			<account-dialog />
 			<n-button
 				quaternary
 				class="icon-btn"
@@ -50,6 +54,7 @@ import { storeToRefs } from 'pinia'
 import { useUserStore, useGlobalStore, useThemeStore } from '@/store'
 import { REPOSITORY_URL } from '@/config/links'
 import { navGroups } from '../navigation'
+import AccountDialog from './AccountDialog.vue'
 import InstanceSwitcher from './InstanceSwitcher.vue'
 
 const { t } = useI18n()

@@ -1,6 +1,7 @@
 //! Signing in and out: `login`, `aapanel/sso`, `logout`, `refresh-token`,
-//! `get_validate_code`. There are no account, role or permission routes. The
-//! second step of an account that has one is in [`super::two_step`].
+//! `get_validate_code`. The second step of an
+//! account that has one is in [`super::two_step`]; managing accounts is in
+//! [`super::accounts`].
 //!
 //! Disabled accounts cannot sign in, refresh or keep using their tokens;
 //! logout also ends the refresh token, and a refresh token works once;

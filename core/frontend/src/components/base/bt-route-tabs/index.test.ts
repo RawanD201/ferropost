@@ -1,9 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { NTabs, NTab } from 'naive-ui'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createI18n } from 'vue-i18n'
 import BtRouteTabs from './index.vue'
+
+vi.mock('@/store', () => ({ useUserStore: () => ({ account: null }) }))
 
 const page = { template: '<div />' }
 

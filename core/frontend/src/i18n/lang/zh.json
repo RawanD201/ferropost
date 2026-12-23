@@ -109,14 +109,20 @@
 			"sendQueue": "发送队列",
 			"operationLogs": "操作日志",
 			"errorLogs": "服务器日志",
-			"webhooks": "Webhooks"
+			"webhooks": "Webhooks",
+			"users": "用户"
 		},
 		"groups": {
 			"campaigns": "营销",
 			"server": "邮件服务器",
 			"system": "系统"
 		},
-		"sourceCode": "源代码"
+		"sourceCode": "源代码",
+		"account": {
+			"title": "您的账户",
+			"password": "当前密码",
+			"viewOnly": "仅查看"
+		}
 	},
 	"login": {
 		"form": {
@@ -1858,6 +1864,56 @@
 				"contact_subscribed": "联系人已订阅",
 				"contact_unsubscribed": "联系人已退订",
 				"server_blocklisted": "服务器被列入黑名单"
+			}
+		},
+		"users": {
+			"add": "添加用户",
+			"edit": "编辑用户",
+			"username": "用户名",
+			"password": "密码",
+			"newPassword": "新密码",
+			"passwordHint": "至少 8 个字符",
+			"passwordKeep": "留空则保持当前密码",
+			"role": "角色",
+			"active": "允许登录",
+			"status": "状态",
+			"twoStep": "两步登录",
+			"lastLogin": "上次登录",
+			"never": "从未",
+			"on": "开启",
+			"off": "关闭",
+			"main": "主管理员。请在常规设置中更改此登录。",
+			"you": "您自己。请在右上角的账户中更改密码。",
+			"otherRole": "其他",
+			"roles": {
+				"admin": "管理员",
+				"marketing": "营销",
+				"mail_server": "邮件服务器",
+				"viewer": "查看者"
+			},
+			"roleHelp": {
+				"admin": "全部功能，包括设置和用户",
+				"marketing": "营销活动、模板、联系人和发送 API",
+				"mail_server": "域名、邮箱、转发和 SMTP 中继",
+				"viewer": "可查看营销活动、联系人和统计，不能更改"
+			},
+			"delete": {
+				"title": "删除用户",
+				"content": "确定删除“{name}”吗？该用户将立即退出登录。营销活动和联系人会保留。"
+			},
+			"twoStepOff": {
+				"action": "关闭两步登录",
+				"title": "关闭两步登录",
+				"content": "为“{name}”关闭两步登录吗？请仅在确定对方丢失手机时操作：之后仅凭密码即可登录。"
+			},
+			"validation": {
+				"username": "4 到 32 个字母、数字或下划线",
+				"password": "至少 8 个字符",
+				"role": "请选择角色"
+			},
+			"loading": {
+				"saving": "正在保存...",
+				"deleting": "正在删除..."
 			}
 		}
 	},

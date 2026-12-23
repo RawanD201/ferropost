@@ -271,7 +271,7 @@ pub async fn reset_schema(store: &Store) {
         "INSERT INTO account (account_id, username, password, email) VALUES
             (1, 'admin', 'x', 'a@example.com'), (2, 'viewer', 'x', 'v@example.com'),
             (3, 'nobody', 'x', 'n@example.com')",
-        "INSERT INTO role (role_id, role_name) VALUES (1, 'admin'), (2, 'viewer'), (3, 'empty')",
+        "INSERT INTO role (role_id, role_name) VALUES (1, 'admin'), (2, 'tag_reader'), (3, 'empty')",
         "INSERT INTO account_role (account_id, role_id) VALUES (1, 1), (2, 2), (3, 3)",
         "INSERT INTO permission (permission_id, permission_name, module, action, resource)
             VALUES (1, 'tags:read', 'tags', 'read', 'tags')",

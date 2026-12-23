@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import { confirm } from '@/utils'
-import { logout as logoutApi } from '@/api/modules/user'
+import { confirm, isObject } from '@/utils'
+import { getOwnAccount, logout as logoutApi, type OwnAccount } from '@/api/modules/user'
 import i18n from '@/i18n'
 import router from '@/router'
 
@@ -16,6 +16,14 @@ export default defineStore(
 			expire: 0, // Token expiration time
 		})
 
+		/** Who is signed in and which pages they can use; loaded with the first page */
+		const account = ref<OwnAccount | null>(null)
+
+		const loadAccount = async () => {
+			const res = await getOwnAccount()
+			if (isObject<OwnAccount>(res)) account.value = res
+		}
+
 		/**
 		 * @description Determine if the user is logged in
 		 */
@@ -28,6 +36,7 @@ export default defineStore(
 		 * @param userVal
 		 */
 		const setLoginInfo = (userVal: { token: string; refresh_token: string; ttl: number }) => {
+			account.value = null
 			login.value.token = userVal.token
 			login.value.refresh_token = userVal.refresh_token
 			login.value.ttl = userVal.ttl
@@ -35,6 +44,7 @@ export default defineStore(
 		}
 
 		const resetLoginInfo = () => {
+			account.value = null
 			login.value.token = ''
 			login.value.refresh_token = ''
 			login.value.ttl = 0
@@ -55,6 +65,8 @@ export default defineStore(
 
 		return {
 			login,
+			account,
+			loadAccount,
 			isLogin,
 			logout,
 			setLoginInfo,

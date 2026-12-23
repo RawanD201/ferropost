@@ -3,6 +3,7 @@
 //! To add one: write its module in the crate it belongs to and merge its
 //! router in [`router`], behind the layers it needs.
 
+mod accounts;
 mod files;
 mod languages;
 mod operation_log;
@@ -51,6 +52,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(abnormal_recipient::routes())
         .merge(send_api::routes())
         .merge(settings::routes())
+        .merge(accounts::routes())
         .merge(webhooks::routes())
         .merge(relay::routes())
         .merge(ses_events::routes())
@@ -75,6 +77,7 @@ pub fn router(state: AppState) -> Router<AppState> {
     let signed_in = Router::new()
         .merge(languages::signed_in_routes())
         .merge(sign_in::signed_in_routes())
+        .merge(accounts::signed_in_routes())
         .merge(two_step::signed_in_routes())
         .route_layer(from_fn_with_state(state, auth::require_auth));
 

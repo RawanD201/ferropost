@@ -45,3 +45,24 @@ export const logout = () => {
 export const getValidateCode = () => {
 	return instance.get('/get_validate_code')
 }
+
+export interface OwnAccount {
+	username: string
+	role: string
+	/** Paths of the pages the account can use */
+	pages: string[]
+}
+
+export const getOwnAccount = () => {
+	return instance.get('/account/me')
+}
+
+/** Ends every session of the account */
+export const changeOwnPassword = (params: { password: string; new_password: string }) => {
+	return instance.post('/account/password', params, {
+		fetchOptions: {
+			loading: t('settings.users.loading.saving'),
+			successMessage: true,
+		},
+	})
+}

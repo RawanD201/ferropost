@@ -352,5 +352,16 @@
     "1a65aafabea4f6fd9671a7297d921e16": "Webhook saved",
     "7b501e238393d1e78568e9f9987a4292": "Webhook deleted",
     "42aacffe977f28a34dc71ed5abe560d5": "The address accepted the test",
-    "9adf2bf0511d5eee91e89adb934ac23e": "The address did not accept the test: {}"
+    "9adf2bf0511d5eee91e89adb934ac23e": "The address did not accept the test: {}",
+    "dd996e15551e72f6269ef61f6e90c8f2": "The password needs at least 8 characters",
+    "b17a26b478a75868c5e623829dac652d": "The password is too long",
+    "73927622386934716d87cf3781531f68": "Password changed, please sign in again",
+    "55391365cd18990d0dc94c466b205972": "Choose a role",
+    "4426275b8d9211dc213cc485cd0e370a": "The username needs 4 to 32 letters, numbers or underscores",
+    "495380df9d3eeada4a6b1102266b0060": "The username {} is already in use",
+    "4bdba7e0ab36b35171bf9271db693279": "User saved",
+    "adf6fd1d6a83c2436fff25cb1d7f2c5c": "User deleted",
+    "7a420700155eb846fa0ad33d6afbaa53": "The user does not exist",
+    "ac3fbad46702755ad22888aef66cd93a": "The main administrator can only be changed in the general settings",
+    "a116cb53d7f34050b933158ad9f5223c": "You cannot change your own user here"
 }

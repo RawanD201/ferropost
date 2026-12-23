@@ -4,6 +4,7 @@
 //! databases of older installs included.
 
 pub mod abnormal;
+pub mod accounts;
 pub mod audit;
 pub mod campaigns;
 pub mod certs;

@@ -109,14 +109,20 @@
 			"operationLogs": "操作ログ",
 			"errorLogs": "サーバーログ",
 			"sendApi": "送信 API",
-			"webhooks": "Webhooks"
+			"webhooks": "Webhooks",
+			"users": "ユーザー"
 		},
 		"groups": {
 			"campaigns": "キャンペーン",
 			"server": "メールサーバー",
 			"system": "システム"
 		},
-		"sourceCode": "ソースコード"
+		"sourceCode": "ソースコード",
+		"account": {
+			"title": "あなたのアカウント",
+			"password": "現在のパスワード",
+			"viewOnly": "閲覧のみ"
+		}
 	},
 	"login": {
 		"form": {
@@ -1858,6 +1864,56 @@
 				"contact_subscribed": "連絡先の登録",
 				"contact_unsubscribed": "連絡先の配信停止",
 				"server_blocklisted": "サーバーのブロックリスト登録"
+			}
+		},
+		"users": {
+			"add": "ユーザーを追加",
+			"edit": "ユーザーを編集",
+			"username": "ユーザー名",
+			"password": "パスワード",
+			"newPassword": "新しいパスワード",
+			"passwordHint": "8文字以上",
+			"passwordKeep": "変更しない場合は空のままにします",
+			"role": "役割",
+			"active": "サインインを許可",
+			"status": "状態",
+			"twoStep": "2段階サインイン",
+			"lastLogin": "最後のサインイン",
+			"never": "なし",
+			"on": "オン",
+			"off": "オフ",
+			"main": "主管理者。このログインは「一般」で変更します。",
+			"you": "あなたです。パスワードは右上のアカウントで変更します。",
+			"otherRole": "その他",
+			"roles": {
+				"admin": "管理者",
+				"marketing": "マーケティング",
+				"mail_server": "メールサーバー",
+				"viewer": "閲覧者"
+			},
+			"roleHelp": {
+				"admin": "設定とユーザーを含むすべて",
+				"marketing": "キャンペーン、テンプレート、連絡先、送信 API",
+				"mail_server": "ドメイン、メールボックス、転送、SMTP リレー",
+				"viewer": "キャンペーン、連絡先、統計の閲覧のみ。変更はできません"
+			},
+			"delete": {
+				"title": "ユーザーを削除",
+				"content": "「{name}」を削除しますか？すぐにサインアウトされます。キャンペーンと連絡先は残ります。"
+			},
+			"twoStepOff": {
+				"action": "2段階サインインをオフにする",
+				"title": "2段階サインインをオフにする",
+				"content": "「{name}」の2段階サインインをオフにしますか？本人が電話を紛失したと確認できた場合だけ行ってください。以後はパスワードだけでサインインできます。"
+			},
+			"validation": {
+				"username": "4〜32文字の英数字またはアンダースコア",
+				"password": "8文字以上",
+				"role": "役割を選んでください"
+			},
+			"loading": {
+				"saving": "保存しています...",
+				"deleting": "削除しています..."
 			}
 		}
 	},

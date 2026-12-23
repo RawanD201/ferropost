@@ -1,7 +1,7 @@
 import { useGlobalStore, useUserStore } from '@/store'
 import { setLanguage } from '@/i18n'
 import { clearPendingRequests } from '@/api'
-import { routes } from '@/router/router'
+import { canOpen, nearestPage } from '@/router/access'
 import router from '@/router/router'
 import loadingBar from '@/config/loadingBar'
 
@@ -23,11 +23,8 @@ router.beforeEach(async (to, from, next) => {
 		setLanguage(globalStore.lang)
 	}
 
-	// Check if the visited route exists in the registered routes
-	const routeExists = routes.some(route => route.path === to.path)
-
-	// If the route does not exist, go directly
-	if (!routeExists) {
+	// A path without a page
+	if (!to.matched.length) {
 		next()
 		return
 	}
@@ -39,8 +36,22 @@ router.beforeEach(async (to, from, next) => {
 		// If the visited route is in the white list, jump to the home page
 		if (whitePathList.includes(to.path)) {
 			next('/')
-		} else {
+			return
+		}
+		if (!userStore.account) {
+			// Without an answer the page still opens; the server refuses what it must
+			await userStore.loadAccount().catch(() => {})
+			// The session had ended
+			if (!userStore.isLogin) {
+				next('/login')
+				return
+			}
+		}
+		const pages = userStore.account?.pages || ['/']
+		if (canOpen(pages, to.path)) {
 			next()
+		} else {
+			next(nearestPage(pages, to.path))
 		}
 	} else if (whitePathList.includes(to.path)) {
 		// If the visited route is in the white list, go directly

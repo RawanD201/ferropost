@@ -1,17 +1,19 @@
 //! Permission checks for authenticated API routes.
 
 use axum::extract::{Request, State};
+use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 use ferropost_domain::rbac::route_info;
+use ferropost_domain::roles::Role;
 
 use crate::auth::CurrentUser;
 use crate::envelope::ApiError;
 use crate::state::AppState;
 
-/// Route layer that runs after [`crate::auth::require_auth`]. The required
-/// permission is derived from the path as it always was, so
-/// permissions stored by older installs keep their meaning.
+/// Route layer that runs after [`crate::auth::require_auth`]: a role of the
+/// console says itself what it allows. Other roles, of older installs, have
+/// their permissions in the database, named after the path.
 pub async fn require_permission(
     State(state): State<AppState>,
     req: Request,
@@ -24,6 +26,16 @@ pub async fn require_permission(
         .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
 
     if user.is_admin() {
+        return Ok(next.run(req).await);
+    }
+
+    let read = matches!(*req.method(), Method::GET | Method::HEAD);
+    if user
+        .roles
+        .iter()
+        .filter_map(|name| Role::from_name(name))
+        .any(|role| role.allows(read, req.uri().path()))
+    {
         return Ok(next.run(req).await);
     }
 

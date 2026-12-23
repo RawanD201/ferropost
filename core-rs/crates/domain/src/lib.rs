@@ -20,6 +20,7 @@ pub mod paging;
 pub mod postfix;
 pub mod rbac;
 pub mod relay;
+pub mod roles;
 pub mod send_api;
 pub mod ses;
 pub mod settings;

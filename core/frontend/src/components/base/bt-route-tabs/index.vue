@@ -9,12 +9,16 @@
 
 <script lang="ts" setup>
 import type { TabsInst } from 'naive-ui'
+import { useUserStore } from '@/store'
+import { canOpen } from '@/router/access'
 
 const { t } = useI18n()
 
 const route = useRoute()
 
 const router = useRouter()
+
+const userStore = useUserStore()
 
 const tabsRef = useTemplateRef<TabsInst>('tabsRef')
 
@@ -24,10 +28,13 @@ const label = (meta?: Record<string, unknown>) => {
 
 const title = computed(() => label(route.matched[0]?.meta))
 
-// The pages next to the open one
+// The pages next to the open one that this account can use
 const tabs = computed(() =>
 	(route.matched[1]?.children || [])
 		.filter(item => !item.meta?.hidden)
+		.filter(item =>
+			canOpen(userStore.account?.pages || ['/'], router.resolve({ name: item.name }).path)
+		)
 		.map(item => ({ name: String(item.name), title: label(item.meta) }))
 )
 

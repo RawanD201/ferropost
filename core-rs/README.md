@@ -91,6 +91,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | Console files, `/roundcube/*` | The built console (`public/dist`), the subscription pages (`public/html`) and `index.html` for the console's own routes; Roundcube through PHP-FPM's FastCGI socket. `/swagger` and `/api.json` show the API's documentation while the switch in Settings is on; `python3 core-rs/api-docs.py` generates it from the routes' source, and CI fails when it is out of date. |
 | `/rspamd/*` | rspamd's web interface, logged in with the controller password, for admins (a cookie bound to their login session). |
 | `/api/settings/*` (all 18 routes) | System settings: the config page, `.env` keys, the IP whitelist, the console certificate, the reverse-proxy URL, the API token, how long statistics and the mail in Trash and Junk are kept, the API docs switch, blacklist switches and the alert mailbox. Applied at once, without a restart, except `RETENTION_DAYS`: the mail containers read it when they are created (`docker compose up -d`). |
+| `/api/account/*` (all 7 routes) | Console users: list, add, edit, delete, turn off someone's two-step sign-in (administrators, never with an API token), and one's own account and password. What each role may do is in `crates/domain/src/roles.rs`; a route not named there is for administrators only. The main administrator, whose login is in `.env`, cannot be changed or deleted here. |
 | `/api/webhooks/*` (all 5 routes) | Webhooks: list, add, edit, delete, send a test. Events are stored in the transaction that records what they report (see [`docs/WEBHOOKS.md`](../docs/WEBHOOKS.md)). The addresses may be private ones, so a system on the same network can be told; only the HTTP status of an answer is shown. |
 | `/api/docker_api/*` (all 3 routes) | The platform's containers: list, usage (as `docker stats` computes it), restart. |
 | `/api/file/download`, `/api/file/read` | Not implemented: answers 501. |
@@ -255,7 +256,8 @@ thin LTO with one codegen unit needed 3.8 GB.
    Messages go through `state.i18n.tr` in English; `../core/languages` has the
    translations.
 3. Record writes with the `Audit` extractor. A new area needs its module in
-   `MODULES` (`crates/domain/src/rbac.rs`).
+   `MODULES` (`crates/domain/src/rbac.rs`). Other roles than the
+   administrator can use it once `crates/domain/src/roles.rs` names it.
 4. Work that repeats is a job: a `spawn` guarded by `config.runs_job`.
 5. Add unit tests for the rules and an integration test file in
    `crates/api/tests/` (shared harness in `tests/common/`, one test per

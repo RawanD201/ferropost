@@ -109,14 +109,20 @@
 			"sendQueue": "Send queue",
 			"operationLogs": "Activity",
 			"errorLogs": "Server log",
-			"webhooks": "Webhooks"
+			"webhooks": "Webhooks",
+			"users": "Users"
 		},
 		"groups": {
 			"campaigns": "Campaigns",
 			"server": "Mail server",
 			"system": "System"
 		},
-		"sourceCode": "Source code"
+		"sourceCode": "Source code",
+		"account": {
+			"title": "Your account",
+			"password": "Current password",
+			"viewOnly": "View only"
+		}
 	},
 	"login": {
 		"form": {
@@ -1858,6 +1864,56 @@
 				"contact_subscribed": "Contact subscribed",
 				"contact_unsubscribed": "Contact unsubscribed",
 				"server_blocklisted": "Server on a blocklist"
+			}
+		},
+		"users": {
+			"add": "Add user",
+			"edit": "Edit user",
+			"username": "Username",
+			"password": "Password",
+			"newPassword": "New password",
+			"passwordHint": "At least 8 characters",
+			"passwordKeep": "Leave empty to keep the present one",
+			"role": "Role",
+			"active": "Can sign in",
+			"status": "Status",
+			"twoStep": "Two-step sign-in",
+			"lastLogin": "Last sign-in",
+			"never": "Never",
+			"on": "On",
+			"off": "Off",
+			"main": "Main administrator. Change this login under General.",
+			"you": "You. Change your password in your account, at the top right.",
+			"otherRole": "Other",
+			"roles": {
+				"admin": "Administrator",
+				"marketing": "Marketing",
+				"mail_server": "Mail server",
+				"viewer": "Viewer"
+			},
+			"roleHelp": {
+				"admin": "Everything, including settings and users",
+				"marketing": "Campaigns, templates, contacts and the send API",
+				"mail_server": "Domains, mailboxes, forwarding and SMTP relays",
+				"viewer": "Sees campaigns, contacts and statistics, and changes nothing"
+			},
+			"delete": {
+				"title": "Delete user",
+				"content": "Delete \"{name}\"? They are signed out at once. Campaigns and contacts stay."
+			},
+			"twoStepOff": {
+				"action": "Turn off two-step sign-in",
+				"title": "Turn off two-step sign-in",
+				"content": "Turn it off for \"{name}\"? Do this only when you are sure they lost their phone: after that, the password alone is enough."
+			},
+			"validation": {
+				"username": "4 to 32 letters, numbers or underscores",
+				"password": "At least 8 characters",
+				"role": "Choose a role"
+			},
+			"loading": {
+				"saving": "Saving...",
+				"deleting": "Deleting..."
 			}
 		}
 	},

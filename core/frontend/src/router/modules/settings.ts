@@ -21,6 +21,12 @@ const route: RouteRecordRaw = {
 					component: () => import('@/views/settings/common/index.vue'),
 				},
 				{
+					path: 'users',
+					name: 'SettingsUsers',
+					meta: { title: 'Users', titleKey: 'layout.menu.users' },
+					component: () => import('@/views/settings/users/index.vue'),
+				},
+				{
 					path: 'service',
 					name: 'SettingsService',
 					meta: { title: 'Service', titleKey: 'layout.menu.service' },

@@ -70,6 +70,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 
 **Administration**
 
+- Several console users with roles: administrator, marketing, mail server and viewer
 - Two-step sign-in with an authenticator app and recovery codes
 - Hidden sign-in path, IP allowlist, limits on failed sign-ins, and fail2ban
 - Activity log, server logs, service status and the send queue

@@ -329,6 +329,20 @@ async fn set_system_config(
     ))
 }
 
+/// Changes the main administrator's password, in `.env` and its account.
+pub(super) async fn set_admin_password(
+    state: &AppState,
+    lang: &str,
+    user: &CurrentUser,
+    audit: &Audit,
+    password: &str,
+) -> Result<(), ApiError> {
+    let key = rules::lookup("admin_password").expect("known key");
+    let value = checked(state, lang, user, key, password)?;
+    apply(state, audit, &[(key, value)]).await?;
+    Ok(())
+}
+
 /// Writes the values that differ from `.env`, applies the admin login to
 /// its account and returns how many changed.
 async fn apply(

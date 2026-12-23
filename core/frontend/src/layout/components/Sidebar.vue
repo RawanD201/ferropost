@@ -62,7 +62,8 @@
 
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { useMenuStore, useGlobalStore } from '@/store'
+import { useMenuStore, useGlobalStore, useUserStore } from '@/store'
+import { canOpenSection } from '@/router/access'
 import { menuList } from '@/router/router'
 import { getVersionInfo } from '@/api/modules/settings'
 import { isObject } from '@/utils'
@@ -76,6 +77,7 @@ const route = useRoute()
 const menuStore = useMenuStore()
 const globalStore = useGlobalStore()
 const { isCollapse } = storeToRefs(globalStore)
+const { account } = storeToRefs(useUserStore())
 
 const version = ref('')
 
@@ -84,6 +86,7 @@ const activeKey = computed(() => String(route.meta?.key || ''))
 const groups = computed(() => {
 	const items = menuStore.menuList
 		.filter(menu => menu.meta && !menu.meta.hidden)
+		.filter(menu => canOpenSection(account.value?.pages || ['/'], menu.path))
 		.map(menu => ({
 			key: String(menu.meta?.key || ''),
 			name: String(menu.children?.[0]?.name || ''),

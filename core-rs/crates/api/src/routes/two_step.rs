@@ -102,13 +102,13 @@ async fn code_right(state: &AppState, account_id: i64, code: &str) -> Result<boo
 
 /// Attempts counted under several names (the client, the account): taken
 /// before anything is checked, as for passwords.
-struct Attempts<'a> {
+pub(super) struct Attempts<'a> {
     state: &'a AppState,
     counters: Vec<(String, i64, i64)>,
 }
 
 impl<'a> Attempts<'a> {
-    async fn take(
+    pub(super) async fn take(
         state: &'a AppState,
         lang: &str,
         client: &str,
@@ -165,7 +165,7 @@ impl<'a> Attempts<'a> {
         Ok(())
     }
 
-    async fn passed(&self) -> Result<(), ApiError> {
+    pub(super) async fn passed(&self) -> Result<(), ApiError> {
         for (name, ..) in &self.counters {
             tokens::clear_login_failures(&self.state.store.redis, name)
                 .await
@@ -223,7 +223,10 @@ async fn second_step(
 }
 
 /// The caller's own account; refused with an API token.
-async fn own_account(state: &AppState, user: &CurrentUser) -> Result<LoginAccount, ApiError> {
+pub(super) async fn own_account(
+    state: &AppState,
+    user: &CurrentUser,
+) -> Result<LoginAccount, ApiError> {
     if user.api_token {
         return Err(ApiError::Forbidden);
     }
@@ -289,7 +292,7 @@ fn qr_image(text: &str) -> anyhow::Result<String> {
 }
 
 /// Checks the caller's password again.
-async fn confirm_password(
+pub(super) async fn confirm_password(
     state: &AppState,
     lang: &str,
     attempts: &Attempts<'_>,
