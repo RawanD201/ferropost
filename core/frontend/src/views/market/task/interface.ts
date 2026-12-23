@@ -19,6 +19,8 @@ export interface Task {
 	is_record: number
 	unsubscribe: number
 	threads: number
+	/** Most messages per hour; 0 for no limit */
+	emails_per_hour: number
 	etypes: string
 	track_open: number
 	track_click: number

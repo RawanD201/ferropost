@@ -22,7 +22,7 @@ const SKIPPED: i16 = 4;
 const COLUMNS: &str = "id, task_name, addresser, COALESCE(subject, '') AS subject,
     COALESCE(full_name, '') AS full_name, recipient_count, task_process::int AS task_process,
     pause::int AS pause, template_id, is_record::int AS is_record,
-    unsubscribe::int AS unsubscribe, threads, track_open::int AS track_open,
+    unsubscribe::int AS unsubscribe, threads, emails_per_hour, track_open::int AS track_open,
     track_click::int AS track_click, start_time, create_time, update_time,
     COALESCE(remark, '') AS remark, active::int AS active, add_type::int AS add_type,
     sends_count, delivered_count, bounced_count, deferred_count, stats_update_time, group_id,
@@ -294,6 +294,7 @@ pub struct NewTask<'a> {
     pub is_record: i32,
     pub unsubscribe: i32,
     pub threads: i32,
+    pub emails_per_hour: i32,
     pub track_open: i32,
     pub track_click: i32,
     pub start_time: i32,
@@ -317,9 +318,9 @@ pub async fn create(
         "INSERT INTO email_tasks (task_name, addresser, subject, full_name, recipient_count,
              task_process, pause, template_id, is_record, unsubscribe, threads, track_open,
              track_click, start_time, create_time, update_time, active, remark, add_type,
-             group_id, tag_ids, tag_logic)
+             group_id, tag_ids, tag_logic, emails_per_hour)
          VALUES ($1, $2, $3, $4, 0, 0, 0, $5, $6, $7, $8, $9, $10, $11, $12, $12, 1, $13, 0,
-                 $14, $15, $16)
+                 $14, $15, $16, $17)
          RETURNING id",
     )
     .bind(format!("task_{}", t.now))
@@ -338,6 +339,7 @@ pub async fn create(
     .bind(t.audience.group_id)
     .bind(format_tag_ids(t.audience.tag_ids))
     .bind(t.tag_logic)
+    .bind(t.emails_per_hour)
     .fetch_one(&mut *tx)
     .await?;
     if let Some(warmup_id) = t.warmup_id {
@@ -362,6 +364,7 @@ pub struct TaskChanges {
     pub template_id: Option<i32>,
     pub unsubscribe: Option<i32>,
     pub threads: Option<i32>,
+    pub emails_per_hour: Option<i32>,
     pub start_time: Option<i32>,
     pub tag_ids: Option<Vec<i32>>,
     pub tag_logic: Option<String>,
@@ -407,7 +410,7 @@ pub async fn update(
             template_id = COALESCE($6, template_id), unsubscribe = COALESCE($7, unsubscribe),
             threads = COALESCE($8, threads), start_time = COALESCE($9, start_time),
             tag_ids = COALESCE($10, tag_ids), tag_logic = COALESCE($11, tag_logic),
-            update_time = $12
+            emails_per_hour = COALESCE($13, emails_per_hour), update_time = $12
           WHERE id = $1",
     )
     .bind(task.id)
@@ -422,6 +425,7 @@ pub async fn update(
     .bind(&tag_ids)
     .bind(&c.tag_logic)
     .bind(now)
+    .bind(c.emails_per_hour)
     .execute(&mut *tx)
     .await?;
 
@@ -743,6 +747,16 @@ pub async fn claim(pg: &PgPool, task_id: i32, limit: i64, now: i64) -> Result<Ve
     .await?;
     rows.sort_unstable();
     Ok(rows)
+}
+
+/// When the campaign last sent a message.
+pub async fn last_sent(pg: &PgPool, task_id: i32) -> Result<Option<i64>> {
+    Ok(sqlx::query_scalar(
+        "SELECT MAX(sent_time)::bigint FROM recipient_info WHERE task_id = $1 AND is_sent = 1",
+    )
+    .bind(task_id)
+    .fetch_one(pg)
+    .await?)
 }
 
 /// Which of `emails` may be mailed now as members of the group: confirmed,

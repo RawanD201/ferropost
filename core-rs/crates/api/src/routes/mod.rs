@@ -8,6 +8,7 @@ mod languages;
 mod operation_log;
 pub(crate) mod settings;
 mod sign_in;
+mod two_step;
 
 use ferropost_askai::routes::askai;
 use ferropost_audience::routes::{
@@ -71,6 +72,7 @@ pub fn router(state: AppState) -> Router<AppState> {
     let signed_in = Router::new()
         .merge(languages::signed_in_routes())
         .merge(sign_in::signed_in_routes())
+        .merge(two_step::signed_in_routes())
         .route_layer(from_fn_with_state(state, auth::require_auth));
 
     // Public routes: reached by recipients and other servers, not the console.
@@ -80,6 +82,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(subscription_form::routes())
         .merge(languages::public_routes())
         .merge(sign_in::public_routes())
+        .merge(two_step::public_routes())
         // Only for the routes above: the ones below read no body, or check
         // who sent it.
         .route_layer(from_fn(crate::body::small_body))

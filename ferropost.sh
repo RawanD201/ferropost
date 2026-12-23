@@ -583,6 +583,17 @@ MODIFY_ADMIN_PASSWORD() {
 }
 
 
+# Turn two-step sign-in to the console off: the phone and the recovery codes
+# are gone. Whoever can run this has the server anyway.
+TWO_STEP_OFF() {
+    local answer
+    read -r -p "Sign in to the console with the password only from now on? (yes/no): " answer
+    [ "${answer}" = "yes" ] || { echo "Cancelled!"; exit 1; }
+    echo "DELETE FROM account_two_step;" | Psql -q >/dev/null || Red_Error "Two-step sign-in is still on, see the message above."
+    echo -e "\033[32mTwo-step sign-in is off.\033[0m Turn it on again in the console under its settings."
+}
+
+
 # Modify Safe entrance
 MODIFY_SAFE_ENTRANCE() { 
 
@@ -1313,6 +1324,7 @@ SHOW_HELP() {
         echo "  change-tz                 - Modify Ferropost time zone: $0 change-tz"
         echo "  change-user               - Modify Ferropost Administrator user: $0 change-user"
         echo "  change-password           - Modify Ferropost Administrator password: $0 change-password"
+        echo "  two-step-off              - Turn two-step sign-in off when the phone is lost: $0 two-step-off"
         echo "  change-safe-path          - Modify Ferropost security entrance path: $0 change-safe-path"
         echo "  change-apply-ssl-port     - Modify Ferropost apply ssl port: $0 change-apply-ssl-port"
         echo "  start                     - Start Ferropost: $0 start"
@@ -1392,6 +1404,9 @@ case "$1" in
         ;;
     MODIFY_ADMIN_PASSWORD|modify_password|change-password)
         MODIFY_ADMIN_PASSWORD "$@"
+        ;;
+    TWO_STEP_OFF|two-step-off)
+        TWO_STEP_OFF
         ;;
     MODIFY_SAFE_ENTRANCE|modify_safe_path|change-safe-path)
         MODIFY_SAFE_ENTRANCE "$@"

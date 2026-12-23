@@ -5286,6 +5286,10 @@
          "threads": {
           "type": "integer"
          },
+         "emails_per_hour": {
+          "type": "integer",
+          "description": "Most messages per hour, evenly spread; 0 for no limit."
+         },
          "track_open": {
           "type": "integer"
          },
@@ -5743,6 +5747,10 @@
          },
          "threads": {
           "type": "integer"
+         },
+         "emails_per_hour": {
+          "type": "integer",
+          "description": "Most messages per hour, evenly spread; 0 for no limit."
          },
          "start_time": {
           "type": "integer"
@@ -7946,6 +7954,39 @@
          },
          "validate_code": {
           "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "login"
+    ],
+    "security": []
+   }
+  },
+  "/api/login/two_step": {
+   "post": {
+    "summary": "Second step",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ticket": {
+          "type": "string",
+          "description": "`two_step` of the answer to `/api/login`."
+         },
+         "code": {
+          "type": "string",
+          "description": "Six digits of the authenticator app, or a recovery code."
          }
         }
        }
@@ -10552,6 +10593,125 @@
     },
     "tags": [
      "tags"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/two_step/disable": {
+   "post": {
+    "summary": "Disable",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "password": {
+          "type": "string"
+         },
+         "code": {
+          "type": "string",
+          "description": "Six digits of the authenticator app, or a recovery code."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "two_step"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/two_step/enable": {
+   "post": {
+    "summary": "Enable",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "code": {
+          "type": "string",
+          "description": "The first code of the app."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "two_step"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/two_step/setup": {
+   "post": {
+    "summary": "Setup",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "password": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "two_step"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/two_step/status": {
+   "get": {
+    "summary": "Status",
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "two_step"
     ],
     "security": [
      {

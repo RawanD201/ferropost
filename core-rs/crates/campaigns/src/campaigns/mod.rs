@@ -142,25 +142,39 @@ async fn worker(
     running.lock().expect("running set").remove(&task_id);
 }
 
-/// Spaces submissions to 20 per second per thread.
+/// A longer time between messages is waited out before claiming the next, so
+/// that a pause or an edit takes effect meanwhile.
+const LONG_INTERVAL: Duration = Duration::from_secs(1);
+/// How often the campaign is read again then.
+const RECHECK: Duration = Duration::from_secs(5);
+
+/// Spaces submissions ([`Task::send_interval`]).
 #[derive(Default)]
 struct Pace {
     interval: Duration,
-    next: Option<Instant>,
+    last: Option<Instant>,
 }
 
 impl Pace {
-    fn set_rate(&mut self, per_second: u32) {
-        self.interval = Duration::from_secs(1) / per_second.max(1);
+    /// Time left until the next message may go.
+    fn left(&self) -> Duration {
+        self.last.map_or(Duration::ZERO, |last| {
+            (last + self.interval).saturating_duration_since(Instant::now())
+        })
     }
 
     async fn wait(&mut self) {
-        let now = Instant::now();
-        let at = self.next.unwrap_or(now).max(now);
-        if at > now {
-            tokio::time::sleep_until(at).await;
+        let at = Instant::now() + self.left();
+        tokio::time::sleep_until(at).await;
+        self.last = Some(at);
+    }
+
+    /// How many recipients to claim at once, `most` when sending fast.
+    fn batch(&self, most: i64) -> i64 {
+        if self.interval.is_zero() {
+            return most;
         }
-        self.next = Some(at + self.interval);
+        ((RECHECK.as_secs_f64() / self.interval.as_secs_f64()) as i64).clamp(1, most)
     }
 }
 
@@ -308,6 +322,7 @@ async fn run(
     let pg = &state.store.pg;
     let mut mailer: Option<(String, usize, Submitter)> = None;
     let mut pace = Pace::default();
+    let mut resumed = false;
     let mut health = Health::default();
     let mut held = Held::default();
     let mut rng = rand::make_rng::<rand::rngs::StdRng>();
@@ -342,7 +357,15 @@ async fn run(
             },
         };
         mailer = Some((task.addresser.clone(), concurrency, current.clone()));
-        pace.set_rate(concurrency as u32 * 20);
+        pace.interval = task.send_interval();
+        if !resumed && pace.interval > LONG_INTERVAL {
+            // Pausing or restarting must not send one more at once.
+            let ago = store::last_sent(pg, task_id).await?.map(|at| now - at);
+            pace.last = ago.and_then(|secs| {
+                Instant::now().checked_sub(Duration::from_secs(secs.max(0) as u64))
+            });
+        }
+        resumed = true;
 
         if let Some(since) = health.down {
             while let Some(joined) = in_flight.join_next().await {
@@ -388,6 +411,18 @@ async fn run(
             health.deferrals = CIRCUIT_BREAKER - 1;
             continue;
         }
+        let left = pace.left();
+        if pace.interval > LONG_INTERVAL && !left.is_zero() {
+            let mut stop = shutdown.clone();
+            tokio::select! {
+                () = tokio::time::sleep(left.min(RECHECK)) => {}
+                _ = stop.changed() => return Ok(()),
+            }
+            while let Some(joined) = in_flight.try_join_next() {
+                health.note(joined);
+            }
+            continue;
+        }
         // Read before every batch, so a campaign can never outrun limits
         // that were set after its worker started.
         let warmup_ip = match store::warmup_ip(pg, task_id).await? {
@@ -399,7 +434,7 @@ async fn run(
             None => None,
         };
 
-        let limit = (concurrency * 4).clamp(10, 200) as i64;
+        let limit = pace.batch((concurrency * 4).clamp(10, 200) as i64);
         let mut batch = store::claim(pg, task_id, limit, now).await?;
         if batch.is_empty() {
             while let Some(joined) = in_flight.join_next().await {
@@ -585,6 +620,27 @@ mod tests {
         assert!(!health.must_wait() && health.refusing.is_none());
         health.note(Ok(Outcome::Failed));
         assert_eq!(health.failures, 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn paced_messages() {
+        let mut pace = Pace {
+            interval: Duration::from_secs(600),
+            last: None,
+        };
+        assert_eq!(pace.batch(20), 1);
+        let start = Instant::now();
+        pace.wait().await;
+        assert_eq!(start.elapsed(), Duration::ZERO, "the first goes at once");
+        assert_eq!(pace.left(), Duration::from_secs(600));
+        pace.wait().await;
+        assert_eq!(start.elapsed(), Duration::from_secs(600));
+        // A higher limit counts from the last message.
+        pace.interval = Duration::from_millis(500);
+        assert_eq!(pace.batch(20), 10);
+        assert_eq!(pace.left(), Duration::from_millis(500));
+        pace.interval = Duration::from_millis(10);
+        assert_eq!(pace.batch(20), 20);
     }
 
     #[test]

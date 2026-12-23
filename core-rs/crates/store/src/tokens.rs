@@ -13,6 +13,8 @@ const LOGIN_FAILURES_PREFIX: &str = "ferropost:login-failures:";
 /// Logins being checked plus failed ones: what the lock counts.
 const LOGIN_ATTEMPTS_PREFIX: &str = "ferropost:login-attempts:";
 const CAPTCHA_PREFIX: &str = "ferropost:captcha:";
+/// Sign-ins whose password was right and whose code is still to come.
+const TWO_STEP_PREFIX: &str = "ferropost:two-step:";
 
 pub async fn is_revoked(redis: &RedisClient, jti: &str) -> Result<bool> {
     let count: i64 = redis.exists(format!("{REVOKED_PREFIX}{jti}")).await?;
@@ -157,4 +159,33 @@ pub async fn store_captcha(
 /// The captcha's answer, which can be used once.
 pub async fn take_captcha(redis: &RedisClient, id: &str) -> Result<Option<String>> {
     Ok(redis.getdel(format!("{CAPTCHA_PREFIX}{id}")).await?)
+}
+
+/// Remembers a sign-in that waits for its second step.
+pub async fn store_two_step(
+    redis: &RedisClient,
+    ticket: &str,
+    account: &str,
+    ttl_secs: i64,
+) -> Result<()> {
+    let _: () = redis
+        .set(
+            format!("{TWO_STEP_PREFIX}{ticket}"),
+            account,
+            Some(Expiration::EX(ttl_secs)),
+            None,
+            false,
+        )
+        .await?;
+    Ok(())
+}
+
+pub async fn two_step(redis: &RedisClient, ticket: &str) -> Result<Option<String>> {
+    Ok(redis.get(format!("{TWO_STEP_PREFIX}{ticket}")).await?)
+}
+
+/// Ends a waiting sign-in. `false` when it had ended already.
+pub async fn end_two_step(redis: &RedisClient, ticket: &str) -> Result<bool> {
+    let gone: i64 = redis.del(format!("{TWO_STEP_PREFIX}{ticket}")).await?;
+    Ok(gone > 0)
 }

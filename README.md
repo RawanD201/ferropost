@@ -43,6 +43,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Templates from a drag-and-drop editor, your own HTML, or a chat with an AI model (needs your own provider account)
 - Send API for transactional mail, with a key per application
 - Open, click and bounce statistics per campaign and per mailbox provider
+- An hourly sending limit per campaign, spread evenly over the hour
 - IP warmup that limits how much a new sending address sends
 
 **Contacts**
@@ -64,6 +65,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 
 **Administration**
 
+- Two-step sign-in with an authenticator app and recovery codes
 - Hidden sign-in path, IP allowlist, limits on failed sign-ins, and fail2ban
 - Activity log, server logs, service status and the send queue
 - Console in English, Chinese and Japanese, with a light and a dark theme
@@ -179,6 +181,7 @@ The installer adds the `ferropost` command. Run it as root; without arguments it
 | `ferropost log-container core 100` | Show the last 100 lines of a container's output |
 | `ferropost log-file postfix 100` | Show the last 100 lines of a log file: `core`, `core-access`, `core-error`, `postfix`, `dovecot`, `rspamd` or `fail2ban` |
 | `ferropost change-user`, `change-password` | Change the administrator's login |
+| `ferropost two-step-off` | Turn two-step sign-in off if you lost the phone and the recovery codes |
 | `ferropost change-safe-path` | Change the sign-in path |
 | `ferropost change-port` | Change the console's HTTPS port |
 | `ferropost change-tz` | Change the time zone |

@@ -9,11 +9,14 @@ const { t } = i18n.global
  * @returns
  */
 export const login = (params: { username: string; password: string }) => {
-	return instance.post('/login', params, {
-		fetchOptions: {
-			successMessage: true,
-		},
-	})
+	return instance.post('/login', params)
+}
+
+/**
+ * @description The second step, when the answer to `login` has `two_step`
+ */
+export const loginTwoStep = (params: { ticket: string; code: string }) => {
+	return instance.post('/login/two_step', params)
 }
 
 /**

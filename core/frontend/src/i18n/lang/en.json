@@ -131,7 +131,14 @@
 			"captchaRequired": "Please enter the verification code"
 		},
 		"title": "Welcome back",
-		"subtitle": "Sign in to manage your mail server and campaigns."
+		"subtitle": "Sign in to manage your mail server and campaigns.",
+		"twoStep": {
+			"title": "Enter your code",
+			"subtitle": "Open your authenticator app and type the six digits it shows.",
+			"code": "Code",
+			"back": "Back",
+			"lost": "No phone at hand? Type one of your recovery codes instead."
+		}
 	},
 	"user": {
 		"logout": {
@@ -370,7 +377,11 @@
 				"unsubscribeTip": "Add a link to the end of the mail",
 				"sendTimeLater": "At a set time",
 				"submitNow": "Send campaign",
-				"submitLater": "Schedule campaign"
+				"submitLater": "Schedule campaign",
+				"hourlyLimit": "Hourly limit",
+				"hourlyNone": "No limit",
+				"hourlyCustom": "Emails per hour",
+				"hourlyDuration": "The whole group takes about {time}"
 			},
 			"createGroup": {
 				"title": "Add group",
@@ -1671,6 +1682,25 @@
 				"years": "{n} years",
 				"year": "1 year",
 				"forever": "Keep everything"
+			},
+			"twoStep": {
+				"title": "Two-step sign-in",
+				"help": "Asks for a code from an app on your phone after the password, so a stolen password is not enough.",
+				"on": "On",
+				"off": "Off",
+				"setUp": "Set up",
+				"turnOn": "Turn on",
+				"turnOff": "Turn off",
+				"next": "Next",
+				"recoveryLeft": "Recovery codes left: {count}",
+				"password": "Your present password",
+				"scan": "Scan this picture with an authenticator app, then type the code the app shows.",
+				"qr": "QR code for the authenticator app",
+				"secret": "Or type this key into the app:",
+				"code": "Code from the app",
+				"codeOrRecovery": "Code from the app, or a recovery code",
+				"recoveryOnce": "Keep these recovery codes in a safe place, they are shown only now. Each one signs you in once if you lose your phone.",
+				"saved": "I have saved them"
 			}
 		},
 		"api": {

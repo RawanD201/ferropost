@@ -131,7 +131,14 @@
 			"captchaRequired": "请输入验证码"
 		},
 		"title": "欢迎回来",
-		"subtitle": "登录以管理您的邮件服务器和营销活动。"
+		"subtitle": "登录以管理您的邮件服务器和营销活动。",
+		"twoStep": {
+			"title": "输入验证码",
+			"subtitle": "打开身份验证器应用，输入显示的六位数字。",
+			"code": "验证码",
+			"back": "返回",
+			"lost": "手机不在身边？请输入一个恢复码。"
+		}
 	},
 	"user": {
 		"logout": {
@@ -370,7 +377,11 @@
 				"unsubscribeTip": "在邮件末尾添加链接",
 				"sendTimeLater": "指定时间",
 				"submitNow": "发送营销活动",
-				"submitLater": "定时发送"
+				"submitLater": "定时发送",
+				"hourlyLimit": "每小时上限",
+				"hourlyNone": "不限制",
+				"hourlyCustom": "每小时邮件数",
+				"hourlyDuration": "发送给整个群组约需 {time}"
 			},
 			"createGroup": {
 				"title": "添加分组",
@@ -1671,6 +1682,25 @@
 				"years": "{n} 年",
 				"year": "1 年",
 				"forever": "全部保留"
+			},
+			"twoStep": {
+				"title": "两步登录",
+				"help": "输入密码后还需要手机应用中的验证码，仅凭被盗的密码无法登录。",
+				"on": "已开启",
+				"off": "未开启",
+				"setUp": "设置",
+				"turnOn": "开启",
+				"turnOff": "关闭",
+				"next": "下一步",
+				"recoveryLeft": "剩余恢复码：{count}",
+				"password": "当前密码",
+				"scan": "用身份验证器应用扫描此图片，然后输入应用显示的验证码。",
+				"qr": "身份验证器应用的二维码",
+				"secret": "或在应用中输入此密钥：",
+				"code": "应用中的验证码",
+				"codeOrRecovery": "应用中的验证码或恢复码",
+				"recoveryOnce": "请妥善保存这些恢复码，它们只显示这一次。手机丢失时，每个恢复码可登录一次。",
+				"saved": "我已保存"
 			}
 		},
 		"api": {

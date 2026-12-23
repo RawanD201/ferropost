@@ -2,6 +2,7 @@
 //! contact group when it was created.
 
 use std::sync::LazyLock;
+use std::time::Duration;
 
 use regex::Regex;
 
@@ -24,6 +25,9 @@ pub mod recipient {
     pub const FAILED: i32 = 3;
 }
 
+/// Highest hourly limit a campaign takes.
+pub const MAX_EMAILS_PER_HOUR: i64 = 1_000_000;
+
 /// Consecutive submission failures that pause a campaign.
 pub const CIRCUIT_BREAKER: u32 = 10;
 
@@ -43,6 +47,8 @@ pub struct Task {
     pub is_record: i32,
     pub unsubscribe: i32,
     pub threads: i32,
+    /// Most messages per hour, evenly spread; 0 for no limit.
+    pub emails_per_hour: i32,
     pub track_open: i32,
     pub track_click: i32,
     pub start_time: i32,
@@ -65,6 +71,16 @@ pub struct Task {
 impl Task {
     pub fn tag_ids(&self) -> Vec<i32> {
         parse_tag_ids(&self.tag_ids)
+    }
+
+    /// Time from one message to the next: 20 per second per thread, or as the
+    /// hourly limit asks.
+    pub fn send_interval(&self) -> Duration {
+        let fastest = Duration::from_secs(1) / (self.concurrency() as u32 * 20);
+        match u32::try_from(self.emails_per_hour) {
+            Ok(limit) if limit > 0 => fastest.max(Duration::from_secs(3600) / limit),
+            _ => fastest,
+        }
     }
 
     /// Concurrent submissions (6 when unset).
@@ -170,6 +186,23 @@ pub fn one_click_url(base: &str, jwt: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn send_intervals() {
+        let task = |threads, emails_per_hour| Task {
+            threads,
+            emails_per_hour,
+            ..Task::default()
+        };
+        assert_eq!(task(5, 0).send_interval(), Duration::from_millis(10));
+        assert_eq!(task(5, 6).send_interval(), Duration::from_secs(600));
+        assert_eq!(task(5, 7200).send_interval(), Duration::from_millis(500));
+        assert_eq!(
+            task(1, 1_000_000).send_interval(),
+            Duration::from_millis(50),
+            "never faster than the threads allow"
+        );
+    }
 
     #[test]
     fn tag_ids_round_trip() {

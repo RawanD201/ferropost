@@ -11,7 +11,9 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
-use ferropost_domain::campaigns::{Task, emails_per_minute, list_progress, status};
+use ferropost_domain::campaigns::{
+    MAX_EMAILS_PER_HOUR, Task, emails_per_minute, list_progress, status,
+};
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::groups::TagLogic;
 use ferropost_domain::paging::Page;
@@ -121,6 +123,8 @@ struct TaskDetail {
     is_record: i32,
     unsubscribe: i32,
     threads: i32,
+    /// Most messages per hour; 0 for no limit.
+    emails_per_hour: i32,
     track_open: i32,
     track_click: i32,
     start_time: i32,
@@ -258,6 +262,7 @@ async fn list(
                 is_record: t.is_record,
                 unsubscribe: t.unsubscribe,
                 threads: t.threads,
+                emails_per_hour: t.emails_per_hour,
                 track_open: t.track_open,
                 track_click: t.track_click,
                 start_time: t.start_time,
@@ -299,6 +304,8 @@ struct TaskInfo {
     is_record: i32,
     unsubscribe: i32,
     threads: i32,
+    /// Most messages per hour; 0 for no limit.
+    emails_per_hour: i32,
     track_open: i32,
     track_click: i32,
     start_time: i32,
@@ -340,6 +347,7 @@ impl From<Task> for TaskInfo {
             is_record: t.is_record,
             unsubscribe: t.unsubscribe,
             threads: t.threads,
+            emails_per_hour: t.emails_per_hour,
             track_open: t.track_open,
             track_click: t.track_click,
             start_time: t.start_time,
@@ -411,6 +419,9 @@ struct CreateBody {
     unsubscribe: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
     threads: Option<i64>,
+    /// Most messages per hour, evenly spread; 0 for no limit.
+    #[serde(default, deserialize_with = "opt_i64")]
+    emails_per_hour: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
     track_open: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
@@ -443,6 +454,17 @@ fn tag_ids(values: &[i64]) -> Result<Vec<i32>, ApiError> {
 pub(super) fn int_field(field: &str, value: i64) -> Result<i32, ApiError> {
     i32::try_from(value)
         .map_err(|_| ApiError::Validation(format!("The {field} value `{value}` is out of range")))
+}
+
+/// The most messages a campaign may send per hour; `None` when absent.
+fn hourly_limit(value: Option<i64>) -> Result<Option<i32>, ApiError> {
+    match value {
+        Some(v) if !(0..=MAX_EMAILS_PER_HOUR).contains(&v) => Err(ApiError::Validation(format!(
+            "The emails_per_hour value `{v}` must be between 0 and {MAX_EMAILS_PER_HOUR}"
+        ))),
+        Some(v) => int_field("emails_per_hour", v).map(Some),
+        None => Ok(None),
+    }
 }
 
 /// The warmup of this server's IP, started if needed. Without a known IP
@@ -495,6 +517,7 @@ async fn create(
             "The threads value `{threads}` must be equal or greater than 0"
         )));
     }
+    let emails_per_hour = hourly_limit(body.emails_per_hour)?;
     validate::optional_str_in("tag_logic", &body.tag_logic, &["AND", "OR", "NOT"])?;
     let tag_logic = body
         .tag_logic
@@ -536,6 +559,7 @@ async fn create(
             is_record: is_record as i32,
             unsubscribe: unsubscribe as i32,
             threads: int_field("threads", threads)?,
+            emails_per_hour: emails_per_hour.unwrap_or(0),
             track_open: track_open as i32,
             track_click: track_click as i32,
             start_time: int_field("start_time", start_time)?,
@@ -586,6 +610,9 @@ struct UpdateBody {
     warmup: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
     threads: Option<i64>,
+    /// Most messages per hour, evenly spread; 0 for no limit.
+    #[serde(default, deserialize_with = "opt_i64")]
+    emails_per_hour: Option<i64>,
     #[serde(default, deserialize_with = "opt_i64")]
     start_time: Option<i64>,
     #[serde(default, deserialize_with = "some_i64_list")]
@@ -621,6 +648,7 @@ async fn update(
             "The threads value `{t}` must be equal or greater than 0"
         )));
     }
+    let emails_per_hour = hourly_limit(body.emails_per_hour)?;
     validate::optional_str_in("tag_logic", &body.tag_logic, &["AND", "OR", "NOT"])?;
 
     let non_empty = |v: &Option<String>| v.clone().filter(|s| !s.trim().is_empty());
@@ -635,11 +663,8 @@ async fn update(
             .map(|t| int_field("template_id", t))
             .transpose()?,
         unsubscribe: body.unsubscribe.map(|v| v as i32),
-        threads: body
-            .threads
-            .filter(|t| *t > 0)
-            .map(|t| int_field("threads", t))
-            .transpose()?,
+        threads: body.threads.map(|t| int_field("threads", t)).transpose()?,
+        emails_per_hour,
         start_time: body
             .start_time
             .filter(|t| *t > 0)
@@ -656,6 +681,7 @@ async fn update(
         && changes.template_id.is_none()
         && changes.unsubscribe.is_none()
         && changes.threads.is_none()
+        && changes.emails_per_hour.is_none()
         && changes.start_time.is_none()
         && changes.tag_ids.is_none()
         && changes.tag_logic.is_none()

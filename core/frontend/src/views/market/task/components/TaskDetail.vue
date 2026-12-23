@@ -36,6 +36,9 @@
 			<n-descriptions-item :label="$t('market.task.detail.threads')">
 				{{ row.threads === 0 ? $t('market.task.detail.auto') : row.threads }}
 			</n-descriptions-item>
+			<n-descriptions-item :label="$t('market.task.edit.hourlyLimit')">
+				{{ row.emails_per_hour || $t('market.task.edit.hourlyNone') }}
+			</n-descriptions-item>
 			<n-descriptions-item :label="$t('market.task.detail.remark')">
 				{{ row.remark || '--' }}
 			</n-descriptions-item>

@@ -16,7 +16,7 @@ vi.mock('@/i18n', () => ({
   },
 }))
 
-import { login, logout, getValidateCode } from './user'
+import { login, loginTwoStep, logout, getValidateCode } from './user'
 
 describe('user API', () => {
   beforeEach(() => {
@@ -26,9 +26,13 @@ describe('user API', () => {
   it('login calls POST /login with credentials', () => {
     const params = { username: 'admin', password: 'pass' }
     login(params)
-    expect(mockPost).toHaveBeenCalledWith('/login', params, expect.objectContaining({
-      fetchOptions: expect.objectContaining({ successMessage: true }),
-    }))
+    expect(mockPost).toHaveBeenCalledWith('/login', params)
+  })
+
+  it('loginTwoStep calls POST /login/two_step', () => {
+    const params = { ticket: 'abc', code: '123456' }
+    loginTwoStep(params)
+    expect(mockPost).toHaveBeenCalledWith('/login/two_step', params)
   })
 
   it('logout calls POST /logout with empty body', () => {

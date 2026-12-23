@@ -464,4 +464,33 @@ async fn delivery_problems() {
     for job in jobs {
         job.await.expect("job");
     }
+
+    // --- An hourly limit spreads the messages -----------------------------------
+    execute(
+        &h,
+        "INSERT INTO bm_contact_groups (id, name) VALUES (4, 'Slow')",
+    )
+    .await;
+    execute(
+        &h,
+        "INSERT INTO bm_contacts (email, group_id, active, status)
+         SELECT 'slow' || i || '@x.test', 4, 1, 1 FROM generate_series(1, 4) i",
+    )
+    .await;
+    let mut slow = create(now);
+    slow["group_id"] = json!(4);
+    slow["emails_per_hour"] = json!(3600);
+    let r = post(&app, "/api/batch_mail/task/create", auth, slow).await;
+    let id = r.body["data"]["id"].as_i64().expect("id");
+    let (stop, jobs) = spawn();
+    let sent = format!("SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 1");
+    until(&h, &sent, 1).await;
+    let first = std::time::Instant::now();
+    until(&h, &sent, 4).await;
+    let took = first.elapsed();
+    assert!(took > Duration::from_millis(2500), "3 more in {took:?}");
+    let _ = stop.send(true);
+    for job in jobs {
+        job.await.expect("job");
+    }
 }

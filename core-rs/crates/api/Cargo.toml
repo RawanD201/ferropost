@@ -27,6 +27,7 @@ hmac.workspace = true
 url.workspace = true
 ipnet.workspace = true
 pwhash.workspace = true
+qrcode.workspace = true
 rand.workspace = true
 reqwest.workspace = true
 serde.workspace = true

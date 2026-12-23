@@ -38,6 +38,8 @@ interface TaskAddParams {
 	warmup: number
 	unsubscribe: number
 	threads: number
+	/** Most messages per hour; 0 for no limit */
+	emails_per_hour: number
 	start_time: number
 	remark: string
 	tag_ids: number[]

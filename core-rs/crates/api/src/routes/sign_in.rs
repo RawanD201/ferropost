@@ -1,5 +1,6 @@
 //! Signing in and out: `login`, `aapanel/sso`, `logout`, `refresh-token`,
-//! `get_validate_code`. There are no account, role or permission routes.
+//! `get_validate_code`. There are no account, role or permission routes. The
+//! second step of an account that has one is in [`super::two_step`].
 //!
 //! Disabled accounts cannot sign in, refresh or keep using their tokens;
 //! logout also ends the refresh token, and a refresh token works once;
@@ -48,8 +49,8 @@ pub fn signed_in_routes() -> Router<AppState> {
     Router::new().route("/api/logout", post(logout))
 }
 
-const MAX_FAILURES: i64 = 5;
-const FAILURE_WINDOW_SECS: i64 = 300;
+pub(super) const MAX_FAILURES: i64 = 5;
+pub(super) const FAILURE_WINDOW_SECS: i64 = 300;
 const SSO_SKEW_SECS: i64 = 300;
 
 /// Compared against when the username does not exist, so both failures
@@ -67,7 +68,7 @@ struct AccountInfo {
 }
 
 #[derive(Serialize)]
-struct SignedIn {
+pub(super) struct SignedIn {
     #[serde(flatten)]
     tokens: TokenPair,
     #[serde(rename = "accountInfo")]
@@ -114,7 +115,7 @@ fn with_cookie(response: impl IntoResponse, cookie: Option<HeaderValue>) -> Resp
     response
 }
 
-fn redis_down(e: anyhow::Error) -> ApiError {
+pub(super) fn redis_down(e: anyhow::Error) -> ApiError {
     ApiError::Unavailable(format!("redis: {e:#}"))
 }
 
@@ -167,11 +168,35 @@ async fn login(
             return Err(err);
         }
     };
-    tokens::clear_login_failures(redis, &client)
+    if super::two_step::is_on(&state, account.account_id).await? {
+        // Earlier failures stay: this sign-in is not complete.
+        tokens::release_login(redis, &client)
+            .await
+            .map_err(redis_down)?;
+        let ticket = super::two_step::issue_ticket(&state, &account).await?;
+        return Ok(ApiResponse::ok(
+            tr("Enter the code from your authenticator app"),
+            serde_json::json!({ "two_step": ticket }),
+        )
+        .into_response());
+    }
+    complete(&state, &lang, &client, account, conn, audit).await
+}
+
+/// Signs in an account that has shown all it has to.
+pub(super) async fn complete(
+    state: &AppState,
+    lang: &str,
+    client: &str,
+    account: LoginAccount,
+    conn: Option<Extension<ConnInfo>>,
+    audit: Audit,
+) -> Result<Response, ApiError> {
+    tokens::clear_login_failures(&state.store.redis, client)
         .await
         .map_err(redis_down)?;
     let tls = conn.is_some_and(|c| c.0.tls);
-    let (signed_in, cookie) = sign_in(&state, account, tls).await?;
+    let (signed_in, cookie) = sign_in(state, account, tls).await?;
     audit
         .by(signed_in.account_info.id)
         .record_with(
@@ -181,7 +206,7 @@ async fn login(
         )
         .await;
     Ok(with_cookie(
-        ApiResponse::ok(tr("Login successful"), signed_in),
+        ApiResponse::ok(state.i18n.tr(lang, "Login successful", &[]), signed_in),
         cookie,
     ))
 }
@@ -220,10 +245,14 @@ async fn check_login(
     let hash = account
         .as_ref()
         .map_or_else(|| DUMMY_HASH.clone(), |a| a.password.clone());
-    let matches = tokio::task::spawn_blocking(move || pwhash::bcrypt::verify(password, &hash))
-        .await
-        .unwrap_or(false);
+    let matches = password_matches(password, hash).await;
     Ok(account.filter(|a| matches && a.status == 1))
+}
+
+pub(super) async fn password_matches(password: String, hash: String) -> bool {
+    tokio::task::spawn_blocking(move || pwhash::bcrypt::verify(password, &hash))
+        .await
+        .unwrap_or(false)
 }
 
 #[derive(Serialize)]

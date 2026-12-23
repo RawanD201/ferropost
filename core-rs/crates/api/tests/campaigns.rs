@@ -160,6 +160,11 @@ async fn campaigns() {
             "The tag_logic value `XOR` is not in acceptable range: AND,OR,NOT",
         ),
         (json!({"subject": ""}), 412, "The subject field is required"),
+        (
+            json!({"emails_per_hour": -1}),
+            412,
+            "The emails_per_hour value `-1` must be between 0 and 1000000",
+        ),
     ] {
         let r = post(
             &app,
@@ -337,6 +342,25 @@ async fn campaigns() {
         )
         .await;
         assert_eq!(r.body["msg"], msg);
+    }
+    // An hourly limit is kept when an update leaves it out, and 0 lifts it;
+    // 0 threads is the automatic speed.
+    for (change, limit, threads) in [
+        (json!({"emails_per_hour": 120}), 120, 7),
+        (json!({"remark": "y"}), 120, 7),
+        (json!({"emails_per_hour": 0, "threads": 0}), 0, 0),
+        (json!({"threads": 7}), 0, 7),
+    ] {
+        let mut body = change.clone();
+        body["task_id"] = json!(later);
+        let r = post(&app, "/api/batch_mail/task/update", auth, body).await;
+        assert_eq!(r.body["code"], 0, "{}", r.body);
+        let t = task(&app, auth, later).await;
+        assert_eq!(
+            (t["emails_per_hour"].clone(), t["threads"].clone()),
+            (json!(limit), json!(threads)),
+            "{change}"
+        );
     }
     sqlx::query("UPDATE email_tasks SET task_process = 1 WHERE id = $1")
         .bind(later as i32)

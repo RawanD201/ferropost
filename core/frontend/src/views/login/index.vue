@@ -6,10 +6,36 @@
 				<bt-logo :size="40" />
 				<span>Ferropost</span>
 			</div>
-			<h1 class="title">{{ t('login.title') }}</h1>
-			<p class="subtitle">{{ t('login.subtitle') }}</p>
+			<h1 class="title">{{ ticket ? t('login.twoStep.title') : t('login.title') }}</h1>
+			<p class="subtitle">{{ ticket ? t('login.twoStep.subtitle') : t('login.subtitle') }}</p>
 
-			<n-form ref="formRef" size="large" :show-require-mark="false" :model="form" :rules="rules">
+			<form v-if="ticket" class="second-step" @submit.prevent="handleSecondStep">
+				<n-input
+					ref="codeRef"
+					v-model:value="code"
+					size="large"
+					:placeholder="t('login.twoStep.code')"
+					:input-props="{
+						autocomplete: 'one-time-code',
+						spellcheck: false,
+						'aria-label': t('login.twoStep.code'),
+					}">
+				</n-input>
+				<n-button
+					attr-type="submit"
+					type="primary"
+					size="large"
+					:block="true"
+					:loading="loading"
+					:disabled="loading || !code.trim()">
+					{{ t('login.form.loginButton') }}
+				</n-button>
+				<n-button quaternary :block="true" @click="backToPassword">
+					{{ t('login.twoStep.back') }}
+				</n-button>
+				<p class="lost">{{ t('login.twoStep.lost') }}</p>
+			</form>
+			<n-form v-else ref="formRef" size="large" :show-require-mark="false" :model="form" :rules="rules">
 				<n-form-item :label="t('login.form.usernamePlaceholder')" path="username">
 					<n-input v-model:value="form.username" placeholder="" :input-props="{ autocomplete: 'username' }">
 					</n-input>
@@ -67,7 +93,7 @@
 import { REPOSITORY_URL } from '@/config/links'
 import { useUserStore } from '@/store'
 import { isObject } from '@/utils'
-import { getValidateCode, login } from '@/api/modules/user'
+import { getValidateCode, login, loginTwoStep } from '@/api/modules/user'
 
 const { t } = useI18n()
 
@@ -137,20 +163,57 @@ interface LoginResponse {
 	ttl: number
 }
 
+const signedIn = (res: LoginResponse) => {
+	userStore.setLoginInfo({
+		token: res.token,
+		refresh_token: res.refresh_token,
+		ttl: res.ttl,
+	})
+	router.push('/')
+}
+
+/** Set while the server waits for the second step */
+const ticket = ref('')
+
+const code = ref('')
+
+const codeRef = useTemplateRef('codeRef')
+
+const backToPassword = () => {
+	ticket.value = ''
+	code.value = ''
+	form.password = ''
+	form.validate_code = ''
+	getCode()
+}
+
+const handleSecondStep = async () => {
+	if (!code.value.trim() || loading.value) return
+	loading.value = true
+	try {
+		const res = await loginTwoStep({ ticket: ticket.value, code: code.value })
+		if (isObject<LoginResponse>(res)) signedIn(res)
+	} catch (error) {
+		code.value = ''
+		// The ticket has expired
+		if (isObject<{ code: number }>(error) && error.code === 409) backToPassword()
+	} finally {
+		loading.value = false
+	}
+}
+
 const handleLogin = async () => {
 	try {
 		await formRef.value?.validate()
 		loading.value = true
 		const res = await login(toRaw(form))
-		if (isObject<LoginResponse>(res)) {
-			userStore.setLoginInfo({
-				token: res.token,
-				refresh_token: res.refresh_token,
-				ttl: res.ttl,
-			})
-			setTimeout(() => {
-				router.push('/')
-			}, 1000)
+		if (isObject<{ two_step: string }>(res) && res.two_step) {
+			loading.value = false
+			ticket.value = res.two_step
+			await nextTick()
+			codeRef.value?.focus()
+		} else if (isObject<LoginResponse>(res)) {
+			signedIn(res)
 		}
 	} catch {
 		getCode()
@@ -215,6 +278,17 @@ getCode()
 	margin-bottom: 28px;
 	font-size: 14px;
 	color: var(--color-text-2);
+}
+
+.second-step {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.lost {
+	font-size: 12px;
+	color: var(--color-text-3);
 }
 
 .source {

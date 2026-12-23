@@ -25,7 +25,7 @@ const instance = axios.create({
 	},
 })
 
-const whitePathList = ['/login']
+const whitePathList = ['/login', '/login/two_step']
 
 // 存储所有请求的 AbortController
 const controllerStore = new Map<string, AbortController>()

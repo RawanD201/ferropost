@@ -33,6 +33,7 @@ import { useSettingsConfig } from './hooks/useSettingsConfig'
 
 import UsernameSettings from './components/UsernameSettings.vue'
 import PasswordSettings from './components/PasswordSettings.vue'
+import TwoStepSettings from './components/TwoStepSettings.vue'
 import SecurityPathSettings from './components/SecurityPathSettings.vue'
 import IpWhitelistSettings from './components/IpWhitelistSettings.vue'
 import DomainSettings from './components/DomainSettings.vue'
@@ -56,7 +57,13 @@ const sections = [
 	{
 		key: 'security',
 		icon: 'i-lucide-key-round',
-		parts: [UsernameSettings, PasswordSettings, SecurityPathSettings, IpWhitelistSettings],
+		parts: [
+			UsernameSettings,
+			PasswordSettings,
+			TwoStepSettings,
+			SecurityPathSettings,
+			IpWhitelistSettings,
+		],
 	},
 	{
 		key: 'network',

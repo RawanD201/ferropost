@@ -100,6 +100,31 @@
 								:max="100">
 							</n-input-number>
 						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.hourlyLimit')">
+							<div>
+								<div class="flex">
+									<n-radio-group
+										v-model:value="hourlyType"
+										class="lh-32px"
+										@update:value="handleUpdateHourly">
+										<n-radio :value="0">{{ $t('market.task.edit.hourlyNone') }}</n-radio>
+										<n-radio :value="1">{{ $t('market.task.edit.hourlyCustom') }}</n-radio>
+									</n-radio-group>
+									<n-input-number
+										v-if="hourlyType === 1"
+										v-model:value="form.emails_per_hour"
+										class="ml-16px w-140px"
+										:min="1"
+										:max="1000000"
+										:precision="0"
+										:input-props="{ 'aria-label': $t('market.task.edit.hourlyLimit') }">
+									</n-input-number>
+								</div>
+								<div v-if="hourlyDuration" class="text-desc">
+									{{ $t('market.task.edit.hourlyDuration', { time: hourlyDuration }) }}
+								</div>
+							</div>
+						</n-form-item>
 						<n-form-item :label="$t('market.task.edit.remark')" :show-feedback="false">
 							<n-input
 								v-model:value="form.remark"
@@ -175,7 +200,7 @@
 import { startOfDay } from 'date-fns'
 import { FormRules } from 'naive-ui'
 import { useGlobalStore } from '@/store'
-import { confirm, isObject, Message } from '@/utils'
+import { confirm, formatDurationHighest, isObject, Message } from '@/utils'
 import { getContactTagCount } from '@/api/modules/contacts/group'
 import { addTask, getTaskDetails, sendTestEmail, updateTask } from '@/api/modules/market/task'
 import { Task } from './interface'
@@ -211,6 +236,7 @@ const form = reactive({
 	unsubscribe: 1,
 	warmup: 0,
 	threads: 0,
+	emails_per_hour: 0 as number | null,
 	start_time: null as number | null,
 	remark: '',
 	tag_ids: [] as number[],
@@ -277,6 +303,8 @@ const recipientsCount = ref(0)
 
 const threadsType = ref(0)
 
+const hourlyType = ref(0)
+
 const sendTimeType = ref(0)
 
 const testEmail = ref('')
@@ -294,6 +322,17 @@ const handleUpdateThread = (val: number) => {
 		form.threads = 5
 	}
 }
+
+const handleUpdateHourly = (val: number) => {
+	form.emails_per_hour = val === 0 ? 0 : 500
+}
+
+/** How long the whole group takes at the chosen limit */
+const hourlyDuration = computed(() => {
+	if (!form.emails_per_hour || !recipientsCount.value) return ''
+	const seconds = (recipientsCount.value / form.emails_per_hour) * 3600
+	return formatDurationHighest(seconds).toLowerCase()
+})
 
 const isPastDay = (time: number) => time < startOfDay(new Date()).getTime()
 
@@ -394,6 +433,7 @@ const getParams = () => {
 		unsubscribe: form.unsubscribe,
 		warmup: form.warmup,
 		threads: form.threads,
+		emails_per_hour: form.emails_per_hour || 0,
 		start_time: Math.floor(startTime / 1000),
 		remark: form.remark,
 		tag_ids: form.tag_ids,
@@ -455,6 +495,8 @@ const initForm = async () => {
 		form.unsubscribe = res.unsubscribe
 		form.threads = res.threads
 		threadsType.value = res.threads === 0 ? 0 : 1
+		form.emails_per_hour = res.emails_per_hour
+		hourlyType.value = res.emails_per_hour === 0 ? 0 : 1
 		form.remark = res.remark
 		form.tag_logic = res.tag_logic || 'AND'
 		form.warmup = res.warmup
