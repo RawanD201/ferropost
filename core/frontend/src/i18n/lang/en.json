@@ -1180,7 +1180,7 @@
 			"validUntil": "Valid until {date}, {days} days left",
 			"free": {
 				"title": "Free certificate from Let's Encrypt",
-				"help": "Encrypts mail to and from this server. The A record of the mail server name must be in place first."
+				"help": "Encrypts mail to and from this server. The A record of the mail server name must be in place first, unless the domain is at the connected Cloudflare account."
 			},
 			"own": {
 				"title": "Your own certificate",
@@ -1322,6 +1322,33 @@
 		"empty": {
 			"title": "No domains yet",
 			"text": "Add the domain you want to send from. You then get the DNS records to set for it."
+		},
+		"cloudflare": {
+			"title": "Domain at Cloudflare",
+			"intro": "The missing records can be set there for you. You see every change first.",
+			"show": "Set at Cloudflare",
+			"notConnected": "Cloudflare is not connected yet. An administrator does this once, in the settings under Address and certificate.",
+			"connect": "Connect Cloudflare",
+			"otherAccount": "The connected Cloudflare account does not hold this domain, or its API token does not cover it.",
+			"nothing": "Cloudflare already has all these records. It can take a few minutes until they show up here.",
+			"pending": "Cloudflare still waits for this domain to use its name servers. The records count only after that.",
+			"review": "The records marked Add or Change will be saved at Cloudflare. All others stay as they are.",
+			"applied": "Saved records show up after a few minutes. Then check the records again.",
+			"apply": "Save {count} at Cloudflare",
+			"now": "Now: {value}",
+			"states": {
+				"add": "Add",
+				"change": "Change",
+				"manual": "Not changed",
+				"saved": "Saved",
+				"failed": "Refused"
+			},
+			"reasons": {
+				"other_zone": "This name belongs to another domain. Set it there.",
+				"alias": "This name is an alias (CNAME). Remove the alias first, or choose another mail server name.",
+				"several": "There are several records of this kind. Keep one, then try again.",
+				"other_mail": "Another service receives this domain's mail. To receive it here, replace its MX records yourself, or turn off receiving for this domain."
+			}
 		}
 	},
 	"mailbox": {
@@ -1762,6 +1789,17 @@
 				"never": "Never delete",
 				"confirmTitle": "Delete old mail",
 				"confirm": "Mail that is already older than this is deleted for good within a day, in every mailbox."
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "For domains whose DNS is at Cloudflare. Their mail records are then set with one click, and free certificates work without port 80.",
+				"connected": "Connected",
+				"disconnect": "Disconnect",
+				"disconnectContent": "The DNS records stay as they are. Certificates are then requested through port 80 again.",
+				"token": "API token",
+				"connect": "Connect",
+				"hint": "The token needs the permissions Zone Read and DNS Edit for your domains.",
+				"create": "Create a token at Cloudflare"
 			}
 		},
 		"api": {

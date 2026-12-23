@@ -38,6 +38,7 @@ import SecurityPathSettings from './components/SecurityPathSettings.vue'
 import IpWhitelistSettings from './components/IpWhitelistSettings.vue'
 import DomainSettings from './components/DomainSettings.vue'
 import SSLSettings from './components/SSLSettings.vue'
+import CloudflareSettings from './components/CloudflareSettings.vue'
 import ProxySettings from './components/ProxySettings.vue'
 import PortSettings from './components/PortSettings.vue'
 import TimezoneSettings from './components/TimezoneSettings.vue'
@@ -69,7 +70,7 @@ const sections = [
 	{
 		key: 'network',
 		icon: 'i-lucide-globe-lock',
-		parts: [DomainSettings, SSLSettings, ProxySettings],
+		parts: [DomainSettings, SSLSettings, CloudflareSettings, ProxySettings],
 	},
 	{
 		key: 'system',

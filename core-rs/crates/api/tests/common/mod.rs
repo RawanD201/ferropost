@@ -114,6 +114,11 @@ pub fn config(root: &Path, db: &str, redis: &str, extra: &[(&str, &str)]) -> Con
             "FERROPOST_ACME_DIRECTORY",
             "http://127.0.0.1:9/directory".to_owned(),
         ),
+        // Never reach Cloudflare.
+        (
+            "FERROPOST_CLOUDFLARE_API",
+            "http://127.0.0.1:9/client/v4".to_owned(),
+        ),
         // Mail goes to the harness's sink, or to a closed port: never to an
         // MTA that happens to listen on the test machine.
         ("FERROPOST_SMTP_HOST", "127.0.0.1".to_owned()),

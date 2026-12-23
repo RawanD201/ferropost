@@ -7418,6 +7418,65 @@
     ]
    }
   },
+  "/api/domains/cloudflare": {
+   "get": {
+    "summary": "Show plan",
+    "parameters": [
+     {
+      "name": "domain",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "domains"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/domains/cloudflare/apply": {
+   "post": {
+    "summary": "Apply",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "domain": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "domains"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/domains/create": {
    "post": {
     "summary": "Create",
@@ -10311,6 +10370,74 @@
       }
      }
     },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "settings"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/settings/cloudflare": {
+   "get": {
+    "summary": "Status",
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "settings"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/settings/cloudflare/connect": {
+   "post": {
+    "summary": "Connect",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "settings"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/settings/cloudflare/disconnect": {
+   "post": {
+    "summary": "Disconnect",
     "responses": {
      "200": {
       "description": "The envelope"

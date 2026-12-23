@@ -1180,7 +1180,7 @@
 			"validUntil": "有效期至 {date}，剩余 {days} 天",
 			"free": {
 				"title": "Let's Encrypt 免费证书",
-				"help": "加密与本服务器之间的邮件传输。需先设置好邮件服务器名称的 A 记录。"
+				"help": "加密与本服务器之间的邮件传输。需先设置好邮件服务器名称的 A 记录；域名在已连接的 Cloudflare 账户中时则不需要。"
 			},
 			"own": {
 				"title": "自有证书",
@@ -1322,6 +1322,33 @@
 		"empty": {
 			"title": "还没有域名",
 			"text": "添加要用于发件的域名，随后会显示需要设置的 DNS 记录。"
+		},
+		"cloudflare": {
+			"title": "域名在 Cloudflare",
+			"intro": "缺少的记录可以自动设置到 Cloudflare。保存前会先显示每项更改。",
+			"show": "在 Cloudflare 设置",
+			"notConnected": "尚未连接 Cloudflare。管理员只需在设置的“地址与证书”中连接一次。",
+			"connect": "连接 Cloudflare",
+			"otherAccount": "已连接的 Cloudflare 账户中没有该域名，或其 API 令牌不包含该域名。",
+			"nothing": "Cloudflare 已有全部记录，可能需要几分钟才会在此显示。",
+			"pending": "Cloudflare 仍在等待该域名使用其域名服务器，之后记录才会生效。",
+			"review": "以下记录将保存到 Cloudflare，其他记录保持不变。",
+			"applied": "已保存的记录几分钟后生效，届时请重新检查记录。",
+			"apply": "保存 {count} 条到 Cloudflare",
+			"now": "当前：{value}",
+			"states": {
+				"add": "添加",
+				"change": "更改",
+				"manual": "不更改",
+				"saved": "已保存",
+				"failed": "被拒绝"
+			},
+			"reasons": {
+				"other_zone": "该名称属于另一个域名，请在那里设置。",
+				"alias": "该名称是别名（CNAME）。请先删除别名，或选择其他邮件服务器名称。",
+				"several": "存在多条同类记录。请只保留一条，然后重试。",
+				"other_mail": "该域名的邮件由其他服务接收。若要在此接收，请自行替换 MX 记录，或关闭该域名的收件功能。"
+			}
 		}
 	},
 	"mailbox": {
@@ -1762,6 +1789,17 @@
 				"never": "从不删除",
 				"confirmTitle": "删除旧邮件",
 				"confirm": "所有邮箱中已超过此期限的邮件将在一天内被永久删除。"
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "适用于 DNS 托管在 Cloudflare 的域名。邮件记录可一键设置，免费证书也无需 80 端口。",
+				"connected": "已连接",
+				"disconnect": "断开连接",
+				"disconnectContent": "DNS 记录保持不变。之后证书将重新通过 80 端口申请。",
+				"token": "API 令牌",
+				"connect": "连接",
+				"hint": "令牌需要对您的域名拥有 Zone Read 和 DNS Edit 权限。",
+				"create": "在 Cloudflare 创建令牌"
 			}
 		},
 		"api": {

@@ -3,7 +3,7 @@
 use std::sync::LazyLock;
 
 use hickory_resolver::TokioResolver;
-use hickory_resolver::config::{GOOGLE, ResolverConfig};
+use hickory_resolver::config::{GOOGLE, NameServerConfig, ResolverConfig, ResolverOpts};
 use hickory_resolver::lookup::Lookup;
 use hickory_resolver::net::NetError;
 use hickory_resolver::net::runtime::TokioRuntimeProvider;
@@ -162,6 +162,42 @@ async fn answer<T>(
 /// TXT records of `name`, each one's strings joined.
 pub async fn txt(name: &str) -> Result<Vec<String>, ferropost_domain::spf::TempFail> {
     answer(RESOLVER.txt_lookup(fqdn(name)), text).await
+}
+
+/// A zone's own name servers, asked directly: a resolver on the way would
+/// remember that a new record was not there yet.
+pub struct NameServers(TokioResolver);
+
+impl NameServers {
+    /// `None` when none of `hosts` has an address.
+    pub async fn find(hosts: &[String]) -> Option<Self> {
+        let mut servers = Vec::new();
+        for host in hosts {
+            if let Some(ip) = first_ipv4(host).await {
+                servers.push(NameServerConfig::udp_and_tcp(ip.into()));
+            }
+        }
+        if servers.is_empty() {
+            return None;
+        }
+        let mut options = ResolverOpts::default();
+        options.cache_size = 0;
+        TokioResolver::builder_with_config(
+            ResolverConfig::from_parts(None, Vec::new(), servers),
+            TokioRuntimeProvider::default(),
+        )
+        .with_options(options)
+        .build()
+        .ok()
+        .map(Self)
+    }
+
+    /// TXT records of `name`; none when the lookup fails.
+    pub async fn txt(&self, name: &str) -> Vec<String> {
+        answer(self.0.txt_lookup(fqdn(name)), text)
+            .await
+            .unwrap_or_default()
+    }
 }
 
 /// A and AAAA records of `name`.

@@ -34,7 +34,8 @@ pub use ferropost_campaigns::{api_mail, campaigns};
 // The mail server's modules (jobs the server starts, and what settings,
 // sign-in and the start-up work use).
 pub use ferropost_mailserver::{
-    acme, blocklist, certs, dkim, domains, mail_tls, mailbox_jobs, multi_ip, relay, service_config,
+    acme, blocklist, certs, cloudflare, dkim, domains, mail_tls, mailbox_jobs, multi_ip, relay,
+    service_config,
 };
 
 use axum::Router;

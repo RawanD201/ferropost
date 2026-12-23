@@ -43,7 +43,11 @@ struct DomainBody {
 }
 
 /// One of the server's domains, lower-cased.
-async fn our_domain(state: &AppState, lang: &str, raw: Option<&str>) -> Result<String, ApiError> {
+pub(crate) async fn our_domain(
+    state: &AppState,
+    lang: &str,
+    raw: Option<&str>,
+) -> Result<String, ApiError> {
     let domain = raw.unwrap_or_default().trim().to_ascii_lowercase();
     if !ferropost_domain::settings::is_valid_hostname(&domain) {
         return Err(ApiError::Validation(

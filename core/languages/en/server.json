@@ -371,5 +371,10 @@
     "3aed5d929b873be011ecad555dce9616": "A mail can have at most 10 attachments",
     "7fe3b43c117b0253feee7466fdc7e95e": "The attachments must not be larger than 10 MB together",
     "f182c0e1c9ebb8043ba56e954e2d21e0": "The attachments are too large for this many recipients",
-    "d35c27198e641cfce26a59f4bc2c476c": "The message is not there any more: it was moved or deleted"
+    "d35c27198e641cfce26a59f4bc2c476c": "The message is not there any more: it was moved or deleted",
+    "6f78c91def7ec605bf56ba9799e479cc": "This is not a Cloudflare API token",
+    "573c324a0a8f6f3d6612bc3422c92120": "The token gives access to no domain. It needs the permissions Zone Read and DNS Edit",
+    "6dce096e2b641f999278a9922391ec01": "Cloudflare is connected",
+    "4dc563415f6e67a7d0baef37776ff179": "Cloudflare is disconnected",
+    "6cd4e1346f5db6df24ed3192f5a20c93": "The connected Cloudflare account does not hold the domain {}"
 }

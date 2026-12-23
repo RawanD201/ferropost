@@ -14,6 +14,7 @@
 				{{ t('domain.dns.verify') }}
 			</n-button>
 		</div>
+		<domain-cloudflare v-if="settable" :key="opened" :domain="domain"></domain-cloudflare>
 		<div>
 			<dns-record-item
 				v-for="item in items"
@@ -51,6 +52,7 @@ import { countMissingRecords, isRecordValid, neededRecords } from '../dns'
 import type { DomainDnsRecords, MailDomain } from '../interface'
 
 import DnsRecordItem from './DnsRecordItem.vue'
+import DomainCloudflare from './DomainCloudflare.vue'
 
 const { t } = useI18n()
 
@@ -68,6 +70,14 @@ const needed = computed(() => neededRecords(records.value, receivesMail.value))
 const total = computed(() => needed.value.length)
 
 const missing = computed(() => countMissingRecords(records.value, receivesMail.value))
+
+// The PTR record is not in the domain's DNS
+const settable = computed(() =>
+	needed.value.some(name => name !== 'ptr' && !isRecordValid(records.value, name))
+)
+
+// Starts the Cloudflare part afresh each time
+const opened = ref(0)
 
 const items = computed(() =>
 	needed.value.map(name => {
@@ -105,6 +115,7 @@ const [Modal, modalApi] = useModal({
 	onChangeState: isOpen => {
 		if (!isOpen) return
 		const { row } = modalApi.getState<{ row: MailDomain }>()
+		opened.value += 1
 		domain.value = row.domain
 		receivesMail.value = row.receives_mail !== 0
 		records.value = row.dns_records || {}

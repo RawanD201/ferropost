@@ -1,7 +1,8 @@
-//! Certificates from Let's Encrypt over HTTP-01.
+//! Certificates from Let's Encrypt.
 //!
-//! Challenges are answered by this server's own `/.well-known/acme-challenge/`
-//! route. The new certificate and its key are only returned, never left in the
+//! HTTP-01 challenges are answered by this server's own
+//! `/.well-known/acme-challenge/` route, DNS-01 ones at Cloudflare when the
+//! host's zone is there (`crate::cloudflare`). The new certificate and its key are only returned, never left in the
 //! shared `ssl/` directory.
 
 use std::path::PathBuf;
@@ -13,11 +14,12 @@ use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use instant_acme::{
-    Account, AccountCredentials, AuthorizationStatus, ChallengeType, Identifier, NewAccount,
-    NewOrder, OrderStatus, RetryPolicy,
+    Account, AccountBuilder, AccountCredentials, AuthorizationStatus, ChallengeType, Identifier,
+    KeyAuthorization, NewAccount, NewOrder, OrderStatus, RetryPolicy,
 };
 use rsa::pkcs8::{EncodePrivateKey, LineEnding};
 
+use crate::cloudflare::Challenger;
 use crate::state::AppState;
 
 /// One order at a time: they share the account and Let's Encrypt's rate
@@ -28,13 +30,20 @@ fn account_path(state: &AppState) -> PathBuf {
     state.config.root.join("data/acme/ferropost-account.json")
 }
 
+fn builder(state: &AppState) -> Result<AccountBuilder> {
+    Ok(match &state.config.acme_ca {
+        Some(ca) => Account::builder_with_root(ca)?,
+        None => Account::builder()?,
+    })
+}
+
 /// The stored ACME account, or a new one (credentials kept owner-only).
 async fn account(state: &AppState, email: &str) -> Result<Account> {
     let path = account_path(state);
     if let Ok(raw) = tokio::fs::read(&path).await {
         let credentials: AccountCredentials =
             serde_json::from_slice(&raw).context("stored ACME account")?;
-        return Account::builder()?
+        return builder(state)?
             .from_credentials(credentials)
             .await
             .context("restore ACME account");
@@ -45,7 +54,7 @@ async fn account(state: &AppState, email: &str) -> Result<Account> {
     } else {
         Vec::new()
     };
-    let (account, credentials) = Account::builder()?
+    let (account, credentials) = builder(state)?
         .create(
             &NewAccount {
                 contact: &contacts,
@@ -117,9 +126,90 @@ async fn failure(order: &mut instant_acme::Order) -> String {
     }
 }
 
-/// Obtains a certificate for `host`, answering the HTTP-01 challenge on
-/// port 80 of this server.
-pub async fn obtain(state: &AppState, host: &str, email: &str) -> Result<Obtained> {
+/// Where an order's challenges are answered.
+enum Answers<'a> {
+    /// On port 80 of this server; the tokens to forget afterwards.
+    Http(&'a AppState, Vec<String>),
+    Dns(Challenger),
+}
+
+impl Answers<'_> {
+    fn kind(&self) -> ChallengeType {
+        match self {
+            Self::Http(..) => ChallengeType::Http01,
+            Self::Dns(_) => ChallengeType::Dns01,
+        }
+    }
+
+    async fn put(&mut self, host: &str, token: &str, key: &KeyAuthorization) -> Result<()> {
+        match self {
+            Self::Http(state, tokens) => {
+                let answers = &state.caches.acme_challenges;
+                answers
+                    .insert(token.to_owned(), key.as_str().to_owned())
+                    .await;
+                tokens.push(token.to_owned());
+                Ok(())
+            }
+            Self::Dns(dns) => dns.put(host, &key.dns_value()).await,
+        }
+    }
+
+    async fn clean_up(self) {
+        match self {
+            Self::Http(state, tokens) => {
+                for token in &tokens {
+                    state.caches.acme_challenges.invalidate(token).await;
+                }
+            }
+            Self::Dns(dns) => dns.clean_up().await,
+        }
+    }
+}
+
+/// Answers an order's challenges and waits until they were checked.
+async fn validate(
+    order: &mut instant_acme::Order,
+    host: &str,
+    answers: &mut Answers<'_>,
+) -> Result<OrderStatus> {
+    let mut authorizations = order.authorizations();
+    while let Some(result) = authorizations.next().await {
+        let mut authz = result.context("authorization")?;
+        match authz.status {
+            AuthorizationStatus::Pending => {}
+            AuthorizationStatus::Valid => continue,
+            other => bail!("authorization for {host} is {other:?}"),
+        }
+        let kind = answers.kind();
+        let mut challenge = authz
+            .challenge(kind.clone())
+            .ok_or_else(|| anyhow!("no {kind:?} challenge offered for {host}"))?;
+        let token = challenge.token.clone();
+        answers
+            .put(host, &token, &challenge.key_authorization())
+            .await?;
+        challenge.set_ready().await.context("challenge ready")?;
+    }
+    order
+        .poll_ready(
+            &RetryPolicy::new()
+                .initial_delay(Duration::from_secs(1))
+                .backoff(1.5)
+                .timeout(Duration::from_secs(120)),
+        )
+        .await
+        .context("validation")
+}
+
+/// Obtains a certificate for `host`, answering the challenge in its DNS zone
+/// with `dns`, else over HTTP on port 80 of this server.
+pub async fn obtain(
+    state: &AppState,
+    host: &str,
+    email: &str,
+    dns: Option<Challenger>,
+) -> Result<Obtained> {
     let _one = ONE.lock().await;
     let account = account(state, email).await?;
     let identifiers = [Identifier::Dns(host.to_owned())];
@@ -127,44 +217,13 @@ pub async fn obtain(state: &AppState, host: &str, email: &str) -> Result<Obtaine
         .new_order(&NewOrder::new(&identifiers))
         .await
         .context("create order")?;
-    let mut tokens: Vec<String> = Vec::new();
-    {
-        let mut authorizations = order.authorizations();
-        while let Some(result) = authorizations.next().await {
-            let mut authz = result.context("authorization")?;
-            match authz.status {
-                AuthorizationStatus::Pending => {}
-                AuthorizationStatus::Valid => continue,
-                other => bail!("authorization for {host} is {other:?}"),
-            }
-            let mut challenge = authz
-                .challenge(ChallengeType::Http01)
-                .ok_or_else(|| anyhow!("no HTTP-01 challenge offered for {host}"))?;
-            let token = challenge.token.clone();
-            state
-                .caches
-                .acme_challenges
-                .insert(
-                    token.clone(),
-                    challenge.key_authorization().as_str().to_owned(),
-                )
-                .await;
-            tokens.push(token);
-            challenge.set_ready().await.context("challenge ready")?;
-        }
-    }
-    let ready = order
-        .poll_ready(
-            &RetryPolicy::new()
-                .initial_delay(Duration::from_secs(1))
-                .backoff(1.5)
-                .timeout(Duration::from_secs(120)),
-        )
-        .await;
-    for token in &tokens {
-        state.caches.acme_challenges.invalidate(token).await;
-    }
-    match ready.context("validation")? {
+    let mut answers = match dns {
+        Some(dns) => Answers::Dns(dns),
+        None => Answers::Http(state, Vec::new()),
+    };
+    let status = validate(&mut order, host, &mut answers).await;
+    answers.clean_up().await;
+    match status? {
         OrderStatus::Ready => {}
         _ => bail!("{}", failure(&mut order).await),
     }

@@ -8,6 +8,8 @@ pub const CURRENT_LANGUAGE: &str = "CurrentLanguage";
 pub const DEFAULT_SENDER_DOMAIN: &str = "default_sender_domain";
 /// Public URL of the console behind a reverse proxy.
 pub const REVERSE_PROXY: &str = "reverse_proxy_domain";
+/// The API token for the DNS zones at Cloudflare.
+pub const CLOUDFLARE_TOKEN: &str = "cloudflare_api_token";
 
 pub async fn get(pg: &PgPool, name: &str) -> Result<Option<String>> {
     let value = sqlx::query_scalar::<_, String>("SELECT value FROM bm_options WHERE name = $1")

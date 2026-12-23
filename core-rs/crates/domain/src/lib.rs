@@ -7,6 +7,7 @@ pub mod askai;
 pub mod audit;
 pub mod blocklist;
 pub mod campaigns;
+pub mod cloudflare;
 pub mod contacts;
 pub mod domains;
 pub mod groups;

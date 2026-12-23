@@ -63,6 +63,11 @@ pub struct Config {
     /// ACME directory certificates come from (`FERROPOST_ACME_DIRECTORY`,
     /// Let's Encrypt by default).
     pub acme_directory: String,
+    /// The root certificate of a private ACME server, PEM
+    /// (`FERROPOST_ACME_CA`); without it public roots are trusted.
+    pub acme_ca: Option<PathBuf>,
+    /// Cloudflare's API (`FERROPOST_CLOUDFLARE_API`).
+    pub cloudflare_api: String,
     /// Time zone of dashboard charts (`TZ`, as docker-compose sets it).
     pub timezone: String,
     /// Container whose `postqueue` reports the deferred queue; `none`
@@ -228,6 +233,9 @@ impl Config {
                 .unwrap_or_else(|| "ferropost-rspamd".to_owned()),
             acme_directory: var("FERROPOST_ACME_DIRECTORY")
                 .unwrap_or_else(|| "https://acme-v02.api.letsencrypt.org/directory".to_owned()),
+            acme_ca: var("FERROPOST_ACME_CA").map(PathBuf::from),
+            cloudflare_api: var("FERROPOST_CLOUDFLARE_API")
+                .unwrap_or_else(|| "https://api.cloudflare.com/client/v4".to_owned()),
             rspamd_url: var("FERROPOST_RSPAMD_URL").unwrap_or_else(|| {
                 if in_container {
                     "http://rspamd:11334"

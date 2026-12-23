@@ -82,9 +82,10 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/operation_log/*` (all 4 routes) | Usernames by join. Output logs are read backwards from the end, so a page costs only the lines returned and long lines no longer drop a whole file. |
 | `/api/relay/*` (all 6 routes) | SMTP relays: list, add, edit, delete, unbound domains, connection test. Writes `master.cf`, `main.cf`, `sasl_passwd` and the pgsql maps, reloading Postfix only when they change, and rspamd's DKIM signing (relayed domains are signed by the provider). The suggested SPF record is the published one with the relay added. |
 | `/api/services/*`, `/api/mail_bcc/*`, `/api/mail_forward/*`, `/api/postfix_queue/*` (all 19 routes) | Mail services: the editor for Postfix's, Dovecot's and rspamd's main configuration file (checked by the service before it stays), BCC rules and their Postfix maps, mail forwarding (`alias`), the deferred queue and Postfix's queue settings. |
-| `/api/ssl/apply_cert`, `/api/ssl/console_apply_cert`, `/api/ssl/get_cert_list`, `/api/domains/set_ssl`, `/api/domains/get_ssl`, `/.well-known/acme-challenge/*` | Mail host and console certificates: Let's Encrypt over HTTP-01 (challenges answered here), uploads, and installation in Postfix's and Dovecot's SNI. |
+| `/api/ssl/apply_cert`, `/api/ssl/console_apply_cert`, `/api/ssl/get_cert_list`, `/api/domains/set_ssl`, `/api/domains/get_ssl`, `/.well-known/acme-challenge/*` | Mail host and console certificates: Let's Encrypt over HTTP-01 (challenges answered here) or, for a host in a zone of the connected Cloudflare account, DNS-01; uploads, and installation in Postfix's and Dovecot's SNI. |
 | `/api/multi_ip_domain/apply`, `/api/multi_ip_domain/test` | Dedicated sending IPs: writes `docker-compose_addnetwork.yml` on the host and Postfix's transports (undone on failure), and checks a domain's address and SPF records for its IP. |
-| `/api/domains/*` (all 8 routes) | Sending domains: create, update, brand flag, delete, list, all, refresh DNS records, default domain. A new domain gets five system mailboxes, its DKIM keys and its mail host certificate. |
+| `/api/settings/cloudflare*`, `/api/domains/cloudflare*` (5 routes) | Cloudflare: connect an account with an API token (administrators; the token is never sent back), show which records a domain's zone lacks, and set them. Nothing is deleted: an MX record of another service, aliases and doubled records are reported, not changed. |
+| `/api/domains/*` (the other 8 routes) | Sending domains: create, update, brand flag, delete, list, all, refresh DNS records, default domain. A new domain gets five system mailboxes, its DKIM keys and its mail host certificate. |
 | `/api/domain_blocklist/check`, `/api/domain_blocklist/logs` | Checks a mail host on 139 DNS blocklists in the background and serves the check's log. |
 | `/api/askai/supplier/*` (all 15 routes) | AI providers and their models, in files under `conf/supplier/` (built-in providers copied from the templates). |
 | `/api/askai/project/*` (all 23 routes), `/media/*` (public) | AskAI brand projects in files under `conf/askai/`: details, company profile, style, sitemap, footer, prompt, knowledge base and images. Images are stored and served here. |
@@ -126,6 +127,8 @@ without a restart. Settings of the core itself use `FERROPOST_*` process variabl
 | `FERROPOST_POSTFIX_CONTAINER` | `ferropost-postfix` | Container queried for the deferred queue (`none` disables) |
 | `FERROPOST_DOVECOT_CONTAINER` | `ferropost-dovecot` | Container where `doveadm` runs (`none` disables) |
 | `FERROPOST_ACME_DIRECTORY` | Let's Encrypt | ACME directory certificates come from (e.g. its staging directory) |
+| `FERROPOST_ACME_CA` | public roots | Root certificate (PEM file) of a private ACME server |
+| `FERROPOST_CLOUDFLARE_API` | Cloudflare's | Address of Cloudflare's API (tests use a stand-in) |
 | `FERROPOST_RSPAMD_URL` | `http://rspamd:11334` (container) / `http://127.0.0.1:21334` | rspamd's controller, behind `/rspamd/` |
 | `FERROPOST_RSPAMD_CONTAINER` | `ferropost-rspamd` | Reloaded when DKIM keys or signing change (`none` disables) |
 | `FERROPOST_CORE_CONTAINER` | `ferropost-core` | This container; its image runs the dedicated-IP helper on the host (`none` disables) |

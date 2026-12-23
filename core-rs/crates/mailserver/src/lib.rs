@@ -12,6 +12,7 @@ pub(crate) use ferropost_app::{
 pub mod acme;
 pub mod blocklist;
 pub mod certs;
+pub mod cloudflare;
 pub mod dkim;
 pub mod domains;
 pub mod mail_tls;

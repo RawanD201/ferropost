@@ -1144,7 +1144,7 @@
 			"validUntil": "{date} まで有効（残り {days} 日）",
 			"free": {
 				"title": "Let's Encrypt の無料証明書",
-				"help": "このサーバーとの通信を暗号化します。先にメールサーバー名の A レコードを設定してください。"
+				"help": "このサーバーとの通信を暗号化します。先にメールサーバー名の A レコードを設定してください。接続済みの Cloudflare アカウントのドメインでは不要です。"
 			},
 			"own": {
 				"title": "独自の証明書",
@@ -1322,6 +1322,33 @@
 		"empty": {
 			"title": "ドメインがまだありません",
 			"text": "送信に使うドメインを追加すると、設定する DNS レコードが表示されます。"
+		},
+		"cloudflare": {
+			"title": "Cloudflare のドメイン",
+			"intro": "不足しているレコードを Cloudflare に設定できます。変更内容は事前に確認できます。",
+			"show": "Cloudflare に設定",
+			"notConnected": "Cloudflare はまだ接続されていません。管理者が設定の「アドレスと証明書」で一度だけ接続します。",
+			"connect": "Cloudflare を接続",
+			"otherAccount": "接続中の Cloudflare アカウントにこのドメインがないか、API トークンの対象外です。",
+			"nothing": "Cloudflare にはすべてのレコードがあります。ここに反映されるまで数分かかることがあります。",
+			"pending": "このドメインはまだ Cloudflare のネームサーバーを使っていません。レコードはその後に有効になります。",
+			"review": "次のレコードを Cloudflare に保存します。ほかのレコードは変更しません。",
+			"applied": "保存したレコードは数分後に反映されます。その後、レコードを再確認してください。",
+			"apply": "{count} 件を Cloudflare に保存",
+			"now": "現在: {value}",
+			"states": {
+				"add": "追加",
+				"change": "変更",
+				"manual": "変更なし",
+				"saved": "保存済み",
+				"failed": "拒否"
+			},
+			"reasons": {
+				"other_zone": "この名前は別のドメインのものです。そちらで設定してください。",
+				"alias": "この名前は別名 (CNAME) です。別名を削除するか、別のメールサーバー名を選んでください。",
+				"several": "同じ種類のレコードが複数あります。1 件だけ残して、もう一度お試しください。",
+				"other_mail": "このドメインのメールは別のサービスが受信しています。ここで受信するには MX レコードを自分で置き換えるか、このドメインの受信をオフにしてください。"
+			}
 		}
 	},
 	"mailbox": {
@@ -1762,6 +1789,17 @@
 				"never": "削除しない",
 				"confirmTitle": "古いメールの削除",
 				"confirm": "すべてのメールボックスで、この期間をすでに過ぎたメールは1日以内に完全に削除されます。"
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "DNS が Cloudflare にあるドメイン向けです。メール用レコードをワンクリックで設定でき、無料証明書もポート 80 なしで取得できます。",
+				"connected": "接続済み",
+				"disconnect": "接続を解除",
+				"disconnectContent": "DNS レコードはそのまま残ります。証明書は再びポート 80 経由で申請されます。",
+				"token": "API トークン",
+				"connect": "接続",
+				"hint": "トークンには、対象ドメインの Zone Read と DNS Edit の権限が必要です。",
+				"create": "Cloudflare でトークンを作成"
 			}
 		},
 		"api": {

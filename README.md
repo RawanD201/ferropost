@@ -62,6 +62,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Automatic replies while you are away, set up in the webmail under *Settings > Out of Office*
 - Automatic deletion of old mail in Trash and Junk, off unless you turn it on
 - DKIM keys, and a check of each domain's DNS records
+- One click sets the DNS records of domains at Cloudflare (not yet tested against a live Cloudflare account)
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
 - Mail forwarding, automatic BCC and catch-all addresses
@@ -95,7 +96,7 @@ These ports must be free and reachable from the internet:
 | 465, 587 | Mail programs send mail |
 | 143, 993 | IMAP |
 | 110, 995 | POP3 |
-| 80 | HTTP; Let's Encrypt needs it to issue certificates |
+| 80 | HTTP; Let's Encrypt needs it to issue certificates, except for domains at a connected Cloudflare account |
 | 443 | Console, webmail, API and tracking links |
 
 **Outgoing port 25 must be open too.** Many hosting providers block it: ask yours before you install. If it stays closed, you can send through an SMTP relay on another port.
@@ -145,6 +146,8 @@ The data is kept in the folder you cloned, so do not delete it after the install
    | TXT (DKIM) | `default._domainkey` | The key that proves your mail's signature |
    | TXT (DMARC) | `_dmarc` | What receivers do with mail that fails the checks |
    | PTR | Your server's IP address | Must name the mail server. Set it at your hosting provider, not in the domain's DNS. |
+
+   If the domain's DNS is at Cloudflare, connect your account under *Settings > General > Address and certificate*. The records window then sets everything except the PTR record for you.
 
 4. **Create a mailbox** under *Mailboxes*. For webmail, open `/roundcube` on the console's address.
 5. **Send a test mail** from the webmail to an address at another provider, and reply to it. Check that both arrive.

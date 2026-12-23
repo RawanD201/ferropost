@@ -274,10 +274,12 @@ async fn obtain_and_store(
         bail!("Rate limited, please wait and try later. Last error: {limit}");
     }
     let outcome = async {
-        if !resolves(host).await {
+        let dns = crate::cloudflare::Challenger::for_host(state, host).await;
+        // The DNS challenge needs no address.
+        if dns.is_none() && !resolves(host).await {
             bail!("A Record does not exist, please check DNS Settings: {host}");
         }
-        crate::acme::obtain(state, host, email).await
+        crate::acme::obtain(state, host, email, dns).await
     }
     .await;
     let obtained = match outcome {
