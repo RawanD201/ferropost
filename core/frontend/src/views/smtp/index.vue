@@ -68,6 +68,9 @@ const addDropdownOptions: DropdownOption[] = [
 	{ label: 'Mailgun', key: 'mailgun' },
 	{ label: 'AWS SES', key: 'aws' },
 	{ label: 'SendGrid', key: 'sendgrid' },
+	{ label: 'Brevo', key: 'brevo' },
+	{ label: 'Resend', key: 'resend' },
+	{ label: 'Postmark', key: 'postmark' },
 	{ label: t('smtp.providers.custom'), key: 'custom' },
 ]
 

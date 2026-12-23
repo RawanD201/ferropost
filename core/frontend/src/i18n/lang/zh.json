@@ -172,7 +172,9 @@
 			"delivered": "送达率",
 			"open": "打开率",
 			"click": "点击率",
-			"bounce": "退回率"
+			"bounce": "退回率",
+			"other": "其他",
+			"local": "本服务器"
 		},
 		"send": {
 			"successRate": "成功率",
@@ -389,7 +391,8 @@
 				"hourlyLimit": "每小时上限",
 				"hourlyNone": "不限制",
 				"hourlyCustom": "每小时邮件数",
-				"hourlyDuration": "发送给整个群组约需 {time}"
+				"hourlyDuration": "发送给整个群组约需 {time}",
+				"spamCheck": "检查垃圾邮件评分"
 			},
 			"createGroup": {
 				"title": "添加分组",
@@ -406,7 +409,8 @@
 				"deleting": "正在删除营销活动...",
 				"pausing": "正在暂停营销活动...",
 				"resuming": "正在继续发送...",
-				"sendingTest": "正在发送测试邮件..."
+				"sendingTest": "正在发送测试邮件...",
+				"spamCheck": "正在用垃圾邮件过滤器检查..."
 			},
 			"empty": {
 				"title": "还没有营销活动",
@@ -457,6 +461,18 @@
 				},
 				"skippedHint": "在活动创建后退订或被暂停",
 				"sentHint": "对方服务器尚未答复"
+			},
+			"spamScore": {
+				"title": "垃圾邮件评分",
+				"level": {
+					"good": "看起来没问题",
+					"doubtful": "有疑问",
+					"spam": "像垃圾邮件"
+				},
+				"from": "分数越低越好。本服务器从 {score} 分起将邮件标记为垃圾邮件。",
+				"findings": "加分项",
+				"nothing": "垃圾邮件过滤器没有发现需要改进的地方。",
+				"note": "这是本服务器的垃圾邮件过滤器对正文、链接和地址的评价。Gmail、Outlook 等使用各自的过滤器，还会考虑您的信誉和 DNS 记录。"
 			}
 		},
 		"template": {
@@ -762,6 +778,11 @@
 				"title": "还没有联系人",
 				"text": "导入 CSV 文件，或让用户通过分组的表单订阅。",
 				"noMatch": "没有符合筛选条件的联系人"
+			},
+			"deleteFound": {
+				"action": "删除找到的全部 {count} 个",
+				"title": "删除找到的全部联系人",
+				"confirm": "当前筛选条件共找到 {count} 个联系人（包括所有页面）。确定删除吗？此操作无法撤销。"
 			}
 		},
 		"group": {
@@ -1505,7 +1526,7 @@
 		"add": "添加中继",
 		"empty": {
 			"title": "还没有中继",
-			"text": "邮件目前直接从本服务器发出。添加中继后可通过 Gmail、Mailgun、AWS SES、SendGrid 或其他 SMTP 服务器发送。"
+			"text": "邮件目前直接从本服务器发出。添加中继后可通过 Gmail、Mailgun、AWS SES、SendGrid、Brevo、Resend、Postmark 或其他 SMTP 服务器发送。"
 		},
 		"columns": {
 			"name": "名称",
@@ -1604,7 +1625,8 @@
 				"forwardedUsers": "收件地址",
 				"forwardedUsersPlaceholder": "例如 info{'@'}example.com",
 				"receivingUser": "转发到",
-				"receivingUserPlaceholder": "每行一个邮箱地址"
+				"receivingUserPlaceholder": "每行一个邮箱地址",
+				"severalHint": "每行一个地址，全部转发给相同的收件人。"
 			},
 			"validation": {
 				"address": "请输入要转发的地址",

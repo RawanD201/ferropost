@@ -9,6 +9,8 @@
 //!   limit negative, which reads as "no sending allowed", and every warmup
 //!   campaign would stop for good.
 
+use crate::maillog::{STATISTICS_GROUPS, provider_group};
+
 /// Seconds in a day.
 pub const DAY: i64 = 86_400;
 
@@ -16,6 +18,26 @@ pub const DAY: i64 = 86_400;
 pub const PROVIDER_GROUPS: [&str; 8] = [
     "google", "yahoo", "outlook", "apple", "proton", "zoho", "amazon", "other",
 ];
+
+/// The warmup group of an address: groups only told apart in statistics
+/// share the limits of `other`.
+pub fn warmup_group(email: &str) -> &'static str {
+    let group = provider_group(email);
+    if PROVIDER_GROUPS.contains(&group) {
+        group
+    } else {
+        "other"
+    }
+}
+
+/// The statistics' groups a warmup group's results are counted from.
+pub fn counted_groups(group: &str) -> Vec<&str> {
+    let mut groups = vec![group];
+    if group == "other" {
+        groups.extend(STATISTICS_GROUPS);
+    }
+    groups
+}
 
 /// `(daily, hourly)` limits of the first seven days.
 const SCHEDULE: [(i64, i64); 7] = [
@@ -378,6 +400,19 @@ mod tests {
         let (daily, hourly) = base_limits(NOW - 400 * DAY, NOW);
         assert_eq!((daily, hourly), (i64::MAX, i64::MAX));
         assert!(adjusted_limits((daily, hourly), 40).0 > 0);
+    }
+
+    #[test]
+    fn statistics_groups_share_the_limits_of_other() {
+        assert_eq!(warmup_group("x@gmail.com"), "google");
+        assert_eq!(warmup_group("x@gmx.de"), "other");
+        assert_eq!(counted_groups("google"), ["google"]);
+        assert!(counted_groups("other").contains(&"google_workspace"));
+        assert!(
+            STATISTICS_GROUPS
+                .iter()
+                .all(|g| !PROVIDER_GROUPS.contains(g))
+        );
     }
 
     #[test]

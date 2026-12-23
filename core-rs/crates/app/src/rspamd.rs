@@ -7,6 +7,7 @@
 //! or a disabled account ends access at once.
 
 use std::net::{IpAddr, Ipv4Addr};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
@@ -16,6 +17,7 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use ferropost_domain::rbac::ADMIN_ROLE;
+use ferropost_domain::spam_score::Checked;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
@@ -27,6 +29,8 @@ pub const COOKIE_NAME: &str = "ferropost_rspamd";
 const PASSWORD_OPTION: &str = "rspamd_worker_controller_password";
 /// A cookie this close to its end is renewed by the next API call.
 const RENEW_SECS: i64 = 3600;
+/// Blocklists that do not answer take rspamd some seconds.
+const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -168,6 +172,34 @@ pub fn clearing() -> HeaderValue {
     HeaderValue::from_static(
         "ferropost_rspamd=; Path=/rspamd; Max-Age=0; HttpOnly; SameSite=Strict",
     )
+}
+
+/// Has rspamd check a mail without keeping it in its history or learning
+/// from it.
+pub async fn check(
+    state: &AppState,
+    mail: Vec<u8>,
+    from: &str,
+    recipient: &str,
+) -> anyhow::Result<Checked> {
+    let password = ferropost_store::options::get_string(&state.store.pg, PASSWORD_OPTION).await?;
+    let url = format!("{}/checkv2", state.config.rspamd_url.trim_end_matches('/'));
+    let answer = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(CHECK_TIMEOUT)
+        .build()?
+        .post(url)
+        .header("Password", password.unwrap_or_default())
+        .header("From", from)
+        .header("Rcpt", recipient)
+        .header("Flags", "no_log,no_stat")
+        .body(mail)
+        .send()
+        .await?
+        .error_for_status()?
+        .bytes()
+        .await?;
+    Ok(serde_json::from_slice(&answer)?)
 }
 
 /// Whether the request carries a live admin session.

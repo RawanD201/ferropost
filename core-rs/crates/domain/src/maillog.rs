@@ -186,7 +186,7 @@ fn delivery(message: &str, ignored: &Ignored, outgoing: bool) -> Option<Delivery
     };
     Some(Delivery {
         provider: if outgoing {
-            provider_group(&recipient)
+            delivery_group(&recipient, relay)
         } else {
             ""
         },
@@ -264,43 +264,119 @@ pub fn line_time_millis(line: &str, now: i64) -> Option<i64> {
     }
 }
 
+/// Provider groups that are only told apart in the statistics; warmup keeps
+/// its limits for [`crate::warmup::PROVIDER_GROUPS`] and counts these as
+/// `other`.
+pub const STATISTICS_GROUPS: [&str; 10] = [
+    "google_workspace",
+    "microsoft_365",
+    "gmx",
+    "mail_ru",
+    "yandex",
+    "qq",
+    "netease",
+    "naver",
+    "orange",
+    "t_online",
+];
+
+/// Domains of each group; their subdomains belong to it too.
+const GROUP_DOMAINS: &[(&str, &[&str])] = &[
+    ("google", &["gmail.com", "googlemail.com", "google.com"]),
+    (
+        "outlook",
+        &["outlook.com", "hotmail.com", "live.com", "msn.com"],
+    ),
+    (
+        "yahoo",
+        &[
+            "yahoo.com",
+            "ymail.com",
+            "rocketmail.com",
+            "aol.com",
+            "verizonmedia.com",
+        ],
+    ),
+    ("apple", &["icloud.com", "me.com", "mac.com", "apple.com"]),
+    ("proton", &["protonmail.com", "proton.me", "pm.me"]),
+    (
+        "zoho",
+        &["zoho.com", "zohomail.com", "zohocorp.com", "zmail.com"],
+    ),
+    ("amazon", &["kindle.com", "amazon.com", "awsapps.com"]),
+    ("gmx", &["web.de"]),
+    (
+        "mail_ru",
+        &["mail.ru", "inbox.ru", "list.ru", "bk.ru", "internet.ru"],
+    ),
+    ("yandex", &["ya.ru"]),
+    ("qq", &["qq.com", "foxmail.com"]),
+    ("netease", &["163.com", "126.com", "yeah.net"]),
+    ("naver", &["naver.com"]),
+    ("orange", &["orange.fr", "wanadoo.fr"]),
+    ("t_online", &["t-online.de", "magenta.de"]),
+];
+
+/// Names used under many country endings (`yahoo.co.jp`, `gmx.net`).
+const GROUP_BRANDS: &[(&str, &str)] = &[
+    ("outlook.", "outlook"),
+    ("hotmail.", "outlook"),
+    ("live.", "outlook"),
+    ("yahoo.", "yahoo"),
+    ("zoho.", "zoho"),
+    ("gmx.", "gmx"),
+    ("yandex.", "yandex"),
+];
+
+/// `com`, `de`, `co.uk`, `com.br`: what follows a brand's name.
+fn is_ending(text: &str) -> bool {
+    let ending = text
+        .strip_prefix("co.")
+        .or_else(|| text.strip_prefix("com."))
+        .unwrap_or(text);
+    (2..=3).contains(&ending.len()) && ending.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+/// Whether `host` is `domain` or below it.
+fn is_within(host: &str, domain: &str) -> bool {
+    host.strip_suffix(domain)
+        .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+}
+
 /// Provider group of an address or host.
 pub fn provider_group(email_or_host: &str) -> &'static str {
     let lower = email_or_host.trim().to_lowercase();
     let host = lower.split_once('@').map_or(lower.as_str(), |(_, h)| h);
-    let has = |needle: &str| host.contains(needle);
-    match () {
-        _ if host.is_empty() => "other",
-        _ if has("gmail.com") || has("googlemail.com") || host == "google.com" => "google",
-        _ if has("outlook.com")
-            || has("hotmail.com")
-            || has("live.com")
-            || has("msn.com")
-            || host.starts_with("outlook.") =>
-        {
-            "outlook"
-        }
-        _ if has("yahoo.com")
-            || has("ymail.com")
-            || has("rocketmail.com")
-            || host.starts_with("yahoo.")
-            || has("aol.com")
-            || has("verizonmedia.com") =>
-        {
-            "yahoo"
-        }
-        _ if has("icloud.com") || has("me.com") || has("mac.com") || has("apple.com") => "apple",
-        _ if has("protonmail.com") || has("proton.me") || has("pm.me") => "proton",
-        _ if has("zoho.com")
-            || has("zohomail.com")
-            || has("zohocorp.com")
-            || has("zmail.com")
-            || host.starts_with("zoho.") =>
-        {
-            "zoho"
-        }
-        _ if has("kindle.com") || has("amazon.com") || has("awsapps.com") => "amazon",
-        _ => "other",
+    let by_domain = GROUP_DOMAINS
+        .iter()
+        .find(|(_, domains)| domains.iter().any(|d| is_within(host, d)))
+        .map(|(group, _)| *group);
+    let by_brand = || {
+        GROUP_BRANDS
+            .iter()
+            .find(|(brand, _)| host.strip_prefix(brand).is_some_and(is_ending))
+            .map(|(_, group)| *group)
+    };
+    by_domain.or_else(by_brand).unwrap_or("other")
+}
+
+/// Provider group of a delivery: the recipient's, else that of the service
+/// whose server took the mail for a domain of its own.
+pub fn delivery_group(recipient: &str, relay: &str) -> &'static str {
+    let group = provider_group(recipient);
+    if group != "other" {
+        return group;
+    }
+    let host = relay.split(['[', ':']).next().unwrap_or_default();
+    let host = host.to_ascii_lowercase();
+    let at = |domains: &[&str]| domains.iter().any(|d| is_within(&host, d));
+    // Where they receive mail, not where they relay it for their customers.
+    if at(&["l.google.com", "googlemail.com", "smtp.google.com"]) {
+        "google_workspace"
+    } else if at(&["mail.protection.outlook.com", "mx.microsoft"]) {
+        "microsoft_365"
+    } else {
+        "other"
     }
 }
 
@@ -500,5 +576,35 @@ mod tests {
         assert_eq!(provider_group("x@pm.me"), "proton");
         assert_eq!(provider_group("x@example.org"), "other");
         assert_eq!(provider_group(""), "other");
+        for (address, group) in [
+            ("x@welcome.com", "other"),
+            ("x@acme.com", "other"),
+            ("x@notgmail.com", "other"),
+            ("x@live.example.com", "other"),
+            ("x@mail.icloud.com", "apple"),
+            ("x@hotmail.co.uk", "outlook"),
+            ("x@gmx.net", "gmx"),
+            ("x@web.de", "gmx"),
+            ("x@bk.ru", "mail_ru"),
+            ("x@yandex.com.tr", "yandex"),
+            ("x@163.com", "netease"),
+        ] {
+            assert_eq!(provider_group(address), group, "{address}");
+        }
+        for (relay, group) in [
+            ("aspmx.l.google.com[142.250.1.1]:25", "google_workspace"),
+            (
+                "ex-org.mail.protection.outlook.com[52.1.1.1]:25",
+                "microsoft_365",
+            ),
+            ("smtp.gmail.com[142.250.1.1]:587", "other"),
+            ("mx.example.org[192.0.2.1]:25", "other"),
+        ] {
+            assert_eq!(delivery_group("x@example.org", relay), group, "{relay}");
+        }
+        assert_eq!(
+            delivery_group("x@gmx.de", "aspmx.l.google.com[1.1.1.1]:25"),
+            "gmx"
+        );
     }
 }

@@ -299,6 +299,32 @@ async fn mail_services() {
         let r = send_json(&app, auth, "/api/mail_forward/add", body.clone()).await;
         assert_eq!(r["code"], code, "{body}: {r}");
     }
+    // Several at once: all, or none when one of them already forwards.
+    let several = json!({"address": "one@example.test\nTWO@example.test, one@example.test",
+                         "goto": "boss@example.test"});
+    let r = send_json(&app, auth, "/api/mail_forward/add", several).await;
+    assert_eq!(r["code"], 0, "{r}");
+    let r = send_json(
+        &app,
+        auth,
+        "/api/mail_forward/add",
+        json!({"address": "three@example.test\ntwo@example.test", "goto": "boss@example.test"}),
+    )
+    .await;
+    assert_eq!(r["code"], 409);
+    assert!(
+        r["msg"]
+            .as_str()
+            .is_some_and(|m| m.ends_with(": two@example.test"))
+    );
+    let forwarded: Vec<(String, String)> = sqlx::query_as(
+        "SELECT address, domain FROM alias WHERE goto = 'boss@example.test' ORDER BY address",
+    )
+    .fetch_all(pg)
+    .await
+    .expect("aliases");
+    let of = |a: &str| (a.to_owned(), "example.test".to_owned());
+    assert_eq!(forwarded, [of("one@example.test"), of("two@example.test")]);
     let r = send_json(
         &app,
         auth,

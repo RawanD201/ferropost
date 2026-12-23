@@ -6,11 +6,17 @@
 
 <script setup lang="ts">
 import { DataTableColumns, NDataTable } from 'naive-ui'
+import { providerName } from '../providers'
 import { MailProvider } from '../types'
 
 const { t } = useI18n()
 
 const tableData = defineModel<MailProvider[]>('value')
+
+const otherName = (group: string) => {
+	if (group === 'other') return t('overview.provider.other')
+	return group === 'local' ? t('overview.provider.local') : group
+}
 
 const getRate = (val: number) => {
 	return val >= 0 ? `${val}%` : '--'
@@ -21,9 +27,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 		key: 'mail_provider',
 		title: t('overview.provider.mailProvider'),
 		minWidth: 96,
-		ellipsis: {
-			tooltip: true,
-		},
+		render: row => providerName(row.mail_provider) || otherName(row.mail_provider),
 	},
 	{
 		key: 'delivery_rate',

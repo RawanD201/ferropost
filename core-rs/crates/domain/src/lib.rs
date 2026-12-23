@@ -26,6 +26,7 @@ pub mod roles;
 pub mod send_api;
 pub mod ses;
 pub mod settings;
+pub mod spam_score;
 pub mod spf;
 pub mod tags;
 pub mod templates;

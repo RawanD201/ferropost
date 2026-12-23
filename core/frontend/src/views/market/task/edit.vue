@@ -184,10 +184,15 @@
 						<n-button @click="handleSendTest">
 							{{ $t('market.task.edit.sendTest') }}
 						</n-button>
+						<n-button @click="handleSpamCheck">
+							{{ $t('market.task.edit.spamCheck') }}
+						</n-button>
 					</div>
 				</aside>
 			</div>
 		</div>
+
+		<spam-score-modal />
 
 		<div class="action-buttons">
 			<n-button type="primary" @click="handleSubmit">{{ submitText }}</n-button>
@@ -202,7 +207,14 @@ import { FormRules } from 'naive-ui'
 import { useGlobalStore } from '@/store'
 import { confirm, formatDurationHighest, isObject, Message } from '@/utils'
 import { getContactTagCount } from '@/api/modules/contacts/group'
-import { addTask, getTaskDetails, sendTestEmail, updateTask } from '@/api/modules/market/task'
+import {
+	addTask,
+	checkSpamScore,
+	getTaskDetails,
+	sendTestEmail,
+	updateTask,
+} from '@/api/modules/market/task'
+import { useModal } from '@/hooks/modal/useModal'
 import { Task } from './interface'
 import { Template } from '../template/interface'
 
@@ -212,6 +224,7 @@ import FromSelect from './components/FromSelect.vue'
 import GroupSelect from './components/GroupSelect.vue'
 import TagSelect from './components/TagSelect.vue'
 import TemplateSelect from './components/TemplateSelect.vue'
+import SpamScore from './components/SpamScore.vue'
 
 const { t } = useI18n()
 
@@ -342,19 +355,38 @@ const handleUpdateSend = () => {
 	}
 }
 
+/** Whether there is a mail to test yet */
+const hasMail = () => {
+	if (!form.subject) {
+		Message.error(t('market.task.edit.validation.subjectRequired'))
+		return false
+	}
+	if (!form.template_id) {
+		Message.error(t('market.task.edit.validation.templateRequired'))
+		return false
+	}
+	return true
+}
+
+const [SpamScoreModal, spamScoreModalApi] = useModal({ component: SpamScore })
+
+const handleSpamCheck = async () => {
+	if (!hasMail()) return
+	const result = await checkSpamScore({
+		addresser: form.addresser || '',
+		subject: form.subject,
+		template_id: form.template_id || 0,
+	})
+	spamScoreModalApi.setState({ result })
+	spamScoreModalApi.open()
+}
+
 const handleSendTest = async () => {
 	if (!testEmail.value) {
 		Message.error(t('market.task.edit.validation.testEmailRequired'))
 		return
 	}
-	if (!form.subject) {
-		Message.error(t('market.task.edit.validation.subjectRequired'))
-		return
-	}
-	if (!form.template_id) {
-		Message.error(t('market.task.edit.validation.templateRequired'))
-		return
-	}
+	if (!hasMail()) return
 
 	await sendTestEmail({
 		addresser: form.addresser || '',

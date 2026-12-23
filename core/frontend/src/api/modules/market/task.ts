@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n'
 import { instance } from '@/api'
-import type { TaskParams } from '@/views/market/task/interface'
+import type { SpamScore, TaskParams } from '@/views/market/task/interface'
 
 const { t } = i18n.global
 
@@ -119,6 +119,19 @@ export function sendTestEmail(params: {
 		fetchOptions: {
 			loading: t('market.task.loading.sendingTest'),
 			successMessage: true,
+		},
+	})
+}
+
+/** The spam filter's opinion of a mail that is not sent */
+export function checkSpamScore(params: {
+	addresser: string
+	subject: string
+	template_id: number
+}): Promise<SpamScore> {
+	return instance.post('/batch_mail/task/spam_check', params, {
+		fetchOptions: {
+			loading: t('market.task.loading.spamCheck'),
 		},
 	})
 }

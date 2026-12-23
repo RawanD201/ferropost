@@ -181,6 +181,27 @@ pub struct ContactFilter {
     pub ascending: bool,
 }
 
+impl ContactFilter {
+    /// Whether it finds every contact.
+    pub fn is_empty(&self) -> bool {
+        self.group_id.is_none()
+            && self.keyword.is_none()
+            && self.active.is_none()
+            && self.tag_ids.is_empty()
+            && self.last_active.is_none()
+    }
+}
+
+/// A [`ContactFilter`] as SQL, `$1` to `$6`.
+const ROW_FILTER: &str = "WHERE ($1::int IS NULL OR c.group_id = $1)
+        AND ($2::text IS NULL OR c.email LIKE $2 ESCAPE '\\')
+        AND ($3::int IS NULL OR c.active = $3)
+        AND (cardinality($4::int[]) = 0 OR EXISTS (
+             SELECT 1 FROM bm_contact_tags ct WHERE ct.contact_id = c.id AND ct.tag_id = ANY($4)))
+        AND ($5::bigint IS NULL
+             OR ($6 AND c.last_active_at >= $5)
+             OR (NOT $6 AND (c.last_active_at IS NULL OR c.last_active_at < $5)))";
+
 /// Every row (one per group membership) with its group name and tags, for
 /// `/contact/list_ndp`.
 pub async fn list_rows(
@@ -193,17 +214,8 @@ pub async fn list_rows(
         Some((since, active)) => (Some(since), Some(active)),
         None => (None, None),
     };
-    const WHERE: &str = "WHERE ($1::int IS NULL OR c.group_id = $1)
-        AND ($2::text IS NULL OR c.email LIKE $2 ESCAPE '\\')
-        AND ($3::int IS NULL OR c.active = $3)
-        AND (cardinality($4::int[]) = 0 OR EXISTS (
-             SELECT 1 FROM bm_contact_tags ct WHERE ct.contact_id = c.id AND ct.tag_id = ANY($4)))
-        AND ($5::bigint IS NULL
-             OR ($6 AND c.last_active_at >= $5)
-             OR (NOT $6 AND (c.last_active_at IS NULL OR c.last_active_at < $5)))";
-
     let total =
-        sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM bm_contacts c {WHERE}"))
+        sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM bm_contacts c {ROW_FILTER}"))
             .bind(filter.group_id)
             .bind(&pattern)
             .bind(filter.active)
@@ -223,7 +235,7 @@ pub async fn list_rows(
         "SELECT {CONTACT_COLUMNS}
            FROM bm_contacts c
            LEFT JOIN bm_contact_groups cg ON cg.id = c.group_id
-         {WHERE}
+         {ROW_FILTER}
           ORDER BY {column} {direction} NULLS LAST, c.id DESC
           LIMIT $7 OFFSET $8"
     );
@@ -398,6 +410,40 @@ pub async fn delete_rows(pg: &PgPool, ids: &[i32]) -> Result<Vec<(i32, String, i
     .await?;
     tx.commit().await?;
     Ok(deleted)
+}
+
+/// Deletes the rows a filter finds with their tag assignments, if there are
+/// `expected` of them; otherwise nothing, and `Err` holds their number.
+pub async fn delete_filtered(
+    pg: &PgPool,
+    filter: &ContactFilter,
+    expected: i64,
+) -> Result<Result<i64, i64>> {
+    let pattern = filter.keyword.as_deref().map(like_contains);
+    let mut tx = pg.begin().await?;
+    let ids: Vec<i32> = sqlx::query_scalar(&format!(
+        "SELECT c.id FROM bm_contacts c {ROW_FILTER} FOR UPDATE"
+    ))
+    .bind(filter.group_id)
+    .bind(&pattern)
+    .bind(filter.active)
+    .bind(&filter.tag_ids)
+    .bind(filter.last_active.map(|(since, _)| since))
+    .bind(filter.last_active.map(|(_, active)| active))
+    .fetch_all(&mut *tx)
+    .await?;
+    let found = ids.len() as i64;
+    if found != expected {
+        return Ok(Err(found));
+    }
+    for table in ["bm_contact_tags WHERE contact_id", "bm_contacts WHERE id"] {
+        sqlx::query(&format!("DELETE FROM {table} = ANY($1)"))
+            .bind(&ids)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(Ok(found))
 }
 
 /// Moves addresses (in one subscription state) into exactly `group_ids`:

@@ -172,7 +172,9 @@
 			"delivered": "配信",
 			"open": "開封",
 			"click": "クリック",
-			"bounce": "バウンス"
+			"bounce": "バウンス",
+			"other": "その他",
+			"local": "このサーバー"
 		},
 		"send": {
 			"successRate": "成功率",
@@ -389,7 +391,8 @@
 				"hourlyLimit": "1時間あたりの上限",
 				"hourlyNone": "制限なし",
 				"hourlyCustom": "1時間あたりの通数",
-				"hourlyDuration": "グループ全体への送信に約{time}かかります"
+				"hourlyDuration": "グループ全体への送信に約{time}かかります",
+				"spamCheck": "迷惑メールスコアを確認"
 			},
 			"createGroup": {
 				"title": "グループを追加",
@@ -426,7 +429,8 @@
 				"deleting": "キャンペーンを削除中...",
 				"pausing": "キャンペーンを一時停止中...",
 				"resuming": "送信を再開中...",
-				"sendingTest": "テストメールを送信中..."
+				"sendingTest": "テストメールを送信中...",
+				"spamCheck": "迷惑メールフィルターで確認中..."
 			},
 			"recipients": {
 				"title": "宛先",
@@ -457,6 +461,18 @@
 				},
 				"skippedHint": "キャンペーン作成後に配信停止または停止リストに入りました",
 				"sentHint": "相手のサーバーからまだ応答がありません"
+			},
+			"spamScore": {
+				"title": "迷惑メールスコア",
+				"level": {
+					"good": "問題なさそうです",
+					"doubtful": "注意が必要です",
+					"spam": "迷惑メールのように見えます"
+				},
+				"from": "低いほど良いスコアです。このサーバーは {score} 点以上のメールを迷惑メールとします。",
+				"findings": "加点された項目",
+				"nothing": "改善が必要な点は見つかりませんでした。",
+				"note": "本文、リンク、アドレスについての、このサーバーの迷惑メールフィルターの判定です。Gmail や Outlook などは独自のフィルターを使い、送信者の評価や DNS レコードも見ます。"
 			}
 		},
 		"template": {
@@ -762,6 +778,11 @@
 				"title": "連絡先はまだありません",
 				"text": "CSV ファイルをインポートするか、グループのフォームから登録してもらいます。",
 				"noMatch": "条件に一致する連絡先がありません"
+			},
+			"deleteFound": {
+				"action": "該当する {count} 件をすべて削除",
+				"title": "該当する連絡先をすべて削除",
+				"confirm": "現在の条件に該当する連絡先は、全ページで {count} 件です。削除しますか？この操作は取り消せません。"
 			}
 		},
 		"group": {
@@ -1505,7 +1526,7 @@
 		"add": "リレーを追加",
 		"empty": {
 			"title": "リレーがまだありません",
-			"text": "メールはこのサーバーから直接送信されています。リレーを追加すると、Gmail、Mailgun、AWS SES、SendGrid などの SMTP サーバー経由で送信できます。"
+			"text": "メールはこのサーバーから直接送信されています。リレーを追加すると、Gmail、Mailgun、AWS SES、SendGrid、Brevo、Resend、Postmark などの SMTP サーバー経由で送信できます。"
 		},
 		"columns": {
 			"name": "名前",
@@ -1604,7 +1625,8 @@
 				"forwardedUsers": "宛先",
 				"forwardedUsersPlaceholder": "例: info{'@'}example.com",
 				"receivingUser": "転送先",
-				"receivingUserPlaceholder": "1 行に 1 つのメールアドレス"
+				"receivingUserPlaceholder": "1 行に 1 つのメールアドレス",
+				"severalHint": "1 行に 1 つのアドレス。すべて同じ宛先に転送されます。"
 			},
 			"validation": {
 				"address": "転送するアドレスを入力してください",

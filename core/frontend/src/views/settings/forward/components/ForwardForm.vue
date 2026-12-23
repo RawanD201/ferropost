@@ -4,9 +4,12 @@
 			<n-form-item :label="t('settings.forward.form.forwardedUsers')" path="address">
 				<n-input
 					v-model:value="form.address"
+					:type="isEdit ? 'text' : 'textarea'"
+					:rows="4"
 					:disabled="isEdit"
 					:placeholder="t('settings.forward.form.forwardedUsersPlaceholder')">
 				</n-input>
+				<template v-if="!isEdit" #feedback>{{ t('settings.forward.form.severalHint') }}</template>
 			</n-form-item>
 			<n-form-item :label="t('settings.forward.form.receivingUser')" path="goto">
 				<n-input

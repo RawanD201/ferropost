@@ -39,6 +39,9 @@
 			<template #pageLeft>
 				<bt-table-batch v-bind="batchProps" :options="batchOptions" @select="handleBatchSelect">
 				</bt-table-batch>
+				<n-button v-if="isFiltered(shown) && tableTotal > 0" class="ml-8px" @click="handleDeleteFound">
+					{{ t('contacts.subscribers.deleteFound.action', { count: tableTotal }) }}
+				</n-button>
 			</template>
 			<template #toolsRight>
 				<bt-search
@@ -52,8 +55,8 @@
 				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="960">
 					<template #empty>
 						<bt-table-help
-							:title="t(`contacts.subscribers.empty.${isFiltered ? 'noMatch' : 'title'}`)"
-							:text="isFiltered ? '' : t('contacts.subscribers.empty.text')">
+							:title="t(`contacts.subscribers.empty.${isFiltered(shown) ? 'noMatch' : 'title'}`)"
+							:text="isFiltered(shown) ? '' : t('contacts.subscribers.empty.text')">
 						</bt-table-help>
 					</template>
 				</n-data-table>
@@ -76,7 +79,11 @@ import { DataTableColumns, NTag } from 'naive-ui'
 import { confirm } from '@/utils'
 import { useModal } from '@/hooks/modal/useModal'
 import { useDataTable } from '@/hooks/useDataTable'
-import { deleteSubscriberNdp, getSubscriberListNdp } from '@/api/modules/contacts/subscribers'
+import {
+	deleteSubscriberNdp,
+	deleteSubscribersFiltered,
+	getSubscriberListNdp,
+} from '@/api/modules/contacts/subscribers'
 import type { Subscriber, SubscriberParams } from './interface'
 
 import BtRowActions from '@/components/base/bt-row-actions/index.vue'
@@ -111,7 +118,13 @@ const activeOptions = computed(() => [
 	},
 ])
 
-const { tableParams, tableProps, batchProps, pageProps, fetchTable, resetTable } = useDataTable<
+type ListParams = Omit<SubscriberParams, 'tags'> & { tags: string }
+
+// The filter of the rows on screen: the search box may already say something else
+const shown = ref<ListParams | null>(null)
+let lastRequest = 0
+
+const { tableParams, tableTotal, tableProps, batchProps, pageProps, fetchTable, resetTable } = useDataTable<
 	Subscriber,
 	SubscriberParams
 >({
@@ -126,12 +139,15 @@ const { tableParams, tableProps, batchProps, pageProps, fetchTable, resetTable }
 		tags: location.value.state.tag_id ? [location.value.state.tag_id] : [],
 	},
 	useParams: params => {
-		return {
-			...params,
-			tags: params.tags.join(','),
-		}
+		return { ...params, tags: params.tags.join(',') }
 	},
-	fetchFn: getSubscriberListNdp,
+	fetchFn: async (params: ListParams) => {
+		const request = ++lastRequest
+		const res = await getSubscriberListNdp(params)
+		// A late answer to an older search is not shown either
+		if (request === lastRequest) shown.value = params
+		return res
+	},
 })
 
 // Table columns
@@ -236,10 +252,11 @@ const columns = computed<DataTableColumns<Subscriber>>(() => [
 	},
 ])
 
-const isFiltered = computed(() => {
-	const { keyword, group_id, active, tags, last_active_status } = tableParams.value
+const isFiltered = (params: SubscriberParams | ListParams | null) => {
+	if (!params) return false
+	const { keyword, group_id, active, tags, last_active_status } = params
 	return !!keyword || !!group_id || active !== -1 || tags.length > 0 || last_active_status !== -1
-})
+}
 
 const resetTableAndTrend = () => {
 	resetTable()
@@ -332,6 +349,33 @@ const handleBatchDelete = (keys: number[]) => {
 		onConfirm: async () => {
 			await deleteSubscriberNdp({ ids: keys })
 			refreshTableAndTrend()
+		},
+	})
+}
+
+const handleDeleteFound = () => {
+	if (!shown.value) return
+	const { group_id, keyword, active, last_active_status, time_interval, tags } = shown.value
+	const expected = tableTotal.value
+	confirm({
+		title: t('contacts.subscribers.deleteFound.title'),
+		content: t('contacts.subscribers.deleteFound.confirm', { count: expected }),
+		confirmText: t('common.actions.delete'),
+		confirmType: 'error',
+		onConfirm: async () => {
+			try {
+				await deleteSubscribersFiltered({
+					group_id,
+					keyword,
+					active,
+					last_active_status,
+					time_interval,
+					tags,
+					expected,
+				})
+			} finally {
+				refreshTableAndTrend()
+			}
 		},
 	})
 }

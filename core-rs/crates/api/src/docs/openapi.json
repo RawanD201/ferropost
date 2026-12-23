@@ -5910,6 +5910,47 @@
     ]
    }
   },
+  "/api/batch_mail/task/spam_check": {
+   "post": {
+    "summary": "Spam check",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "addresser": {
+          "type": "string"
+         },
+         "subject": {
+          "type": "string"
+         },
+         "recipient": {
+          "type": "string"
+         },
+         "template_id": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "batch_mail"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/batch_mail/task/speed": {
    "post": {
     "summary": "Speed",
@@ -6332,6 +6373,59 @@
          },
          "status": {
           "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "contact"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/contact/delete_filtered": {
+   "post": {
+    "summary": "Delete filtered",
+    "description": "Deletes every contact a filter finds. The number must be the one the person agreed to, and an empty filter is refused.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "group_id": {
+          "type": "integer"
+         },
+         "keyword": {
+          "type": "string"
+         },
+         "active": {
+          "type": "integer"
+         },
+         "last_active_status": {
+          "type": "integer"
+         },
+         "time_interval": {
+          "type": "integer"
+         },
+         "tags": {
+          "type": "string",
+          "description": "Comma-separated tag IDs; `-1` or empty means no tag filter."
+         },
+         "expected": {
+          "type": "integer",
+          "description": "How many the console showed."
          }
         }
        }
@@ -8679,6 +8773,7 @@
   "/api/mail_forward/add": {
    "post": {
     "summary": "Add",
+    "description": "Forwards one address, or several to the same targets: all or none.",
     "requestBody": {
      "content": {
       "application/json": {

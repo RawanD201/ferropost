@@ -189,28 +189,36 @@ pub async fn forward_get(pg: &PgPool, address: &str) -> Result<Option<Forward>> 
     .await?)
 }
 
-/// `false` when the address already forwards.
+/// Forwards every address to the same targets, or none of them: returns the
+/// addresses that already forward.
 pub async fn forward_insert(
     pg: &PgPool,
-    address: &str,
+    addresses: &[String],
     goto: &str,
-    domain: &str,
     active: i16,
     now: i64,
-) -> Result<bool> {
-    let inserted = sqlx::query(
+) -> Result<Vec<String>> {
+    let mut tx = pg.begin().await?;
+    let added: Vec<String> = sqlx::query_scalar(
         "INSERT INTO alias (address, goto, domain, create_time, update_time, active)
-         VALUES ($1, $2, $3, $4, $4, $5) ON CONFLICT (address) DO NOTHING",
+         SELECT a, $2, split_part(a, '@', 2), $3, $3, $4 FROM unnest($1::text[]) a
+         ON CONFLICT (address) DO NOTHING RETURNING address",
     )
-    .bind(address)
+    .bind(addresses)
     .bind(goto)
-    .bind(domain)
     .bind(now as i32)
     .bind(active)
-    .execute(pg)
-    .await?
-    .rows_affected();
-    Ok(inserted > 0)
+    .fetch_all(&mut *tx)
+    .await?;
+    if added.len() == addresses.len() {
+        tx.commit().await?;
+        return Ok(Vec::new());
+    }
+    Ok(addresses
+        .iter()
+        .filter(|a| !added.contains(a))
+        .cloned()
+        .collect())
 }
 
 /// Changes the targets and/or the switch; `None` keeps the stored value.

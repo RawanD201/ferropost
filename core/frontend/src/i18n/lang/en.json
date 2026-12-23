@@ -172,7 +172,9 @@
 			"delivered": "Delivered",
 			"open": "Opened",
 			"click": "Clicked",
-			"bounce": "Bounced"
+			"bounce": "Bounced",
+			"other": "Other",
+			"local": "This server"
 		},
 		"send": {
 			"successRate": "Delivery rate",
@@ -389,7 +391,8 @@
 				"hourlyLimit": "Hourly limit",
 				"hourlyNone": "No limit",
 				"hourlyCustom": "Emails per hour",
-				"hourlyDuration": "The whole group takes about {time}"
+				"hourlyDuration": "The whole group takes about {time}",
+				"spamCheck": "Check spam score"
 			},
 			"createGroup": {
 				"title": "Add group",
@@ -406,7 +409,8 @@
 				"deleting": "Deleting campaign...",
 				"pausing": "Pausing campaign...",
 				"resuming": "Continuing campaign...",
-				"sendingTest": "Sending test mail..."
+				"sendingTest": "Sending test mail...",
+				"spamCheck": "Checking with the spam filter..."
 			},
 			"empty": {
 				"title": "No campaigns yet",
@@ -457,6 +461,18 @@
 				},
 				"skippedHint": "Unsubscribed or suspended after the campaign was created",
 				"sentHint": "Their server has not answered yet"
+			},
+			"spamScore": {
+				"title": "Spam score",
+				"level": {
+					"good": "Looks fine",
+					"doubtful": "Doubtful",
+					"spam": "Looks like spam"
+				},
+				"from": "Lower is better. This server marks mail as spam from {score} points.",
+				"findings": "What added points",
+				"nothing": "The spam filter found nothing to improve.",
+				"note": "This is the opinion of this server's spam filter on the text, links and addresses. Gmail, Outlook and others use their own filters, which also look at your reputation and DNS records."
 			}
 		},
 		"template": {
@@ -762,6 +778,11 @@
 				"title": "No contacts yet",
 				"text": "Import a CSV file, or let people sign up with the form of a group.",
 				"noMatch": "No contact matches these filters"
+			},
+			"deleteFound": {
+				"action": "Delete all {count} found",
+				"title": "Delete all contacts found",
+				"confirm": "The current filter finds {count} contacts, on all pages. Delete them? This cannot be undone."
 			}
 		},
 		"group": {
@@ -1170,7 +1191,7 @@
 				}
 			},
 			"apps": {
-				"title": "Set up mail apps by themselves",
+				"title": "Automatic setup of mail apps",
 				"help": "With these records, people only enter their address and password. Mail works without them too."
 			}
 		},
@@ -1505,7 +1526,7 @@
 		"add": "Add relay",
 		"empty": {
 			"title": "No relays yet",
-			"text": "Mail goes out directly from this server. Add a relay to send through Gmail, Mailgun, AWS SES, SendGrid or another SMTP server."
+			"text": "Mail goes out directly from this server. Add a relay to send through Gmail, Mailgun, AWS SES, SendGrid, Brevo, Resend, Postmark or another SMTP server."
 		},
 		"columns": {
 			"name": "Name",
@@ -1604,7 +1625,8 @@
 				"forwardedUsers": "Mail to",
 				"forwardedUsersPlaceholder": "e.g. info{'@'}example.com",
 				"receivingUser": "Goes to",
-				"receivingUserPlaceholder": "One email address per line"
+				"receivingUserPlaceholder": "One email address per line",
+				"severalHint": "Each address, one per line. All of them forward to the same recipients."
 			},
 			"validation": {
 				"address": "Enter the address to forward",

@@ -40,6 +40,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 **Campaigns and sending**
 
 - Campaigns sent now or at a set time, with pause, resume, speed control and test mails
+- A spam score for each mail before you send it, with what added points
 - Templates from a drag-and-drop editor, your own HTML, or a chat with an AI model (needs your own provider account)
 - Send API for transactional mail, with a key per application; a call can use a template or bring its own subject and HTML, and attach files
 - Open, click and bounce statistics per campaign and per mailbox provider
@@ -51,6 +52,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 **Contacts**
 
 - Groups, tags, and import and export
+- Deletion of all contacts that a filter finds
 - Sign-up forms with optional double opt-in
 - Unsubscribe pages and one-click unsubscribe headers
 - A list of addresses that keep failing, which campaigns skip
@@ -66,7 +68,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - One click sets the DNS records of domains at Cloudflare (not yet tested against a live Cloudflare account)
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
-- Mail forwarding, automatic BCC and catch-all addresses
+- Mail forwarding (many addresses at once), automatic BCC and catch-all addresses
 - Bounce and spam-complaint reports from Amazon SES, which block those addresses (not yet tested with a real Amazon account)
 - SMTP relays and dedicated IP addresses per domain
 - Blocklist checks with alerts by mail

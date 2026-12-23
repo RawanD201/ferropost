@@ -89,3 +89,11 @@ export interface TaskRecipient {
 	clicks: number
 	clicked_time: number
 }
+
+export interface SpamScore {
+	score: number
+	/** From this score on mail is marked as spam */
+	spam_from: number
+	level: 'good' | 'doubtful' | 'spam'
+	findings: { name: string; score: number; description: string; found: string[] }[]
+}

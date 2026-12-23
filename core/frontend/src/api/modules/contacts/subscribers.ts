@@ -4,7 +4,7 @@ import { SubscriberParams } from '@/views/contacts/subscribers/interface'
 
 const { t } = i18n.global
 
-export const getSubscriberListNdp = (params: SubscriberParams) => {
+export const getSubscriberListNdp = (params: Omit<SubscriberParams, 'tags'> & { tags: string }) => {
 	return instance.get('/contact/list_ndp', { params })
 }
 
@@ -52,6 +52,24 @@ export const editContactNdp = (data: {
 
 export const deleteSubscriberNdp = (data: { ids: number[] }) => {
 	return instance.post('/contact/delete_ndp', data, {
+		fetchOptions: {
+			loading: t('contacts.subscribers.loading.deleteSubscriber'),
+			successMessage: true,
+		},
+	})
+}
+
+/** Deletes all contacts a filter finds, if there still are `expected` of them */
+export const deleteSubscribersFiltered = (data: {
+	group_id: number
+	keyword: string
+	active: number
+	last_active_status: number
+	time_interval: number
+	tags: string
+	expected: number
+}) => {
+	return instance.post('/contact/delete_filtered', data, {
 		fetchOptions: {
 			loading: t('contacts.subscribers.loading.deleteSubscriber'),
 			successMessage: true,

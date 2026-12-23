@@ -1,5 +1,5 @@
 //! `/api/contact/*` contact routes: `list`, `list_ndp`, `edit`, `edit_ndp`,
-//! `delete`, `delete_ndp`, `update_group`, `batch_tags_opt`, `trend`.
+//! `delete`, `delete_ndp`, `delete_filtered`, `update_group`, `batch_tags_opt`, `trend`.
 
 use std::collections::HashSet;
 
@@ -32,6 +32,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/contact/edit_ndp", post(edit_ndp))
         .route("/api/contact/delete", post(delete))
         .route("/api/contact/delete_ndp", post(delete_ndp))
+        .route("/api/contact/delete_filtered", post(delete_filtered))
         .route("/api/contact/update_group", post(update_group))
         .route("/api/contact/batch_tags_opt", post(batch_tags))
         .route("/api/contact/trend", get(trend))
@@ -79,12 +80,9 @@ async fn list(
     Ok(ApiResponse::ok(state.i18n.tr(&lang, LIST_OK, &[]), data))
 }
 
+/// Which rows the console's contact list shows.
 #[derive(Debug, Deserialize)]
-struct ListRowsQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    page: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    page_size: Option<i64>,
+struct RowFilter {
     #[serde(default, deserialize_with = "opt_i64")]
     group_id: Option<i64>,
     #[serde(default, deserialize_with = "opt_string")]
@@ -98,6 +96,41 @@ struct ListRowsQuery {
     /// Comma-separated tag IDs; `-1` or empty means no tag filter.
     #[serde(default)]
     tags: Option<String>,
+}
+
+impl RowFilter {
+    fn read(self) -> Result<ContactFilter, ApiError> {
+        let active = validate::optional_one_of("active", self.active, &[0, 1, -1], -1)?;
+        let last_active = validate::optional_one_of(
+            "last_active_status",
+            self.last_active_status,
+            &[0, 1, -1],
+            -1,
+        )?;
+        let last_active = match (last_active, self.time_interval) {
+            (-1, _) | (_, None) => None,
+            (status, Some(days)) => active_window_start(chrono::Utc::now().timestamp(), days)
+                .map(|since| (since, status == 1)),
+        };
+        Ok(ContactFilter {
+            group_id: validate::optional_id("group_id", self.group_id)?,
+            keyword: self.keyword,
+            active: (active != -1).then_some(active as i32),
+            tag_ids: parse_tag_ids(self.tags.as_deref()),
+            last_active,
+            ..ContactFilter::default()
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ListRowsQuery {
+    #[serde(default, deserialize_with = "opt_i64")]
+    page: Option<i64>,
+    #[serde(default, deserialize_with = "opt_i64")]
+    page_size: Option<i64>,
+    #[serde(flatten)]
+    filter: RowFilter,
     #[serde(default, deserialize_with = "opt_string")]
     sort_by: Option<String>,
     #[serde(default, deserialize_with = "opt_string")]
@@ -112,9 +145,6 @@ async fn list_ndp(
 ) -> Result<ApiResponse<Page<Contact>>, ApiError> {
     let page = validate::id("page", q.page)?;
     let page_size = validate::id("page_size", q.page_size)?.min(1000);
-    let active = validate::optional_one_of("active", q.active, &[0, 1, -1], -1)?;
-    let last_active =
-        validate::optional_one_of("last_active_status", q.last_active_status, &[0, 1, -1], -1)?;
     let sort_by = q.sort_by.unwrap_or_else(|| "create_time".to_owned());
     validate::optional_str_in(
         "sort_by",
@@ -124,21 +154,10 @@ async fn list_ndp(
     let sort_order = q.sort_order.unwrap_or_else(|| "desc".to_owned());
     validate::optional_str_in("sort_order", &Some(sort_order.clone()), &["asc", "desc"])?;
 
-    let tag_ids = parse_tag_ids(q.tags.as_deref());
-    let last_active = match (last_active, q.time_interval) {
-        (-1, _) | (_, None) => None,
-        (status, Some(days)) => active_window_start(chrono::Utc::now().timestamp(), days)
-            .map(|since| (since, status == 1)),
-    };
-
     let filter = ContactFilter {
-        group_id: validate::optional_id("group_id", q.group_id)?,
-        keyword: q.keyword,
-        active: (active != -1).then_some(active as i32),
-        tag_ids,
-        last_active,
         sort_by_last_active: sort_by == "last_active_at",
         ascending: sort_order == "asc",
+        ..q.filter.read()?
     };
     let data = ferropost_store::contacts::list_rows(
         &state.store.pg,
@@ -347,6 +366,55 @@ async fn delete_ndp(
         .collect();
     audit.record_with(LogType::Contacts, &log, &snapshot).await;
     Ok(ApiResponse::ok(state.i18n.tr(&lang, DELETED, &[]), ()))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeleteFilteredBody {
+    #[serde(flatten)]
+    filter: RowFilter,
+    /// How many the console showed.
+    #[serde(default, deserialize_with = "opt_i64")]
+    expected: Option<i64>,
+}
+
+/// Deletes every contact a filter finds. The number must be the one the
+/// person agreed to, and an empty filter is refused.
+async fn delete_filtered(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    audit: Audit,
+    ApiBody(body): ApiBody<DeleteFilteredBody>,
+) -> Result<ApiResponse<Deleted>, ApiError> {
+    let expected = i64::from(validate::id("expected", body.expected)?);
+    let filter = body.filter.read()?;
+    if filter.is_empty() {
+        return Err(ApiError::Validation(state.i18n.tr(
+            &lang,
+            "Choose a filter first",
+            &[],
+        )));
+    }
+    let deleted = ferropost_store::contacts::delete_filtered(&state.store.pg, &filter, expected)
+        .await?
+        .map_err(|found| {
+            ApiError::Conflict(state.i18n.tr(
+                &lang,
+                "Nothing was deleted: the filter now finds {} contacts. Look at the list again",
+                &[&found],
+            ))
+        })?;
+    audit
+        .record(
+            LogType::Contacts,
+            &format!("Delete {deleted} contacts by filter successfully: {filter:?}"),
+        )
+        .await;
+    Ok(ApiResponse::ok(
+        state.i18n.tr(&lang, DELETED, &[]),
+        Deleted {
+            deleted_count: deleted.unsigned_abs(),
+        },
+    ))
 }
 
 #[derive(Debug, Deserialize, Serialize)]

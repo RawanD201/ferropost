@@ -9,7 +9,7 @@
 use anyhow::Result;
 use ferropost_domain::warmup::{
     self, DAY, DEFAULT_PERIOD_DAYS, INITIAL_IP_SCORE, INITIAL_PROVIDER_SCORE, IpWarmup,
-    ProviderWarmup, SendStats,
+    ProviderWarmup, SendStats, counted_groups,
 };
 use fred::prelude::{KeysInterface, LuaInterface};
 use fred::types::{Expiration, ExpireOptions};
@@ -141,13 +141,13 @@ pub async fn send_stats(
         "WITH pm AS (
              SELECT DISTINCT s.postfix_message_id FROM mailstat_senders s
               WHERE s.log_time_millis >= $2 AND s.sender LIKE ANY($1)
-                AND ($3::text IS NULL OR EXISTS (
+                AND ($3::text[] IS NULL OR EXISTS (
                     SELECT 1 FROM mailstat_send_mails p
-                     WHERE p.postfix_message_id = s.postfix_message_id AND p.mail_provider = $3))
+                     WHERE p.postfix_message_id = s.postfix_message_id AND p.mail_provider = ANY($3)))
          ), sm AS (
              SELECT lower(status) AS status, left(dsn, 1) AS class FROM mailstat_send_mails
               WHERE postfix_message_id IN (SELECT postfix_message_id FROM pm)
-                AND log_time_millis >= $2 AND ($3::text IS NULL OR mail_provider = $3)
+                AND log_time_millis >= $2 AND ($3::text[] IS NULL OR mail_provider = ANY($3))
          )
          SELECT (SELECT COUNT(*) FROM pm) AS messages,
                 COUNT(*) AS total,
@@ -169,7 +169,7 @@ pub async fn send_stats(
     )
     .bind(&patterns)
     .bind(since_ms)
-    .bind(provider)
+    .bind(provider.map(counted_groups))
     .fetch_one(pg)
     .await?)
 }

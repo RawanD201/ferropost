@@ -6,11 +6,13 @@
 //! may be separated by lines or commas (the console sends the stored,
 //! comma-separated list back when it toggles a forward).
 
+use std::collections::BTreeSet;
+
 use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
-use ferropost_domain::mail_services::{domain_of, forward_address, forward_targets};
+use ferropost_domain::mail_services::{domain_of, forward_addresses, forward_targets};
 use ferropost_domain::paging::Page;
 use ferropost_store::mail_services::{self as store, Forward};
 use serde::Deserialize;
@@ -78,10 +80,9 @@ struct ForwardBody {
     active: Option<i64>,
 }
 
-fn address(state: &AppState, lang: &str, raw: Option<&str>) -> Result<String, ApiError> {
-    let raw = raw.unwrap_or_default();
-    forward_address(raw).ok_or_else(|| {
-        ApiError::Validation(state.i18n.tr(lang, "invalid email format: {}", &[&raw]))
+fn addresses(state: &AppState, lang: &str, raw: &str) -> Result<Vec<String>, ApiError> {
+    forward_addresses(raw).map_err(|wrong| {
+        ApiError::Validation(state.i18n.tr(lang, "invalid email format: {}", &[&wrong]))
     })
 }
 
@@ -99,44 +100,44 @@ fn switch(value: Option<i64>) -> Result<Option<i16>, ApiError> {
     }
 }
 
+/// Forwards one address, or several to the same targets: all or none.
 async fn add(
     State(state): State<AppState>,
     Lang(lang): Lang,
     audit: Audit,
     ApiBody(body): ApiBody<ForwardBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    let address = address(&state, &lang, body.address.as_deref())?;
-    let domain = domain_of(&address).to_owned();
+    let addresses = addresses(&state, &lang, body.address.as_deref().unwrap_or_default())?;
     let pg = &state.store.pg;
-    if !ferropost_store::domains::exists(pg, &domain).await? {
-        return Err(ApiError::Rejected(state.i18n.tr(
-            &lang,
-            "domain not found in mail server",
-            &[],
-        )));
+    let domains: BTreeSet<&str> = addresses.iter().map(|a| domain_of(a)).collect();
+    for domain in domains {
+        if !ferropost_store::domains::exists(pg, domain).await? {
+            return Err(ApiError::Rejected(state.i18n.tr(
+                &lang,
+                "domain not found in mail server",
+                &[],
+            )));
+        }
     }
     let goto = targets(&state, &lang, body.goto.as_deref().unwrap_or_default())?;
     let active = switch(body.active)?.unwrap_or(1);
-    let added = store::forward_insert(
-        pg,
-        &address,
-        &goto,
-        &domain,
-        active,
-        chrono::Utc::now().timestamp(),
-    )
-    .await?;
-    if !added {
-        return Err(ApiError::Conflict(state.i18n.tr(
-            &lang,
-            "forward address already exists",
-            &[],
-        )));
+    let now = chrono::Utc::now().timestamp();
+    let taken = store::forward_insert(pg, &addresses, &goto, active, now).await?;
+    if !taken.is_empty() {
+        let message = state.i18n.tr(&lang, "forward address already exists", &[]);
+        return Err(ApiError::Conflict(match addresses.as_slice() {
+            [_] => message,
+            _ => {
+                let shown = taken[..taken.len().min(5)].join(", ");
+                let more = if taken.len() > 5 { ", …" } else { "" };
+                format!("{message}: {shown}{more}")
+            }
+        }));
     }
     audit
         .record(
             LogType::MailForward,
-            &format!("Add mail forward :{address} successfully"),
+            &format!("Add mail forward :{} successfully", addresses.join(", ")),
         )
         .await;
     Ok(ApiResponse::ok(

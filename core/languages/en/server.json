@@ -376,5 +376,8 @@
     "573c324a0a8f6f3d6612bc3422c92120": "The token gives access to no domain. It needs the permissions Zone Read and DNS Edit",
     "6dce096e2b641f999278a9922391ec01": "Cloudflare is connected",
     "4dc563415f6e67a7d0baef37776ff179": "Cloudflare is disconnected",
-    "6cd4e1346f5db6df24ed3192f5a20c93": "The connected Cloudflare account does not hold the domain {}"
+    "6cd4e1346f5db6df24ed3192f5a20c93": "The connected Cloudflare account does not hold the domain {}",
+    "87f2b269b471b4f66884d0adfe43e077": "Choose a filter first",
+    "106609eb24abe682636f6925caa35aca": "Nothing was deleted: the filter now finds {} contacts. Look at the list again",
+    "f76ef417e9aa31fd099da01240dbac75": "The spam filter did not answer. Try again in a moment"
 }

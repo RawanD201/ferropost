@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{CIRCUIT_BREAKER, Task, prepare_content, status};
-use ferropost_domain::maillog::provider_group;
+use ferropost_domain::warmup::warmup_group;
 use ferropost_sender::smtp::{SmtpConfig, SubmitError, Submitter, decode_mailbox_password};
 use ferropost_store::PgPool;
 use ferropost_store::campaigns as store;
@@ -518,7 +518,7 @@ async fn run(
                 return halt(pg, task_id, "too many submissions failed in a row").await;
             }
             if let Some(ip) = &warmup_ip {
-                let provider = provider_group(&email);
+                let provider = warmup_group(&email);
                 if let Some(at) = held.later(provider, now) {
                     later.push((id, at));
                     continue;

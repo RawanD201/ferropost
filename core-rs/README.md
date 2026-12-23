@@ -64,9 +64,9 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | Route | Notes |
 |---|---|
 | `/api/contact/group/*` (all 12 routes) | Create, import, export, update, delete, list, all, info, merge and counts. Create-and-import is one transaction; imports are one statement each and skip or overwrite duplicates; list counts subscribers in one query; export adds Excel; `info` fills unset subscription settings with the built-in defaults. |
-| `/api/contact/*` (all 9 routes) | Edits and moves keep the rows (tags, history) of groups an address stays in; deletes remove tag assignments; bulk tagging is one statement; the trend no longer skips months. |
+| `/api/contact/*` (all 10 routes) | `delete_filtered` deletes what a filter finds, if the number is still the one the console showed. Edits and moves keep the rows (tags, history) of groups an address stays in; deletes remove tag assignments; bulk tagging is one statement; the trend no longer skips months. |
 | `/api/email_template/*` (all 8 routes) | Unique names decided by the constraint; `copy` picks the next free `_bak` name; deleting a missing template is a 404; the content check ignores void elements such as `<br>`. |
-| `/api/batch_mail/task/*` (12 routes), `/api/batch_mail/tracking/*` (2) | Campaigns: create, update, delete, list, find, pause, resume, speed, test mail, send counts, stats, delivery logs. The `campaigns` job (above) sends them. |
+| `/api/batch_mail/task/*` (13 routes), `/api/batch_mail/tracking/*` (2) | Campaigns: create, update, delete, list, find, pause, resume, speed, test mail, spam score (rspamd's `/checkv2`, without the rules about the delivery itself), send counts, stats, delivery logs. The `campaigns` job (above) sends them. |
 | `/api/login`, `/api/aapanel/sso`, `/api/logout`, `/api/refresh-token`, `/api/get_validate_code` | Signing in and out. Tokens carry a session ID, so logout ends the whole session. |
 | `/api/abnormal_recipient/*` (all 8 routes) | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
 | `/api/languages/get` (public), `/api/languages/set` | The console language. `set` needs a login (no permission). |
@@ -358,7 +358,8 @@ so mail is never lost or sent twice.
   minutes. An address stored in two letter cases gets one mail. A deleted template, a
   sender without a mailbox or too many failures pause it too. Mail carries
   one-click `List-Unsubscribe` headers, which Gmail and Yahoo require.
-- **Warmup** limits apply per provider group. A warmup campaign is refused
+- **Warmup** limits apply per provider group; groups only told apart in the
+  statistics count as `other`. A warmup campaign is refused
   when the server's public IP is unknown. Recipients over the limit are put
   off to a turn of their own, up to an hour ahead. A finished warmup stays finished.
 - **Send API:** a key sends only as mailboxes on its own domain. Expired keys

@@ -4,7 +4,7 @@
 
 // The shared HTTP layer, under the names the modules use.
 pub(crate) use ferropost_app::{
-    audit, base_url, body, conn, de, edge, envelope, lang, postfix_queue, state, validate,
+    audit, base_url, body, conn, de, edge, envelope, lang, postfix_queue, rspamd, state, validate,
 };
 
 pub mod api_mail;

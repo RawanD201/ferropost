@@ -100,6 +100,31 @@ pub fn forward_address(raw: &str) -> Option<String> {
     }
 }
 
+/// The most addresses one request may forward.
+const MAX_FORWARDS: usize = 1000;
+
+/// The addresses to forward, one per line or separated by commas. The error
+/// is the one that is not an address.
+pub fn forward_addresses(raw: &str) -> Result<Vec<String>, String> {
+    let mut addresses: Vec<String> = Vec::new();
+    for part in raw
+        .split(|c: char| c == ',' || c == ';' || c.is_whitespace())
+        .filter(|p| !p.is_empty())
+    {
+        let address = forward_address(part).ok_or(part)?;
+        if !addresses.contains(&address) {
+            addresses.push(address);
+        }
+        if addresses.len() > MAX_FORWARDS {
+            return Err(format!("more than {MAX_FORWARDS}"));
+        }
+    }
+    if addresses.is_empty() {
+        return Err(raw.trim().to_owned());
+    }
+    Ok(addresses)
+}
+
 /// Forwarding targets as stored (comma-separated). The console sends one
 /// per line, or the stored list back when it toggles a forward; a literal
 /// `\n` separates addresses too.

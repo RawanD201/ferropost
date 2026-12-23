@@ -376,5 +376,8 @@
     "573c324a0a8f6f3d6612bc3422c92120": "该令牌无法访问任何域名。它需要 Zone Read 和 DNS Edit 权限",
     "6dce096e2b641f999278a9922391ec01": "Cloudflare 已连接",
     "4dc563415f6e67a7d0baef37776ff179": "Cloudflare 已断开连接",
-    "6cd4e1346f5db6df24ed3192f5a20c93": "已连接的 Cloudflare 账户中没有域名 {}"
+    "6cd4e1346f5db6df24ed3192f5a20c93": "已连接的 Cloudflare 账户中没有域名 {}",
+    "87f2b269b471b4f66884d0adfe43e077": "请先选择筛选条件",
+    "106609eb24abe682636f6925caa35aca": "未删除任何内容：当前筛选条件找到 {} 个联系人。请重新查看列表",
+    "f76ef417e9aa31fd099da01240dbac75": "垃圾邮件过滤器没有响应。请稍后重试"
 }
