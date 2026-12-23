@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 use ferropost_domain::ses::{Kind, Report};
+use ferropost_domain::webhooks::{BOUNCED, COMPLAINED};
 use sqlx::PgPool;
 
 use crate::abnormal::{self, BLOCKING_COUNT, source};
@@ -52,6 +53,7 @@ pub async fn record(pg: &PgPool, message_id: &str, report: &Report, now: i64) ->
         .iter()
         .map(|(e, r)| (e.as_str(), r.as_str()))
         .unzip();
+    let mut tx = pg.begin().await?;
     sqlx::query(
         "INSERT INTO ses_events (message_id, recipient, ses_id, kind, reason, sent_millis, create_time)
          SELECT $1, e, $4, $5, r, $6, $7 FROM unnest($2::text[], $3::text[]) AS f(e, r)
@@ -64,8 +66,19 @@ pub async fn record(pg: &PgPool, message_id: &str, report: &Report, now: i64) ->
     .bind(report.kind.as_str())
     .bind(report.sent_millis)
     .bind(now)
-    .execute(pg)
+    .execute(&mut *tx)
     .await?;
+    let event = match report.kind {
+        Kind::Complaint => COMPLAINED,
+        Kind::Bounce => BOUNCED,
+    };
+    for (recipient, reason) in &report.recipients {
+        let data = serde_json::json!({
+            "recipient": recipient, "reason": reason, "source": "amazon_ses",
+        });
+        crate::webhooks::emit(&mut tx, event, &data, now).await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 

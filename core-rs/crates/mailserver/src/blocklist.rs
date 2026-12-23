@@ -109,6 +109,21 @@ pub async fn check_on(
     log.flush().await?;
     store_result(state, &result).await?;
     if result.blacklisted > 0 {
+        let lists: Vec<&str> = result
+            .black_list
+            .iter()
+            .map(|l| l.blacklist.as_str())
+            .collect();
+        let data = serde_json::json!({"host": result.domain, "ip": result.ip, "lists": lists});
+        let mut conn = state.store.pg.acquire().await?;
+        ferropost_store::webhooks::emit(
+            &mut conn,
+            ferropost_domain::webhooks::BLOCKLISTED,
+            &data,
+            chrono::Utc::now().timestamp(),
+        )
+        .await?;
+        drop(conn);
         let (state, result) = (state.clone(), result.clone());
         tokio::spawn(async move {
             if let Err(err) = alert(&state, &result).await {

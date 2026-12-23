@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 use ferropost_domain::tracking::{API_CAMPAIGN_FLOOR, EventKind, TrackingEvent};
+use ferropost_domain::webhooks::{CLICKED, OPENED};
 use sqlx::PgPool;
 
 /// Records an open or click and marks the contact active.
@@ -68,6 +69,23 @@ pub async fn record(
     .bind(i32::try_from(event.campaign_id).unwrap_or(0))
     .execute(&mut *tx)
     .await?;
+    let (kind, url) = match event.kind {
+        EventKind::Open => (OPENED, None),
+        EventKind::Click => (CLICKED, Some(event.url.as_str())),
+    };
+    let mut data = serde_json::json!({
+        "recipient": event.recipient,
+        "message_id": event.message_id.trim_matches(['<', '>']),
+    });
+    if event.campaign_id > API_CAMPAIGN_FLOOR {
+        data["api_id"] = (event.campaign_id - API_CAMPAIGN_FLOOR).into();
+    } else {
+        data["campaign_id"] = event.campaign_id.into();
+    }
+    if let Some(url) = url {
+        data["url"] = url.into();
+    }
+    crate::webhooks::emit(&mut tx, kind, &data, now_millis / 1000).await?;
     tx.commit().await?;
     Ok(true)
 }

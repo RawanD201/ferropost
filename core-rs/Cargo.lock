@@ -1190,6 +1190,8 @@ dependencies = [
  "ferropost-domain",
  "ferropost-store",
  "flate2",
+ "reqwest",
+ "serde_json",
  "sqlx",
  "tar",
  "tempfile",

@@ -6,6 +6,7 @@ pub mod log_maintenance;
 pub mod maillog;
 pub mod statistics_retention;
 pub mod warmup;
+pub mod webhooks;
 
 use std::time::Duration;
 
@@ -62,9 +63,13 @@ pub fn spawn(
     if config.runs_job(statistics_retention::JOB) {
         tasks.push(tokio::spawn(statistics_retention::run(
             store.pg.clone(),
-            shutdown,
+            shutdown.clone(),
         )));
         tracing::info!("statistics retention job started");
+    }
+    if config.runs_job(webhooks::JOB) {
+        tasks.push(tokio::spawn(webhooks::run(store.pg.clone(), shutdown)));
+        tracing::info!("webhook job started");
     }
     tasks
 }

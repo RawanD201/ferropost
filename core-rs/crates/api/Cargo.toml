@@ -18,6 +18,7 @@ ferropost-audience.workspace = true
 ferropost-campaigns.workspace = true
 ferropost-common.workspace = true
 ferropost-domain.workspace = true
+ferropost-jobs.workspace = true
 ferropost-mailserver.workspace = true
 ferropost-sender.workspace = true
 ferropost-store.workspace = true
@@ -38,7 +39,6 @@ tower.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-ferropost-jobs.workspace = true
 fred.workspace = true
 http-body-util.workspace = true
 jsonwebtoken.workspace = true

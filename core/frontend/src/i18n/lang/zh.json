@@ -108,7 +108,8 @@
 			"aiModel": "AI 模型",
 			"sendQueue": "发送队列",
 			"operationLogs": "操作日志",
-			"errorLogs": "服务器日志"
+			"errorLogs": "服务器日志",
+			"webhooks": "Webhooks"
 		},
 		"groups": {
 			"campaigns": "营销",
@@ -1807,6 +1808,56 @@
 			"required": "此项必填",
 			"loading": {
 				"testing": "正在测试连接…"
+			}
+		},
+		"webhooks": {
+			"add": "添加 Webhook",
+			"edit": "编辑 Webhook",
+			"name": "名称",
+			"namePlaceholder": "CRM",
+			"url": "地址",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "通知内容",
+			"active": "启用",
+			"secret": "密钥",
+			"secretHint": "您的系统使用此密钥验证每个请求的签名。",
+			"status": "状态",
+			"waiting": "{count} 个等待中",
+			"states": {
+				"off": "已关闭",
+				"failing": "没有响应",
+				"ok": "正常",
+				"unused": "尚未发送"
+			},
+			"lastSuccess": "上次接受：{time}",
+			"empty": {
+				"title": "没有 Webhook",
+				"text": "当邮件被打开、退回或收到时，Webhook 会通知其他系统（例如 CRM）。"
+			},
+			"delete": {
+				"title": "删除 Webhook",
+				"content": "确定删除“{name}”吗？仍在等待的事件将被丢弃。"
+			},
+			"validation": {
+				"name": "请输入名称",
+				"url": "请输入以 http:// 或 https:// 开头的地址",
+				"events": "请至少选择一个事件"
+			},
+			"loading": {
+				"saving": "正在保存...",
+				"deleting": "正在删除...",
+				"testing": "正在发送测试..."
+			},
+			"names": {
+				"mail_delivered": "邮件已送达",
+				"mail_bounced": "邮件被退回",
+				"mail_received": "邮箱收到邮件",
+				"mail_opened": "邮件被打开",
+				"mail_clicked": "链接被点击",
+				"mail_complained": "垃圾邮件投诉（Amazon SES）",
+				"contact_subscribed": "联系人已订阅",
+				"contact_unsubscribed": "联系人已退订",
+				"server_blocklisted": "服务器被列入黑名单"
 			}
 		}
 	},

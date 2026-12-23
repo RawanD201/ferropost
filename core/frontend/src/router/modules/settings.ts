@@ -45,6 +45,12 @@ const route: RouteRecordRaw = {
 					component: () => import('@/views/settings/ai-model/index.vue'),
 				},
 				{
+					path: 'webhooks',
+					name: 'SettingsWebhooks',
+					meta: { title: 'Webhooks', titleKey: 'layout.menu.webhooks' },
+					component: () => import('@/views/settings/webhooks/index.vue'),
+				},
+				{
 					path: 'send-queue',
 					name: 'SendQueue',
 					meta: { title: 'Send Queue', titleKey: 'layout.menu.sendQueue' },

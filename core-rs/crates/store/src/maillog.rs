@@ -164,6 +164,8 @@ pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -
         .await?;
     }
 
+    crate::webhooks::emit_deliveries(&mut tx, events).await?;
+
     set_option(&mut tx, CURSOR_OPTION, &serde_json::to_string(&cursor)?).await?;
     if newest > 0 {
         sqlx::query(

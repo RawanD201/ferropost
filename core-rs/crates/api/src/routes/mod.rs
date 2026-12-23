@@ -9,6 +9,7 @@ mod operation_log;
 pub(crate) mod settings;
 mod sign_in;
 mod two_step;
+mod webhooks;
 
 use ferropost_askai::routes::askai;
 use ferropost_audience::routes::{
@@ -50,6 +51,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(abnormal_recipient::routes())
         .merge(send_api::routes())
         .merge(settings::routes())
+        .merge(webhooks::routes())
         .merge(relay::routes())
         .merge(ses_events::routes())
         .merge(mail_services::routes())

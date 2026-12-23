@@ -2,7 +2,8 @@
 
 use anyhow::Result;
 use ferropost_domain::groups::ContactGroup;
-use sqlx::PgPool;
+use ferropost_domain::webhooks::{SUBSCRIBED, UNSUBSCRIBED};
+use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 /// A group by its public subscribe token. An empty token matches nothing:
 /// groups created before tokens existed have none.
@@ -36,6 +37,34 @@ pub async fn membership(pg: &PgPool, email: &str, group_id: i32) -> Result<Optio
     .await?)
 }
 
+/// Whether the address gets this group's mail: subscribed and confirmed.
+async fn is_subscribed(conn: &mut PgConnection, email: &str, group_id: i32) -> Result<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM bm_contacts WHERE lower(email) = lower($1)
+                           AND group_id = $2 AND active = 1 AND status = 1)",
+    )
+    .bind(email)
+    .bind(group_id)
+    .fetch_one(conn)
+    .await?)
+}
+
+/// Commits a change to a contact, and tells webhooks when it subscribed them.
+async fn commit_subscription(
+    mut tx: Transaction<'_, Postgres>,
+    before: bool,
+    email: &str,
+    group_id: i32,
+    now: i32,
+) -> Result<()> {
+    if !before && is_subscribed(&mut tx, email, group_id).await? {
+        let data = serde_json::json!({"email": email, "group_id": group_id});
+        crate::webhooks::emit(&mut tx, SUBSCRIBED, &data, i64::from(now)).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 /// Adds the address with `status` 0 pending / 1 confirmed. One already in
 /// the group (in any letter case) only gets the new status: the form is public, so what it
 /// submits must not change an existing contact's attributes.
@@ -47,6 +76,8 @@ pub async fn upsert_subscriber(
     status: i32,
     now: i32,
 ) -> Result<()> {
+    let mut tx = pg.begin().await?;
+    let before = is_subscribed(&mut tx, email, group_id).await?;
     sqlx::query(
         "WITH known AS (
              UPDATE bm_contacts SET status = $3, last_active_at = $5
@@ -64,13 +95,15 @@ pub async fn upsert_subscriber(
     .bind(status)
     .bind(attribs)
     .bind(now)
-    .execute(pg)
+    .execute(&mut *tx)
     .await?;
-    Ok(())
+    commit_subscription(tx, before, email, group_id, now).await
 }
 
 /// Marks the address subscribed and confirmed.
 pub async fn confirm(pg: &PgPool, email: &str, group_id: i32, now: i32) -> Result<()> {
+    let mut tx = pg.begin().await?;
+    let before = is_subscribed(&mut tx, email, group_id).await?;
     sqlx::query(
         "UPDATE bm_contacts SET status = 1, active = 1, last_active_at = $3
           WHERE lower(email) = lower($1) AND group_id = $2",
@@ -78,9 +111,9 @@ pub async fn confirm(pg: &PgPool, email: &str, group_id: i32, now: i32) -> Resul
     .bind(email)
     .bind(group_id)
     .bind(now)
-    .execute(pg)
+    .execute(&mut *tx)
     .await?;
-    Ok(())
+    commit_subscription(tx, before, email, group_id, now).await
 }
 
 /// Unsubscribes an address from groups and records it for each group it was
@@ -94,22 +127,29 @@ pub async fn unsubscribe(
     task_id: i64,
     now: i32,
 ) -> Result<()> {
-    sqlx::query(
+    let mut tx = pg.begin().await?;
+    let gone: Vec<(String, i32)> = sqlx::query_as(
         "WITH gone AS (
              UPDATE bm_contacts SET active = 0, last_active_at = $5
               WHERE lower(email) = lower($1) AND group_id = ANY($2) AND active IS DISTINCT FROM 0
              RETURNING email, group_id
          )
          INSERT INTO unsubscribe_records (email, group_id, template_id, task_id, unsubscribe_time)
-         SELECT email, group_id, $3, $4, $5 FROM gone",
+         SELECT email, group_id, $3, $4, $5 FROM gone
+         RETURNING email, group_id",
     )
     .bind(email)
     .bind(group_ids)
     .bind(i32::try_from(template_id).unwrap_or(0))
     .bind(i32::try_from(task_id).unwrap_or(0))
     .bind(now)
-    .execute(pg)
+    .fetch_all(&mut *tx)
     .await?;
+    for (email, group_id) in gone {
+        let data = serde_json::json!({"email": email, "group_id": group_id});
+        crate::webhooks::emit(&mut tx, UNSUBSCRIBED, &data, i64::from(now)).await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 

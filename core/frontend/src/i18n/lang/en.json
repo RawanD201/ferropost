@@ -108,7 +108,8 @@
 			"aiModel": "AI models",
 			"sendQueue": "Send queue",
 			"operationLogs": "Activity",
-			"errorLogs": "Server log"
+			"errorLogs": "Server log",
+			"webhooks": "Webhooks"
 		},
 		"groups": {
 			"campaigns": "Campaigns",
@@ -1807,6 +1808,56 @@
 			"required": "This field is required",
 			"loading": {
 				"testing": "Testing the connection…"
+			}
+		},
+		"webhooks": {
+			"add": "Add webhook",
+			"edit": "Edit webhook",
+			"name": "Name",
+			"namePlaceholder": "CRM",
+			"url": "Address",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "Tell it about",
+			"active": "On",
+			"secret": "Secret",
+			"secretHint": "Your system checks the signature of each request with this secret.",
+			"status": "Status",
+			"waiting": "{count} waiting",
+			"states": {
+				"off": "Off",
+				"failing": "Not answering",
+				"ok": "Working",
+				"unused": "Nothing sent yet"
+			},
+			"lastSuccess": "Last accepted {time}",
+			"empty": {
+				"title": "No webhooks",
+				"text": "A webhook tells another system, such as a CRM, when a mail is opened, bounces or arrives."
+			},
+			"delete": {
+				"title": "Delete webhook",
+				"content": "Delete \"{name}\"? Events still waiting for it are dropped."
+			},
+			"validation": {
+				"name": "Enter a name",
+				"url": "Enter an address that starts with http:// or https://",
+				"events": "Choose at least one event"
+			},
+			"loading": {
+				"saving": "Saving...",
+				"deleting": "Deleting...",
+				"testing": "Sending a test..."
+			},
+			"names": {
+				"mail_delivered": "Mail delivered",
+				"mail_bounced": "Mail bounced",
+				"mail_received": "Mail received in a mailbox",
+				"mail_opened": "Mail opened",
+				"mail_clicked": "Link clicked",
+				"mail_complained": "Spam complaint (Amazon SES)",
+				"contact_subscribed": "Contact subscribed",
+				"contact_unsubscribed": "Contact unsubscribed",
+				"server_blocklisted": "Server on a blocklist"
 			}
 		}
 	},

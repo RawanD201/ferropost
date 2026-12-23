@@ -108,7 +108,8 @@
 			"sendQueue": "送信キュー",
 			"operationLogs": "操作ログ",
 			"errorLogs": "サーバーログ",
-			"sendApi": "送信 API"
+			"sendApi": "送信 API",
+			"webhooks": "Webhooks"
 		},
 		"groups": {
 			"campaigns": "キャンペーン",
@@ -1807,6 +1808,56 @@
 			"required": "必須項目です",
 			"loading": {
 				"testing": "接続をテストしています…"
+			}
+		},
+		"webhooks": {
+			"add": "Webhook を追加",
+			"edit": "Webhook を編集",
+			"name": "名前",
+			"namePlaceholder": "CRM",
+			"url": "アドレス",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "通知する内容",
+			"active": "有効",
+			"secret": "シークレット",
+			"secretHint": "受信側のシステムは、このシークレットで各リクエストの署名を確認します。",
+			"status": "状態",
+			"waiting": "{count} 件待機中",
+			"states": {
+				"off": "オフ",
+				"failing": "応答なし",
+				"ok": "正常",
+				"unused": "まだ送信していません"
+			},
+			"lastSuccess": "最後の受付: {time}",
+			"empty": {
+				"title": "Webhook はありません",
+				"text": "メールの開封、バウンス、受信を CRM などの別のシステムに知らせます。"
+			},
+			"delete": {
+				"title": "Webhook を削除",
+				"content": "「{name}」を削除しますか？待機中のイベントは破棄されます。"
+			},
+			"validation": {
+				"name": "名前を入力してください",
+				"url": "http:// または https:// で始まるアドレスを入力してください",
+				"events": "イベントを1つ以上選んでください"
+			},
+			"loading": {
+				"saving": "保存しています...",
+				"deleting": "削除しています...",
+				"testing": "テストを送信しています..."
+			},
+			"names": {
+				"mail_delivered": "メールの配信",
+				"mail_bounced": "メールのバウンス",
+				"mail_received": "メールボックスへの受信",
+				"mail_opened": "メールの開封",
+				"mail_clicked": "リンクのクリック",
+				"mail_complained": "迷惑メール報告 (Amazon SES)",
+				"contact_subscribed": "連絡先の登録",
+				"contact_unsubscribed": "連絡先の配信停止",
+				"server_blocklisted": "サーバーのブロックリスト登録"
 			}
 		}
 	},
