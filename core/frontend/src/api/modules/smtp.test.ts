@@ -16,7 +16,7 @@ vi.mock('@/i18n', () => ({
   },
 }))
 
-import { getSmtpList, addSmtp, editSmtp, testSmtp, deleteSmtp, getUnbindDomains } from './smtp'
+import { getSmtpList, addSmtp, editSmtp, testSmtp, deleteSmtp, getUnbindDomains, getSesReports } from './smtp'
 
 describe('smtp API', () => {
   beforeEach(() => {
@@ -72,6 +72,11 @@ describe('smtp API', () => {
   it('deleteSmtp calls POST /relay/delete', () => {
     deleteSmtp({ id: 5 })
     expect(mockPost).toHaveBeenCalledWith('/relay/delete', { id: 5 }, expect.any(Object))
+  })
+
+  it('getSesReports calls GET /relay/ses_events', () => {
+    getSesReports()
+    expect(mockGet).toHaveBeenCalledWith('/relay/ses_events')
   })
 
   it('getUnbindDomains calls GET /relay/get_unbound_domains', () => {

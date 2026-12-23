@@ -10,8 +10,6 @@ use sqlx::PgPool;
 use tokio::sync::watch;
 
 const EVERY: Duration = Duration::from_secs(30 * 60);
-/// Console switch; on unless set to something else than `1`.
-pub const SWITCH: &str = "abnormal_mail_check_switch";
 /// The size of `abnormal_recipient.recipient`.
 const MAX_RECIPIENT: usize = 320;
 const LAST_RUN: &str = "abnormal_recipient_last_time";
@@ -28,18 +26,11 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
     }
 }
 
-/// Whether automatic recording is on.
-pub async fn enabled(pg: &PgPool) -> Result<bool> {
-    Ok(ferropost_store::options::get(pg, SWITCH)
-        .await?
-        .is_none_or(|v| v.trim().is_empty() || v.trim() == "1"))
-}
-
 /// One pass up to `now`, or up to where the mail log has been stored: later
 /// bounces are left to the next pass. Returns how many addresses were
 /// counted.
 pub async fn pass(pg: &PgPool, now: i64) -> Result<u64> {
-    if !enabled(pg).await? {
+    if !abnormal::automatic(pg).await? {
         return Ok(0);
     }
     // More lines of the newest second may still come.

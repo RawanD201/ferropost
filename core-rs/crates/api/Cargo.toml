@@ -45,6 +45,7 @@ jsonwebtoken.workspace = true
 mail-parser = "1"
 md-5.workspace = true
 rcgen.workspace = true
+ring.workspace = true
 rsa.workspace = true
 sqlx.workspace = true
 tempfile = "3"

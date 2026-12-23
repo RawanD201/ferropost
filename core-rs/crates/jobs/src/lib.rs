@@ -69,13 +69,16 @@ pub fn spawn(
     tasks
 }
 
-/// Copies deliveries between your own domains into the sending stats every
-/// minute.
+/// Every minute: copies deliveries between your own domains into the sending
+/// stats, and corrects those Amazon SES reported as bounced.
 async fn aggregate(pg: sqlx::PgPool, mut shutdown: watch::Receiver<bool>) {
     loop {
         tokio::select! {
             () = tokio::time::sleep(AGGREGATE_EVERY) => {}
             _ = shutdown.changed() => return,
+        }
+        if let Err(err) = ferropost_store::ses::apply(&pg, chrono::Utc::now().timestamp()).await {
+            tracing::warn!(error = %format!("{err:#}"), "reports of Amazon SES not applied");
         }
         match ferropost_store::maillog::aggregate_local(&pg, chrono::Utc::now().timestamp_millis())
             .await

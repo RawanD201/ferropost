@@ -9591,6 +9591,24 @@
     ]
    }
   },
+  "/api/relay/ses_events": {
+   "get": {
+    "summary": "Status",
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "relay"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/relay/test_connection": {
    "post": {
     "summary": "Test connection",
@@ -9698,6 +9716,30 @@
     "security": [
      {
       "token": []
+     }
+    ]
+   }
+  },
+  "/api/ses/events/{token}": {
+   "post": {
+    "summary": "Receive",
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "ses"
+    ],
+    "security": [],
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
      }
     ]
    }

@@ -155,7 +155,11 @@ async fn abnormal_recipients_languages_and_form() {
     )
     .await;
     assert_eq!(r.body["data"], 0);
-    assert!(!ferropost_jobs::abnormal::enabled(pg).await.expect("switch"));
+    assert!(
+        !ferropost_store::abnormal::automatic(pg)
+            .await
+            .expect("switch")
+    );
 
     // Group scan: the reserved `.invalid` domain cannot receive mail; a
     // failed lookup (no resolver) would be left alone rather than acted on.

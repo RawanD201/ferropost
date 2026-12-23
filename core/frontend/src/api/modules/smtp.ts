@@ -61,6 +61,10 @@ export const deleteSmtp = (params: { id: number }) => {
 	})
 }
 
+export const getSesReports = () => {
+	return instance.get('/relay/ses_events')
+}
+
 export const getUnbindDomains = () => {
 	return instance.get('/relay/get_unbound_domains')
 }

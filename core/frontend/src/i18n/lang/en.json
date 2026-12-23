@@ -1438,6 +1438,19 @@
 			"title": "SPF records for this relay",
 			"help": "Receivers only accept mail from the relay when the SPF record of the sender domain allows it. Replace the SPF record of each domain with the value below.",
 			"recordHelp": "Keep other services you already list in the record."
+		},
+		"ses": {
+			"title": "Bounces and complaints",
+			"help": "Amazon SES can tell this server which addresses do not exist and who reported your mail as spam. Campaigns then skip those addresses, which protects your sender reputation. They appear in the suspend list under Contacts.",
+			"connected": "Connected to Amazon",
+			"notConnected": "Not connected yet",
+			"counts": "Last 30 days: {bounces} bounces, {complaints} complaints.",
+			"last": "Latest: {time}.",
+			"stepTopic": "In Amazon SNS, in the same region as SES, create a topic of the type Standard.",
+			"stepSubscribe": "In that topic, create a subscription with the protocol HTTPS and this address. Leave raw message delivery off. This server confirms it by itself.",
+			"address": "Address for Amazon",
+			"stepIdentity": "In Amazon SES, open your domain under Identities, then Notifications, and choose the topic for bounce and complaint feedback.",
+			"certificate": "Amazon must reach this address from the internet, and it needs a valid certificate, not a self-signed one."
 		}
 	},
 	"settings": {

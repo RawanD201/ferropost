@@ -23,6 +23,18 @@ pub mod source {
     pub const MANUAL: i32 = 1;
     pub const BOUNCES: i32 = 2;
     pub const GROUP_SCAN: i32 = 3;
+    /// Reported by the provider that relays the mail.
+    pub const PROVIDER: i32 = 4;
+}
+
+/// Console switch; on unless set to something else than `1`.
+pub const SWITCH: &str = "abnormal_mail_check_switch";
+
+/// Whether addresses that fail are blocked automatically.
+pub async fn automatic(pg: &PgPool) -> Result<bool> {
+    Ok(crate::options::get(pg, SWITCH)
+        .await?
+        .is_none_or(|v| v.trim().is_empty() || v.trim() == "1"))
 }
 
 /// The count from which campaigns skip an address.

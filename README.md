@@ -60,6 +60,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
 - Mail forwarding, automatic BCC and catch-all addresses
+- Bounce and spam-complaint reports from Amazon SES, which block those addresses (not yet tested with a real Amazon account)
 - SMTP relays and dedicated IP addresses per domain
 - Blocklist checks with alerts by mail
 

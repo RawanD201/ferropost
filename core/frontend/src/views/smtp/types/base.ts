@@ -44,3 +44,15 @@ export interface SmtpService {
 		msg: string
 	}
 }
+
+/** Bounces and complaints Amazon SES reported in the last 30 days */
+export interface SesReports {
+	/** Where Amazon posts them */
+	url: string
+	/** The subscribed SNS topic; empty before Amazon confirmed one */
+	topic: string
+	bounces: number
+	complaints: number
+	/** Unix seconds; 0 when there was none */
+	last_time: number
+}

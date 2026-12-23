@@ -20,7 +20,7 @@ use ferropost_campaigns::routes::{
 };
 use ferropost_mailserver::routes::{
     blocklist, docker_api, domains, mail_bcc, mail_forward, mail_services, mailboxes, multi_ip,
-    postfix_queue, relay, ssl,
+    postfix_queue, relay, ses_events, ssl,
 };
 
 use axum::Router;
@@ -51,6 +51,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(send_api::routes())
         .merge(settings::routes())
         .merge(relay::routes())
+        .merge(ses_events::routes())
         .merge(mail_services::routes())
         .merge(mail_bcc::routes())
         .merge(mail_forward::routes())
@@ -105,6 +106,8 @@ pub fn router(state: AppState) -> Router<AppState> {
             "/.well-known/acme-challenge/{token}",
             axum::routing::get(crate::acme::challenge),
         )
+        // Amazon SES's reports, authenticated by a secret and a signature.
+        .merge(ses_events::public_routes())
         // Authenticated by the API key instead of a login.
         .merge(send_api::public_routes());
 

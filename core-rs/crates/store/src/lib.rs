@@ -20,6 +20,7 @@ pub mod ratelimit;
 pub mod rbac;
 pub mod relay;
 pub mod send_api;
+pub mod ses;
 pub mod subscriptions;
 pub mod tags;
 pub mod templates;

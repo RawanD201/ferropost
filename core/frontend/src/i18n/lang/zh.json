@@ -1438,6 +1438,19 @@
 			"title": "此中继的 SPF 记录",
 			"help": "只有发件域名的 SPF 记录允许时，收件方才会接受来自中继的邮件。请将每个域名的 SPF 记录替换为以下值。",
 			"recordHelp": "请保留记录中已有的其他服务。"
+		},
+		"ses": {
+			"title": "退信与投诉",
+			"help": "Amazon SES 可以告诉本服务器哪些地址不存在，以及谁将您的邮件举报为垃圾邮件。之后营销活动会跳过这些地址，从而保护您的发件信誉。它们会显示在“联系人”下的停发列表中。",
+			"connected": "已连接到 Amazon",
+			"notConnected": "尚未连接",
+			"counts": "最近 30 天：退信 {bounces} 次，投诉 {complaints} 次。",
+			"last": "最近一次：{time}。",
+			"stepTopic": "在 Amazon SNS 中（与 SES 相同的区域）创建一个“标准”类型的主题。",
+			"stepSubscribe": "在该主题中创建订阅，协议选择 HTTPS，并填写此地址。不要启用原始消息传送。本服务器会自动确认订阅。",
+			"address": "供 Amazon 使用的地址",
+			"stepIdentity": "在 Amazon SES 的“身份”中打开您的域名，进入“通知”，为退信和投诉反馈选择该主题。",
+			"certificate": "Amazon 必须能从互联网访问此地址，并且需要有效的证书，不能使用自签名证书。"
 		}
 	},
 	"settings": {

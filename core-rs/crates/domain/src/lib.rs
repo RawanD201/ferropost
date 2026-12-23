@@ -21,6 +21,7 @@ pub mod postfix;
 pub mod rbac;
 pub mod relay;
 pub mod send_api;
+pub mod ses;
 pub mod settings;
 pub mod spf;
 pub mod tags;

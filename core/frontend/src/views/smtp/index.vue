@@ -37,6 +37,7 @@
 			<template #modal>
 				<form-modal></form-modal>
 				<smtp-dns-modal></smtp-dns-modal>
+				<ses-modal></ses-modal>
 			</template>
 		</bt-table-layout>
 	</div>
@@ -53,6 +54,7 @@ import type { SmtpService } from './types/base'
 import RowActions from '@/components/base/bt-row-actions/index.vue'
 import SmtpForm from './components/SmtpForm.vue'
 import SmtpDns from './components/SmtpDns.vue'
+import SesReports from './components/SesReports.vue'
 import SmtpStatus from './components/SmtpStatus.vue'
 
 const { t } = useI18n()
@@ -156,7 +158,7 @@ const columns: DataTableColumns<SmtpService> = [
 		title: t('common.columns.actions'),
 		align: 'right',
 		fixed: 'right',
-		width: 110,
+		width: 140,
 		render: row => (
 			<RowActions
 				actions={[
@@ -167,6 +169,9 @@ const columns: DataTableColumns<SmtpService> = [
 						danger: true,
 						onClick: () => handleDelete(row),
 					},
+					...(isSes(row)
+						? [{ key: 'ses', label: t('smtp.ses.title'), onClick: () => sesModalApi.open() }]
+						: []),
 				]}
 			/>
 		),
@@ -217,6 +222,12 @@ const handleShowDns = (row: SmtpService) => {
 	smtpDnsModalApi.setState({ smtp: row })
 	smtpDnsModalApi.open()
 }
+
+const isSes = (row: SmtpService) => /\.amazonaws\.com(\.cn)?$/i.test(row.relay_host)
+
+const [SesModal, sesModalApi] = useModal({
+	component: SesReports,
+})
 
 const handleDelete = (row: SmtpService) => {
 	confirm({

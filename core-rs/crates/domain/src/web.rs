@@ -70,7 +70,15 @@ pub const PUBLIC_EXACT_PATHS: &[&str] = &[
 /// otherwise, with a SafePath configured, open/click tracking (`/pmta/`),
 /// ACME HTTP-01 challenges and AskAI's brand images (`/media/`) would answer
 /// 404.
-pub const PUBLIC_PREFIXES: &[&str] = &["/pmta/", "/.well-known/acme-challenge/", "/media/"];
+pub const PUBLIC_PREFIXES: &[&str] = &[
+    "/pmta/",
+    "/.well-known/acme-challenge/",
+    "/media/",
+    SES_EVENTS,
+];
+
+/// Where Amazon posts bounces and complaints; a secret follows.
+pub const SES_EVENTS: &str = "/api/ses/events/";
 
 /// Paths the IP whitelist never blocks.
 pub fn whitelist_exempt(path: &str) -> bool {
@@ -78,6 +86,7 @@ pub fn whitelist_exempt(path: &str) -> bool {
         || path.starts_with("/.well-known/acme-challenge")
         || path.starts_with("/pmta/")
         || path.starts_with("/media/")
+        || path.starts_with(SES_EVENTS)
         || is_webmail(path)
 }
 
@@ -135,6 +144,8 @@ mod tests {
                 "{page}"
             );
         }
+        let ses = "/api/ses/events/x";
+        assert!(safe_entrance_exempt(ses) && whitelist_exempt(ses));
         assert!(!safe_entrance_exempt("/subscription/other"));
         assert!(!safe_entrance_exempt("/api/tags/list"));
         assert!(safe_entrance_exempt("/roundcube") && safe_entrance_exempt("/roundcube/"));
