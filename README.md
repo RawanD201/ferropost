@@ -75,6 +75,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 
 **Administration**
 
+- A web console that also works on phones (only the drag-and-drop template editor needs a computer)
 - Several console users with roles: administrator, marketing, mail server and viewer
 - Two-step sign-in with an authenticator app and recovery codes
 - Hidden sign-in path, IP allowlist, limits on failed sign-ins, and fail2ban

@@ -110,6 +110,11 @@ loadConfig()
 	align-items: start;
 	gap: 24px;
 	max-width: 1080px;
+
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
 }
 
 .nav {

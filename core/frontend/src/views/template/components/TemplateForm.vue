@@ -5,7 +5,7 @@
 		width="min(1360px, calc(100vw - 48px))">
 		<bt-form ref="formRef" class="template-form" :model="form" :rules="rules">
 			<div class="fields">
-				<n-form-item class="flex-1" :label="$t('market.template.columns.name')" path="temp_name">
+				<n-form-item class="name" :label="$t('market.template.columns.name')" path="temp_name">
 					<n-input
 						v-model:value="form.temp_name"
 						:placeholder="$t('market.template.add.namePlaceholder')">
@@ -28,6 +28,9 @@
 					</n-button>
 				</div>
 			</div>
+			<p v-if="form.add_type === 1 && isPhone" class="mb-12px text-desc">
+				{{ $t('market.template.dragOnPhone') }}
+			</p>
 			<div class="workspace">
 				<email-editor
 					v-if="form.add_type === 1"
@@ -43,6 +46,7 @@
 
 <script lang="ts" setup>
 import { FormRules, NSpin, UploadFileInfo } from 'naive-ui'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useModal } from '@/hooks/modal/useModal'
 import { addTemplate, updateTemplate } from '@/api/modules/market/template'
 import type { Template } from '../interface'
@@ -53,6 +57,8 @@ const EmailEditor = defineAsyncComponent({
 })
 
 const { t } = useI18n()
+
+const isPhone = useIsPhone()
 
 const formRef = useTemplateRef<{ validate: () => Promise<unknown> }>('formRef')
 
@@ -155,6 +161,19 @@ const [Modal, modalApi] = useModal({
 	display: flex;
 	align-items: flex-start;
 	gap: 16px;
+
+	@media (max-width: 760px) {
+		flex-wrap: wrap;
+		gap: 0 12px;
+	}
+}
+
+.name {
+	flex: 1;
+
+	@media (max-width: 760px) {
+		flex-basis: 100%;
+	}
 }
 
 // Level with the inputs, below the height of a label
@@ -162,10 +181,18 @@ const [Modal, modalApi] = useModal({
 	display: flex;
 	gap: 8px;
 	padding-top: 26px;
+
+	@media (max-width: 760px) {
+		padding: 0 0 12px;
+	}
 }
 
 .workspace {
 	height: calc(100vh - 290px);
 	min-height: 420px;
+
+	@media (max-width: 760px) {
+		overflow-x: auto;
+	}
 }
 </style>

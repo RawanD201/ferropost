@@ -143,6 +143,10 @@ onBeforeRouteLeave(resetAllApiStatus)
 <style scoped lang="scss">
 .edit-domain {
 	padding: 24px 24px 0;
+
+	@media (max-width: 760px) {
+		padding: 16px 16px 0;
+	}
 }
 
 .back {
@@ -171,5 +175,9 @@ onBeforeRouteLeave(resetAllApiStatus)
 	padding: 16px 0 16px 316px;
 	background: var(--color-bg-2);
 	border-top: 1px solid var(--color-border-1);
+
+	@media (max-width: 760px) {
+		padding: 12px 0;
+	}
 }
 </style>

@@ -517,7 +517,8 @@
 				"title": "No templates yet",
 				"text": "A template holds the design of a mail. Campaigns and the send API use it.",
 				"noMatch": "No template has this name"
-			}
+			},
+			"dragOnPhone": "The drag-and-drop editor needs a mouse and a wide screen. On a phone you can look at the template here; to change it, use a computer."
 		}
 	},
 	"template": {

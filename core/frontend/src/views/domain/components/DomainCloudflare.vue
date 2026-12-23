@@ -176,6 +176,10 @@ watch(() => props.domain, reset)
 	gap: 24px;
 	padding: 10px 0;
 	border-top: 1px solid var(--color-border-1);
+
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .record {

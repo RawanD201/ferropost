@@ -9,7 +9,9 @@
 					:disabled="isEdit"
 					:placeholder="t('settings.forward.form.forwardedUsersPlaceholder')">
 				</n-input>
-				<template v-if="!isEdit" #feedback>{{ t('settings.forward.form.severalHint') }}</template>
+				<template v-if="!isEdit" #feedback>
+					<div class="pb-8px">{{ t('settings.forward.form.severalHint') }}</div>
+				</template>
 			</n-form-item>
 			<n-form-item :label="t('settings.forward.form.receivingUser')" path="goto">
 				<n-input

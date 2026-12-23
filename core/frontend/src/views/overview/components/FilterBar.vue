@@ -8,7 +8,7 @@
 				<n-radio-button value="yesterday">{{ $t('common.time.yesterday') }}</n-radio-button>
 				<n-radio-button value="last7days">{{ $t('common.time.last7days') }}</n-radio-button>
 			</n-radio-group>
-			<div class="w-240px">
+			<div class="dates">
 				<n-date-picker
 					:value="dateRange"
 					type="daterange"
@@ -95,12 +95,23 @@ onMounted(() => {
 .filter-bar {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	gap: 12px;
 	margin-bottom: 20px;
+}
+
+.dates {
+	width: 240px;
+
+	@media (max-width: 760px) {
+		width: 100%;
+	}
 }
 
 .date-filters {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 10px;
 }
 </style>

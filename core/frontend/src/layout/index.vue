@@ -1,6 +1,7 @@
 <template>
 	<n-layout class="w-full h-full" has-sider>
 		<sidebar></sidebar>
+		<div v-if="isPhone && !globalStore.isCollapse" class="mask" @click="globalStore.isCollapse = true"></div>
 		<div class="main">
 			<app-header></app-header>
 			<n-layout class="page">
@@ -12,12 +13,15 @@
 
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useGlobalStore } from '@/store'
 import { Sidebar, AppHeader, AppMain } from './components'
 
 const globalStore = useGlobalStore()
 
-// Narrow windows start with the icons-only sidebar
+const isPhone = useIsPhone()
+
+// Narrow windows start with the icons-only sidebar, phones with none
 const isNarrow = useMediaQuery('(max-width: 1180px)')
 watch(
 	isNarrow,
@@ -25,6 +29,15 @@ watch(
 		globalStore.isCollapse = narrow
 	},
 	{ immediate: true }
+)
+
+// On a phone the menu lies over the page: it goes when a page is chosen
+const route = useRoute()
+watch(
+	() => route.fullPath,
+	() => {
+		if (isPhone.value) globalStore.isCollapse = true
+	}
 )
 </script>
 
@@ -39,5 +52,12 @@ watch(
 
 .page {
 	height: 100%;
+}
+
+.mask {
+	position: fixed;
+	inset: 0;
+	z-index: 1001;
+	background: rgb(0 0 0 / 0.4);
 }
 </style>

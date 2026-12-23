@@ -98,6 +98,10 @@ const handleAdd = () => {
 	border-radius: 8px;
 	background: var(--color-bg-1);
 
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	&.empty {
 		display: flex;
 		align-items: center;
@@ -110,6 +114,11 @@ const handleAdd = () => {
 	flex-direction: column;
 	border-right: 1px solid var(--color-border-1);
 	padding: 8px 0;
+
+	@media (max-width: 760px) {
+		border-right: none;
+		border-bottom: 1px solid var(--color-border-1);
+	}
 }
 
 .provider {

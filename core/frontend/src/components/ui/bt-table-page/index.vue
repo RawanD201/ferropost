@@ -4,7 +4,8 @@
 		v-model:page="page"
 		v-model:page-size="pageSize"
 		:show-size-picker="showSizePicker"
-		:show-quick-jumper="showQuickJumper"
+		:show-quick-jumper="showQuickJumper && !isPhone"
+		:page-slot="isPhone ? 5 : 9"
 		:page-sizes="pageSizes"
 		:display-order="['pages', 'size-picker', 'quick-jumper']"
 		@update:page="updatePage"
@@ -16,6 +17,7 @@
 </template>
 
 <script lang="ts" setup>
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { getNumber, getLocalStorage, setLocalStorage } from '@/utils'
 
 interface Props {
@@ -35,6 +37,8 @@ const props = withDefaults(defineProps<Props>(), {
 	showSizePicker: true,
 	showQuickJumper: true,
 })
+
+const isPhone = useIsPhone()
 
 const emit = defineEmits<{
 	refresh: []

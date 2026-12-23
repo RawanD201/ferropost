@@ -308,6 +308,11 @@ onMounted(() => {
 	height: 100%;
 	padding: 24px;
 	overflow: hidden;
+
+	@media (max-width: 760px) {
+		padding: 16px;
+		overflow: auto;
+	}
 }
 
 .page-head {
@@ -325,6 +330,11 @@ onMounted(() => {
 	border-radius: 8px;
 	background: var(--color-bg-1);
 	overflow: hidden;
+
+	@media (max-width: 760px) {
+		flex-direction: column;
+		flex: none;
+	}
 }
 
 .chat {
@@ -335,6 +345,15 @@ onMounted(() => {
 	min-width: 360px;
 	max-width: 480px;
 	border-right: 1px solid var(--color-border-1);
+
+	@media (max-width: 760px) {
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+		height: 60vh;
+		border-right: none;
+		border-bottom: 1px solid var(--color-border-1);
+	}
 }
 
 .answers {

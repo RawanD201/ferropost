@@ -25,6 +25,10 @@ const emit = defineEmits<{ back: [] }>()
 	align-items: center;
 	gap: 8px;
 	margin-bottom: 20px;
+
+	@media (max-width: 760px) {
+		flex-wrap: wrap;
+	}
 }
 
 .back {
@@ -40,5 +44,9 @@ const emit = defineEmits<{ back: [] }>()
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+
+	@media (max-width: 760px) {
+		flex-basis: calc(100% - 60px);
+	}
 }
 </style>

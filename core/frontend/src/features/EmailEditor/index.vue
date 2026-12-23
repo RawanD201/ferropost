@@ -70,5 +70,9 @@ defineExpose({
 	border: 1px solid var(--color-border-1);
 	border-radius: 8px;
 	overflow: hidden;
+
+	@media (max-width: 760px) {
+		min-width: 960px;
+	}
 }
 </style>

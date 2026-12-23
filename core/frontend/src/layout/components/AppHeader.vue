@@ -1,6 +1,16 @@
 <template>
 	<header class="app-header">
-		<n-breadcrumb>
+		<n-button
+			v-if="isPhone"
+			quaternary
+			class="menu-btn"
+			:aria-label="t('layout.header.toggleSidebar')"
+			:title="t('layout.header.toggleSidebar')"
+			@click="globalStore.setCollapse()">
+			<i class="i-lucide-menu"></i>
+		</n-button>
+		<div v-if="isPhone" class="here">{{ crumbs[crumbs.length - 1] }}</div>
+		<n-breadcrumb v-else>
 			<n-breadcrumb-item v-for="(item, index) in crumbs" :key="index" :clickable="false">
 				{{ item }}
 			</n-breadcrumb-item>
@@ -10,7 +20,7 @@
 			<n-tag v-if="userStore.account?.role === 'viewer'" size="small" :bordered="false">
 				{{ t('layout.account.viewOnly') }}
 			</n-tag>
-			<n-button quaternary :title="t('layout.header.submit')" @click="handleGoIssues">
+			<n-button v-if="!isPhone" quaternary :title="t('layout.header.submit')" @click="handleGoIssues">
 				<template #icon><i class="i-lucide-life-buoy"></i></template>
 				{{ t('layout.header.submit') }}
 			</n-button>
@@ -52,6 +62,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { useUserStore, useGlobalStore, useThemeStore } from '@/store'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { REPOSITORY_URL } from '@/config/links'
 import { navGroups } from '../navigation'
 import AccountDialog from './AccountDialog.vue'
@@ -60,6 +71,8 @@ import InstanceSwitcher from './InstanceSwitcher.vue'
 const { t } = useI18n()
 
 const route = useRoute()
+
+const isPhone = useIsPhone()
 
 const userStore = useUserStore()
 
@@ -112,6 +125,28 @@ const handleLangAction = async (key: string) => {
 	padding: 0 16px 0 24px;
 	background: var(--color-bg-1);
 	border-bottom: 1px solid var(--color-border-1);
+}
+
+.menu-btn {
+	--n-padding: 0 9px !important;
+	font-size: 19px;
+}
+
+.here {
+	flex: 1;
+	min-width: 0;
+	margin: 0 8px 0 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+@media (max-width: 760px) {
+	.app-header {
+		padding: 0 6px;
+	}
 }
 
 .actions {

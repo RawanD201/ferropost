@@ -116,5 +116,9 @@ const [Modal, modalApi] = useModal({
 	gap: 8px 16px;
 	width: 500px;
 	max-width: 100%;
+
+	@media (max-width: 760px) {
+		width: 100%;
+	}
 }
 </style>

@@ -63,5 +63,9 @@ brand mark. Keep to these rules in every page.
   `aria-label` and a `title`.
 - **Charts** take everything from `useChartTheme` and have one value axis.
   Delivered is always `series[0]`, failed always `series[1]`.
+- **Phones** (up to 760px, `useIsPhone` and `styles/phone.scss`) get the menu as a
+  drawer, one column, and tables that scroll sideways. A page with fields or
+  panels side by side stacks them in a media query. Only the drag-and-drop
+  editor needs a computer.
 - **Words** are plain and in sentence case, and a button says what it does ("Add
   domain"). Every text is translated in `src/i18n/lang` (en, zh, ja).

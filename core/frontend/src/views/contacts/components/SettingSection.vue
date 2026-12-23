@@ -24,6 +24,11 @@ defineProps<{
 	gap: 48px;
 	padding: 28px 0;
 
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
 	& + & {
 		border-top: 1px solid var(--color-border-1);
 	}

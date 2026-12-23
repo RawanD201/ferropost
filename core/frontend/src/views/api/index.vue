@@ -245,7 +245,9 @@ onMounted(() => {
 .page-head {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	gap: 12px;
 	margin-bottom: 20px;
 }
 </style>

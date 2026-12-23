@@ -193,6 +193,10 @@ const [Modal, modalApi] = useModal({
 	grid-template-columns: 1fr 1fr;
 	gap: 16px;
 	margin: 16px 0;
+
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .field-label {

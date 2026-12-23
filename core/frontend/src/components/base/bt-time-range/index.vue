@@ -74,5 +74,9 @@ setFilter(defaultType)
 .bt-time-range {
 	display: flex;
 	gap: 8px;
+
+	@media (max-width: 760px) {
+		flex-wrap: wrap;
+	}
 }
 </style>

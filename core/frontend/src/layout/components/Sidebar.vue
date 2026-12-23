@@ -1,19 +1,20 @@
 <template>
 	<n-layout-sider
 		collapse-mode="width"
-		:collapsed="isCollapse"
+		:class="{ phone: isPhone, open: isPhone && !isCollapse }"
+		:collapsed="iconsOnly"
 		:width="224"
 		:collapsed-width="64"
 		:content-style="{ display: 'flex', flexDirection: 'column', height: '100%' }">
-		<router-link class="brand" :class="{ collapse: isCollapse }" to="/">
+		<router-link class="brand" :class="{ collapse: iconsOnly }" to="/">
 			<bt-logo :size="30" />
-			<span v-show="!isCollapse" class="brand-name">Ferropost</span>
+			<span v-show="!iconsOnly" class="brand-name">Ferropost</span>
 		</router-link>
 
-		<nav class="nav" :class="{ collapse: isCollapse }">
+		<nav class="nav" :class="{ collapse: iconsOnly }">
 			<div v-for="group in groups" :key="group.titleKey" class="nav-group">
 				<div v-if="group.titleKey" class="nav-label">
-					<span v-show="!isCollapse">{{ t(group.titleKey) }}</span>
+					<span v-show="!iconsOnly">{{ t(group.titleKey) }}</span>
 				</div>
 				<router-link
 					v-for="item in group.items"
@@ -21,17 +22,17 @@
 					class="nav-item"
 					:class="{ active: item.key === activeKey }"
 					:aria-current="item.key === activeKey ? 'page' : undefined"
-					:title="isCollapse ? item.title : undefined"
+					:title="iconsOnly ? item.title : undefined"
 					:to="{ name: item.name }">
 					<i class="nav-icon" :class="navIcons[item.key] || 'i-lucide-square'"></i>
-					<span v-show="!isCollapse" class="nav-text">{{ item.title }}</span>
+					<span v-show="!iconsOnly" class="nav-text">{{ item.title }}</span>
 				</router-link>
 			</div>
 		</nav>
 
-		<div class="foot" :class="{ collapse: isCollapse }">
+		<div class="foot" :class="{ collapse: iconsOnly }">
 			<a
-				v-show="!isCollapse"
+				v-show="!iconsOnly"
 				class="version"
 				:href="`${REPOSITORY_URL}/releases`"
 				target="_blank"
@@ -45,7 +46,7 @@
 				rel="noopener"
 				:aria-label="t('layout.sourceCode')"
 				:title="t('layout.sourceCode')">
-				<i v-if="isCollapse" class="i-lucide-code-xml"></i>
+				<i v-if="iconsOnly" class="i-lucide-code-xml"></i>
 				<template v-else>{{ t('layout.sourceCode') }}</template>
 			</a>
 			<button
@@ -63,6 +64,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { useMenuStore, useGlobalStore, useUserStore } from '@/store'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { canOpenSection } from '@/router/access'
 import { menuList } from '@/router/router'
 import { getVersionInfo } from '@/api/modules/settings'
@@ -78,6 +80,10 @@ const menuStore = useMenuStore()
 const globalStore = useGlobalStore()
 const { isCollapse } = storeToRefs(globalStore)
 const { account } = storeToRefs(useUserStore())
+
+// A phone shows the whole menu over the page, or none
+const isPhone = useIsPhone()
+const iconsOnly = computed(() => isCollapse.value && !isPhone.value)
 
 const version = ref('')
 
@@ -109,6 +115,22 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.phone {
+	position: fixed;
+	inset: 0 auto 0 0;
+	z-index: 1002;
+	visibility: hidden;
+	transform: translateX(-100%);
+	transition:
+		transform 0.18s,
+		visibility 0.18s;
+
+	&.open {
+		visibility: visible;
+		transform: none;
+	}
+}
+
 .brand {
 	display: flex;
 	align-items: center;

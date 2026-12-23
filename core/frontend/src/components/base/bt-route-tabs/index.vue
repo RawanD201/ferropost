@@ -9,6 +9,7 @@
 
 <script lang="ts" setup>
 import type { TabsInst } from 'naive-ui'
+import type { ComponentPublicInstance } from 'vue'
 import { useUserStore } from '@/store'
 import { canOpen } from '@/router/access'
 
@@ -20,7 +21,7 @@ const router = useRouter()
 
 const userStore = useUserStore()
 
-const tabsRef = useTemplateRef<TabsInst>('tabsRef')
+const tabsRef = useTemplateRef<TabsInst & ComponentPublicInstance>('tabsRef')
 
 const label = (meta?: Record<string, unknown>) => {
 	return meta?.titleKey ? t(String(meta.titleKey)) : String(meta?.title || '')
@@ -48,6 +49,11 @@ const handleUpdateTab = (name: string) => {
 onMounted(async () => {
 	await document.fonts?.ready
 	tabsRef.value?.syncBarPosition()
+	// On a phone the open tab can be outside the row
+	const row: HTMLElement | undefined = tabsRef.value?.$el
+	row
+		?.querySelector('.n-tabs-tab--active')
+		?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
 })
 </script>
 

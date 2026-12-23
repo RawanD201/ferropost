@@ -69,6 +69,11 @@ const status = computed(() => {
 	gap: 32px;
 	padding: 20px 0;
 
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+
 	& + & {
 		border-top: 1px solid var(--color-border-1);
 	}

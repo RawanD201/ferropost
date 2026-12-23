@@ -559,6 +559,10 @@ initForm()
 	min-height: 0;
 	padding: 24px;
 	overflow: auto;
+
+	@media (max-width: 760px) {
+		padding: 16px;
+	}
 }
 
 .columns {
@@ -566,6 +570,10 @@ initForm()
 	grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
 	align-items: start;
 	gap: 16px;
+
+	@media (max-width: 760px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .sheet {
@@ -603,6 +611,11 @@ initForm()
 	flex-direction: column;
 	height: calc(100vh - var(--header-height) - 156px);
 	min-height: 420px;
+
+	@media (max-width: 760px) {
+		position: static;
+		height: 560px;
+	}
 }
 
 .envelope {
@@ -647,6 +660,10 @@ initForm()
 	gap: 8px;
 	padding: 12px 20px;
 	border-top: 1px solid var(--color-border-1);
+
+	@media (max-width: 760px) {
+		flex-wrap: wrap;
+	}
 }
 
 .action-buttons {

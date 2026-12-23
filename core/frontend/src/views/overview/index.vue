@@ -176,6 +176,10 @@ onMounted(() => {
 <style lang="scss" scoped>
 .overview {
 	padding: 24px;
+
+	@media (max-width: 760px) {
+		padding: 16px;
+	}
 }
 
 // One ruled strip instead of loose cards
