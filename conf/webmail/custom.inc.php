@@ -1,7 +1,7 @@
 <?php
     $config['product_name'] = 'Ferropost';
     $config['mime_types'] = '/var/roundcube/config/mime.types';
-    $config['plugins'] = array('password','userinfo','newmail_notifier','emoticons','zipdownload');
+    $config['plugins'] = array('password','userinfo','newmail_notifier','emoticons','zipdownload','managesieve');
     // Reports failed sign-ins to the core (docker-compose.yml mounts it).
     if (is_readable('/var/www/html/plugins/ferropost_login/ferropost_login.php')) {
         $config['plugins'][] = 'ferropost_login';
@@ -14,6 +14,16 @@
     $config['imap_conn_options'] = $internal_tls;
     $config['smtp_host'] = 'tls://postfix:25';
     $config['smtp_conn_options'] = $internal_tls;
+
+    // Automatic replies, under Settings > Out of Office. Only those: other filters
+    // are hidden, and Dovecot refuses to forward mail.
+    $config['managesieve_host'] = 'tls://dovecot:4190';
+    $config['managesieve_conn_options'] = $internal_tls;
+    $config['managesieve_vacation'] = 2;
+    $config['managesieve_vacation_interval'] = 1;
+    $config['managesieve_vacation_addresses_init'] = true;
+    $config['managesieve_raw_editor'] = false;
+    $config['managesieve_disabled_actions'] = array('redirect');
 
     // The hash format of the core ({SHA512-CRYPT}$6$...), and its reversible
     // copy (hex of base64), which it signs in to Postfix with.

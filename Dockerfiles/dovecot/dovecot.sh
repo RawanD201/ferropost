@@ -75,6 +75,26 @@ else
     : > "${CONF_DIR}/login-policy.conf"
 fi
 
+# Automatic replies are sent by send-reply.sh, which signs in to Postfix as the
+# mailbox's owner with this password instead of theirs.
+if [ -n "${REDISPASS}" ]; then
+    KEY=$(printf '%s' "ferropost auto-reply:${REDISPASS}" | sha256sum | cut -d' ' -f1)
+    cat <<EOF > "${CONF_DIR}/auto-reply.conf"
+auth_master_user_separator = *
+passdb auto-reply {
+  driver = static
+  master = yes
+  passdb_static_password = "{PLAIN}${KEY}"
+}
+EOF
+    mkdir -p /run/dovecot
+    printf '%s' "${KEY}" > /run/dovecot/auto-reply.key
+    chown vmail:mail /run/dovecot/auto-reply.key
+    chmod 400 /run/dovecot/auto-reply.key
+else
+    : > "${CONF_DIR}/auto-reply.conf"
+fi
+
 # The core fills this one.
 [ -f "${CONF_DIR}/tls-hosts.conf" ] || : > "${CONF_DIR}/tls-hosts.conf"
 

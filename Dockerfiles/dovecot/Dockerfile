@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	dovecot-lmtpd \
 	dovecot-pgsql \
 	dovecot-sieve \
+	dovecot-managesieved \
 	ca-certificates \
 	curl \
 	supervisor \
@@ -37,6 +38,8 @@ COPY report-spam.sieve /usr/lib/dovecot/sieve/report-spam.sieve
 COPY report-ham.sieve /usr/lib/dovecot/sieve/report-ham.sieve
 COPY sa-learn-spam.sh /usr/lib/dovecot/sieve/sa-learn-spam.sh
 COPY sa-learn-ham.sh /usr/lib/dovecot/sieve/sa-learn-ham.sh
+COPY send-reply.sh /usr/lib/dovecot/send-reply.sh
+RUN chmod 755 /usr/lib/dovecot/send-reply.sh
 
 ENTRYPOINT ["/dovecot.sh"]
 # EXPOSE 110 143 993 995
