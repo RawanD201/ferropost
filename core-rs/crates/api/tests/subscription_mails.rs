@@ -150,6 +150,18 @@ async fn mails_in_the_readers_language() {
     let mails = wait_for(&h, "dora@x.test", "購読を解除しました", 1).await;
     assert!(mails[0].contains(">もう一度登録する</a>"));
 
+    let r = post(
+        &app,
+        "/api/unsubscribe_new?lang=de",
+        "",
+        json!({"jwt": "broken"}),
+    )
+    .await;
+    assert_eq!(
+        r.body["msg"],
+        "Dieser Link ist ungültig. Bitte benutzen Sie den Link aus der E-Mail."
+    );
+
     // Nothing for the browser's language: English, as on the public pages.
     subscribe("fay@x.test", "fr").await;
     wait_for(&h, "fay@x.test", "Confirm Your Subscription", 1).await;
@@ -165,6 +177,19 @@ async fn mails_in_the_readers_language() {
     .await;
     let shown = &info.body["data"];
     assert_eq!(shown["confirm_subject"], "Aboneliğinizi onaylayın");
+    let form = shown["subscribe_form"].as_str().unwrap_or_default();
+    for text in [
+        "E-posta adresi",
+        "Ad (isteğe bağlı)",
+        "Şirket (isteğe bağlı)",
+        "Abone ol",
+    ] {
+        assert!(form.contains(&format!(">{text}</")), "{text} in {form}");
+    }
+    assert!(
+        form.contains("<!-- Bunun gibi") && form.contains("token=tok-leads"),
+        "{form}"
+    );
     let r = post(
         &app,
         "/api/contact/group/update",

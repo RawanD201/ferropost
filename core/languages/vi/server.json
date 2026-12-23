@@ -138,7 +138,6 @@
     "6cb049d37900c8975f399ca24363364d": "Đã tiếp tục chiến dịch",
     "e6a77b9bab2ee0578f0a77137c2d035b": "Không kết nối được với địa chỉ công khai: {}",
     "857a650db1a5b09d7672bed29362211d": "Danh sách IP được phép không tồn tại",
-    "607e1d854783c8229998ac2b5b6923d3": "Token không hợp lệ",
     "024dc0151fc47392edcdc345ae5d0884": "Nhóm không tồn tại.",
     "373d0604b10a577dc44799fa07899af8": "Không thể tạm dừng chiến dịch, trạng thái của nó là: {}",
     "6866daf83715e41d31edc2dc7e1aa2cd": "Đã cập nhật khóa API",
@@ -253,7 +252,6 @@
     "d21f62b53afef26895ee02b1ba3dda93": "Không tìm thấy người nhận bị tạm ngưng",
     "cf2e6f36503501b993b4831d1694d86b": "Không tìm thấy liên hệ",
     "dccbb5cc81b12202aa5819df88d4786c": " (bỏ qua {}, lỗi {})",
-    "a1c59c0842a84fb7cadf3e73470fe2d1": "Thông tin nhóm không hợp lệ",
     "37f75d0e4cff82f1223f48480d95dbb9": "Liên kết xác nhận này không còn hiệu lực. Hãy đăng ký lại để nhận liên kết mới.",
     "664e0f68e097486956851cd218c1001a": "Tên thẻ này đã có",
     "782094ae5e9dfac91dac2b0604bff735": "Đã tạo thẻ",
@@ -415,5 +413,11 @@
     "182bcfeed47bd81bd39f4f01f25775b7": "Nếu bạn không đăng ký, bạn có thể bỏ qua email này.",
     "f2ab5e9ffa7a88b3ee47a6bd994e07d0": "Bạn đã hủy đăng ký",
     "3460ad0ea9c6c979fc88ad8a16b6c2be": "Bạn sẽ không nhận email từ danh sách này nữa. Nếu đây là nhầm lẫn, bạn có thể đăng ký lại.",
-    "a6598659b992ea9afac3e524a9529407": "Đăng ký lại"
+    "a6598659b992ea9afac3e524a9529407": "Đăng ký lại",
+    "452fec900a1f153ca49ee2bddfcf62bb": "Liên kết này không hợp lệ. Vui lòng dùng liên kết trong email.",
+    "b357b524e740bc85b9790a0712d84a30": "Địa chỉ email",
+    "c459712e331804deceb572918d4670f0": "Tên (không bắt buộc)",
+    "8a581d9889f25bff2c0d4158df0fe6e6": "Công ty (không bắt buộc)",
+    "b26917587d98330d93f87808fc9d7267": "Đăng ký",
+    "0b2c6384bcdd46f45b3475368b63c62a": "Bạn có thể thêm các trường khác tương tự."
 }

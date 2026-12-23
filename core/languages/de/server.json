@@ -138,7 +138,6 @@
     "6cb049d37900c8975f399ca24363364d": "Kampagne wird fortgesetzt",
     "e6a77b9bab2ee0578f0a77137c2d035b": "Keine Verbindung zur öffentlichen Adresse: {}",
     "857a650db1a5b09d7672bed29362211d": "Die IP-Liste gibt es nicht",
-    "607e1d854783c8229998ac2b5b6923d3": "Ungültiges Token",
     "024dc0151fc47392edcdc345ae5d0884": "Die Gruppe gibt es nicht.",
     "373d0604b10a577dc44799fa07899af8": "Die Kampagne kann nicht pausieren, denn sie ist {}",
     "6866daf83715e41d31edc2dc7e1aa2cd": "API-Schlüssel gespeichert",
@@ -253,7 +252,6 @@
     "d21f62b53afef26895ee02b1ba3dda93": "Gesperrter Empfänger nicht gefunden",
     "cf2e6f36503501b993b4831d1694d86b": "Kontakt nicht gefunden",
     "dccbb5cc81b12202aa5819df88d4786c": " ({} übersprungen, {} Fehler)",
-    "a1c59c0842a84fb7cadf3e73470fe2d1": "Ungültige Gruppenangaben",
     "37f75d0e4cff82f1223f48480d95dbb9": "Dieser Bestätigungslink gilt nicht mehr. Melden Sie sich erneut an, um einen neuen zu erhalten.",
     "664e0f68e097486956851cd218c1001a": "Der Tag-Name ist schon vergeben",
     "782094ae5e9dfac91dac2b0604bff735": "Tag erstellt",
@@ -415,5 +413,11 @@
     "182bcfeed47bd81bd39f4f01f25775b7": "Wenn Sie sich nicht angemeldet haben, können Sie diese E-Mail ignorieren.",
     "f2ab5e9ffa7a88b3ee47a6bd994e07d0": "Sie sind abgemeldet",
     "3460ad0ea9c6c979fc88ad8a16b6c2be": "Sie erhalten keine E-Mails dieser Mailingliste mehr. Falls das ein Versehen war, können Sie sich wieder anmelden.",
-    "a6598659b992ea9afac3e524a9529407": "Wieder anmelden"
+    "a6598659b992ea9afac3e524a9529407": "Wieder anmelden",
+    "452fec900a1f153ca49ee2bddfcf62bb": "Dieser Link ist ungültig. Bitte benutzen Sie den Link aus der E-Mail.",
+    "b357b524e740bc85b9790a0712d84a30": "E-Mail-Adresse",
+    "c459712e331804deceb572918d4670f0": "Name (freiwillig)",
+    "8a581d9889f25bff2c0d4158df0fe6e6": "Firma (freiwillig)",
+    "b26917587d98330d93f87808fc9d7267": "Abonnieren",
+    "0b2c6384bcdd46f45b3475368b63c62a": "Weitere Felder können Sie genauso hinzufügen."
 }

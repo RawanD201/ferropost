@@ -714,7 +714,7 @@ async fn info(
     );
     fill(
         &mut g.subscribe_form,
-        subscribe_form_code(&state, &host, &g.token),
+        subscribe_form_code(&state, &host, &g.token, &lang),
     );
     for (kind, subject) in [
         (Kind::Welcome, &mut g.welcome_subject),

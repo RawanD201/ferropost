@@ -138,7 +138,6 @@
     "6cb049d37900c8975f399ca24363364d": "Campanha retomada",
     "e6a77b9bab2ee0578f0a77137c2d035b": "Não foi possível conectar ao endereço público: {}",
     "857a650db1a5b09d7672bed29362211d": "A lista de IPs permitidos não existe",
-    "607e1d854783c8229998ac2b5b6923d3": "Token inválido",
     "024dc0151fc47392edcdc345ae5d0884": "O grupo não existe.",
     "373d0604b10a577dc44799fa07899af8": "A campanha não pode ser pausada, o estado dela é: {}",
     "6866daf83715e41d31edc2dc7e1aa2cd": "Chave de API atualizada",
@@ -253,7 +252,6 @@
     "d21f62b53afef26895ee02b1ba3dda93": "Destinatário suspenso não encontrado",
     "cf2e6f36503501b993b4831d1694d86b": "Contato não encontrado",
     "dccbb5cc81b12202aa5819df88d4786c": " ({} ignorados, {} erros)",
-    "a1c59c0842a84fb7cadf3e73470fe2d1": "Dados de grupo inválidos",
     "37f75d0e4cff82f1223f48480d95dbb9": "Este link de confirmação não é mais válido. Inscreva-se de novo para receber outro.",
     "664e0f68e097486956851cd218c1001a": "Este nome de etiqueta já existe",
     "782094ae5e9dfac91dac2b0604bff735": "Etiqueta criada",
@@ -415,5 +413,11 @@
     "182bcfeed47bd81bd39f4f01f25775b7": "Se você não se inscreveu, pode ignorar este e-mail.",
     "f2ab5e9ffa7a88b3ee47a6bd994e07d0": "Sua inscrição foi cancelada",
     "3460ad0ea9c6c979fc88ad8a16b6c2be": "Você não receberá mais e-mails desta lista. Se foi um engano, pode se inscrever de novo.",
-    "a6598659b992ea9afac3e524a9529407": "Inscrever-se de novo"
+    "a6598659b992ea9afac3e524a9529407": "Inscrever-se de novo",
+    "452fec900a1f153ca49ee2bddfcf62bb": "Este link não é válido. Use o link do e-mail.",
+    "b357b524e740bc85b9790a0712d84a30": "Endereço de e-mail",
+    "c459712e331804deceb572918d4670f0": "Nome (opcional)",
+    "8a581d9889f25bff2c0d4158df0fe6e6": "Empresa (opcional)",
+    "b26917587d98330d93f87808fc9d7267": "Inscrever-se",
+    "0b2c6384bcdd46f45b3475368b63c62a": "Você pode adicionar outros campos como este."
 }

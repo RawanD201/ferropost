@@ -38,6 +38,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/subscribe/confirm", get(confirm))
 }
 
+/// Shown on the unsubscribe pages.
+const LINK_NOT_VALID: &str = "This link is not valid. Please use the link from the email.";
 const UNSUBSCRIBED: &str = "You have been successfully unsubscribed";
 /// One confirmation and one welcome mail per address and group in this
 /// window; without a limit, the public form could flood any inbox.
@@ -53,7 +55,7 @@ async fn unsubscribe_claims(
     lang: &str,
     jwt: &str,
 ) -> Result<UnsubscribeClaims, ApiError> {
-    let invalid = || ApiError::Rejected(state.i18n.tr(lang, "Invalid token", &[]));
+    let invalid = || ApiError::Rejected(state.i18n.tr(lang, LINK_NOT_VALID, &[]));
     let keys = state.token_keys().await?;
     let (claims, origin) = verify_unsubscribe(&keys, jwt).ok_or_else(invalid)?;
     if origin == Origin::Legacy
@@ -136,7 +138,7 @@ async fn user_groups(
     Lang(lang): Lang,
     ApiBody(body): ApiBody<UserGroupsBody>,
 ) -> Result<ApiResponse<Vec<GroupInfo>>, ApiError> {
-    let invalid = || ApiError::Rejected(state.i18n.tr(&lang, "Invalid token", &[]));
+    let invalid = || ApiError::Rejected(state.i18n.tr(&lang, LINK_NOT_VALID, &[]));
     let jwt = body
         .jwt
         .as_deref()
@@ -189,9 +191,7 @@ async fn unsubscribe_one(
     let group_id = i32::try_from(claims.group_id)
         .ok()
         .filter(|g| *g > 0)
-        .ok_or_else(|| {
-            ApiError::Rejected(state.i18n.tr(&lang, "Invalid group information", &[]))
-        })?;
+        .ok_or_else(|| ApiError::Rejected(state.i18n.tr(&lang, LINK_NOT_VALID, &[])))?;
     let group = ferropost_store::groups::get(pg, group_id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "Group not found", &[])))?;
@@ -282,7 +282,7 @@ async fn one_click_unsubscribe(
     Lang(lang): Lang,
     Query(q): Query<OneClickQuery>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    let invalid = || ApiError::Rejected(state.i18n.tr(&lang, "Invalid token", &[]));
+    let invalid = || ApiError::Rejected(state.i18n.tr(&lang, LINK_NOT_VALID, &[]));
     let jwt = q
         .jwt
         .as_deref()
@@ -292,9 +292,7 @@ async fn one_click_unsubscribe(
     let group_id = i32::try_from(claims.group_id)
         .ok()
         .filter(|g| *g > 0)
-        .ok_or_else(|| {
-            ApiError::Rejected(state.i18n.tr(&lang, "Invalid group information", &[]))
-        })?;
+        .ok_or_else(|| ApiError::Rejected(state.i18n.tr(&lang, LINK_NOT_VALID, &[])))?;
     ferropost_store::subscriptions::unsubscribe(
         &state.store.pg,
         &claims.email,

@@ -139,16 +139,26 @@ pub async fn group_mail(
     )
 }
 
-/// Embeddable form HTML pointing at the group's submit URL.
-pub fn subscribe_form_code(state: &AppState, host: &str, group_token: &str) -> String {
+/// Embeddable form HTML pointing at the group's submit URL, in `lang`.
+pub fn subscribe_form_code(state: &AppState, host: &str, group_token: &str, lang: &str) -> String {
     let content =
         std::fs::read_to_string(state.config.template_dir.join("subscribe_form_code.html"))
             .unwrap_or_default();
     if !content.contains("{{ SubmitURL . }}") {
         return String::new();
     }
-    content.replace(
-        "{{ SubmitURL . }}",
-        &format!("{host}/api/subscribe/submit?token={group_token}"),
-    )
+    let tr = |text: &'static str| (text, state.i18n.tr(lang, text, &[]));
+    let fields = [
+        tr("Email address"),
+        tr("Name (optional)"),
+        tr("Company (optional)"),
+        tr("Subscribe"),
+    ];
+    let (hint, hint_text) = tr("You can add more fields like this one.");
+    translated(content, &fields, lang)
+        .replace(hint, &hint_text)
+        .replace(
+            "{{ SubmitURL . }}",
+            &format!("{host}/api/subscribe/submit?token={group_token}"),
+        )
 }
