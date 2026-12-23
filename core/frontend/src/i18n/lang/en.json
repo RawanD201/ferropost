@@ -1684,8 +1684,8 @@
 				}
 			},
 			"retention": {
-				"title": "Trash",
-				"help": "Deleted mail stays in the Trash folder this long.",
+				"title": "Mail service logs",
+				"help": "Log files of the mail services are kept this long. After a change, run {command} on the server.",
 				"day": "days"
 			},
 			"statistics": {
@@ -1714,6 +1714,16 @@
 				"codeOrRecovery": "Code from the app, or a recovery code",
 				"recoveryOnce": "Keep these recovery codes in a safe place, they are shown only now. Each one signs you in once if you lose your phone.",
 				"saved": "I have saved them"
+			},
+			"cleanup": {
+				"title": "Old mail",
+				"help": "Deletes mail that stayed in these folders too long, once a day and in every mailbox. Other folders are never touched.",
+				"trash_days": "Trash",
+				"junk_days": "Junk",
+				"days": "After {n} days",
+				"never": "Never delete",
+				"confirmTitle": "Delete old mail",
+				"confirm": "Mail that is already older than this is deleted for good within a day, in every mailbox."
 			}
 		},
 		"api": {

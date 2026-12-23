@@ -259,6 +259,30 @@ pub async fn normalise_case(pg: &PgPool) -> Result<u64> {
 /// active mailboxes.
 pub type QuotaRow = (String, String, String, i64, i64, i32);
 
+const TRASH_DAYS: &str = "trash_days";
+const JUNK_DAYS: &str = "junk_days";
+
+/// How long mail stays in Trash and Junk; for ever unless set.
+pub async fn cleanup(pg: &PgPool) -> Result<ferropost_domain::mailboxes::Cleanup> {
+    let days = async |name| {
+        anyhow::Ok(
+            crate::options::get(pg, name)
+                .await?
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(0),
+        )
+    };
+    Ok(ferropost_domain::mailboxes::Cleanup {
+        trash_days: days(TRASH_DAYS).await?,
+        junk_days: days(JUNK_DAYS).await?,
+    })
+}
+
+pub async fn set_cleanup(pg: &PgPool, cleanup: ferropost_domain::mailboxes::Cleanup) -> Result<()> {
+    crate::options::set(pg, TRASH_DAYS, &cleanup.trash_days.to_string()).await?;
+    crate::options::set(pg, JUNK_DAYS, &cleanup.junk_days.to_string()).await
+}
+
 pub async fn quota_rows(pg: &PgPool, quota_on_only: bool) -> Result<Vec<QuotaRow>> {
     Ok(sqlx::query_as(
         "SELECT username, local_part, domain, COALESCE(used_quota, 0), quota,

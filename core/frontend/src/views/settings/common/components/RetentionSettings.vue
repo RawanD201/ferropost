@@ -1,5 +1,10 @@
 <template>
-	<setting-row :title="t('settings.common.retention.title')" :help="t('settings.common.retention.help')">
+	<setting-row :title="t('settings.common.retention.title')">
+		<template #help>
+			<i18n-t scope="global" keypath="settings.common.retention.help">
+				<template #command><code>docker compose up -d</code></template>
+			</i18n-t>
+		</template>
 		<div class="flex gap-8px">
 			<n-input-number
 				v-model:value="days"

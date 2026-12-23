@@ -1,5 +1,6 @@
 //! How the console is reached: the reverse-proxy URL, the API token and
-//! the API documentation switch; and how long statistics are kept.
+//! the API documentation switch; and how long statistics and the mail in
+//! Trash and Junk are kept.
 //!
 //! The reverse-proxy URL must be an `http(s)` URL without credentials,
 //! query or fragment; regenerating the API token revokes the previous one
@@ -35,6 +36,7 @@ pub fn routes() -> Router<AppState> {
             "/api/settings/set_statistics_days",
             post(set_statistics_days),
         )
+        .route("/api/settings/set_mail_cleanup", post(set_mail_cleanup))
         .route("/api/settings/set_api_doc_swagger", post(set_api_doc))
 }
 
@@ -224,6 +226,56 @@ async fn set_statistics_days(
             LogType::Settings,
             "Changed how long statistics are kept",
             &json!({"days": days}),
+        )
+        .await;
+    Ok(ApiResponse::ok(
+        state
+            .i18n
+            .tr(&lang, "Configuration updated successfully", &[]),
+        (),
+    ))
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct CleanupBody {
+    /// Days mail stays in Trash; 0 keeps it.
+    #[serde(deserialize_with = "opt_i64")]
+    trash_days: Option<i64>,
+    /// Days mail stays in Junk; 0 keeps it.
+    #[serde(deserialize_with = "opt_i64")]
+    junk_days: Option<i64>,
+}
+
+async fn set_mail_cleanup(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    audit: Audit,
+    ApiBody(body): ApiBody<CleanupBody>,
+) -> Result<ApiResponse<()>, ApiError> {
+    // Both are needed: a field left out must not start or stop deleting.
+    let days = |value: Option<i64>| {
+        value
+            .and_then(|days| u32::try_from(days).ok())
+            .filter(|days| *days <= 3650)
+            .ok_or_else(|| {
+                ApiError::Validation(state.i18n.tr(
+                    &lang,
+                    "The number of days must be between {} and {}",
+                    &[&0, &3650],
+                ))
+            })
+    };
+    let cleanup = ferropost_domain::mailboxes::Cleanup {
+        trash_days: days(body.trash_days)?,
+        junk_days: days(body.junk_days)?,
+    };
+    ferropost_store::mailboxes::set_cleanup(&state.store.pg, cleanup).await?;
+    audit
+        .record_with(
+            LogType::Settings,
+            "Changed how long mail in Trash and Junk is kept",
+            &json!(cleanup),
         )
         .await;
     Ok(ApiResponse::ok(

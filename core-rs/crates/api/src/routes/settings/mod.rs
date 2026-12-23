@@ -177,6 +177,7 @@ async fn system_config(
             "api_token": api_token,
         },
         "statistics_days": ferropost_store::maillog::retention_days(pg).await?,
+        "mail_cleanup": ferropost_store::mailboxes::cleanup(pg).await?,
         "blacklist_config": {
             "auto_scan_enabled": ferropost_store::options::get_bool(pg, alerts::AUTO_SCAN)
                 .await?

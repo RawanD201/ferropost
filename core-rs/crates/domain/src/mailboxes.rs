@@ -328,9 +328,55 @@ pub fn export(
     }
 }
 
+/// Days mail stays in Trash and in Junk before it is deleted; 0 for ever.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
+pub struct Cleanup {
+    pub trash_days: u32,
+    pub junk_days: u32,
+}
+
+impl Cleanup {
+    /// The search of `doveadm expunge` for what is due; `None` when nothing
+    /// is ever deleted. `savedbefore` counts from when a mail came into the
+    /// folder, not from its date.
+    pub fn search(self) -> Option<Vec<String>> {
+        let folders = [("Trash", self.trash_days), ("Junk", self.junk_days)];
+        let mut words = Vec::new();
+        for (folder, days) in folders.into_iter().filter(|(_, days)| *days > 0) {
+            if !words.is_empty() {
+                words.push("OR".to_owned());
+            }
+            let age = format!("{days}d");
+            words.extend(["(", "mailbox", folder, "savedbefore", &age, ")"].map(str::to_owned));
+        }
+        (!words.is_empty()).then_some(words)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_a_cleanup_deletes() {
+        let search = |trash_days, junk_days| {
+            Cleanup {
+                trash_days,
+                junk_days,
+            }
+            .search()
+            .map(|words| words.join(" "))
+        };
+        assert_eq!(search(0, 0), None, "never everything");
+        assert_eq!(
+            search(30, 0).as_deref(),
+            Some("( mailbox Trash savedbefore 30d )")
+        );
+        assert_eq!(
+            search(30, 7).as_deref(),
+            Some("( mailbox Trash savedbefore 30d ) OR ( mailbox Junk savedbefore 7d )")
+        );
+    }
 
     #[test]
     fn hashes_and_passwords_are_told_apart() {

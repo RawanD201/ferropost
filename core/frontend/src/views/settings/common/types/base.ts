@@ -57,6 +57,11 @@ export interface SystemInfo {
 	}
 	/** 0 keeps everything */
 	statistics_days: number
+	/** Days mail stays in Trash and Junk; 0 keeps it */
+	mail_cleanup: {
+		trash_days: number
+		junk_days: number
+	}
 	blacklist_config: {
 		auto_scan_enabled: boolean
 		alert_enabled: boolean

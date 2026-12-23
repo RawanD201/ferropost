@@ -118,6 +118,15 @@ export const setStatisticsDays = (params: { days: number }) => {
 	})
 }
 
+export const setMailCleanup = (params: { trash_days: number; junk_days: number }) => {
+	return instance.post('/settings/set_mail_cleanup', params, {
+		fetchOptions: {
+			loading: t('settings.api.loading.setting'),
+			successMessage: true,
+		},
+	})
+}
+
 export const setBlacklistAutoScan = (params: { enabled: boolean }) => {
 	return instance.post('/settings/set_blacklist_auto_scan', params, {
 		fetchOptions: {

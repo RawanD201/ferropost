@@ -10094,6 +10094,43 @@
     ]
    }
   },
+  "/api/settings/set_mail_cleanup": {
+   "post": {
+    "summary": "Set mail cleanup",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "trash_days": {
+          "type": "integer",
+          "description": "Days mail stays in Trash; 0 keeps it."
+         },
+         "junk_days": {
+          "type": "integer",
+          "description": "Days mail stays in Junk; 0 keeps it."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "settings"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/settings/set_reverse_proxy_domain": {
    "post": {
     "summary": "Set proxy",

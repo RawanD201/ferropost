@@ -499,6 +499,33 @@ async fn settings() {
     }
     assert_eq!(config(&app, auth).await["statistics_days"], 90);
 
+    // How long mail stays in Trash and Junk: for ever unless set.
+    let kept = json!({"trash_days": 0, "junk_days": 0});
+    assert_eq!(c["mail_cleanup"], kept);
+    let state = h.state(&[]);
+    let clean = async |now| {
+        ferropost_mailserver::mailbox_jobs::clean_folders(&state, now)
+            .await
+            .expect("cleanup")
+    };
+    assert!(!clean(1_000_000).await, "off");
+    for (body, code) in [
+        (json!({"trash_days": 30}), 412),
+        (json!({"trash_days": -1, "junk_days": 0}), 412),
+        (json!({"trash_days": 0, "junk_days": 3651}), 412),
+        (json!({"trash_days": "30", "junk_days": 0}), 0),
+    ] {
+        let r = post(&app, "/api/settings/set_mail_cleanup", auth, body.clone()).await;
+        assert_eq!(r.body["code"], code, "{body}: {}", r.body);
+    }
+    assert_eq!(
+        config(&app, auth).await["mail_cleanup"],
+        json!({"trash_days": 30, "junk_days": 0})
+    );
+    for (now, runs) in [(1_000_000, true), (1_003_600, false), (1_086_000, true)] {
+        assert_eq!(clean(now).await, runs, "once a day: {now}");
+    }
+
     let fresh = r.body["data"]["api_token"]
         .as_str()
         .expect("token")

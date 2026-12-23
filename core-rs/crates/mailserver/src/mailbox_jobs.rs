@@ -38,10 +38,22 @@ pub fn spawn(state: &AppState, shutdown: watch::Receiver<bool>) -> Vec<JoinHandl
         )),
         tokio::spawn(every(
             state.clone(),
-            shutdown,
+            shutdown.clone(),
             Duration::from_secs(60),
             "quota alerts",
             |s| Box::pin(async move { send_quota_alerts(&s).await }),
+        )),
+        tokio::spawn(every(
+            state.clone(),
+            shutdown,
+            Duration::from_secs(600),
+            "cleanup",
+            |s| {
+                Box::pin(async move {
+                    let now = chrono::Utc::now().timestamp();
+                    clean_folders(&s, now).await.map(|_| ())
+                })
+            },
         )),
     ]
 }
@@ -62,7 +74,11 @@ async fn every(
             () = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
-        if let Err(err) = pass(state.clone()).await {
+        let done = tokio::select! {
+            done = pass(state.clone()) => done,
+            _ = shutdown.changed() => return,
+        };
+        if let Err(err) = done {
             tracing::warn!(error = %format!("{err:#}"), "mailbox {what} pass failed");
         }
         wait = HOURLY;
@@ -126,6 +142,41 @@ async fn read_used(dir: std::path::PathBuf) -> Option<i64> {
         .await
         .ok()
         .flatten()
+}
+
+// ---- old mail in Trash and Junk ----------------------------------------------
+
+const LAST_CLEANUP: &str = "mail_cleanup_last_time";
+const DAY: i64 = 24 * 3600;
+
+/// Once a day, deletes the mail that was in Trash or Junk longer than the
+/// console's settings, which keep everything unless changed. Returns whether
+/// it was time.
+pub async fn clean_folders(state: &AppState, now: i64) -> Result<bool> {
+    let pg = &state.store.pg;
+    let Some(search) = store::cleanup(pg).await?.search() else {
+        return Ok(false);
+    };
+    let last: Option<i64> = ferropost_store::options::get(pg, LAST_CLEANUP)
+        .await?
+        .and_then(|v| v.parse().ok());
+    // The job looks every hour: a little less than a day, or it would drift.
+    if last.is_some_and(|last| now - last < DAY - 600) {
+        return Ok(false);
+    }
+    for (username, ..) in store::quota_rows(pg, true).await? {
+        let mut cmd = vec!["doveadm", "expunge", "-u", username.as_str()];
+        cmd.extend(search.iter().map(String::as_str));
+        // No answer from Docker ends the pass; the next hour tries again.
+        let (_, stderr, code) =
+            crate::docker::exec_status(&state.config.dovecot_container, &cmd).await?;
+        if code != Some(0) {
+            tracing::warn!(%username, ?code, error = stderr.trim(), "old mail not deleted");
+        }
+    }
+    ferropost_store::options::set(pg, LAST_CLEANUP, &now.to_string()).await?;
+    tracing::info!("old mail in Trash and Junk deleted");
+    Ok(true)
 }
 
 // ---- quota alerts ------------------------------------------------------------

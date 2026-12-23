@@ -56,6 +56,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 **Mail server**
 
 - SMTP, IMAP and POP3 mailboxes with storage limits, and Roundcube webmail
+- Automatic deletion of old mail in Trash and Junk, off unless you turn it on
 - DKIM keys, and a check of each domain's DNS records
 - TLS certificates: uploaded, or requested from Let's Encrypt (not yet tested against the live Let's Encrypt service)
 - Spam filtering with Rspamd
