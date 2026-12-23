@@ -23,7 +23,7 @@
 					:columns="columns"
 					:data="smtpServices"
 					:row-key="(row: SmtpService) => row.id"
-					:scroll-x="1120">
+					:scroll-x="1170">
 					<template #empty>
 						<bt-table-help
 							v-if="!loading"
@@ -144,7 +144,7 @@ const columns: DataTableColumns<SmtpService> = [
 	{
 		key: 'active',
 		title: t('smtp.columns.active'),
-		width: 80,
+		width: 130,
 		render: row => (
 			<NSwitch
 				value={row.active}

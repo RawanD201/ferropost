@@ -81,7 +81,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Two-step sign-in with an authenticator app and recovery codes
 - Hidden sign-in path, IP allowlist, limits on failed sign-ins, and fail2ban
 - Activity log, server logs, service status and the send queue
-- Console in English, Chinese and Japanese, with a light and a dark theme
+- Console in English, German, Brazilian Portuguese, Turkish, Vietnamese, Chinese and Japanese, with a light and a dark theme
 
 ## Requirements
 

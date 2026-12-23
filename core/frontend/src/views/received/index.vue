@@ -18,7 +18,7 @@
 				</n-select>
 				<n-select
 					v-model:value="tableParams.folder"
-					class="w-150px!"
+					class="w-210px!"
 					:options="folders"
 					@update:value="() => resetTable()">
 				</n-select>

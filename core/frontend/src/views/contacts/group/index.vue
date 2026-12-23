@@ -111,7 +111,7 @@ const columns = ref<DataTableColumns<Group>>([
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 210,
+		width: 270,
 		render: row => (
 			<BtRowActions
 				visible={3}

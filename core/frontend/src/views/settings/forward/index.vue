@@ -94,7 +94,7 @@ const columns: DataTableColumns<Forward> = [
 	{
 		key: 'active',
 		title: t('settings.forward.columns.status'),
-		width: 90,
+		width: 130,
 		render: row => (
 			<NSwitch
 				size="small"
@@ -111,7 +111,7 @@ const columns: DataTableColumns<Forward> = [
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 130,
+		width: 150,
 		render: row => (
 			<RowActions
 				actions={[

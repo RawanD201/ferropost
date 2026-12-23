@@ -1,0 +1,2134 @@
+{
+	"common": {
+		"all": {
+			"domain": "Todos os domínios"
+		},
+		"time": {
+			"today": "Hoje",
+			"yesterday": "Ontem",
+			"last7days": "Últimos 7 dias",
+			"custom": "Personalizado"
+		},
+		"unit": {
+			"days": "Dias",
+			"hours": "Horas",
+			"minutes": "Minutos",
+			"seconds": "Segundos"
+		},
+		"columns": {
+			"actions": "Ações"
+		},
+		"actions": {
+			"edit": "Editar",
+			"delete": "Excluir",
+			"add": "Adicionar",
+			"create": "Criar",
+			"save": "Salvar",
+			"cancel": "Cancelar",
+			"confirm": "Confirmar",
+			"back": "Voltar",
+			"refresh": "Atualizar",
+			"copy": "Copiar",
+			"restart": "Reiniciar",
+			"import": "Importar",
+			"export": "Exportar",
+			"test": "Testar",
+			"preview": "Visualizar",
+			"config": "Editar configuração",
+			"help": "Ajuda",
+			"settings": "Configurações",
+			"more": "Mais",
+			"close": "Fechar"
+		},
+		"useCopy": {
+			"noText": "Nenhum texto para copiar",
+			"success": "Copiado",
+			"failed": "Não foi possível copiar"
+		},
+		"table": {
+			"total": "{count} no total",
+			"selected": "{count} selecionados"
+		},
+		"request": {
+			"unreachable": "Não foi possível acessar o servidor. Verifique a conexão e tente de novo",
+			"failed": "O servidor respondeu com o erro {status}. Tente de novo"
+		}
+	},
+	"components": {
+		"tableHelp": {
+			"title": "Ainda não há nada aqui"
+		},
+		"upload": {
+			"error": {
+				"fileSizeExceeded": "{fileName} é maior que {maxSize} MB"
+			},
+			"prompt": {
+				"dragText": "Solte um arquivo aqui ou clique para escolher",
+				"supportedFiles": "Aceitos: {suffix}"
+			}
+		},
+		"logs": {
+			"empty": "Nenhuma linha de registro"
+		}
+	},
+	"layout": {
+		"header": {
+			"submit": "Relatar um problema",
+			"toggleSidebar": "Mostrar ou ocultar a barra lateral",
+			"theme": "Alternar entre claro e escuro",
+			"language": "Idioma"
+		},
+		"instances": {
+			"manage": "Gerenciar servidores",
+			"add": "Adicionar servidor",
+			"namePlaceholder": "ex.: Produção",
+			"urlPlaceholder": "ex.: https://mail.acme.com",
+			"current": "Atual",
+			"noInstances": "Nenhum servidor salvo",
+			"deleteConfirm": "Remover \"{name}\"?",
+			"invalidUrl": "Digite um endereço completo, ex.: https://mail.example.com"
+		},
+		"menu": {
+			"overview": "Visão geral",
+			"market": "E-mail marketing",
+			"template": "Modelos",
+			"sendApi": "API de envio",
+			"contacts": "Contatos",
+			"subscribers": "Assinantes",
+			"group": "Grupos",
+			"domain": "Domínios",
+			"mailboxes": "Caixas de e-mail",
+			"settings": "Configurações",
+			"common": "Geral",
+			"bcc": "BCC automático",
+			"forward": "Encaminhamento",
+			"logout": "Sair",
+			"service": "Serviços",
+			"logs": "Registros",
+			"aiModel": "Modelos de IA",
+			"sendQueue": "Fila de envio",
+			"operationLogs": "Atividade",
+			"errorLogs": "Registro do servidor",
+			"webhooks": "Webhooks",
+			"users": "Usuários",
+			"received": "E-mails recebidos"
+		},
+		"groups": {
+			"campaigns": "Campanhas",
+			"server": "Servidor de e-mail",
+			"system": "Sistema"
+		},
+		"sourceCode": "Código-fonte",
+		"account": {
+			"title": "Sua conta",
+			"password": "Senha atual",
+			"viewOnly": "Somente leitura"
+		}
+	},
+	"login": {
+		"form": {
+			"usernamePlaceholder": "Nome de usuário",
+			"passwordPlaceholder": "Senha",
+			"loginButton": "Entrar",
+			"changeCaptcha": "Clique para trocar",
+			"captcha": "Código de verificação"
+		},
+		"validation": {
+			"usernameRequired": "Digite o nome de usuário",
+			"passwordRequired": "Digite a senha",
+			"captchaRequired": "Digite o código de verificação"
+		},
+		"title": "Que bom ver você de novo",
+		"subtitle": "Entre para gerenciar seu servidor de e-mail e suas campanhas.",
+		"twoStep": {
+			"title": "Digite seu código",
+			"subtitle": "Abra o aplicativo autenticador e digite os seis números que ele mostra.",
+			"code": "Código",
+			"back": "Voltar",
+			"lost": "Está sem o celular? Digite um código de recuperação."
+		}
+	},
+	"user": {
+		"logout": {
+			"title": "Dica",
+			"content": "Tem certeza de que quer sair?"
+		},
+		"api": {
+			"loading": {
+				"logout": "Saindo…"
+			}
+		}
+	},
+	"overview": {
+		"delivered": "Entregues",
+		"opened": "Abertos",
+		"clicked": "Clicados",
+		"bounced": "Devolvidos",
+		"delayedQueue": "A enviar",
+		"mailProviders": "Provedores de e-mail",
+		"sendStats": "E-mails enviados",
+		"provider": {
+			"mailProvider": "Provedor",
+			"delivered": "Entregues",
+			"open": "Abertos",
+			"click": "Clicados",
+			"bounce": "Devolvidos",
+			"other": "Outro",
+			"local": "Este servidor"
+		},
+		"send": {
+			"successRate": "Taxa de entrega",
+			"success": "Entregues",
+			"fail": "Com falha",
+			"sendSuccess": "Entregues",
+			"sendFail": "Com falha"
+		},
+		"rate": {
+			"openRate": "Taxa de abertura",
+			"clickRate": "Taxa de cliques",
+			"bounceRate": "Taxa de devolução"
+		},
+		"sendFailDetails": {
+			"title": "E-mails não entregues",
+			"columns": {
+				"recipient": "Destinatário",
+				"dsn": "Código de status",
+				"delay": "Atraso",
+				"delays": "Atraso por etapa",
+				"status": "Status",
+				"relay": "Servidor de destino",
+				"details": "Detalhes"
+			}
+		},
+		"sendQueue": {
+			"buttons": {
+				"refresh": "Atualizar",
+				"quickClear": "Esvaziar a fila",
+				"paramConfig": "Configurações de novas tentativas",
+				"resend": "Enviar agora",
+				"batchDelete": "Excluir",
+				"batchResend": "Enviar agora"
+			},
+			"table": {
+				"columns": {
+					"sender": "De",
+					"recipient": "Para",
+					"arrivalTime": "Esperando desde",
+					"messageSize": "Tamanho",
+					"delayReason": "Motivo do atraso",
+					"action": "Ações"
+				}
+			},
+			"empty": {
+				"title": "A fila está vazia",
+				"text": "E-mails que ainda não puderam ser entregues esperam aqui pela próxima tentativa."
+			},
+			"confirm": {
+				"quickClear": {
+					"title": "Esvaziar a fila",
+					"content": "Todos os e-mails em espera serão excluídos e nunca entregues."
+				},
+				"resend": {
+					"title": "Enviar agora",
+					"content": "Tentar entregar este e-mail de novo agora?"
+				},
+				"delete": {
+					"title": "Excluir e-mail",
+					"content": "Este e-mail será excluído e nunca entregue."
+				},
+				"batchDelete": {
+					"title": "Excluir e-mail",
+					"content": "E-mails a excluir, que nunca serão entregues: {count}"
+				},
+				"batchResend": {
+					"title": "Enviar agora",
+					"content": "E-mails a entregar agora: {count}"
+				}
+			},
+			"paramConfig": {
+				"title": "Configurações de novas tentativas",
+				"help": "Os tempos são um número com s, m, h, d ou w, por exemplo 300s ou 5d.",
+				"invalid": "Digite um tempo como 300s ou 5d",
+				"fields": {
+					"maximalQueueLifetime": "Desistir do e-mail após",
+					"bounceQueueLifetime": "Desistir das devoluções após",
+					"minimalBackoffTime": "Menor espera antes de tentar de novo",
+					"maximalBackoffTime": "Maior espera antes de tentar de novo",
+					"queueRunDelay": "Verificar a fila a cada",
+					"triggerTimeout": "Tempo limite do gatilho"
+				}
+			},
+			"queueLogs": {
+				"title": "Registro de entrega de {id}"
+			}
+		},
+		"api": {
+			"loading": {
+				"resendQueue": "Reenviando a fila…",
+				"deleteQueue": "Excluindo a fila…",
+				"setQueueConfig": "Salvando as configurações da fila…",
+				"clearQueue": "Esvaziando a fila…"
+			}
+		}
+	},
+	"market": {
+		"task": {
+			"title": "Campanha",
+			"actions": {
+				"add": "Adicionar campanha",
+				"detail": "Detalhes",
+				"send": "Enviar",
+				"pause": "Pausar",
+				"analytics": "Análise"
+			},
+			"columns": {
+				"time": "Criada em",
+				"subject": "Assunto",
+				"sender": "Remetente",
+				"recipients": "Destinatários",
+				"success": "Entregues",
+				"failed": "Com falha",
+				"status": "Status",
+				"estimatedTime": "Tempo restante"
+			},
+			"status": {
+				"pending": "Em espera",
+				"processing": "Enviando",
+				"done": "Concluída",
+				"paused": "Pausada"
+			},
+			"search": {
+				"subjectPlaceholder": "Buscar pelo assunto"
+			},
+			"changeStatus": {
+				"title": "{subject}",
+				"startConfirm": "Continuar o envio desta campanha agora?",
+				"pauseConfirm": "Pausar esta campanha? Você pode continuar o envio depois."
+			},
+			"delete": {
+				"title": "Excluir campanha",
+				"confirm": "Excluir a campanha \"{subject}\" e suas estatísticas? Isso não pode ser desfeito."
+			},
+			"detail": {
+				"title": "Detalhes da campanha",
+				"displayName": "Nome do remetente",
+				"sender": "Remetente",
+				"subject": "Assunto",
+				"groups": "Grupo",
+				"sendTime": "Horário de envio",
+				"unsubscribeLink": "Link para cancelar a inscrição",
+				"threads": "Threads",
+				"remark": "Observação",
+				"yes": "Sim",
+				"no": "Não",
+				"auto": "Automático"
+			},
+			"edit": {
+				"addTitle": "Nova campanha",
+				"editTitle": "Editar campanha",
+				"from": "De",
+				"to": "Para",
+				"displayName": "Nome do remetente",
+				"displayNamePlaceholder": "O nome que os leitores veem, por exemplo Northwind",
+				"subject": "Assunto",
+				"subjectPlaceholder": "Sobre o que é o e-mail",
+				"recipients": "Destinatários",
+				"recipientsPlaceholder": "Selecione um grupo",
+				"recipientsCount": "{count} contatos recebem este e-mail",
+				"template": "Modelo",
+				"ipWarmup": "Aquecimento do IP",
+				"ipWarmupTip": "Enviar devagar enquanto o endereço do servidor cria reputação",
+				"trackClick": "Rastrear cliques",
+				"trackOpen": "Rastrear aberturas",
+				"unsubscribeLink": "Link para cancelar a inscrição",
+				"threads": "Velocidade de envio (threads)",
+				"threadsAuto": "Automático",
+				"threadsCustom": "Personalizado",
+				"sendTime": "Horário de envio",
+				"sendTimeNow": "Agora",
+				"remark": "Observação",
+				"remarkPlaceholder": "Só você vê isto",
+				"testEmail": "Endereço para um e-mail de teste",
+				"testEmailPlaceholder": "voce{'@'}example.com",
+				"sendTest": "Enviar e-mail de teste",
+				"tags": "Só contatos com estas etiquetas",
+				"tagLogic": "Filtro de etiquetas",
+				"preview": {
+					"empty": "Escolha um modelo para vê-lo aqui"
+				},
+				"validation": {
+					"displayNameRequired": "Digite o nome do remetente",
+					"subjectRequired": "Digite o assunto",
+					"recipientsRequired": "Escolha um grupo de contatos",
+					"sendTimeRequired": "Escolha a data e a hora",
+					"testEmailRequired": "Digite um endereço para o e-mail de teste",
+					"templateRequired": "Escolha um modelo",
+					"replyToInvalid": "Digite um endereço válido",
+					"filesCount": "No máximo 10 arquivos",
+					"filesSize": "Os arquivos somam mais de 5 MB",
+					"filesEmpty": "Um dos arquivos está vazio"
+				},
+				"discard": {
+					"title": "Descartar alterações",
+					"content": "Sair sem salvar? Suas alterações serão perdidas.",
+					"confirm": "Descartar"
+				},
+				"sections": {
+					"message": "Mensagem",
+					"recipients": "Destinatários",
+					"delivery": "Entrega",
+					"options": "Opções"
+				},
+				"group": "Grupo de contatos",
+				"tagsPlaceholder": "Todos os contatos do grupo",
+				"tagLogicOptions": {
+					"OR": "Qualquer uma",
+					"AND": "Todas",
+					"NOT": "Nenhuma"
+				},
+				"trackClickTip": "Contar quem segue um link",
+				"trackOpenTip": "Contar quem abre o e-mail",
+				"unsubscribeTip": "Colocar um link no fim do e-mail",
+				"sendTimeLater": "Em um horário definido",
+				"submitNow": "Enviar campanha",
+				"submitLater": "Agendar campanha",
+				"hourlyLimit": "Limite por hora",
+				"hourlyNone": "Sem limite",
+				"hourlyCustom": "E-mails por hora",
+				"hourlyDuration": "O grupo todo leva cerca de {time}",
+				"spamCheck": "Verificar pontuação de spam",
+				"moreSenders": "Mais remetentes",
+				"moreSendersPlaceholder": "Opcional: caixas que enviam em rodízio",
+				"moreSendersTip": "{count} caixas dividem os e-mails igualmente",
+				"replyTo": "As respostas vão para",
+				"replyToPlaceholder": "O remetente",
+				"files": "Anexos",
+				"addFiles": "Adicionar arquivos",
+				"removeFile": "Remover {name}",
+				"filesTip": "Até 10 arquivos, 5 MB no total. Um link no e-mail chega a mais caixas de entrada do que um arquivo.",
+				"filesTraffic": "{size} a enviar para todos os contatos"
+			},
+			"createGroup": {
+				"title": "Adicionar grupo",
+				"groupName": "Nome",
+				"email": "Contatos (CSV)",
+				"groupNamePlaceholder": "Por exemplo: Boletim",
+				"validation": {
+					"groupNameRequired": "Digite um nome para o grupo"
+				}
+			},
+			"loading": {
+				"creating": "Criando a campanha…",
+				"updating": "Salvando a campanha…",
+				"deleting": "Excluindo a campanha…",
+				"pausing": "Pausando a campanha…",
+				"resuming": "Retomando a campanha…",
+				"sendingTest": "Enviando o e-mail de teste…",
+				"spamCheck": "Verificando com o filtro de spam…"
+			},
+			"empty": {
+				"title": "Ainda não há campanhas",
+				"text": "Uma campanha envia um e-mail a um grupo de contatos. Antes, você precisa de um grupo e de um modelo.",
+				"noMatch": "Nenhuma campanha tem este assunto"
+			},
+			"failures": {
+				"title": "E-mails com falha: {subject}",
+				"detailTitle": "E-mails com falha para {provider}",
+				"empty": "Nenhum e-mail com falha",
+				"open": "Mostrar e-mails com falha",
+				"provider": "Provedor de e-mail",
+				"count": "E-mails",
+				"reasons": "Mostrar motivos",
+				"recipient": "Destinatário",
+				"code": "Código",
+				"answer": "Resposta do servidor",
+				"relay": "Servidor",
+				"delay": "Segundos",
+				"delays": "Atraso por etapa"
+			},
+			"recipients": {
+				"title": "Destinatários",
+				"search": "Buscar endereço",
+				"empty": "Nenhum destinatário aqui",
+				"opens": "Abertos",
+				"clicks": "Clicados",
+				"sent": "Enviados",
+				"result": "Resultado",
+				"exporting": "Gravando o arquivo…",
+				"exportHint": "Importe o arquivo em um grupo para escrever de novo a estas pessoas.",
+				"filters": {
+					"all": "Todos",
+					"delivered": "Entregues",
+					"opened": "Abertos",
+					"not_opened": "Não abriram",
+					"clicked": "Clicados",
+					"bounced": "Devolvidos",
+					"not_sent": "Não enviados"
+				},
+				"results": {
+					"waiting": "Em espera",
+					"sent": "Enviados",
+					"delivered": "Entregues",
+					"bounced": "Devolvidos",
+					"failed": "Com falha",
+					"skipped": "Ignorados"
+				},
+				"skippedHint": "Cancelou a inscrição ou foi suspenso depois que a campanha foi criada",
+				"sentHint": "O servidor deles ainda não respondeu"
+			},
+			"spamScore": {
+				"title": "Pontuação de spam",
+				"level": {
+					"good": "Parece bom",
+					"doubtful": "Duvidoso",
+					"spam": "Parece spam"
+				},
+				"from": "Quanto menor, melhor. Este servidor marca o e-mail como spam a partir de {score} pontos.",
+				"findings": "O que somou pontos",
+				"nothing": "O filtro de spam não encontrou nada a corrigir.",
+				"note": "Esta é a avaliação do filtro de spam deste servidor sobre texto, links e endereços. Gmail, Outlook e outros usam filtros próprios, que também consideram sua reputação e seus registros DNS."
+			}
+		},
+		"template": {
+			"uploadHtml": "Enviar arquivo HTML",
+			"actions": {
+				"add": "Adicionar modelo",
+				"duplicate": "Duplicar",
+				"rename": "Renomear"
+			},
+			"columns": {
+				"name": "Nome",
+				"type": "Tipo",
+				"createdAt": "Criada em"
+			},
+			"types": {
+				"drag": "Arrastar e soltar",
+				"html": "HTML",
+				"ai": "IA"
+			},
+			"search": {
+				"namePlaceholder": "Buscar pelo nome"
+			},
+			"delete": {
+				"title": "Excluir modelo",
+				"confirm": "Excluir o modelo {name}? Isso não pode ser desfeito."
+			},
+			"add": {
+				"namePlaceholder": "Por exemplo: Boletim de dezembro",
+				"nameRequired": "Digite um nome para o modelo",
+				"title": "Novo modelo"
+			},
+			"preview": {
+				"title": "Visualizar"
+			},
+			"loading": {
+				"creating": "Criando o modelo…",
+				"updating": "Salvando o modelo…",
+				"copying": "Copiando o modelo…",
+				"deleting": "Excluindo o modelo…"
+			},
+			"empty": {
+				"title": "Ainda não há modelos",
+				"text": "Um modelo guarda o design de um e-mail. As campanhas e a API de envio o utilizam.",
+				"noMatch": "Nenhum modelo tem este nome"
+			},
+			"dragOnPhone": "O editor de arrastar e soltar precisa de um mouse e de uma tela larga. No celular você pode ver o modelo aqui; para alterá-lo, use um computador."
+		}
+	},
+	"template": {
+		"template": "Modelos",
+		"createTpl": {
+			"sourceUrl": "Domínio a que o e-mail se destina",
+			"create": "Criar",
+			"notices": {
+				"domainListEmpty": "Antes, você precisa de um domínio de envio.",
+				"aiConfigurationInvalid": "Nenhum modelo de IA foi configurado ainda.",
+				"invalidBrandDomain": "Este domínio ainda não tem informações da marca. Elas são coletadas do site quando você cria o modelo, ou você mesmo pode adicioná-las.",
+				"initFailed": "Não foi possível coletar as informações da marca. Tente de novo mais tarde.",
+				"createFailed": "Não foi possível criar o modelo com IA. Verifique as configurações do modelo de IA."
+			},
+			"buttons": {
+				"configureNow": "Configurar um modelo de IA",
+				"addDomain": "Adicionar um domínio",
+				"addBrand": "Adicionar informações da marca"
+			},
+			"title": "Novo modelo",
+			"dragText": "Monte o e-mail com blocos: texto, imagens, botões.",
+			"htmlText": "Escreva você mesmo o HTML ou envie um arquivo.",
+			"aiText": "Descreva o e-mail em um chat e deixe um modelo de IA escrevê-lo."
+		},
+		"ai": {
+			"title": "Modelo com IA",
+			"welcomeMessage": "Por exemplo: escreva um e-mail de boas-vindas para quem se inscreve em {domain}",
+			"greeting": "O que o e-mail deve dizer?",
+			"buttons": {
+				"regenerate": "Perguntar de novo",
+				"info": "Uso",
+				"view": "Visualizar",
+				"edit": "HTML",
+				"copy": "Copiar",
+				"copied": "Copiado",
+				"apply": "Usar esta versão",
+				"send": "Enviar mensagem",
+				"stop": "Parar"
+			},
+			"spintax": {
+				"instruction": "Use a sintaxe spintax com {count} variações",
+				"label": "Variações de spintax"
+			},
+			"tips": {
+				"saveShortcut": "Ctrl + S salva suas alterações"
+			},
+			"loading": {
+				"message": "Carregando…"
+			},
+			"send": "Criar campanha",
+			"greetingText": "Descreva a ocasião, os leitores e o tom. Você pode pedir mudanças depois.",
+			"writing": "Escrevendo…",
+			"empty": "O e-mail aparece aqui assim que for escrito",
+			"model": "Modelo de IA"
+		},
+		"editor": {
+			"blocks": {
+				"title": "Blocos",
+				"hint": "Arraste um bloco para o e-mail",
+				"columns": "Colunas",
+				"button": "Botão",
+				"link": "Link",
+				"divider": "Divisor",
+				"header": "Título",
+				"text": "Texto",
+				"image": "Imagem",
+				"menu": "Menu"
+			},
+			"canvas": {
+				"empty": "O e-mail está vazio. Arraste um bloco para cá para começar.",
+				"drop": "Solte aqui",
+				"emptyColumn": "Arraste blocos para esta coluna",
+				"move": "Arraste para mover",
+				"duplicate": "Duplicar",
+				"delete": "Excluir"
+			},
+			"tabs": {
+				"block": "Bloco",
+				"page": "Página",
+				"none": "Nada selecionado",
+				"noneHint": "Clique em um bloco do e-mail para alterá-lo."
+			},
+			"sections": {
+				"spacing": "Alinhamento e espaçamento",
+				"layout": "Disposição das colunas",
+				"column": "Coluna",
+				"row": "Linha",
+				"line": "Traço",
+				"menuItems": "Itens do menu",
+				"style": "Estilo"
+			},
+			"fields": {
+				"background": "Fundo",
+				"rowBackground": "Fundo da linha",
+				"contentBackground": "Fundo do conteúdo",
+				"textColor": "Cor do texto",
+				"width": "Largura",
+				"auto": "Automático",
+				"fontWeight": "Espessura da fonte",
+				"normal": "Normal",
+				"bold": "Negrito",
+				"fontSize": "Tamanho da fonte",
+				"lineHeight": "Altura da linha",
+				"letterSpacing": "Espaço entre letras",
+				"padding": "Espaço interno",
+				"border": "Borda",
+				"corners": "Cantos arredondados",
+				"eachSide": "Cada lado",
+				"eachCorner": "Cada canto",
+				"top": "Superior",
+				"right": "Direita",
+				"bottom": "Inferior",
+				"left": "Esquerda",
+				"topLeft": "Superior esquerdo",
+				"topRight": "Superior direito",
+				"bottomLeft": "Inferior esquerdo",
+				"bottomRight": "Inferior direito",
+				"align": "Alinhamento",
+				"alignLeft": "Esquerda",
+				"alignCenter": "Centro",
+				"alignRight": "Direita",
+				"heading": "Tamanho do título",
+				"imageUrl": "Endereço da imagem",
+				"altText": "Texto alternativo",
+				"altHint": "Aparece quando a imagem não carrega",
+				"direction": "Direção",
+				"horizontal": "Lado a lado",
+				"vertical": "Empilhados",
+				"solid": "Contínua",
+				"dotted": "Pontilhada",
+				"dashed": "Tracejada",
+				"link": "Endereço do link",
+				"newTab": "Abrir em nova aba",
+				"unsubscribe": "Link para cancelar a inscrição",
+				"columnName": "Coluna {n}",
+				"addColumn": "Adicionar coluna",
+				"deleteColumn": "Excluir coluna",
+				"itemText": "Texto",
+				"itemLink": "Endereço",
+				"addItem": "Adicionar item",
+				"deleteItem": "Excluir item"
+			}
+		}
+	},
+	"contacts": {
+		"subscribers": {
+			"joinGroup": "Grupo",
+			"tags": "Etiquetas",
+			"trends": {
+				"subscriber": "Contatos",
+				"added": "Novos contatos",
+				"active": "Contatos por última atividade"
+			},
+			"search": {
+				"emailPlaceholder": "Buscar pelo e-mail"
+			},
+			"columns": {
+				"email": "E-mail",
+				"lastActiveAt": "Última atividade",
+				"status": "Status"
+			},
+			"status": {
+				"subscribed": "Inscrito",
+				"unsubscribed": "Cancelou a inscrição",
+				"unconfirmed": "Não confirmado"
+			},
+			"activeSelect": {
+				"options": {
+					"all": "Qualquer atividade",
+					"yes": "Ativo",
+					"no": "Inativo"
+				},
+				"timeOptions": {
+					"past7Days": "Últimos 7 dias",
+					"pastMonth": "Último mês",
+					"past90Days": "Últimos 90 dias",
+					"pastHalfYear": "Últimos 6 meses",
+					"pastYear": "Último ano"
+				}
+			},
+			"actions": {
+				"setTag": "Definir etiquetas"
+			},
+			"delete": {
+				"title": "Excluir contato",
+				"confirm": "Excluir {email} deste grupo? Isso não pode ser desfeito."
+			},
+			"batchDelete": {
+				"title": "Excluir contatos",
+				"confirm": "Excluir os {count} contatos selecionados? Isso não pode ser desfeito."
+			},
+			"edit": {
+				"title": "Editar contato",
+				"email": "E-mail",
+				"group": "Grupo",
+				"attributes": "Atributos (JSON)",
+				"statusOptions": {
+					"subscribe": "Inscrito",
+					"unsubscribe": "Cancelou a inscrição"
+				},
+				"validation": {
+					"groupRequired": "Selecione um grupo",
+					"attributes": "Os atributos devem ser um objeto JSON"
+				}
+			},
+			"import": {
+				"title": "Importar contatos",
+				"group": "Grupos",
+				"data": "Contatos",
+				"pasteData": "Colar texto",
+				"uploadFile": "Enviar arquivo",
+				"overwriteLabel": "Substituir contatos existentes",
+				"overwriteDescription": "Substituir os atributos dos endereços que já estão no grupo",
+				"subscriptionStatus": "Inscrição",
+				"status": "Endereço",
+				"subscriptionOptions": {
+					"subscribe": "Inscrito",
+					"unsubscribe": "Cancelou a inscrição"
+				},
+				"statusOptions": {
+					"confirmed": "Confirmado",
+					"unconfirmed": "Não confirmado"
+				},
+				"validation": {
+					"groupRequired": "Escolha pelo menos um grupo",
+					"dataRequired": "Cole pelo menos um endereço",
+					"fileRequired": "Escolha um arquivo CSV"
+				},
+				"pasteHint": "Um endereço por linha. Os atributos depois da vírgula são opcionais."
+			},
+			"batchSetTag": {
+				"title": "Definir etiquetas",
+				"labels": {
+					"tag": "Etiquetas",
+					"action": "Ação"
+				},
+				"actions": {
+					"add": "Adicionar estas etiquetas",
+					"remove": "Remover estas etiquetas"
+				}
+			},
+			"tagSelect": {
+				"manageTags": "Gerenciar etiquetas"
+			},
+			"loading": {
+				"importSubscribers": "Importando contatos…",
+				"updateSubscriberGroup": "Atualizando o grupo…",
+				"deleteSubscriber": "Excluindo contatos…",
+				"batchSetTag": "Processando…"
+			},
+			"filters": {
+				"allGroups": "Todos os grupos",
+				"anyStatus": "Qualquer status",
+				"tags": "Todas as etiquetas",
+				"tagsHint": "Escolha um grupo primeiro"
+			},
+			"empty": {
+				"title": "Ainda não há contatos",
+				"text": "Importe um arquivo CSV ou deixe as pessoas se inscreverem pelo formulário de um grupo.",
+				"noMatch": "Nenhum contato corresponde a estes filtros"
+			},
+			"deleteFound": {
+				"action": "Excluir os {count} encontrados",
+				"title": "Excluir todos os contatos encontrados",
+				"confirm": "O filtro atual encontra {count} contatos em todas as páginas. Excluir? Isso não pode ser desfeito."
+			}
+		},
+		"group": {
+			"search": {
+				"namePlaceholder": "Buscar pelo nome"
+			},
+			"columns": {
+				"name": "Nome",
+				"subscribers": "Assinantes",
+				"createdAt": "Criada em",
+				"type": "Inscrição"
+			},
+			"type": {
+				"doubleOptin": "Confirmado por e-mail",
+				"singleOptin": "Sem confirmação"
+			},
+			"export": {
+				"title": "Exportar grupos",
+				"confirm": "Exportar os contatos dos grupos selecionados ({count}) como:"
+			},
+			"form": {
+				"name": "Nome",
+				"file": "Contatos (opcional)",
+				"nameRequired": "Digite um nome para o grupo"
+			},
+			"add": {
+				"title": "Adicionar grupo"
+			},
+			"rename": {
+				"title": "Renomear grupo"
+			},
+			"delete": {
+				"title": "Excluir grupo",
+				"confirm": "Excluir o grupo {name} e seus contatos? Isso não pode ser desfeito."
+			},
+			"loading": {
+				"createGroup": "Criando o grupo…",
+				"updateGroup": "Atualizando o grupo…",
+				"deleteGroup": "Excluindo o grupo…",
+				"exportGroup": "Exportando…",
+				"saveSettings": "Salvando…"
+			},
+			"actions": {
+				"rename": "Renomear"
+			},
+			"empty": {
+				"title": "Ainda não há grupos",
+				"text": "Um grupo é uma lista de contatos que recebe campanhas.",
+				"noMatch": "Nenhum grupo tem este nome"
+			}
+		},
+		"settings": {
+			"title": "Configurações do grupo",
+			"tabs": {
+				"subscribeForm": "Formulário de inscrição",
+				"subscribeSettings": "Configurações de inscrição",
+				"unsubscribeSettings": "Configurações de cancelamento"
+			},
+			"subscribeForm": {
+				"separateSubscriptionPage": {
+					"title": "Página de inscrição",
+					"description": "Compartilhe este link. Ele abre um formulário pronto para este grupo."
+				},
+				"embeddableForm": {
+					"title": "Formulário para seu site",
+					"description": "Cole este código em uma página do seu site e mude o estilo como quiser."
+				}
+			},
+			"subscribeSettings": {
+				"listType": {
+					"label": "Depois que alguém se inscreve",
+					"options": {
+						"doubleOptin": "Pedir confirmação por e-mail (confirmação dupla)",
+						"singleOptin": "Adicionar na hora (confirmação simples)"
+					}
+				},
+				"publicForm": {
+					"label": "Mostrar na página pública de inscrição",
+					"description": "Quem visita /subscription/form pode escolher este grupo"
+				},
+				"confirmEmail": {
+					"redirectLink": "Depois de confirmar o endereço",
+					"emailContent": "E-mail de confirmação",
+					"text": "Pede aos novos contatos que confirmem o endereço.",
+					"linkTip": "O e-mail deve conter o link de confirmação:"
+				},
+				"welcomeEmail": {
+					"redirectLink": "Depois da inscrição",
+					"emailContent": "E-mail de boas-vindas",
+					"enabledDescription": "Vai para quem se inscreve pelo formulário ou pela API, não para contatos importados. Enviado por {sender}.",
+					"templateVariablesTip": "O assunto e o conteúdo podem usar o que você sabe sobre um contato:",
+					"enable": "Enviar e-mail de boas-vindas"
+				},
+				"alreadySubscribed": {
+					"redirectLink": "Se o endereço já estiver inscrito"
+				},
+				"signUp": {
+					"title": "Inscrição",
+					"text": "Como as pessoas entram neste grupo."
+				},
+				"redirects": {
+					"title": "Páginas depois da inscrição",
+					"text": "Leve as pessoas a páginas do seu site. Sem link, elas veem uma página padrão."
+				}
+			},
+			"unsubscribeSettings": {
+				"subject": "Assunto",
+				"redirectLink": "Link",
+				"emailPage": "E-mail de despedida",
+				"enabledDescription": "Vai para quem cancela a inscrição por conta própria ou pela API. Enviado por {sender}.",
+				"redirectTitle": "Página depois do cancelamento",
+				"redirectText": "Leve as pessoas a uma página do seu site. Sem link, elas veem uma página padrão.",
+				"enable": "Enviar e-mail de despedida"
+			},
+			"emailSubject": "Assunto",
+			"content": "Conteúdo"
+		},
+		"suspend": {
+			"buttons": {
+				"scanInvalidDomains": "Verificar grupo",
+				"scanLogs": "Registro da verificação",
+				"autoBlockFailedEmails": "Bloquear automaticamente endereços com falha",
+				"clear": "Limpar lista"
+			},
+			"search": {
+				"emailPlaceholder": "Buscar pelo e-mail"
+			},
+			"columns": {
+				"email": "E-mail",
+				"description": "Motivo",
+				"status": "Status",
+				"addTime": "Adicionado em"
+			},
+			"status": {
+				"invalid": "Bloqueado",
+				"checking": "Em observação"
+			},
+			"confirm": {
+				"clear": {
+					"title": "Limpar lista",
+					"content": "Remover todos os endereços desta lista? Eles poderão receber e-mails de novo."
+				},
+				"delete": {
+					"title": "Remover endereço",
+					"content": "Remover {email} desta lista? O endereço poderá receber e-mails de novo."
+				}
+			},
+			"scan": {
+				"title": "Verificar grupo",
+				"form": {
+					"groupRequired": "Selecione um grupo"
+				},
+				"methods": {
+					"noOperation": "Só anotar no registro",
+					"addToExceptionTable": "Colocar na lista de suspensão",
+					"deleteFromGroup": "Excluir do grupo"
+				},
+				"text": "Verifica se o domínio de cada endereço pode receber e-mails.",
+				"confirm": "Verificar",
+				"group": "Grupo",
+				"method": "Endereços inacessíveis"
+			},
+			"scanLogs": {
+				"title": "Registro da verificação",
+				"none": "Nenhuma verificação feita ainda"
+			},
+			"api": {
+				"loading": {
+					"deleting": "Excluindo…",
+					"scanning": "Verificando…",
+					"clearing": "Limpando…",
+					"setting": "Definindo…"
+				}
+			},
+			"title": "Lista de suspensão",
+			"empty": {
+				"title": "Nenhum endereço suspenso",
+				"text": "Endereços que falham repetidamente aparecem aqui e não recebem mais campanhas.",
+				"noMatch": "Nenhum endereço suspenso corresponde"
+			}
+		},
+		"tags": {
+			"addTag": "Adicionar etiqueta",
+			"bulkTag": "Etiquetar muitos contatos",
+			"searchPlaceholder": "Buscar pelo nome",
+			"columns": {
+				"name": "Nome",
+				"groupName": "Grupo",
+				"createTime": "Criada em",
+				"actions": "Ações"
+			},
+			"delete": {
+				"title": "Excluir etiqueta",
+				"confirm": "Excluir a etiqueta {name}? Os contatos continuam no grupo."
+			},
+			"bulk": {
+				"title": "Etiquetar muitos contatos",
+				"form": {
+					"group": "Grupo",
+					"tags": "Etiquetas",
+					"emails": "Endereços",
+					"action": "Quem recebe as etiquetas",
+					"emailsPlaceholder": "Um endereço por linha"
+				},
+				"actions": {
+					"tagThese": "Estes endereços",
+					"tagExcept": "Todos no grupo, exceto estes endereços"
+				},
+				"validation": {
+					"tagsRequired": "Escolha pelo menos uma etiqueta",
+					"emailsRequired": "Digite pelo menos um endereço"
+				}
+			},
+			"form": {
+				"title": {
+					"create": "Adicionar etiqueta",
+					"edit": "Editar etiqueta"
+				},
+				"fields": {
+					"name": "Nome",
+					"group": "Grupo"
+				},
+				"validation": {
+					"nameRequired": "Digite um nome para a etiqueta",
+					"groupRequired": "Selecione um grupo"
+				}
+			},
+			"loading": {
+				"creating": "Criando a etiqueta…",
+				"deleting": "Excluindo a etiqueta…",
+				"updating": "Salvando a etiqueta…",
+				"bulkSetting": "Definindo etiquetas…"
+			},
+			"title": "Etiquetas",
+			"viewContacts": "Mostrar contatos",
+			"empty": {
+				"title": "Ainda não há etiquetas",
+				"text": "As etiquetas dividem um grupo, para que uma campanha vá só para uma parte dele.",
+				"noMatch": "Nenhuma etiqueta corresponde"
+			}
+		},
+		"csv": {
+			"hint": "Arquivo CSV com uma coluna email e atributos opcionais",
+			"download": "Baixar exemplo"
+		}
+	},
+	"domain": {
+		"addDomain": "Adicionar domínio",
+		"help": "Os domínios de onde você envia e se cada um está pronto para enviar.",
+		"columns": {
+			"domain": "Domínio",
+			"mailboxes": "Caixas de e-mail",
+			"dedicatedIp": "IP dedicado",
+			"actions": "Ações",
+			"dns": "DNS",
+			"certificate": "Certificado",
+			"blocklists": "Listas de bloqueio",
+			"storage": "Armazenamento"
+		},
+		"ipSet": {
+			"titleWithDomain": "IP dedicado para {domain}",
+			"dedicatedIp": "IP dedicado",
+			"configFile": "Configuração",
+			"connectionStatus": "Conexão",
+			"warning": "Para ativar a conexão, execute um comando no servidor por SSH. Ele interrompe o servidor de e-mail por um instante, então configure antes todos os domínios com IP dedicado e execute-o uma vez.",
+			"getCommand": "Ver o comando",
+			"fixCommandTip": "Se isso falhar, este comando corrige:",
+			"command": "Comando",
+			"status": {
+				"applied": "Ativo",
+				"failed": "Com falha",
+				"applying": "Aplicando",
+				"pending": "Em espera"
+			}
+		},
+		"status": {
+			"default": "Padrão",
+			"brand": "Tem informações da marca"
+		},
+		"actions": {
+			"dnsRecord": "Registros DNS",
+			"setDefault": "Definir como padrão"
+		},
+		"notSpam": {
+			"checkNow": "Verificar agora",
+			"logs": "Registro",
+			"notChecked": "Não verificado",
+			"clean": "Fora das listas",
+			"listed": "Presente em {count}"
+		},
+		"blacklistDetection": {
+			"success": "Fora de todas as listas de bloqueio conhecidas",
+			"columns": {
+				"blacklist": "Lista de bloqueio",
+				"responseIp": "Resposta",
+				"checkTime": "Verificado"
+			},
+			"titleWithDomain": "Verificação de listas de bloqueio de {domain}",
+			"result": "Resultado",
+			"checked": "{host} ({ip}) foi comparado em {time} com {count} listas de bloqueio.",
+			"intro": "Servidores de e-mail recusam mensagens de endereços em listas de bloqueio. A verificação leva cerca de dois minutos.",
+			"logHint": "A verificação leva cerca de dois minutos. Atualize para acompanhar."
+		},
+		"setDefault": {
+			"title": "Definir {domain} como padrão?",
+			"confirm": "E-mails sem domínio de remetente próprio são enviados do domínio padrão."
+		},
+		"delete": {
+			"title": "Excluir domínio",
+			"confirm": "Excluir {domain}? Ele não poderá mais enviar nem receber e-mails."
+		},
+		"waitAndCheckDomainStatus": {
+			"success": "As informações da marca estão prontas",
+			"error": "Não foi possível ler as informações da marca no site",
+			"loading": "Lendo a marca no site…"
+		},
+		"form": {
+			"addTitle": "Adicionar domínio",
+			"domain": "Domínio",
+			"urlsPlacement": "https://example.com",
+			"quota": "Armazenamento do domínio",
+			"mailboxCount": "Limite de caixas de e-mail",
+			"globalCatch": "Endereço coletor (catch-all)",
+			"globalCatchPlaceholder": "Recebe e-mails para endereços que não existem",
+			"dedicatedIp": "IP dedicado",
+			"notSet": "Não definido",
+			"testConnection": "Testar conexão",
+			"validation": {
+				"domainRequired": "Digite um domínio",
+				"domainInputRequired": "Digite um domínio primeiro",
+				"dedicatedIpRequired": "Digite um IP dedicado primeiro"
+			},
+			"tips": {
+				"dnsSetup": "O nome que seu servidor de e-mail usa na internet. Depois de adicionar o domínio, você recebe os registros DNS correspondentes."
+			},
+			"createBrandInfo": "Informações da marca para modelos com IA",
+			"modelNotice": "Isso precisa de um modelo de IA.",
+			"integrateImmediately": "Configurar um modelo de IA",
+			"modelDescription": "Um modelo de IA lê seu site e reúne o logotipo, as cores, as imagens e o conteúdo para modelos de e-mail. Depois você pode mudar tudo.",
+			"specifyDomain": "Site",
+			"hostname": "Nome do servidor de e-mail",
+			"dedicatedIpHelp": "Só é necessário quando o servidor tem mais de um endereço IP.",
+			"more": "Coletor e IP dedicado",
+			"createBrandFrom": "Ler a marca em um site",
+			"sendOnly": "Outro servidor recebe os e-mails deste domínio",
+			"sendOnlyHelp": "Para um domínio no Google Workspace, no Microsoft 365 ou em outro provedor. O Ferropost só envia por ele e não mexe no registro MX."
+		},
+		"dns": {
+			"verify": "Verificar registros",
+			"status": {
+				"ok": "Confirmado",
+				"notSet": "Ausente ou diferente",
+				"optional": "Opcional"
+			},
+			"table": {
+				"recordType": "Tipo",
+				"host": "Host",
+				"value": "Valor",
+				"mxPriority": "Prioridade"
+			},
+			"dkim": {
+				"formatLabel": "Tamanho da chave DKIM",
+				"keySize": {
+					"option2048": "2048 bits",
+					"option1024": "1024 bits"
+				}
+			},
+			"titleWithDomain": "Registros DNS de {domain}",
+			"count": "{done} de {total} registros confirmados",
+			"intro": "Copie estes registros para as configurações de DNS do domínio, no registrador ou provedor de DNS. As mudanças podem levar algumas horas para aparecer.",
+			"allSet": "Este domínio está pronto para enviar e-mails.",
+			"missing": "Faltam {count}",
+			"verified": "Confirmado",
+			"records": {
+				"a": {
+					"title": "Endereço do servidor",
+					"help": "Aponta o nome do servidor de e-mail para este servidor. No Cloudflare, escolha \"DNS only\"."
+				},
+				"mx": {
+					"title": "E-mails recebidos",
+					"help": "Diz a outros servidores onde entregar os e-mails deste domínio. {'@'} representa o próprio domínio."
+				},
+				"spf": {
+					"title": "SPF",
+					"help": "Lista os servidores que podem enviar por este domínio. Um domínio só pode ter um registro SPF: amplie o que já existe."
+				},
+				"dkim": {
+					"title": "DKIM",
+					"help": "Permite que os destinatários verifiquem a assinatura dos seus e-mails. Use a chave de 1024 bits só se o provedor recusar a longa."
+				},
+				"dmarc": {
+					"title": "DMARC",
+					"help": "Diz o que fazer com e-mails que não passam em SPF e DKIM. Gmail e Yahoo exigem isso para envios em massa."
+				},
+				"ptr": {
+					"title": "DNS reverso",
+					"help": "Configure isto na empresa que fornece o servidor ou o endereço IP, não no DNS do domínio."
+				},
+				"autoconfig": {
+					"title": "Thunderbird e outros",
+					"help": "Thunderbird, K-9 Mail e FairEmail encontram os servidores com isto. Precisa da porta 80 deste servidor."
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "O Outlook para Windows encontra os servidores com isto. O nome do servidor de e-mail precisa de um certificado válido."
+				}
+			},
+			"apps": {
+				"title": "Configuração automática de aplicativos de e-mail",
+				"help": "Com estes registros, as pessoas digitam só o endereço e a senha. O e-mail também funciona sem eles."
+			}
+		},
+		"ssl": {
+			"expired": "Expirado",
+			"daysLeft": "Restam {days} dias",
+			"notSet": "Não definido",
+			"cert": {
+				"brand": "Emitido por",
+				"domains": "Válido para",
+				"privateKey": "Chave privada",
+				"certificate": "Certificado",
+				"status": "Status"
+			},
+			"actions": {
+				"applyFree": "Obter certificado gratuito",
+				"save": "Salvar certificado"
+			},
+			"titleWithDomain": "Certificado de {domain}",
+			"validUntil": "Válido até {date}, restam {days} dias",
+			"free": {
+				"title": "Certificado gratuito da Let's Encrypt",
+				"help": "Criptografa os e-mails que chegam e saem deste servidor. O registro A do nome do servidor de e-mail precisa existir antes, a menos que o domínio esteja na conta Cloudflare conectada."
+			},
+			"own": {
+				"title": "Seu próprio certificado",
+				"help": "Cole os dois em formato PEM. Coloque os certificados intermediários depois do certificado do domínio."
+			}
+		},
+		"edit": {
+			"save": "Salvar alterações",
+			"breadcrumb": {
+				"back": "Todos os domínios"
+			},
+			"tabs": {
+				"domainConfiguration": "E-mail",
+				"projectDetails": "Marca",
+				"companyProfile": "Empresa",
+				"styling": "Cores e fontes",
+				"sitemap": "Links",
+				"footerSettings": "Rodapé"
+			},
+			"domainConfiguration": {
+				"domainQuota": "Armazenamento do domínio",
+				"mailboxCount": "Limite de caixas de e-mail",
+				"catchAll": "Endereço coletor (catch-all)",
+				"dedicatedIp": "IP dedicado",
+				"dedicatedIpDesc": "Os e-mails deste domínio saem deste endereço. Deixe vazio se o servidor tiver só um IP.",
+				"notSet": "Não definido",
+				"testConnection": "Testar conexão",
+				"catchAllDesc": "Recebe todos os e-mails para endereços deste domínio que não existem.",
+				"aiIntegrationWarning": "Isso precisa de um modelo de IA.",
+				"integrateImmediately": "Configurar um modelo de IA",
+				"aiDescription": "Um modelo de IA lê seu site e reúne o logotipo, as cores, as imagens e o conteúdo para modelos de e-mail. Depois você pode mudar tudo.",
+				"specifyDomain": "Site",
+				"createNow": "Ler site",
+				"brandInfo": "Informações da marca",
+				"fillDomain": "Digite o endereço do site",
+				"fillValidDomain": "Digite um endereço de site válido, como https://example.com",
+				"validation": {
+					"setDedicatedIpFirst": "Digite um IP dedicado primeiro",
+					"limits": "O armazenamento e o limite de caixas devem ser maiores que 0"
+				},
+				"api": {
+					"testingConnection": "Testando a conexão…"
+				},
+				"serverTitle": "Servidor de envio",
+				"serverHelp": "O nome e o endereço de onde este domínio envia. Verifique os registros DNS de novo depois de uma mudança.",
+				"limitsTitle": "Caixas de e-mail",
+				"limitsHelp": "Quanto este domínio pode armazenar e quem recebe os e-mails sem caixa.",
+				"useBrand": "Usar para modelos com IA"
+			},
+			"projectDetails": {
+				"title": "Sobre a marca",
+				"projectName": "Nome da marca",
+				"description": "Descrição",
+				"brandLogos": "Logotipos",
+				"logoSystemDesc": "Imagens usadas no cabeçalho e no rodapé dos modelos.",
+				"primaryLogo": "Logotipo principal",
+				"primaryLogoDesc": "Horizontal, para cabeçalhos",
+				"secondaryLogo": "Segundo logotipo",
+				"secondaryLogoDesc": "Versão empilhada",
+				"favicon": "Favicon",
+				"faviconDesc": "Ícone da aba do navegador",
+				"loadingFailed": "Não foi possível carregar",
+				"knowledgeBase": "Arquivos de conhecimento",
+				"newFile": "Adicionar arquivo",
+				"newKnowledgeFile": "Adicionar arquivo de conhecimento",
+				"fileName": "Nome",
+				"sureDel": "Excluir {name}? A IA não poderá mais usá-lo.",
+				"help": "O que a IA sabe sobre a marca ao escrever modelos.",
+				"upload": "Enviar",
+				"knowledgeHelp": "Fatos que a IA pode usar, como produtos, preços ou condições.",
+				"noFiles": "Ainda não há arquivos",
+				"updated": "Atualizado em {time}",
+				"editKnowledgeFile": "Editar arquivo de conhecimento",
+				"content": "Conteúdo (Markdown)",
+				"deleteTitle": "Excluir arquivo"
+			},
+			"companyProfile": {
+				"title": "Empresa",
+				"legalCompanyName": "Nome legal",
+				"website": "Site",
+				"additionalInfo": "Mais sobre a empresa",
+				"contactInfo": "Contato",
+				"contactEmail": "E-mail",
+				"phoneNumber": "Telefone",
+				"supportUrl": "Página de suporte",
+				"help": "Usado para os dados do remetente nos modelos.",
+				"contactHelp": "Como os destinatários podem falar com você."
+			},
+			"styling": {
+				"colorPalette": "Cores",
+				"accentColor": "Destaque",
+				"textColor": "Texto",
+				"pageBackground": "Fundo da página",
+				"containerBackground": "Fundo do conteúdo",
+				"linkFooterColor": "Links do rodapé",
+				"linkSocialColor": "Links de redes sociais",
+				"typography": "Fontes",
+				"headingFont": "Títulos",
+				"bodyFont": "Texto",
+				"previewText": "Um pequeno jabuti xereta viu dez cegonhas felizes",
+				"colorHelp": "Valores hexadecimais usados nos modelos com IA.",
+				"fontHelp": "Os programas de e-mail só mostram fontes que o leitor tem. Use fontes comuns e acrescente uma alternativa, como Georgia, serif."
+			},
+			"sitemap": {
+				"title": "Links do site",
+				"addLink": "Adicionar link",
+				"help": "Páginas do seu site para as quais os modelos podem apontar.",
+				"empty": "Ainda não há links",
+				"linkTitle": "Título",
+				"linkPath": "Caminho"
+			},
+			"footerSettings": {
+				"title": "Rodapé",
+				"copyrightText": "Direitos autorais",
+				"help": "As linhas finais de cada modelo.",
+				"disclaimer": "Aviso legal"
+			},
+			"common": {
+				"noBrandInfo": "Crie primeiro as informações da marca na aba E-mail",
+				"saving": "Salvando…",
+				"notFound": "O domínio {domain} não existe"
+			}
+		},
+		"api": {
+			"loading": {
+				"creating": "Adicionando o domínio…",
+				"updating": "Salvando o domínio…",
+				"deleting": "Excluindo o domínio…",
+				"settingSSL": "Salvando o certificado…",
+				"refreshingDns": "Verificando os registros DNS…",
+				"applyingCert": "Solicitando o certificado…",
+				"settingDefault": "Salvando…",
+				"settingBrandInfo": "Lendo o site…",
+				"testingConnection": "Testando a conexão…",
+				"detecting": "Iniciando a verificação…"
+			}
+		},
+		"mailboxLimit": "Até {count} caixas de e-mail, {size} cada por padrão",
+		"empty": {
+			"title": "Ainda não há domínios",
+			"text": "Adicione o domínio de onde quer enviar. Depois você recebe os registros DNS a configurar."
+		},
+		"cloudflare": {
+			"title": "Domínio no Cloudflare",
+			"intro": "Os registros que faltam podem ser configurados lá para você. Antes, você vê cada mudança.",
+			"show": "Configurar no Cloudflare",
+			"notConnected": "O Cloudflare ainda não está conectado. Um administrador faz isso uma vez nas configurações, em \"Endereço e certificado\".",
+			"connect": "Conectar o Cloudflare",
+			"otherAccount": "A conta Cloudflare conectada não tem este domínio, ou o token de API dela não o inclui.",
+			"nothing": "O Cloudflare já tem todos estes registros. Pode levar alguns minutos até aparecerem aqui.",
+			"pending": "O Cloudflare ainda espera que este domínio use os servidores de nomes dele. Os registros só valem depois disso.",
+			"review": "Os registros marcados com \"Adicionar\" ou \"Alterar\" são salvos no Cloudflare. Todos os outros ficam como estão.",
+			"applied": "Os registros salvos aparecem depois de alguns minutos. Então verifique os registros de novo.",
+			"apply": "Salvar {count} no Cloudflare",
+			"now": "Agora: {value}",
+			"states": {
+				"add": "Adicionar",
+				"change": "Alterar",
+				"manual": "Sem alteração",
+				"saved": "Salvo",
+				"failed": "Recusado"
+			},
+			"reasons": {
+				"other_zone": "Este nome pertence a outro domínio. Configure-o lá.",
+				"alias": "Este nome é um alias (CNAME). Remova o alias primeiro ou escolha outro nome para o servidor de e-mail.",
+				"several": "Há vários registros deste tipo. Mantenha um e tente de novo.",
+				"other_mail": "Outro serviço recebe os e-mails deste domínio. Para recebê-los aqui, substitua você mesmo os registros MX ou desative o recebimento para este domínio."
+			}
+		}
+	},
+	"mailbox": {
+		"created": {
+			"title": "Dados de acesso das novas caixas",
+			"once": "Salve estas senhas agora: elas não serão mostradas de novo. Uma senha esquecida só pode ser substituída em \"Editar\".",
+			"download": "Baixar"
+		},
+		"actions": {
+			"add": "Adicionar caixa de e-mail",
+			"batchAdd": "Adicionar várias",
+			"batchDelete": "Excluir caixas de e-mail",
+			"exportAll": "Exportar",
+			"copyLogin": "Copiar acesso"
+		},
+		"search": {
+			"usernamePlaceholder": "Buscar endereço"
+		},
+		"domain": {
+			"selectPlaceholder": "Escolha um domínio"
+		},
+		"columns": {
+			"username": "Endereço",
+			"type": "Tipo",
+			"status": "Ativo",
+			"storage": "Armazenamento"
+		},
+		"userType": {
+			"admin": "Administrador",
+			"general": "Usuário"
+		},
+		"form": {
+			"addTitle": "Adicionar caixa de e-mail",
+			"editTitle": "Editar caixa de e-mail",
+			"batchAddTitle": "Adicionar várias caixas de e-mail",
+			"exportTitle": "Exportar caixas de e-mail",
+			"importTitle": "Importar caixas de e-mail",
+			"emailAddress": "Endereço",
+			"password": "Senha",
+			"passwordPlaceholder": "Pelo menos 8 caracteres",
+			"passwordKeep": "Deixe vazio para manter a senha atual",
+			"quota": "Armazenamento",
+			"userType": "Tipo",
+			"status": "Ativo",
+			"domain": "Domínio",
+			"prefix": "O nome começa com",
+			"count": "Quantas",
+			"importHelp": "Um arquivo CSV com as colunas username (o endereço completo) e, se quiser, password, full_name e quota em bytes. Caixas sem senha recebem uma aleatória.",
+			"displayName": "Nome exibido",
+			"limitStorage": "Limitar armazenamento",
+			"format": "Formato",
+			"prefixHelp": "Em seguida vêm um número e duas letras, por exemplo user1ab."
+		},
+		"validation": {
+			"emailRequired": "Digite um endereço e escolha um domínio",
+			"passwordLength": "A senha deve ter pelo menos 8 caracteres",
+			"passwordFormat": "Use pelo menos uma letra maiúscula, uma minúscula e um número",
+			"domainRequired": "Escolha um domínio",
+			"prefixRequired": "Digite o início do nome",
+			"countRequired": "Digite a quantidade",
+			"fileRequired": "Escolha um arquivo",
+			"nameRequired": "Digite um nome",
+			"quotaRequired": "Digite um limite acima de 0"
+		},
+		"delete": {
+			"title": "Excluir caixa de e-mail",
+			"confirm": "Excluir {name}? Os e-mails ficam no servidor, mas uma nova caixa com este endereço não os mostra.",
+			"batchConfirm": "Excluir {count} caixas de e-mail? Os e-mails ficam no servidor, mas novas caixas com estes endereços não os mostram."
+		},
+		"loginInfo": {
+			"template": "Webmail: {webmail}\nNome de usuário: {username}\nE-mails recebidos: IMAP, {mx}, porta 993, SSL/TLS (POP3: porta 995)\nE-mails enviados: SMTP, {mx}, porta 465, SSL/TLS\niPhone, iPad e Mac: abra {apple} no Safari para configurar o Mail"
+		},
+		"api": {
+			"loading": {
+				"creating": "Adicionando…",
+				"updating": "Salvando…",
+				"deleting": "Excluindo…",
+				"exporting": "Exportando…",
+				"importing": "Importando…"
+			}
+		},
+		"empty": {
+			"title": "Ainda não há caixas de e-mail",
+			"text": "Adicione uma caixa para enviar e receber e-mails em um dos seus domínios.",
+			"noMatch": "Nenhuma caixa corresponde"
+		},
+		"noLimit": "sem limite"
+	},
+	"smtp": {
+		"title": "Relays SMTP",
+		"description": "Envie os e-mails dos domínios escolhidos por outro provedor, em vez de direto deste servidor.",
+		"providers": {
+			"custom": "Outro servidor SMTP"
+		},
+		"delete": {
+			"title": "Excluir relay",
+			"confirm": "Excluir {name}? Os domínios dele voltam a enviar direto deste servidor."
+		},
+		"card": {
+			"domain": "Domínios de envio",
+			"server": "Servidor",
+			"username": "Nome de usuário",
+			"dnsUpdateRequired": "Atualizar SPF"
+		},
+		"form": {
+			"addTitle": "Adicionar relay",
+			"editTitle": "Editar relay",
+			"remark": "Nome",
+			"domain": "Domínios de envio",
+			"server": "Servidor",
+			"port": "Porta",
+			"username": "Nome de usuário",
+			"password": "Senha",
+			"authMethod": "Autenticação",
+			"advancedFeatures": "Avançado",
+			"testConnection": "Testar conexão",
+			"bind": "(usado por outro relay)",
+			"skipTlsVerify": "Aceitar um certificado de servidor que não pode ser verificado",
+			"validation": {
+				"nameRequired": "Digite um nome",
+				"serverRequired": "Digite um servidor",
+				"portRequired": "Digite uma porta"
+			},
+			"domainHelp": "Os e-mails destes domínios passam pelo relay. Um domínio pode usar um relay.",
+			"authAutomatic": "Automático",
+			"heloName": "Nome HELO"
+		},
+		"status": {
+			"online": "Conectado",
+			"offline": "Não conectado",
+			"disabled": "Desativado"
+		},
+		"api": {
+			"loading": {
+				"adding": "Adicionando o relay…",
+				"editing": "Salvando o relay…",
+				"testing": "Testando a conexão…",
+				"deleting": "Excluindo o relay…"
+			}
+		},
+		"add": "Adicionar relay",
+		"empty": {
+			"title": "Ainda não há relays",
+			"text": "Os e-mails saem direto deste servidor. Adicione um relay para enviar pelo Gmail, Mailgun, AWS SES, SendGrid, Brevo, Resend, Postmark ou outro servidor SMTP."
+		},
+		"columns": {
+			"name": "Nome",
+			"connection": "Conexão",
+			"active": "Ativo"
+		},
+		"dns": {
+			"title": "Registros SPF para este relay",
+			"help": "Os destinatários só aceitam e-mails do relay se o registro SPF do domínio de envio permitir. Substitua o registro SPF de cada domínio pelo valor abaixo.",
+			"recordHelp": "Mantenha os outros serviços que já estão no registro."
+		},
+		"ses": {
+			"title": "Devoluções e reclamações",
+			"help": "O Amazon SES pode informar a este servidor quais endereços não existem e quem marcou seu e-mail como spam. As campanhas então ignoram esses endereços, o que protege sua reputação como remetente. Eles aparecem na lista de suspensão, em Contatos.",
+			"connected": "Conectado à Amazon",
+			"notConnected": "Ainda não conectado",
+			"counts": "Últimos 30 dias: {bounces} devoluções, {complaints} reclamações.",
+			"last": "Última: {time}.",
+			"stepTopic": "No Amazon SNS, na mesma região do SES, crie um tópico do tipo Standard.",
+			"stepSubscribe": "Nesse tópico, crie uma assinatura com o protocolo HTTPS e este endereço. Deixe \"Raw message delivery\" desativado. Este servidor confirma a assinatura sozinho.",
+			"address": "Endereço para a Amazon",
+			"stepIdentity": "No Amazon SES, abra seu domínio em Identities, depois Notifications, e escolha o tópico para as notificações de devolução e de reclamação.",
+			"certificate": "A Amazon precisa acessar este endereço pela internet. Ele precisa de um certificado válido, não autoassinado."
+		}
+	},
+	"settings": {
+		"service": {
+			"tips": "Ctrl+F busca texto, Ctrl+H substitui e Ctrl+S salva. Reinicie o serviço para usar a nova configuração.",
+			"editTitle": "Configuração de {name}",
+			"openRspamd": "Abrir o Rspamd",
+			"columns": {
+				"name": "Serviço",
+				"status": "Status",
+				"details": "Detalhes"
+			},
+			"status": {
+				"running": "Em execução",
+				"stopped": "Parado"
+			},
+			"restart": {
+				"title": "Reiniciar serviço",
+				"confirm": "Reiniciar {name}? O serviço fica indisponível por alguns segundos."
+			},
+			"empty": {
+				"title": "Nenhum serviço encontrado",
+				"text": "O Ferropost não conseguiu listar seus contêineres. Verifique se o Docker está em execução no servidor."
+			}
+		},
+		"bcc": {
+			"add": "Adicionar regra de BCC",
+			"edit": "Editar regra de BCC",
+			"needCopy": "Caixa ou domínio",
+			"copyTo": "Cópia vai para",
+			"type": "E-mails copiados",
+			"status": "Status",
+			"active": "Ativo",
+			"inactive": "Desativado",
+			"types": {
+				"sender": "E-mails que envia",
+				"recipient": "E-mails que recebe"
+			},
+			"delete": {
+				"title": "Excluir regra de BCC",
+				"content": "Os e-mails de {address} não serão mais copiados para {goto}."
+			},
+			"placeholders": {
+				"needCopy": "ex.: vendas{'@'}example.com ou example.com",
+				"copyTo": "ex.: arquivo{'@'}example.com"
+			},
+			"validation": {
+				"address": "Digite um endereço de e-mail ou um domínio",
+				"goto": "Digite um endereço de e-mail"
+			},
+			"empty": {
+				"title": "Ainda não há regras de BCC",
+				"text": "Uma regra envia uma cópia oculta de cada e-mail de uma caixa ou de um domínio a outro endereço, como um arquivo."
+			},
+			"loading": {
+				"adding": "Adicionando a regra…",
+				"saving": "Salvando a regra…",
+				"deleting": "Excluindo a regra…"
+			}
+		},
+		"forward": {
+			"add": "Adicionar encaminhamento",
+			"edit": "Editar encaminhamento",
+			"columns": {
+				"address": "E-mails para",
+				"goto": "Vão para",
+				"created": "Criada em",
+				"modified": "Alterado em",
+				"status": "Ativo"
+			},
+			"form": {
+				"status": "Ativo",
+				"forwardedUsers": "E-mails para",
+				"forwardedUsersPlaceholder": "ex.: contato{'@'}example.com",
+				"receivingUser": "Vão para",
+				"receivingUserPlaceholder": "Um endereço de e-mail por linha",
+				"severalHint": "Um endereço por linha. Todos encaminham para os mesmos destinatários."
+			},
+			"validation": {
+				"address": "Digite o endereço a encaminhar",
+				"goto": "Digite pelo menos um endereço"
+			},
+			"empty": {
+				"title": "Ainda não há encaminhamentos",
+				"text": "Os e-mails para um dos seus endereços podem ir para outras caixas, aqui ou em outro lugar."
+			},
+			"delete": {
+				"title": "Excluir encaminhamento",
+				"content": "Os e-mails para {address} não serão mais encaminhados."
+			},
+			"loading": {
+				"adding": "Adicionando o encaminhamento…",
+				"editing": "Salvando o encaminhamento…",
+				"deleting": "Excluindo o encaminhamento…"
+			}
+		},
+		"common": {
+			"groups": {
+				"security": "Login e acesso",
+				"network": "Endereço e certificado",
+				"system": "Servidor",
+				"alerts": "Alertas de listas de bloqueio"
+			},
+			"loadFailed": "Não foi possível carregar as configurações",
+			"tryAgain": "Tentar de novo",
+			"runOnServer": "Execute isto no servidor para aplicar:",
+			"security": {
+				"username": "Nome de usuário",
+				"usernameHelp": "O nome com que o administrador entra.",
+				"usernameRule": "De 4 a 32 letras, números ou sublinhados",
+				"password": "Senha",
+				"passwordHelp": "Uma nova senha encerra sua sessão em todos os lugares. Entre de novo com a nova.",
+				"newPassword": "Nova senha",
+				"confirmPassword": "Repita a nova senha",
+				"changePassword": "Alterar senha",
+				"passwordStrength": "Força da senha: {level}",
+				"passwordMismatch": "As senhas não coincidem",
+				"strength": {
+					"weak": "fraca",
+					"medium": "média",
+					"strong": "forte"
+				},
+				"path": "Caminho de login",
+				"pathHelp": "A página de login só abre neste caminho, então escolha um difícil de adivinhar.",
+				"pathPlaceholder": "ex.: admin-abc123",
+				"pathRule": "Letras, números, hifens e sublinhados"
+			},
+			"network": {
+				"domain": "Endereço do painel",
+				"domainHelp": "O nome de host usado por este painel e pelo servidor de e-mail. Ele precisa de um registro A que aponte para este servidor.",
+				"domainPlaceholder": "ex.: mail.example.com",
+				"ssl": "Certificado",
+				"sslHelp": "Navegadores e programas de e-mail usam isto para verificar que estão falando com este servidor.",
+				"certValid": "Válido até {time}, restam {days} dias",
+				"certExpired": "Expirou em {time}",
+				"certMissing": "Nenhum certificado válido instalado",
+				"requestCert": "Solicitar certificado gratuito",
+				"ownCert": "Usar o seu próprio",
+				"saveCert": "Salvar certificado",
+				"sslCert": "Certificado (PEM)",
+				"sslKey": "Chave privada (PEM)",
+				"keyHelp": "A chave atual nunca é mostrada. Cole a chave que pertence ao certificado acima.",
+				"requestTitle": "Solicitar certificado gratuito",
+				"requestText": "A Let's Encrypt o emite assim que este registro DNS existir:",
+				"request": "Solicitar certificado",
+				"recordType": "Tipo",
+				"recordHost": "Host",
+				"recordValue": "Valor"
+			},
+			"system": {
+				"port": "Porta HTTPS",
+				"portHelp": "A porta em que este painel atende.",
+				"timezone": "Fuso horário",
+				"timezoneHelp": "Usado em agendamentos, estatísticas e registros."
+			},
+			"ipWhitelist": {
+				"title": "Lista de IPs permitidos",
+				"description": "Só os endereços da lista podem abrir o painel. Se você ficar sem acesso, execute {command} no servidor.",
+				"switch": "Permitir só endereços da lista",
+				"add": "Adicionar",
+				"clear": "Remover todos",
+				"empty": "Ainda não há endereços. Adicione o seu primeiro.",
+				"placeholder": "Endereço IP ou faixa, ex.: 203.0.113.0/24",
+				"confirm": {
+					"deleteTitle": "Remover endereço",
+					"deleteContent": "{ip} não poderá mais abrir o painel enquanto a lista estiver ativada.",
+					"enableTitle": "Ativar a lista",
+					"enableContent": "Todo endereço fora da lista perde o acesso ao painel.",
+					"disableTitle": "Desativar a lista",
+					"disableContent": "O painel poderá ser aberto de novo de qualquer endereço.",
+					"clearTitle": "Remover todos os endereços",
+					"clearContent": "A lista será esvaziada e desativada. O painel poderá ser aberto de novo de qualquer endereço."
+				}
+			},
+			"proxy": {
+				"title": "Endereço público",
+				"description": "Se houver um proxy reverso na frente do painel, digite o endereço dele. Os links de inscrição, cancelamento e rastreamento o utilizam.",
+				"formatTip": "Agora os links começam com {url}",
+				"placeholder": "ex.: https://mail.example.com",
+				"reset": "Remover",
+				"resetConfirm": {
+					"title": "Remover endereço público",
+					"content": "Os links voltam a usar o endereço do painel."
+				}
+			},
+			"api": {
+				"title": "API",
+				"description": "Outros programas podem usar tudo o que o painel faz. O token dá acesso total, então mantenha-o em segredo.",
+				"enableApi": "Publicar a documentação da API",
+				"apiDocUrl": "Arquivo OpenAPI",
+				"swaggerUrl": "Documentação",
+				"token": "Token",
+				"noToken": "Só administradores veem o token",
+				"confirm": {
+					"enable": "Publicar a documentação da API",
+					"disable": "Ocultar a documentação da API",
+					"enableContent": "Quem puder abrir o endereço do painel poderá ler a documentação.",
+					"disableContent": "Os endereços da documentação param de funcionar."
+				},
+				"expires": "Válido até {date}",
+				"expired": "Este token expirou em {date}. Os programas que o usam estão sem acesso.",
+				"endsSoon": "Expira em breve: os programas que o usam perdem o acesso depois de {date}",
+				"never": "Este token nunca expira. Crie um novo com data de término.",
+				"renew": "Criar novo token",
+				"renewContent": "O token atual para de funcionar na hora. Os programas que o usam precisam do novo.",
+				"validFor": "Válido por",
+				"forever": "Sem data de término"
+			},
+			"alerts": {
+				"scan": "Verificação diária",
+				"scanHelp": "Procura seus domínios e endereços IP em listas de bloqueio públicas.",
+				"scanSwitch": "Verificar automaticamente",
+				"enableTitle": "Ativar a verificação",
+				"enableContent": "Seus domínios e endereços IP são procurados todos os dias em listas de bloqueio públicas.",
+				"disableTitle": "Desativar a verificação",
+				"disableContent": "Você não será mais avisado quando um domínio ou endereço IP entrar em uma lista.",
+				"mail": "Alerta por e-mail",
+				"mailHelp": "Envia um e-mail quando um domínio ou endereço IP entra em uma lista. Use uma caixa em outro servidor, pois o seu pode estar bloqueado nesse momento.",
+				"mailSwitch": "Enviar alertas",
+				"configure": "Configurar remetente",
+				"dialog": {
+					"title": "E-mail de alerta",
+					"name": "Nome do remetente",
+					"senderEmail": "Endereço do remetente",
+					"smtpPassword": "Senha",
+					"passwordKeep": "Deixe vazio para manter o que está salvo",
+					"smtpServer": "Servidor SMTP",
+					"port": "Porta",
+					"recipients": "Enviar alertas para",
+					"recipientsPlaceholder": "Um endereço de e-mail por linha",
+					"test": "Ao salvar, um e-mail de teste é enviado a estes endereços."
+				}
+			},
+			"retention": {
+				"title": "Registros dos serviços de e-mail",
+				"help": "Por quanto tempo os arquivos de registro dos serviços de e-mail são guardados. Depois de uma mudança, execute {command} no servidor.",
+				"day": "dias"
+			},
+			"statistics": {
+				"title": "Estatísticas",
+				"help": "Dados de entrega, abertura e cliques mais antigos que isto são excluídos todos os dias. Os relatórios de campanhas mais antigas deixam então de mostrar resultados.",
+				"days": "{n} dias",
+				"years": "{n} anos",
+				"year": "1 ano",
+				"forever": "Guardar tudo"
+			},
+			"twoStep": {
+				"title": "Login em duas etapas",
+				"help": "Depois da senha, pede um código de um aplicativo no seu celular. Assim, uma senha roubada não basta.",
+				"on": "Ativado",
+				"off": "Desativado",
+				"setUp": "Configurar",
+				"turnOn": "Ativar",
+				"turnOff": "Desativar",
+				"next": "Avançar",
+				"recoveryLeft": "Códigos de recuperação restantes: {count}",
+				"password": "Sua senha atual",
+				"scan": "Escaneie esta imagem com um aplicativo autenticador e digite o código que ele mostrar.",
+				"qr": "Código QR para o aplicativo autenticador",
+				"secret": "Ou digite esta chave no aplicativo:",
+				"code": "Código do aplicativo",
+				"codeOrRecovery": "Código do aplicativo ou um código de recuperação",
+				"recoveryOnce": "Guarde estes códigos de recuperação em um lugar seguro, eles só são mostrados agora. Cada um permite entrar uma vez se você perder o celular.",
+				"saved": "Já guardei"
+			},
+			"cleanup": {
+				"title": "E-mails antigos",
+				"help": "Exclui, uma vez por dia e em todas as caixas, os e-mails que ficaram tempo demais nestas pastas. As outras pastas não são alteradas.",
+				"trash_days": "Lixeira",
+				"junk_days": "Spam",
+				"days": "Depois de {n} dias",
+				"never": "Nunca excluir",
+				"confirmTitle": "Excluir e-mails antigos",
+				"confirm": "Os e-mails que já são mais antigos que isto serão excluídos para sempre, em todas as caixas, no prazo de um dia."
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "Para domínios com DNS no Cloudflare. Os registros de e-mail são configurados com um clique e os certificados gratuitos funcionam sem a porta 80.",
+				"connected": "Conectado",
+				"disconnect": "Desconectar",
+				"disconnectContent": "Os registros DNS ficam como estão. Os certificados voltam a ser solicitados pela porta 80.",
+				"token": "Token de API",
+				"connect": "Conectar",
+				"hint": "O token precisa das permissões Zone Read e DNS Edit para seus domínios.",
+				"create": "Criar um token no Cloudflare"
+			}
+		},
+		"api": {
+			"loading": {
+				"restarting": "Reiniciando o serviço…",
+				"saving": "Salvando a configuração…",
+				"setting": "Salvando…",
+				"settingSSL": "Instalando o certificado…",
+				"applyingCert": "Solicitando o certificado…",
+				"adding": "Adicionando…",
+				"deleting": "Removendo…",
+				"clearing": "Removendo…"
+			}
+		},
+		"aiModel": {
+			"addProvider": "Adicionar provedor",
+			"removeProvider": "Remover provedor",
+			"removeProviderText": "{name} e seus modelos serão removidos.",
+			"empty": {
+				"title": "Ainda não há provedores de IA",
+				"text": "Adicione um com seu endereço e chave de API para escrever modelos com o AskAI."
+			},
+			"enabled": "Ativado",
+			"disabled": "Desativado",
+			"use": "Usar {name}",
+			"modelId": "ID do modelo",
+			"modelAlias": "Nome exibido",
+			"modelFeature": "Capacidades",
+			"capability": {
+				"llm": "Texto",
+				"vision": "Imagens como entrada",
+				"tools": "Ferramentas",
+				"textToImage": "Criar imagens"
+			},
+			"contentLength": "Tamanho do contexto (tokens)",
+			"supplierTitle": "Nome",
+			"supplierName": "Identificador",
+			"supplierNameHelp": "Letras, números, pontos, hifens e sublinhados",
+			"aPIKey": "Chave de API",
+			"apiPath": "URL base",
+			"check": "Testar conexão",
+			"getKey": "Como obter uma chave de API",
+			"undo": "Desfazer alterações",
+			"example": "ex.: {url}",
+			"model": "Modelos de IA",
+			"byDefault": "Lidos do provedor no primeiro uso. Adicione outros manualmente.",
+			"addModel": "Adicionar modelo de IA",
+			"removeModel": "Remover modelo de IA",
+			"removeModelText": "{name} não poderá mais ser escolhido no AskAI.",
+			"noModels": "Ainda não há modelos. Salve primeiro uma chave de API ou adicione um manualmente.",
+			"required": "Este campo é obrigatório",
+			"loading": {
+				"testing": "Testando a conexão…"
+			}
+		},
+		"webhooks": {
+			"add": "Adicionar webhook",
+			"edit": "Editar webhook",
+			"name": "Nome",
+			"namePlaceholder": "CRM",
+			"url": "Endereço",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "Avisa sobre",
+			"active": "Ativado",
+			"secret": "Segredo",
+			"secretHint": "Seu sistema verifica a assinatura de cada solicitação com este segredo.",
+			"status": "Status",
+			"waiting": "{count} em espera",
+			"states": {
+				"off": "Desativado",
+				"failing": "Não responde",
+				"ok": "Funcionando",
+				"unused": "Nada enviado ainda"
+			},
+			"lastSuccess": "Último aceito em {time}",
+			"empty": {
+				"title": "Nenhum webhook",
+				"text": "Um webhook avisa outro sistema, como um CRM, quando um e-mail é aberto, devolvido ou recebido."
+			},
+			"delete": {
+				"title": "Excluir webhook",
+				"content": "Excluir \"{name}\"? Os eventos que ainda esperam por ele serão descartados."
+			},
+			"validation": {
+				"name": "Digite um nome",
+				"url": "Digite um endereço que comece com http:// ou https://",
+				"events": "Escolha pelo menos um evento"
+			},
+			"loading": {
+				"saving": "Salvando…",
+				"deleting": "Excluindo…",
+				"testing": "Enviando o teste…"
+			},
+			"names": {
+				"mail_delivered": "E-mail entregue",
+				"mail_bounced": "E-mail devolvido",
+				"mail_received": "E-mail recebido em uma caixa",
+				"mail_opened": "E-mail aberto",
+				"mail_clicked": "Link clicado",
+				"mail_complained": "Reclamação de spam (Amazon SES)",
+				"contact_subscribed": "Contato inscrito",
+				"contact_unsubscribed": "Contato cancelou a inscrição",
+				"server_blocklisted": "Servidor em uma lista de bloqueio"
+			}
+		},
+		"users": {
+			"add": "Adicionar usuário",
+			"edit": "Editar usuário",
+			"username": "Nome de usuário",
+			"password": "Senha",
+			"newPassword": "Nova senha",
+			"passwordHint": "Pelo menos 8 caracteres",
+			"passwordKeep": "Deixe vazio para manter a atual",
+			"role": "Função",
+			"active": "Pode entrar",
+			"status": "Status",
+			"twoStep": "Login em duas etapas",
+			"lastLogin": "Último login",
+			"never": "Nunca",
+			"on": "Ativado",
+			"off": "Desativado",
+			"main": "O administrador principal. Altere este login em \"Geral\".",
+			"you": "Você. Altere sua senha na sua conta, no canto superior direito.",
+			"otherRole": "Outro",
+			"roles": {
+				"admin": "Administrador",
+				"marketing": "Marketing",
+				"mail_server": "Servidor de e-mail",
+				"viewer": "Leitor"
+			},
+			"roleHelp": {
+				"admin": "Tudo, inclusive configurações e usuários",
+				"marketing": "Campanhas, modelos, contatos e a API de envio",
+				"mail_server": "Domínios, caixas de e-mail, encaminhamento e relays SMTP",
+				"viewer": "Vê campanhas, contatos e estatísticas e não altera nada"
+			},
+			"delete": {
+				"title": "Excluir usuário",
+				"content": "Excluir \"{name}\"? A sessão é encerrada na hora. As campanhas e os contatos ficam."
+			},
+			"twoStepOff": {
+				"action": "Desativar login em duas etapas",
+				"title": "Desativar login em duas etapas",
+				"content": "Desativar para \"{name}\"? Só faça isso se tiver certeza de que o celular foi perdido: depois, basta a senha."
+			},
+			"validation": {
+				"username": "De 4 a 32 letras, números ou sublinhados",
+				"password": "Pelo menos 8 caracteres",
+				"role": "Escolha uma função"
+			},
+			"loading": {
+				"saving": "Salvando…",
+				"deleting": "Excluindo…"
+			}
+		}
+	},
+	"logs": {
+		"table": {
+			"columns": {
+				"username": "Usuário",
+				"type": "Área",
+				"operatingTime": "Horário",
+				"details": "O que aconteceu"
+			}
+		},
+		"filter": {
+			"all": "Todas as áreas"
+		},
+		"search": {
+			"placeholder": "Buscar texto ou endereço IP"
+		},
+		"empty": {
+			"title": "Nenhuma atividade encontrada",
+			"text": "Os logins e as mudanças no painel aparecem aqui."
+		},
+		"error": {
+			"description": "As linhas mais recentes escritas pelo núcleo do Ferropost, com avisos e erros."
+		}
+	},
+	"api": {
+		"title": "API de envio",
+		"searchPlaceholder": "Buscar pelo nome",
+		"refreshData": "Atualizar",
+		"createNew": "Adicionar chave de API",
+		"statusOptions": {
+			"all": "Qualquer status",
+			"active": "Ativo",
+			"inactive": "Desativado"
+		},
+		"columns": {
+			"apiName": "Nome",
+			"apiKey": "Chave",
+			"sendCount": "Enviados",
+			"openRate": "Abertos",
+			"clickRate": "Clicados",
+			"bounceRate": "Devolvidos",
+			"status": "Status"
+		},
+		"statusLabels": {
+			"active": "Ativo",
+			"inactive": "Desativado"
+		},
+		"confirmDelete": {
+			"title": "Excluir {apiName}",
+			"content": "Excluir esta chave de API? Os programas que a usam não poderão mais enviar e-mails."
+		},
+		"overview": {
+			"totalSend": "Enviados",
+			"avgOpenRate": "Abertos",
+			"avgClickRate": "Clicados",
+			"avgBounceRate": "Devolvidos"
+		},
+		"form": {
+			"apiName": "Nome",
+			"status": "Ativo",
+			"ipWhitelist": "Endereços IP permitidos",
+			"apiNamePlaceholder": "Por exemplo: Loja virtual",
+			"ipWhitelistPlaceholder": "Separados por vírgulas; vazio permite todos",
+			"advancedFeatures": "Mais opções",
+			"validation": {
+				"apiNameRequired": "Digite um nome",
+				"addresserRequired": "Escolha um remetente",
+				"templateRequired": "Escolha um modelo"
+			},
+			"title": {
+				"edit": "Editar chave de API",
+				"add": "Adicionar chave de API"
+			},
+			"group": {
+				"label": "Grupo para novos destinatários",
+				"tip": "Os destinatários são adicionados a este grupo. Sem escolha, um novo grupo é criado para esta chave."
+			},
+			"statusTip": "É possível enviar e-mails com esta chave"
+		},
+		"loading": {
+			"creating": "Criando…",
+			"updating": "Salvando…",
+			"deleting": "Excluindo…"
+		},
+		"empty": {
+			"title": "Ainda não há chaves de API",
+			"text": "Uma chave de API permite que seu próprio software envie e-mails avulsos, como recibos e redefinições de senha.",
+			"noMatch": "Nenhuma chave de API corresponde"
+		},
+		"test": {
+			"title": "Testar a chave de API",
+			"text": "Digite um endereço e execute o comando em um terminal. Ele envia um e-mail.",
+			"command": "Comando",
+			"own": "Adicione \"subject\", \"html\" ou \"reply_to\" a uma chamada para usá-los no lugar do assunto e do modelo da chave. Ambos podem usar as variáveis do modelo. Para enviar arquivos, adicione \"attachments\", cada um com um \"filename\" e o \"content\" do arquivo em base64."
+		}
+	},
+	"received": {
+		"from": "De",
+		"to": "Para",
+		"cc": "Cc",
+		"replyTo": "Responder para",
+		"subject": "Assunto",
+		"mailbox": "Caixa de e-mail",
+		"size": "Tamanho",
+		"time": "Recebido em",
+		"noSubject": "(sem assunto)",
+		"allMailboxes": "Todas as caixas",
+		"search": "Buscar remetente ou assunto",
+		"searched": "Busca feita nas {count} mensagens mais recentes",
+		"downloading": "Baixando…",
+		"imagesBlocked": "Imagens da internet não são carregadas: elas avisam o remetente de que o e-mail foi aberto.",
+		"folders": {
+			"all": "Caixa de entrada e spam",
+			"inbox": "Caixa de entrada",
+			"junk": "Spam"
+		},
+		"tabs": {
+			"html": "Mensagem",
+			"text": "Texto simples",
+			"headers": "Cabeçalhos"
+		},
+		"empty": {
+			"title": "Nenhum e-mail",
+			"text": "Os e-mails que chegam às suas caixas aparecem aqui. Ler aqui não os marca como lidos."
+		}
+	}
+}

@@ -1,0 +1,2134 @@
+{
+	"common": {
+		"all": {
+			"domain": "Tüm alan adları"
+		},
+		"time": {
+			"today": "Bugün",
+			"yesterday": "Dün",
+			"last7days": "Son 7 gün",
+			"custom": "Özel"
+		},
+		"unit": {
+			"days": "Gün",
+			"hours": "Saat",
+			"minutes": "Dakika",
+			"seconds": "Saniye"
+		},
+		"columns": {
+			"actions": "İşlemler"
+		},
+		"actions": {
+			"edit": "Düzenle",
+			"delete": "Sil",
+			"add": "Ekle",
+			"create": "Oluştur",
+			"save": "Kaydet",
+			"cancel": "İptal",
+			"confirm": "Onayla",
+			"back": "Geri",
+			"refresh": "Yenile",
+			"copy": "Kopyala",
+			"restart": "Yeniden başlat",
+			"import": "İçe aktar",
+			"export": "Dışa aktar",
+			"test": "Sına",
+			"preview": "Önizleme",
+			"config": "Yapılandırmayı düzenle",
+			"help": "Yardım",
+			"settings": "Ayarlar",
+			"more": "Daha fazla",
+			"close": "Kapat"
+		},
+		"useCopy": {
+			"noText": "Kopyalanacak metin yok",
+			"success": "Kopyalandı",
+			"failed": "Kopyalanamadı"
+		},
+		"table": {
+			"total": "Toplam {count}",
+			"selected": "{count} seçildi"
+		},
+		"request": {
+			"unreachable": "Sunucuya ulaşılamıyor. Bağlantıyı denetleyip yeniden deneyin",
+			"failed": "Sunucu {status} hatasıyla yanıt verdi. Yeniden deneyin"
+		}
+	},
+	"components": {
+		"tableHelp": {
+			"title": "Burada henüz bir şey yok"
+		},
+		"upload": {
+			"error": {
+				"fileSizeExceeded": "{fileName}, {maxSize} MB sınırını aşıyor"
+			},
+			"prompt": {
+				"dragText": "Dosyayı buraya bırakın veya seçmek için tıklayın",
+				"supportedFiles": "Kabul edilen: {suffix}"
+			}
+		},
+		"logs": {
+			"empty": "Günlük satırı yok"
+		}
+	},
+	"layout": {
+		"header": {
+			"submit": "Sorun bildir",
+			"toggleSidebar": "Kenar çubuğunu göster veya gizle",
+			"theme": "Açık ve koyu görünüm arasında geç",
+			"language": "Dil"
+		},
+		"instances": {
+			"manage": "Sunucuları yönet",
+			"add": "Sunucu ekle",
+			"namePlaceholder": "örn. Üretim",
+			"urlPlaceholder": "örn. https://mail.acme.com",
+			"current": "Geçerli",
+			"noInstances": "Kayıtlı sunucu yok",
+			"deleteConfirm": "\"{name}\" kaldırılsın mı?",
+			"invalidUrl": "Tam bir adres girin, örn. https://mail.example.com"
+		},
+		"menu": {
+			"overview": "Genel bakış",
+			"market": "E-posta pazarlama",
+			"template": "Şablonlar",
+			"sendApi": "Gönderim API'si",
+			"contacts": "Kişiler",
+			"subscribers": "Aboneler",
+			"group": "Gruplar",
+			"domain": "Alan adları",
+			"mailboxes": "Posta kutuları",
+			"settings": "Ayarlar",
+			"common": "Genel",
+			"bcc": "Otomatik BCC",
+			"forward": "Posta yönlendirme",
+			"logout": "Çıkış yap",
+			"service": "Hizmetler",
+			"logs": "Günlükler",
+			"aiModel": "Yapay zekâ modelleri",
+			"sendQueue": "Gönderim kuyruğu",
+			"operationLogs": "Etkinlik",
+			"errorLogs": "Sunucu günlüğü",
+			"webhooks": "Webhook'lar",
+			"users": "Kullanıcılar",
+			"received": "Alınan postalar"
+		},
+		"groups": {
+			"campaigns": "Kampanyalar",
+			"server": "Posta sunucusu",
+			"system": "Sistem"
+		},
+		"sourceCode": "Kaynak kodu",
+		"account": {
+			"title": "Hesabınız",
+			"password": "Geçerli parola",
+			"viewOnly": "Yalnızca görüntüleme"
+		}
+	},
+	"login": {
+		"form": {
+			"usernamePlaceholder": "Kullanıcı adı",
+			"passwordPlaceholder": "Parola",
+			"loginButton": "Giriş yap",
+			"changeCaptcha": "Değiştirmek için tıklayın",
+			"captcha": "Doğrulama kodu"
+		},
+		"validation": {
+			"usernameRequired": "Kullanıcı adını girin",
+			"passwordRequired": "Parolayı girin",
+			"captchaRequired": "Doğrulama kodunu girin"
+		},
+		"title": "Yeniden hoş geldiniz",
+		"subtitle": "Posta sunucunuzu ve kampanyalarınızı yönetmek için giriş yapın.",
+		"twoStep": {
+			"title": "Kodunuzu girin",
+			"subtitle": "Doğrulama uygulamanızı açın ve gösterdiği altı rakamı yazın.",
+			"code": "Kod",
+			"back": "Geri",
+			"lost": "Telefonunuz yanınızda değil mi? Bunun yerine bir kurtarma kodu yazın."
+		}
+	},
+	"user": {
+		"logout": {
+			"title": "İpucu",
+			"content": "Çıkış yapmak istediğinizden emin misiniz?"
+		},
+		"api": {
+			"loading": {
+				"logout": "Çıkış yapılıyor…"
+			}
+		}
+	},
+	"overview": {
+		"delivered": "Teslim edildi",
+		"opened": "Açıldı",
+		"clicked": "Tıklandı",
+		"bounced": "Geri döndü",
+		"delayedQueue": "Gönderilmeyi bekliyor",
+		"mailProviders": "Posta sağlayıcıları",
+		"sendStats": "Gönderilen postalar",
+		"provider": {
+			"mailProvider": "Sağlayıcı",
+			"delivered": "Teslim edildi",
+			"open": "Açıldı",
+			"click": "Tıklandı",
+			"bounce": "Geri döndü",
+			"other": "Diğer",
+			"local": "Bu sunucu"
+		},
+		"send": {
+			"successRate": "Teslim oranı",
+			"success": "Teslim edildi",
+			"fail": "Başarısız",
+			"sendSuccess": "Teslim edildi",
+			"sendFail": "Başarısız"
+		},
+		"rate": {
+			"openRate": "Açılma oranı",
+			"clickRate": "Tıklama oranı",
+			"bounceRate": "Geri dönme oranı"
+		},
+		"sendFailDetails": {
+			"title": "Teslim edilemeyen postalar",
+			"columns": {
+				"recipient": "Alıcı",
+				"dsn": "Durum kodu",
+				"delay": "Gecikme",
+				"delays": "Adım adım gecikme",
+				"status": "Durum",
+				"relay": "Alan sunucu",
+				"details": "Ayrıntılar"
+			}
+		},
+		"sendQueue": {
+			"buttons": {
+				"refresh": "Yenile",
+				"quickClear": "Kuyruğu temizle",
+				"paramConfig": "Yeniden deneme ayarları",
+				"resend": "Şimdi gönder",
+				"batchDelete": "Sil",
+				"batchResend": "Şimdi gönder"
+			},
+			"table": {
+				"columns": {
+					"sender": "Kimden",
+					"recipient": "Kime",
+					"arrivalTime": "Bekleme başlangıcı",
+					"messageSize": "Boyut",
+					"delayReason": "Gecikme nedeni",
+					"action": "İşlemler"
+				}
+			},
+			"empty": {
+				"title": "Kuyruk boş",
+				"text": "Henüz teslim edilemeyen postalar burada sonraki denemeyi bekler."
+			},
+			"confirm": {
+				"quickClear": {
+					"title": "Kuyruğu temizle",
+					"content": "Bekleyen tüm postalar silinir ve hiç teslim edilmez."
+				},
+				"resend": {
+					"title": "Şimdi gönder",
+					"content": "Bu postanın teslimi hemen denensin mi?"
+				},
+				"delete": {
+					"title": "Postayı sil",
+					"content": "Bu posta silinir ve hiç teslim edilmez."
+				},
+				"batchDelete": {
+					"title": "Postayı sil",
+					"content": "Silinecek ve hiç teslim edilmeyecek posta: {count}"
+				},
+				"batchResend": {
+					"title": "Şimdi gönder",
+					"content": "Hemen teslim edilecek posta: {count}"
+				}
+			},
+			"paramConfig": {
+				"title": "Yeniden deneme ayarları",
+				"help": "Süreler s, m, h, d veya w ile biten bir sayıdır, örneğin 300s veya 5d.",
+				"invalid": "300s veya 5d gibi bir süre girin",
+				"fields": {
+					"maximalQueueLifetime": "Şu süreden sonra postadan vazgeç",
+					"bounceQueueLifetime": "Şu süreden sonra geri dönen postadan vazgeç",
+					"minimalBackoffTime": "Yeniden denemeden önceki en kısa bekleme",
+					"maximalBackoffTime": "Yeniden denemeden önceki en uzun bekleme",
+					"queueRunDelay": "Kuyruğu denetleme aralığı",
+					"triggerTimeout": "Tetikleme zaman aşımı"
+				}
+			},
+			"queueLogs": {
+				"title": "{id} teslim günlüğü"
+			}
+		},
+		"api": {
+			"loading": {
+				"resendQueue": "Kuyruk yeniden gönderiliyor…",
+				"deleteQueue": "Kuyruk siliniyor…",
+				"setQueueConfig": "Kuyruk ayarları kaydediliyor…",
+				"clearQueue": "Kuyruk temizleniyor…"
+			}
+		}
+	},
+	"market": {
+		"task": {
+			"title": "Kampanya",
+			"actions": {
+				"add": "Kampanya ekle",
+				"detail": "Ayrıntılar",
+				"send": "Gönder",
+				"pause": "Duraklat",
+				"analytics": "Analiz"
+			},
+			"columns": {
+				"time": "Oluşturulma",
+				"subject": "Konu",
+				"sender": "Gönderen",
+				"recipients": "Alıcılar",
+				"success": "Teslim edildi",
+				"failed": "Başarısız",
+				"status": "Durum",
+				"estimatedTime": "Kalan süre"
+			},
+			"status": {
+				"pending": "Bekliyor",
+				"processing": "Gönderiliyor",
+				"done": "Tamamlandı",
+				"paused": "Duraklatıldı"
+			},
+			"search": {
+				"subjectPlaceholder": "Konuya göre ara"
+			},
+			"changeStatus": {
+				"title": "{subject}",
+				"startConfirm": "Bu kampanyanın gönderimi şimdi sürdürülsün mü?",
+				"pauseConfirm": "Bu kampanya duraklatılsın mı? Gönderimi daha sonra sürdürebilirsiniz."
+			},
+			"delete": {
+				"title": "Kampanyayı sil",
+				"confirm": "\"{subject}\" kampanyası ve istatistikleri silinsin mi? Bu işlem geri alınamaz."
+			},
+			"detail": {
+				"title": "Kampanya ayrıntıları",
+				"displayName": "Gönderen adı",
+				"sender": "Gönderen",
+				"subject": "Konu",
+				"groups": "Grup",
+				"sendTime": "Gönderim zamanı",
+				"unsubscribeLink": "Abonelikten çıkma bağlantısı",
+				"threads": "İş parçacığı",
+				"remark": "Not",
+				"yes": "Evet",
+				"no": "Hayır",
+				"auto": "Otomatik"
+			},
+			"edit": {
+				"addTitle": "Yeni kampanya",
+				"editTitle": "Kampanyayı düzenle",
+				"from": "Kimden",
+				"to": "Kime",
+				"displayName": "Gönderen adı",
+				"displayNamePlaceholder": "Okuyucuların gördüğü ad, örneğin Northwind",
+				"subject": "Konu",
+				"subjectPlaceholder": "Postanın konusu",
+				"recipients": "Alıcılar",
+				"recipientsPlaceholder": "Grup seçin",
+				"recipientsCount": "Bu postayı {count} kişi alır",
+				"template": "Şablon",
+				"ipWarmup": "IP ısındırma",
+				"ipWarmupTip": "Sunucu adresi itibar kazanırken yavaş gönder",
+				"trackClick": "Tıklamaları izle",
+				"trackOpen": "Açılmaları izle",
+				"unsubscribeLink": "Abonelikten çıkma bağlantısı",
+				"threads": "Gönderim hızı (iş parçacığı)",
+				"threadsAuto": "Otomatik",
+				"threadsCustom": "Özel",
+				"sendTime": "Gönderim zamanı",
+				"sendTimeNow": "Şimdi",
+				"remark": "Not",
+				"remarkPlaceholder": "Bunu yalnızca siz görürsünüz",
+				"testEmail": "Deneme postası için adres",
+				"testEmailPlaceholder": "siz{'@'}example.com",
+				"sendTest": "Deneme postası gönder",
+				"tags": "Yalnızca bu etiketleri taşıyan kişiler",
+				"tagLogic": "Etiket süzgeci",
+				"preview": {
+					"empty": "Burada görmek için bir şablon seçin"
+				},
+				"validation": {
+					"displayNameRequired": "Gönderen adı girin",
+					"subjectRequired": "Konu girin",
+					"recipientsRequired": "Kişi grubu seçin",
+					"sendTimeRequired": "Tarih ve saat seçin",
+					"testEmailRequired": "Deneme postası için bir adres girin",
+					"templateRequired": "Şablon seçin",
+					"replyToInvalid": "Geçerli bir adres girin",
+					"filesCount": "En çok 10 dosya",
+					"filesSize": "Dosyaların toplamı 5 MB'ı aşıyor",
+					"filesEmpty": "Dosyalardan biri boş"
+				},
+				"discard": {
+					"title": "Değişikliklerden vazgeç",
+					"content": "Kaydetmeden çıkılsın mı? Değişiklikleriniz kaybolur.",
+					"confirm": "Vazgeç"
+				},
+				"sections": {
+					"message": "İleti",
+					"recipients": "Alıcılar",
+					"delivery": "Teslim",
+					"options": "Seçenekler"
+				},
+				"group": "Kişi grubu",
+				"tagsPlaceholder": "Gruptaki tüm kişiler",
+				"tagLogicOptions": {
+					"OR": "Herhangi biri",
+					"AND": "Tümü",
+					"NOT": "Hiçbiri"
+				},
+				"trackClickTip": "Bağlantıya kimlerin gittiğini say",
+				"trackOpenTip": "Postayı kimlerin açtığını say",
+				"unsubscribeTip": "Postanın sonuna bir bağlantı ekle",
+				"sendTimeLater": "Belirli bir zamanda",
+				"submitNow": "Kampanyayı gönder",
+				"submitLater": "Kampanyayı zamanla",
+				"hourlyLimit": "Saatlik sınır",
+				"hourlyNone": "Sınır yok",
+				"hourlyCustom": "Saatte e-posta",
+				"hourlyDuration": "Tüm grup yaklaşık {time} sürer",
+				"spamCheck": "Spam puanını denetle",
+				"moreSenders": "Diğer gönderenler",
+				"moreSendersPlaceholder": "İsteğe bağlı: sırayla gönderen posta kutuları",
+				"moreSendersTip": "{count} posta kutusu postaları eşit paylaşır",
+				"replyTo": "Yanıtların gideceği adres",
+				"replyToPlaceholder": "Gönderen",
+				"files": "Ekler",
+				"addFiles": "Dosya ekle",
+				"removeFile": "{name} dosyasını kaldır",
+				"filesTip": "En çok 10 dosya, toplam 5 MB. Postadaki bir bağlantı, bir dosyadan daha çok gelen kutusuna ulaşır.",
+				"filesTraffic": "Tüm kişilere toplam {size} gönderilecek"
+			},
+			"createGroup": {
+				"title": "Grup ekle",
+				"groupName": "Ad",
+				"email": "Kişiler (CSV)",
+				"groupNamePlaceholder": "Örneğin: Bülten",
+				"validation": {
+					"groupNameRequired": "Grup için bir ad girin"
+				}
+			},
+			"loading": {
+				"creating": "Kampanya oluşturuluyor…",
+				"updating": "Kampanya kaydediliyor…",
+				"deleting": "Kampanya siliniyor…",
+				"pausing": "Kampanya duraklatılıyor…",
+				"resuming": "Kampanya sürdürülüyor…",
+				"sendingTest": "Deneme postası gönderiliyor…",
+				"spamCheck": "Spam süzgeciyle denetleniyor…"
+			},
+			"empty": {
+				"title": "Henüz kampanya yok",
+				"text": "Kampanya, bir kişi grubuna bir posta gönderir. Önce bir grup ve bir şablon gerekir.",
+				"noMatch": "Bu konuda kampanya yok"
+			},
+			"failures": {
+				"title": "Başarısız postalar: {subject}",
+				"detailTitle": "{provider} için başarısız postalar",
+				"empty": "Başarısız posta yok",
+				"open": "Başarısız postaları göster",
+				"provider": "Posta sağlayıcısı",
+				"count": "Posta",
+				"reasons": "Nedenleri göster",
+				"recipient": "Alıcı",
+				"code": "Kod",
+				"answer": "Sunucunun yanıtı",
+				"relay": "Sunucu",
+				"delay": "Saniye",
+				"delays": "Adım adım gecikme"
+			},
+			"recipients": {
+				"title": "Alıcılar",
+				"search": "Adres ara",
+				"empty": "Burada alıcı yok",
+				"opens": "Açıldı",
+				"clicks": "Tıklandı",
+				"sent": "Gönderildi",
+				"result": "Sonuç",
+				"exporting": "Dosya yazılıyor…",
+				"exportHint": "Bu kişilere yeniden yazmak için dosyayı bir gruba aktarın.",
+				"filters": {
+					"all": "Herkes",
+					"delivered": "Teslim edildi",
+					"opened": "Açıldı",
+					"not_opened": "Açmadı",
+					"clicked": "Tıklandı",
+					"bounced": "Geri döndü",
+					"not_sent": "Gönderilmedi"
+				},
+				"results": {
+					"waiting": "Bekliyor",
+					"sent": "Gönderildi",
+					"delivered": "Teslim edildi",
+					"bounced": "Geri döndü",
+					"failed": "Başarısız",
+					"skipped": "Atlandı"
+				},
+				"skippedHint": "Kampanya oluşturulduktan sonra abonelikten çıktı veya askıya alındı",
+				"sentHint": "Sunucuları henüz yanıt vermedi"
+			},
+			"spamScore": {
+				"title": "Spam puanı",
+				"level": {
+					"good": "İyi görünüyor",
+					"doubtful": "Şüpheli",
+					"spam": "Spam gibi görünüyor"
+				},
+				"from": "Düşük olması daha iyidir. Bu sunucu {score} puandan itibaren postayı spam olarak işaretler.",
+				"findings": "Puan ekleyenler",
+				"nothing": "Spam süzgeci düzeltilecek bir şey bulmadı.",
+				"note": "Bu, sunucunun spam süzgecinin metin, bağlantılar ve adresler hakkındaki görüşüdür. Gmail, Outlook ve diğerleri itibarınıza ve DNS kayıtlarınıza da bakan kendi süzgeçlerini kullanır."
+			}
+		},
+		"template": {
+			"uploadHtml": "HTML dosyası yükle",
+			"actions": {
+				"add": "Şablon ekle",
+				"duplicate": "Çoğalt",
+				"rename": "Yeniden adlandır"
+			},
+			"columns": {
+				"name": "Ad",
+				"type": "Tür",
+				"createdAt": "Oluşturulma"
+			},
+			"types": {
+				"drag": "Sürükle ve bırak",
+				"html": "HTML",
+				"ai": "Yapay zekâ"
+			},
+			"search": {
+				"namePlaceholder": "Ada göre ara"
+			},
+			"delete": {
+				"title": "Şablonu sil",
+				"confirm": "{name} şablonu silinsin mi? Bu işlem geri alınamaz."
+			},
+			"add": {
+				"namePlaceholder": "Örneğin: Aralık mektubu",
+				"nameRequired": "Şablon için bir ad girin",
+				"title": "Yeni şablon"
+			},
+			"preview": {
+				"title": "Önizleme"
+			},
+			"loading": {
+				"creating": "Şablon oluşturuluyor…",
+				"updating": "Şablon kaydediliyor…",
+				"copying": "Şablon kopyalanıyor…",
+				"deleting": "Şablon siliniyor…"
+			},
+			"empty": {
+				"title": "Henüz şablon yok",
+				"text": "Şablon, postanın tasarımını tutar. Kampanyalar ve gönderim API'si onu kullanır.",
+				"noMatch": "Bu adda şablon yok"
+			},
+			"dragOnPhone": "Sürükle ve bırak düzenleyicisi için fare ve geniş ekran gerekir. Telefonda şablona buradan bakabilirsiniz; değiştirmek için bilgisayar kullanın."
+		}
+	},
+	"template": {
+		"template": "Şablonlar",
+		"createTpl": {
+			"sourceUrl": "Postanın ait olduğu alan adı",
+			"create": "Oluştur",
+			"notices": {
+				"domainListEmpty": "Önce bir gönderim alan adı gerekir.",
+				"aiConfigurationInvalid": "Henüz yapay zekâ modeli ayarlanmadı.",
+				"invalidBrandDomain": "Bu alan adının henüz marka bilgisi yok. Şablonu oluşturduğunuzda web sitesinden toplanır veya kendiniz ekleyebilirsiniz.",
+				"initFailed": "Marka bilgisi toplanamadı. Daha sonra yeniden deneyin.",
+				"createFailed": "Yapay zekâ şablonu oluşturulamadı. Model ayarlarını denetleyin."
+			},
+			"buttons": {
+				"configureNow": "Model ayarla",
+				"addDomain": "Alan adı ekle",
+				"addBrand": "Marka bilgisi ekle"
+			},
+			"title": "Yeni şablon",
+			"dragText": "Postayı bloklarla kurun: metin, görsel, düğme.",
+			"htmlText": "HTML'yi kendiniz yazın veya dosya yükleyin.",
+			"aiText": "Postayı sohbette anlatın, bir yapay zekâ modeli yazsın."
+		},
+		"ai": {
+			"title": "Yapay zekâ şablonu",
+			"welcomeMessage": "Örneğin: {domain} ailesine katılanlar için bir karşılama postası yaz",
+			"greeting": "Postada ne yazsın?",
+			"buttons": {
+				"regenerate": "Yeniden sor",
+				"info": "Kullanım",
+				"view": "Önizleme",
+				"edit": "HTML",
+				"copy": "Kopyala",
+				"copied": "Kopyalandı",
+				"apply": "Bu sürümü kullan",
+				"send": "İletiyi gönder",
+				"stop": "Durdur"
+			},
+			"spintax": {
+				"instruction": "Spintax sözdizimini kullan ve {count} çeşitleme ekle",
+				"label": "Spintax çeşitlemeleri"
+			},
+			"tips": {
+				"saveShortcut": "Ctrl + S değişikliklerinizi kaydeder"
+			},
+			"loading": {
+				"message": "Yükleniyor…"
+			},
+			"send": "Kampanya oluştur",
+			"greetingText": "Vesileyi, okuyucuları ve üslubu anlatın. Sonradan değişiklik isteyebilirsiniz.",
+			"writing": "Yazılıyor…",
+			"empty": "Posta yazılınca burada görünür",
+			"model": "Yapay zekâ modeli"
+		},
+		"editor": {
+			"blocks": {
+				"title": "Bloklar",
+				"hint": "Postaya bir blok sürükleyin",
+				"columns": "Sütunlar",
+				"button": "Düğme",
+				"link": "Bağlantı",
+				"divider": "Ayırıcı",
+				"header": "Başlık",
+				"text": "Metin",
+				"image": "Görsel",
+				"menu": "Menü"
+			},
+			"canvas": {
+				"empty": "Posta boş. Başlamak için buraya bir blok sürükleyin.",
+				"drop": "Buraya bırakın",
+				"emptyColumn": "Blokları bu sütuna sürükleyin",
+				"move": "Taşımak için sürükleyin",
+				"duplicate": "Çoğalt",
+				"delete": "Sil"
+			},
+			"tabs": {
+				"block": "Blok",
+				"page": "Sayfa",
+				"none": "Seçim yok",
+				"noneHint": "Değiştirmek için postadaki bir bloğa tıklayın."
+			},
+			"sections": {
+				"spacing": "Hizalama ve boşluk",
+				"layout": "Sütun düzeni",
+				"column": "Sütun",
+				"row": "Satır",
+				"line": "Çizgi",
+				"menuItems": "Menü öğeleri",
+				"style": "Biçem"
+			},
+			"fields": {
+				"background": "Arka plan",
+				"rowBackground": "Satır arka planı",
+				"contentBackground": "İçerik arka planı",
+				"textColor": "Metin rengi",
+				"width": "Genişlik",
+				"auto": "Otomatik",
+				"fontWeight": "Yazı kalınlığı",
+				"normal": "Normal",
+				"bold": "Kalın",
+				"fontSize": "Yazı boyutu",
+				"lineHeight": "Satır yüksekliği",
+				"letterSpacing": "Harf aralığı",
+				"padding": "İç boşluk",
+				"border": "Kenarlık",
+				"corners": "Yuvarlak köşeler",
+				"eachSide": "Her kenar",
+				"eachCorner": "Her köşe",
+				"top": "Üst",
+				"right": "Sağ",
+				"bottom": "Alt",
+				"left": "Sol",
+				"topLeft": "Sol üst",
+				"topRight": "Sağ üst",
+				"bottomLeft": "Sol alt",
+				"bottomRight": "Sağ alt",
+				"align": "Hizalama",
+				"alignLeft": "Sol",
+				"alignCenter": "Orta",
+				"alignRight": "Sağ",
+				"heading": "Başlık boyutu",
+				"imageUrl": "Görsel adresi",
+				"altText": "Alternatif metin",
+				"altHint": "Görsel yüklenmediğinde gösterilir",
+				"direction": "Yön",
+				"horizontal": "Yan yana",
+				"vertical": "Alt alta",
+				"solid": "Düz",
+				"dotted": "Noktalı",
+				"dashed": "Kesikli",
+				"link": "Bağlantı adresi",
+				"newTab": "Yeni sekmede aç",
+				"unsubscribe": "Abonelikten çıkma bağlantısı",
+				"columnName": "{n}. sütun",
+				"addColumn": "Sütun ekle",
+				"deleteColumn": "Sütunu sil",
+				"itemText": "Metin",
+				"itemLink": "Adres",
+				"addItem": "Öğe ekle",
+				"deleteItem": "Öğeyi sil"
+			}
+		}
+	},
+	"contacts": {
+		"subscribers": {
+			"joinGroup": "Grup",
+			"tags": "Etiketler",
+			"trends": {
+				"subscriber": "Kişiler",
+				"added": "Yeni kişiler",
+				"active": "Son etkinliğe göre kişiler"
+			},
+			"search": {
+				"emailPlaceholder": "E-postaya göre ara"
+			},
+			"columns": {
+				"email": "E-posta",
+				"lastActiveAt": "Son etkinlik",
+				"status": "Durum"
+			},
+			"status": {
+				"subscribed": "Abone",
+				"unsubscribed": "Abonelikten çıktı",
+				"unconfirmed": "Onaylanmadı"
+			},
+			"activeSelect": {
+				"options": {
+					"all": "Tüm etkinlikler",
+					"yes": "Etkin",
+					"no": "Etkin değil"
+				},
+				"timeOptions": {
+					"past7Days": "Son 7 gün",
+					"pastMonth": "Son bir ay",
+					"past90Days": "Son 90 gün",
+					"pastHalfYear": "Son 6 ay",
+					"pastYear": "Son bir yıl"
+				}
+			},
+			"actions": {
+				"setTag": "Etiketleri ayarla"
+			},
+			"delete": {
+				"title": "Kişiyi sil",
+				"confirm": "{email} bu gruptan silinsin mi? Bu işlem geri alınamaz."
+			},
+			"batchDelete": {
+				"title": "Kişileri sil",
+				"confirm": "Seçilen {count} kişi silinsin mi? Bu işlem geri alınamaz."
+			},
+			"edit": {
+				"title": "Kişiyi düzenle",
+				"email": "E-posta",
+				"group": "Grup",
+				"attributes": "Nitelikler (JSON)",
+				"statusOptions": {
+					"subscribe": "Abone",
+					"unsubscribe": "Abonelikten çıktı"
+				},
+				"validation": {
+					"groupRequired": "Grup seçin",
+					"attributes": "Nitelikler bir JSON nesnesi olmalıdır"
+				}
+			},
+			"import": {
+				"title": "Kişileri içe aktar",
+				"group": "Gruplar",
+				"data": "Kişiler",
+				"pasteData": "Metin yapıştır",
+				"uploadFile": "Dosya yükle",
+				"overwriteLabel": "Var olan kişilerin üzerine yaz",
+				"overwriteDescription": "Grupta zaten bulunan adreslerin niteliklerini değiştir",
+				"subscriptionStatus": "Abonelik",
+				"status": "Adres",
+				"subscriptionOptions": {
+					"subscribe": "Abone",
+					"unsubscribe": "Abonelikten çıktı"
+				},
+				"statusOptions": {
+					"confirmed": "Onaylandı",
+					"unconfirmed": "Onaylanmadı"
+				},
+				"validation": {
+					"groupRequired": "En az bir grup seçin",
+					"dataRequired": "En az bir adres yapıştırın",
+					"fileRequired": "Bir CSV dosyası seçin"
+				},
+				"pasteHint": "Her satıra bir adres. Virgülden sonraki nitelikler isteğe bağlıdır."
+			},
+			"batchSetTag": {
+				"title": "Etiketleri ayarla",
+				"labels": {
+					"tag": "Etiketler",
+					"action": "İşlem"
+				},
+				"actions": {
+					"add": "Bu etiketleri ekle",
+					"remove": "Bu etiketleri kaldır"
+				}
+			},
+			"tagSelect": {
+				"manageTags": "Etiketleri yönet"
+			},
+			"loading": {
+				"importSubscribers": "Kişiler içe aktarılıyor…",
+				"updateSubscriberGroup": "Grup güncelleniyor…",
+				"deleteSubscriber": "Kişiler siliniyor…",
+				"batchSetTag": "İşleniyor…"
+			},
+			"filters": {
+				"allGroups": "Tüm gruplar",
+				"anyStatus": "Tüm durumlar",
+				"tags": "Tüm etiketler",
+				"tagsHint": "Önce bir grup seçin"
+			},
+			"empty": {
+				"title": "Henüz kişi yok",
+				"text": "CSV dosyası içe aktarın veya kişilerin bir grubun formuyla kaydolmasını sağlayın.",
+				"noMatch": "Bu süzgeçlere uyan kişi yok"
+			},
+			"deleteFound": {
+				"action": "Bulunan {count} kişiyi sil",
+				"title": "Bulunan tüm kişileri sil",
+				"confirm": "Geçerli süzgeç tüm sayfalarda {count} kişi buluyor. Silinsinler mi? Bu işlem geri alınamaz."
+			}
+		},
+		"group": {
+			"search": {
+				"namePlaceholder": "Ada göre ara"
+			},
+			"columns": {
+				"name": "Ad",
+				"subscribers": "Aboneler",
+				"createdAt": "Oluşturulma",
+				"type": "Kayıt"
+			},
+			"type": {
+				"doubleOptin": "E-postayla onaylanır",
+				"singleOptin": "Onaysız"
+			},
+			"export": {
+				"title": "Grupları dışa aktar",
+				"confirm": "Seçilen grupların kişilerini ({count}) şu biçimde dışa aktar:"
+			},
+			"form": {
+				"name": "Ad",
+				"file": "Kişiler (isteğe bağlı)",
+				"nameRequired": "Grup için bir ad girin"
+			},
+			"add": {
+				"title": "Grup ekle"
+			},
+			"rename": {
+				"title": "Grubu yeniden adlandır"
+			},
+			"delete": {
+				"title": "Grubu sil",
+				"confirm": "{name} grubu ve kişileri silinsin mi? Bu işlem geri alınamaz."
+			},
+			"loading": {
+				"createGroup": "Grup oluşturuluyor…",
+				"updateGroup": "Grup güncelleniyor…",
+				"deleteGroup": "Grup siliniyor…",
+				"exportGroup": "Dışa aktarılıyor…",
+				"saveSettings": "Kaydediliyor…"
+			},
+			"actions": {
+				"rename": "Yeniden adlandır"
+			},
+			"empty": {
+				"title": "Henüz grup yok",
+				"text": "Grup, kampanyaların gönderildiği kişi listesidir.",
+				"noMatch": "Bu adda grup yok"
+			}
+		},
+		"settings": {
+			"title": "Grup ayarları",
+			"tabs": {
+				"subscribeForm": "Kayıt formu",
+				"subscribeSettings": "Kayıt ayarları",
+				"unsubscribeSettings": "Abonelikten çıkma ayarları"
+			},
+			"subscribeForm": {
+				"separateSubscriptionPage": {
+					"title": "Kayıt sayfası",
+					"description": "Bu bağlantıyı paylaşın. Bu grup için hazır bir form açar."
+				},
+				"embeddableForm": {
+					"title": "Web siteniz için form",
+					"description": "Bu kodu web sitenizin bir sayfasına yapıştırın ve istediğiniz gibi biçimlendirin."
+				}
+			},
+			"subscribeSettings": {
+				"listType": {
+					"label": "Biri kaydolduktan sonra",
+					"options": {
+						"doubleOptin": "E-postayla onay iste (çift onay)",
+						"singleOptin": "Hemen ekle (tek onay)"
+					}
+				},
+				"publicForm": {
+					"label": "Herkese açık kayıt sayfasında göster",
+					"description": "/subscription/form ziyaretçileri bu grubu seçebilir"
+				},
+				"confirmEmail": {
+					"redirectLink": "Adres onaylandıktan sonra",
+					"emailContent": "Onay e-postası",
+					"text": "Yeni kişilerden adreslerini onaylamalarını ister.",
+					"linkTip": "Posta, onay bağlantısını içermelidir:"
+				},
+				"welcomeEmail": {
+					"redirectLink": "Kaydolduktan sonra",
+					"emailContent": "Karşılama e-postası",
+					"enabledDescription": "İçe aktardığınız kişilere değil, form veya API ile kaydolanlara gider. Gönderen: {sender}.",
+					"templateVariablesTip": "Konu ve içerikte, kişi hakkında bildikleriniz kullanılabilir:",
+					"enable": "Karşılama e-postası gönder"
+				},
+				"alreadySubscribed": {
+					"redirectLink": "Adres zaten kayıtlıysa"
+				},
+				"signUp": {
+					"title": "Kayıt",
+					"text": "Kişilerin bu gruba nasıl katıldığı."
+				},
+				"redirects": {
+					"title": "Kayıttan sonraki sayfalar",
+					"text": "Kişileri kendi web sitenizin sayfalarına yönlendirin. Bağlantı yoksa standart bir sayfa görürler."
+				}
+			},
+			"unsubscribeSettings": {
+				"subject": "Konu",
+				"redirectLink": "Bağlantı",
+				"emailPage": "Veda e-postası",
+				"enabledDescription": "Kendileri veya API ile abonelikten çıkanlara gider. Gönderen: {sender}.",
+				"redirectTitle": "Abonelikten çıktıktan sonraki sayfa",
+				"redirectText": "Kişileri kendi web sitenizin bir sayfasına yönlendirin. Bağlantı yoksa standart bir sayfa görürler.",
+				"enable": "Veda e-postası gönder"
+			},
+			"emailSubject": "Konu",
+			"content": "İçerik"
+		},
+		"suspend": {
+			"buttons": {
+				"scanInvalidDomains": "Grubu tara",
+				"scanLogs": "Tarama günlüğü",
+				"autoBlockFailedEmails": "Başarısız olan adresleri otomatik engelle",
+				"clear": "Listeyi temizle"
+			},
+			"search": {
+				"emailPlaceholder": "E-postaya göre ara"
+			},
+			"columns": {
+				"email": "E-posta",
+				"description": "Neden",
+				"status": "Durum",
+				"addTime": "Eklenme"
+			},
+			"status": {
+				"invalid": "Engellendi",
+				"checking": "İzleniyor"
+			},
+			"confirm": {
+				"clear": {
+					"title": "Listeyi temizle",
+					"content": "Tüm adresler bu listeden kaldırılsın mı? Yeniden posta alabilirler."
+				},
+				"delete": {
+					"title": "Adresi kaldır",
+					"content": "{email} bu listeden kaldırılsın mı? Yeniden posta alabilir."
+				}
+			},
+			"scan": {
+				"title": "Grubu tara",
+				"form": {
+					"groupRequired": "Grup seçin"
+				},
+				"methods": {
+					"noOperation": "Yalnızca günlüğe yaz",
+					"addToExceptionTable": "Askıya alma listesine ekle",
+					"deleteFromGroup": "Gruptan sil"
+				},
+				"text": "Her adresin alan adının posta alıp alamadığını denetler.",
+				"confirm": "Tara",
+				"group": "Grup",
+				"method": "Ulaşılamayan adresler"
+			},
+			"scanLogs": {
+				"title": "Tarama günlüğü",
+				"none": "Henüz tarama yapılmadı"
+			},
+			"api": {
+				"loading": {
+					"deleting": "Siliniyor…",
+					"scanning": "Taranıyor…",
+					"clearing": "Temizleniyor…",
+					"setting": "Ayarlanıyor…"
+				}
+			},
+			"title": "Askıya alma listesi",
+			"empty": {
+				"title": "Askıya alınmış adres yok",
+				"text": "Sürekli başarısız olan adresler burada listelenir ve artık kampanya almaz.",
+				"noMatch": "Eşleşen askıya alınmış adres yok"
+			}
+		},
+		"tags": {
+			"addTag": "Etiket ekle",
+			"bulkTag": "Birçok kişiyi etiketle",
+			"searchPlaceholder": "Ada göre ara",
+			"columns": {
+				"name": "Ad",
+				"groupName": "Grup",
+				"createTime": "Oluşturulma",
+				"actions": "İşlemler"
+			},
+			"delete": {
+				"title": "Etiketi sil",
+				"confirm": "{name} etiketi silinsin mi? Kişiler grupta kalır."
+			},
+			"bulk": {
+				"title": "Birçok kişiyi etiketle",
+				"form": {
+					"group": "Grup",
+					"tags": "Etiketler",
+					"emails": "Adresler",
+					"action": "Etiketleri kimler alır",
+					"emailsPlaceholder": "Her satıra bir adres"
+				},
+				"actions": {
+					"tagThese": "Bu adresler",
+					"tagExcept": "Bu adresler dışında gruptaki herkes"
+				},
+				"validation": {
+					"tagsRequired": "En az bir etiket seçin",
+					"emailsRequired": "En az bir adres girin"
+				}
+			},
+			"form": {
+				"title": {
+					"create": "Etiket ekle",
+					"edit": "Etiketi düzenle"
+				},
+				"fields": {
+					"name": "Ad",
+					"group": "Grup"
+				},
+				"validation": {
+					"nameRequired": "Etiket için bir ad girin",
+					"groupRequired": "Grup seçin"
+				}
+			},
+			"loading": {
+				"creating": "Etiket oluşturuluyor…",
+				"deleting": "Etiket siliniyor…",
+				"updating": "Etiket kaydediliyor…",
+				"bulkSetting": "Etiketler ayarlanıyor…"
+			},
+			"title": "Etiketler",
+			"viewContacts": "Kişileri göster",
+			"empty": {
+				"title": "Henüz etiket yok",
+				"text": "Etiketler grubu böler; böylece kampanya grubun bir bölümüne gidebilir.",
+				"noMatch": "Eşleşen etiket yok"
+			}
+		},
+		"csv": {
+			"hint": "email sütunu ve isteğe bağlı nitelikler içeren CSV dosyası",
+			"download": "Örneği indir"
+		}
+	},
+	"domain": {
+		"addDomain": "Alan adı ekle",
+		"help": "Gönderim yaptığınız alan adları ve her birinin gönderime hazır olup olmadığı.",
+		"columns": {
+			"domain": "Alan adı",
+			"mailboxes": "Posta kutuları",
+			"dedicatedIp": "Özel IP",
+			"actions": "İşlemler",
+			"dns": "DNS",
+			"certificate": "Sertifika",
+			"blocklists": "Kara listeler",
+			"storage": "Depolama"
+		},
+		"ipSet": {
+			"titleWithDomain": "{domain} için özel IP",
+			"dedicatedIp": "Özel IP",
+			"configFile": "Yapılandırma",
+			"connectionStatus": "Bağlantı",
+			"warning": "Bağlantıyı etkinleştirmek için SSH ile sunucuda bir komut çalıştırın. Posta sunucusu kısa süre kesilir; bu yüzden önce özel IP'li tüm alan adlarını ayarlayın ve komutu bir kez çalıştırın.",
+			"getCommand": "Komutu al",
+			"fixCommandTip": "Bu başarısız olursa şu komut onarır:",
+			"command": "Komut",
+			"status": {
+				"applied": "Etkin",
+				"failed": "Başarısız",
+				"applying": "Uygulanıyor",
+				"pending": "Bekliyor"
+			}
+		},
+		"status": {
+			"default": "Varsayılan",
+			"brand": "Marka bilgisi var"
+		},
+		"actions": {
+			"dnsRecord": "DNS kayıtları",
+			"setDefault": "Varsayılan yap"
+		},
+		"notSpam": {
+			"checkNow": "Şimdi denetle",
+			"logs": "Günlük",
+			"notChecked": "Denetlenmedi",
+			"clean": "Listede değil",
+			"listed": "{count} listede"
+		},
+		"blacklistDetection": {
+			"success": "Bilinen hiçbir kara listede değil",
+			"columns": {
+				"blacklist": "Kara liste",
+				"responseIp": "Yanıt",
+				"checkTime": "Denetlendi"
+			},
+			"titleWithDomain": "{domain} için kara liste denetimi",
+			"result": "Sonuç",
+			"checked": "{host} ({ip}), {count} kara listede arandı. Zaman: {time}.",
+			"intro": "Posta sunucuları, kara listedeki adreslerden gelen postayı reddeder. Denetim yaklaşık iki dakika sürer.",
+			"logHint": "Denetim yaklaşık iki dakika sürer. İzlemek için yenileyin."
+		},
+		"setDefault": {
+			"title": "{domain} varsayılan yapılsın mı?",
+			"confirm": "Kendi gönderen alan adı olmayan postalar varsayılan alan adından gönderilir."
+		},
+		"delete": {
+			"title": "Alan adını sil",
+			"confirm": "{domain} silinsin mi? Artık posta gönderemez veya alamaz."
+		},
+		"waitAndCheckDomainStatus": {
+			"success": "Marka bilgisi hazır",
+			"error": "Marka bilgisi web sitesinden okunamadı",
+			"loading": "Marka web sitesinden okunuyor…"
+		},
+		"form": {
+			"addTitle": "Alan adı ekle",
+			"domain": "Alan adı",
+			"urlsPlacement": "https://example.com",
+			"quota": "Alan adının depolama alanı",
+			"mailboxCount": "Posta kutusu sınırı",
+			"globalCatch": "Tümünü yakalama adresi",
+			"globalCatchPlaceholder": "Var olmayan adreslere gelen postayı alır",
+			"dedicatedIp": "Özel IP",
+			"notSet": "Ayarlanmadı",
+			"testConnection": "Bağlantıyı sına",
+			"validation": {
+				"domainRequired": "Alan adı girin",
+				"domainInputRequired": "Önce bir alan adı girin",
+				"dedicatedIpRequired": "Önce özel bir IP girin"
+			},
+			"tips": {
+				"dnsSetup": "Posta sunucunuzun internette kullandığı ad. Alan adı eklenince gereken DNS kayıtlarını alırsınız."
+			},
+			"createBrandInfo": "Yapay zekâ şablonları için marka bilgisi",
+			"modelNotice": "Bunun için bir yapay zekâ modeli gerekir.",
+			"integrateImmediately": "Model ayarla",
+			"modelDescription": "Bir yapay zekâ modeli web sitenizi okur; e-posta şablonları için logoyu, renkleri, görselleri ve içeriği toplar. Sonradan her şeyi değiştirebilirsiniz.",
+			"specifyDomain": "Web sitesi",
+			"hostname": "Posta sunucusu adı",
+			"dedicatedIpHelp": "Yalnızca sunucunun birden çok IP adresi varsa gerekir.",
+			"more": "Tümünü yakalama ve özel IP",
+			"createBrandFrom": "Markayı bir web sitesinden oku",
+			"sendOnly": "Bu alan adının postasını başka bir sunucu alıyor",
+			"sendOnlyHelp": "Google Workspace, Microsoft 365 veya başka bir sağlayıcıdaki alan adları için. Ferropost yalnızca gönderim yapar ve MX kaydına dokunmaz."
+		},
+		"dns": {
+			"verify": "Kayıtları denetle",
+			"status": {
+				"ok": "Doğrulandı",
+				"notSet": "Eksik veya farklı",
+				"optional": "İsteğe bağlı"
+			},
+			"table": {
+				"recordType": "Tür",
+				"host": "Ana makine",
+				"value": "Değer",
+				"mxPriority": "Öncelik"
+			},
+			"dkim": {
+				"formatLabel": "DKIM anahtar uzunluğu",
+				"keySize": {
+					"option2048": "2048 bit",
+					"option1024": "1024 bit"
+				}
+			},
+			"titleWithDomain": "{domain} DNS kayıtları",
+			"count": "{total} kayıttan {done} tanesi doğrulandı",
+			"intro": "Bu kayıtları, alan adının kayıt kuruluşunda veya DNS sağlayıcısındaki DNS ayarlarına kopyalayın. Değişikliğin görünmesi birkaç saat sürebilir.",
+			"allSet": "Bu alan adı posta göndermeye hazır.",
+			"missing": "{count} eksik",
+			"verified": "Doğrulandı",
+			"records": {
+				"a": {
+					"title": "Sunucu adresi",
+					"help": "Posta sunucusu adını bu sunucuya yönlendirir. Cloudflare'de \"DNS only\" seçin."
+				},
+				"mx": {
+					"title": "Gelen posta",
+					"help": "Diğer sunuculara bu alan adının postasını nereye teslim edeceklerini söyler. {'@'} alan adının kendisi demektir."
+				},
+				"spf": {
+					"title": "SPF",
+					"help": "Bu alan adı adına gönderebilen sunucuları listeler. Bir alan adının yalnızca bir SPF kaydı olabilir: var olanı genişletin."
+				},
+				"dkim": {
+					"title": "DKIM",
+					"help": "Alıcıların postanızdaki imzayı denetlemesini sağlar. 1024 bit anahtarı yalnızca sağlayıcınız uzun olanı reddederse kullanın."
+				},
+				"dmarc": {
+					"title": "DMARC",
+					"help": "SPF ve DKIM denetiminden geçmeyen postaya ne yapılacağını söyler. Gmail ve Yahoo toplu posta için bunu şart koşar."
+				},
+				"ptr": {
+					"title": "Ters DNS",
+					"help": "Bunu alan adının DNS'inde değil, sunucuyu veya IP adresini sağlayan şirkette ayarlayın."
+				},
+				"autoconfig": {
+					"title": "Thunderbird ve diğerleri",
+					"help": "Thunderbird, K-9 Mail ve FairEmail sunucuları bununla bulur. Bu sunucunun 80 numaralı bağlantı noktası gerekir."
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "Windows için Outlook sunucuları bununla bulur. Posta sunucusu adının geçerli bir sertifikası olmalıdır."
+				}
+			},
+			"apps": {
+				"title": "Posta uygulamalarının otomatik kurulumu",
+				"help": "Bu kayıtlarla kişiler yalnızca adreslerini ve parolalarını girer. Posta bunlar olmadan da çalışır."
+			}
+		},
+		"ssl": {
+			"expired": "Süresi doldu",
+			"daysLeft": "{days} gün kaldı",
+			"notSet": "Ayarlanmadı",
+			"cert": {
+				"brand": "Veren",
+				"domains": "Kapsam",
+				"privateKey": "Özel anahtar",
+				"certificate": "Sertifika",
+				"status": "Durum"
+			},
+			"actions": {
+				"applyFree": "Ücretsiz sertifika al",
+				"save": "Sertifikayı kaydet"
+			},
+			"titleWithDomain": "{domain} için sertifika",
+			"validUntil": "{date} tarihine kadar geçerli, {days} gün kaldı",
+			"free": {
+				"title": "Let's Encrypt'ten ücretsiz sertifika",
+				"help": "Bu sunucuya gelen ve giden postayı şifreler. Alan adı bağlı Cloudflare hesabında değilse, önce posta sunucusu adının A kaydı ayarlanmış olmalıdır."
+			},
+			"own": {
+				"title": "Kendi sertifikanız",
+				"help": "İkisini de PEM biçiminde yapıştırın. Ara sertifikaları alan adının sertifikasından sonra koyun."
+			}
+		},
+		"edit": {
+			"save": "Değişiklikleri kaydet",
+			"breadcrumb": {
+				"back": "Tüm alan adları"
+			},
+			"tabs": {
+				"domainConfiguration": "Posta",
+				"projectDetails": "Marka",
+				"companyProfile": "Şirket",
+				"styling": "Renkler ve yazı tipleri",
+				"sitemap": "Bağlantılar",
+				"footerSettings": "Alt bilgi"
+			},
+			"domainConfiguration": {
+				"domainQuota": "Alan adının depolama alanı",
+				"mailboxCount": "Posta kutusu sınırı",
+				"catchAll": "Tümünü yakalama adresi",
+				"dedicatedIp": "Özel IP",
+				"dedicatedIpDesc": "Bu alan adının postası bu adresten çıkar. Sunucunun tek IP'si varsa boş bırakın.",
+				"notSet": "Ayarlanmadı",
+				"testConnection": "Bağlantıyı sına",
+				"catchAllDesc": "Bu alan adında var olmayan adreslere gelen tüm postayı alır.",
+				"aiIntegrationWarning": "Bunun için bir yapay zekâ modeli gerekir.",
+				"integrateImmediately": "Model ayarla",
+				"aiDescription": "Bir yapay zekâ modeli web sitenizi okur; e-posta şablonları için logoyu, renkleri, görselleri ve içeriği toplar. Sonradan her şeyi değiştirebilirsiniz.",
+				"specifyDomain": "Web sitesi",
+				"createNow": "Web sitesini oku",
+				"brandInfo": "Marka bilgisi",
+				"fillDomain": "Web sitesinin adresini girin",
+				"fillValidDomain": "Geçerli bir web sitesi adresi girin, örneğin https://example.com",
+				"validation": {
+					"setDedicatedIpFirst": "Önce özel bir IP girin",
+					"limits": "Depolama ve posta kutusu sınırı 0'dan büyük olmalıdır"
+				},
+				"api": {
+					"testingConnection": "Bağlantı sınanıyor…"
+				},
+				"serverTitle": "Gönderen sunucu",
+				"serverHelp": "Bu alan adının gönderim yaptığı ad ve adres. Değişiklikten sonra DNS kayıtlarını yeniden denetleyin.",
+				"limitsTitle": "Posta kutuları",
+				"limitsHelp": "Bu alan adının ne kadar depolayabileceği ve posta kutusu olmayan postayı kimin alacağı.",
+				"useBrand": "Yapay zekâ şablonları için kullan"
+			},
+			"projectDetails": {
+				"title": "Marka hakkında",
+				"projectName": "Marka adı",
+				"description": "Açıklama",
+				"brandLogos": "Logolar",
+				"logoSystemDesc": "Şablonların üst ve alt bilgisinde kullanılan görseller.",
+				"primaryLogo": "Ana logo",
+				"primaryLogoDesc": "Yatay, üst bilgi için",
+				"secondaryLogo": "İkinci logo",
+				"secondaryLogoDesc": "Dikey sürüm",
+				"favicon": "Favicon",
+				"faviconDesc": "Tarayıcı sekmesi simgesi",
+				"loadingFailed": "Yüklenemedi",
+				"knowledgeBase": "Bilgi dosyaları",
+				"newFile": "Dosya ekle",
+				"newKnowledgeFile": "Bilgi dosyası ekle",
+				"fileName": "Ad",
+				"sureDel": "{name} silinsin mi? Yapay zekâ onu artık kullanamaz.",
+				"help": "Yapay zekânın şablon yazarken marka hakkında bildikleri.",
+				"upload": "Yükle",
+				"knowledgeHelp": "Ürünler, fiyatlar veya koşullar gibi yapay zekânın kullanabileceği bilgiler.",
+				"noFiles": "Henüz dosya yok",
+				"updated": "Güncellendi: {time}",
+				"editKnowledgeFile": "Bilgi dosyasını düzenle",
+				"content": "İçerik (Markdown)",
+				"deleteTitle": "Dosyayı sil"
+			},
+			"companyProfile": {
+				"title": "Şirket",
+				"legalCompanyName": "Resmî ad",
+				"website": "Web sitesi",
+				"additionalInfo": "Şirket hakkında daha fazlası",
+				"contactInfo": "İletişim",
+				"contactEmail": "E-posta",
+				"phoneNumber": "Telefon",
+				"supportUrl": "Destek sayfası",
+				"help": "Şablonlardaki gönderen bilgileri için kullanılır.",
+				"contactHelp": "Alıcıların size nasıl ulaşacağı."
+			},
+			"styling": {
+				"colorPalette": "Renkler",
+				"accentColor": "Vurgu",
+				"textColor": "Metin",
+				"pageBackground": "Sayfa arka planı",
+				"containerBackground": "İçerik arka planı",
+				"linkFooterColor": "Alt bilgi bağlantıları",
+				"linkSocialColor": "Sosyal medya bağlantıları",
+				"typography": "Yazı tipleri",
+				"headingFont": "Başlıklar",
+				"bodyFont": "Metin",
+				"previewText": "Pijamalı hasta yağız şoföre çabucak güvendi",
+				"colorHelp": "Yapay zekâ şablonlarında kullanılan onaltılık değerler.",
+				"fontHelp": "Posta programları yalnızca okuyucuda bulunan yazı tiplerini gösterir. Yaygın olanları kullanın ve bir yedek ekleyin, örneğin Georgia, serif."
+			},
+			"sitemap": {
+				"title": "Web sitesi bağlantıları",
+				"addLink": "Bağlantı ekle",
+				"help": "Şablonların bağlantı verebileceği web sitesi sayfaları.",
+				"empty": "Henüz bağlantı yok",
+				"linkTitle": "Başlık",
+				"linkPath": "Yol"
+			},
+			"footerSettings": {
+				"title": "Alt bilgi",
+				"copyrightText": "Telif hakkı",
+				"help": "Her şablonun kapanış satırları.",
+				"disclaimer": "Yasal uyarı"
+			},
+			"common": {
+				"noBrandInfo": "Önce Posta sekmesinde marka bilgisini oluşturun",
+				"saving": "Kaydediliyor…",
+				"notFound": "{domain} alan adı yok"
+			}
+		},
+		"api": {
+			"loading": {
+				"creating": "Alan adı ekleniyor…",
+				"updating": "Alan adı kaydediliyor…",
+				"deleting": "Alan adı siliniyor…",
+				"settingSSL": "Sertifika kaydediliyor…",
+				"refreshingDns": "DNS kayıtları denetleniyor…",
+				"applyingCert": "Sertifika isteniyor…",
+				"settingDefault": "Kaydediliyor…",
+				"settingBrandInfo": "Web sitesi okunuyor…",
+				"testingConnection": "Bağlantı sınanıyor…",
+				"detecting": "Denetim başlatılıyor…"
+			}
+		},
+		"mailboxLimit": "En çok {count} posta kutusu, varsayılan olarak her biri {size}",
+		"empty": {
+			"title": "Henüz alan adı yok",
+			"text": "Gönderim yapmak istediğiniz alan adını ekleyin. Ardından ayarlanacak DNS kayıtlarını alırsınız."
+		},
+		"cloudflare": {
+			"title": "Cloudflare'deki alan adı",
+			"intro": "Eksik kayıtlar orada sizin için ayarlanabilir. Önce her değişikliği görürsünüz.",
+			"show": "Cloudflare'de ayarla",
+			"notConnected": "Cloudflare henüz bağlı değil. Bir yönetici bunu ayarlardaki \"Adres ve sertifika\" bölümünde bir kez yapar.",
+			"connect": "Cloudflare'i bağla",
+			"otherAccount": "Bağlı Cloudflare hesabında bu alan adı yok veya API belirteci onu kapsamıyor.",
+			"nothing": "Cloudflare'de bu kayıtların tümü zaten var. Burada görünmeleri birkaç dakika sürebilir.",
+			"pending": "Cloudflare hâlâ bu alan adının kendi ad sunucularını kullanmasını bekliyor. Kayıtlar ancak ondan sonra geçerli olur.",
+			"review": "\"Ekle\" veya \"Değiştir\" olarak işaretli kayıtlar Cloudflare'de kaydedilir. Diğerleri olduğu gibi kalır.",
+			"applied": "Kaydedilen kayıtlar birkaç dakika sonra görünür. Ardından kayıtları yeniden denetleyin.",
+			"apply": "{count} kaydı Cloudflare'de kaydet",
+			"now": "Şu an: {value}",
+			"states": {
+				"add": "Ekle",
+				"change": "Değiştir",
+				"manual": "Değiştirilmedi",
+				"saved": "Kaydedildi",
+				"failed": "Reddedildi"
+			},
+			"reasons": {
+				"other_zone": "Bu ad başka bir alan adına ait. Orada ayarlayın.",
+				"alias": "Bu ad bir takma addır (CNAME). Önce takma adı kaldırın veya başka bir posta sunucusu adı seçin.",
+				"several": "Bu türden birden çok kayıt var. Birini bırakıp yeniden deneyin.",
+				"other_mail": "Bu alan adının postasını başka bir hizmet alıyor. Burada almak için MX kayıtlarını kendiniz değiştirin veya bu alan adı için alımı kapatın."
+			}
+		}
+	},
+	"mailbox": {
+		"created": {
+			"title": "Yeni posta kutularının giriş bilgileri",
+			"once": "Bu parolaları şimdi kaydedin: yeniden gösterilmez. Unutulan parola ancak \"Düzenle\" altında değiştirilebilir.",
+			"download": "İndir"
+		},
+		"actions": {
+			"add": "Posta kutusu ekle",
+			"batchAdd": "Birkaç tane ekle",
+			"batchDelete": "Posta kutularını sil",
+			"exportAll": "Dışa aktar",
+			"copyLogin": "Girişi kopyala"
+		},
+		"search": {
+			"usernamePlaceholder": "Adres ara"
+		},
+		"domain": {
+			"selectPlaceholder": "Alan adı seçin"
+		},
+		"columns": {
+			"username": "Adres",
+			"type": "Tür",
+			"status": "Etkin",
+			"storage": "Depolama"
+		},
+		"userType": {
+			"admin": "Yönetici",
+			"general": "Kullanıcı"
+		},
+		"form": {
+			"addTitle": "Posta kutusu ekle",
+			"editTitle": "Posta kutusunu düzenle",
+			"batchAddTitle": "Birkaç posta kutusu ekle",
+			"exportTitle": "Posta kutularını dışa aktar",
+			"importTitle": "Posta kutularını içe aktar",
+			"emailAddress": "Adres",
+			"password": "Parola",
+			"passwordPlaceholder": "En az 8 karakter",
+			"passwordKeep": "Geçerli parolayı korumak için boş bırakın",
+			"quota": "Depolama",
+			"userType": "Tür",
+			"status": "Etkin",
+			"domain": "Alan adı",
+			"prefix": "Adın başlangıcı",
+			"count": "Kaç tane",
+			"importHelp": "username (tam adres) sütunu ve isterseniz password, full_name ve bayt olarak quota sütunları içeren bir CSV dosyası. Parolası olmayan kutulara rastgele parola verilir.",
+			"displayName": "Görünen ad",
+			"limitStorage": "Depolamayı sınırla",
+			"format": "Biçim",
+			"prefixHelp": "Ardından bir sayı ve iki harf gelir, örneğin user1ab."
+		},
+		"validation": {
+			"emailRequired": "Bir adres girin ve alan adı seçin",
+			"passwordLength": "Parola en az 8 karakter olmalıdır",
+			"passwordFormat": "En az bir büyük harf, bir küçük harf ve bir rakam kullanın",
+			"domainRequired": "Alan adı seçin",
+			"prefixRequired": "Adın başlangıcını girin",
+			"countRequired": "Sayıyı girin",
+			"fileRequired": "Dosya seçin",
+			"nameRequired": "Ad girin",
+			"quotaRequired": "0'dan büyük bir sınır girin"
+		},
+		"delete": {
+			"title": "Posta kutusunu sil",
+			"confirm": "{name} silinsin mi? Postaları sunucuda kalır, ancak bu adresle açılan yeni kutu onları görmez.",
+			"batchConfirm": "{count} posta kutusu silinsin mi? Postaları sunucuda kalır, ancak bu adreslerle açılan yeni kutular onları görmez."
+		},
+		"loginInfo": {
+			"template": "Web postası: {webmail}\nKullanıcı adı: {username}\nGelen posta: IMAP, {mx}, bağlantı noktası 993, SSL/TLS (POP3: bağlantı noktası 995)\nGiden posta: SMTP, {mx}, bağlantı noktası 465, SSL/TLS\niPhone, iPad ve Mac: Mail'i kurmak için {apple} adresini Safari'de açın"
+		},
+		"api": {
+			"loading": {
+				"creating": "Ekleniyor…",
+				"updating": "Kaydediliyor…",
+				"deleting": "Siliniyor…",
+				"exporting": "Dışa aktarılıyor…",
+				"importing": "İçe aktarılıyor…"
+			}
+		},
+		"empty": {
+			"title": "Henüz posta kutusu yok",
+			"text": "Alan adlarınızdan birinde posta göndermek ve almak için posta kutusu ekleyin.",
+			"noMatch": "Eşleşen posta kutusu yok"
+		},
+		"noLimit": "sınır yok"
+	},
+	"smtp": {
+		"title": "SMTP aktarıcıları",
+		"description": "Seçilen alan adlarının postasını doğrudan bu sunucudan değil, başka bir sağlayıcı üzerinden gönderin.",
+		"providers": {
+			"custom": "Başka SMTP sunucusu"
+		},
+		"delete": {
+			"title": "Aktarıcıyı sil",
+			"confirm": "{name} silinsin mi? Alan adları yeniden doğrudan bu sunucudan gönderir."
+		},
+		"card": {
+			"domain": "Gönderen alan adları",
+			"server": "Sunucu",
+			"username": "Kullanıcı adı",
+			"dnsUpdateRequired": "SPF'yi güncelle"
+		},
+		"form": {
+			"addTitle": "Aktarıcı ekle",
+			"editTitle": "Aktarıcıyı düzenle",
+			"remark": "Ad",
+			"domain": "Gönderen alan adları",
+			"server": "Sunucu",
+			"port": "Bağlantı noktası",
+			"username": "Kullanıcı adı",
+			"password": "Parola",
+			"authMethod": "Kimlik doğrulama",
+			"advancedFeatures": "Gelişmiş",
+			"testConnection": "Bağlantıyı sına",
+			"bind": "(başka bir aktarıcıda kullanılıyor)",
+			"skipTlsVerify": "Doğrulanamayan sunucu sertifikasını kabul et",
+			"validation": {
+				"nameRequired": "Ad girin",
+				"serverRequired": "Sunucu girin",
+				"portRequired": "Bağlantı noktası girin"
+			},
+			"domainHelp": "Bu alan adlarının postası aktarıcıdan geçer. Bir alan adı tek aktarıcı kullanabilir.",
+			"authAutomatic": "Otomatik",
+			"heloName": "HELO adı"
+		},
+		"status": {
+			"online": "Bağlı",
+			"offline": "Bağlı değil",
+			"disabled": "Kapalı"
+		},
+		"api": {
+			"loading": {
+				"adding": "Aktarıcı ekleniyor…",
+				"editing": "Aktarıcı kaydediliyor…",
+				"testing": "Bağlantı sınanıyor…",
+				"deleting": "Aktarıcı siliniyor…"
+			}
+		},
+		"add": "Aktarıcı ekle",
+		"empty": {
+			"title": "Henüz aktarıcı yok",
+			"text": "Posta doğrudan bu sunucudan çıkar. Gmail, Mailgun, AWS SES, SendGrid, Brevo, Resend, Postmark veya başka bir SMTP sunucusu üzerinden göndermek için aktarıcı ekleyin."
+		},
+		"columns": {
+			"name": "Ad",
+			"connection": "Bağlantı",
+			"active": "Etkin"
+		},
+		"dns": {
+			"title": "Bu aktarıcı için SPF kayıtları",
+			"help": "Alıcılar, aktarıcıdan gelen postayı yalnızca gönderen alan adının SPF kaydı izin verirse kabul eder. Her alan adının SPF kaydını aşağıdaki değerle değiştirin.",
+			"recordHelp": "Kayıtta zaten bulunan diğer hizmetleri koruyun."
+		},
+		"ses": {
+			"title": "Geri dönenler ve şikâyetler",
+			"help": "Amazon SES bu sunucuya hangi adreslerin var olmadığını ve postanızı kimin spam olarak bildirdiğini söyleyebilir. Kampanyalar bu adresleri atlar, bu da gönderen itibarınızı korur. Adresler Kişiler altındaki askıya alma listesinde görünür.",
+			"connected": "Amazon'a bağlı",
+			"notConnected": "Henüz bağlı değil",
+			"counts": "Son 30 gün: {bounces} geri dönen, {complaints} şikâyet.",
+			"last": "En son: {time}.",
+			"stepTopic": "Amazon SNS'te, SES ile aynı bölgede, Standard türünde bir konu (topic) oluşturun.",
+			"stepSubscribe": "Bu konuda HTTPS protokolü ve bu adresle bir abonelik oluşturun. \"Raw message delivery\" kapalı kalsın. Bu sunucu aboneliği kendisi onaylar.",
+			"address": "Amazon için adres",
+			"stepIdentity": "Amazon SES'te Identities altında alan adınızı, ardından Notifications bölümünü açın ve geri dönme ile şikâyet bildirimleri için konuyu seçin.",
+			"certificate": "Amazon bu adrese internetten ulaşabilmelidir. Adresin kendinden imzalı değil, geçerli bir sertifikası olmalıdır."
+		}
+	},
+	"settings": {
+		"service": {
+			"tips": "Ctrl+F metin bulur, Ctrl+H değiştirir, Ctrl+S kaydeder. Yeni yapılandırma için hizmeti yeniden başlatın.",
+			"editTitle": "{name} yapılandırması",
+			"openRspamd": "Rspamd'yi aç",
+			"columns": {
+				"name": "Hizmet",
+				"status": "Durum",
+				"details": "Ayrıntılar"
+			},
+			"status": {
+				"running": "Çalışıyor",
+				"stopped": "Durdu"
+			},
+			"restart": {
+				"title": "Hizmeti yeniden başlat",
+				"confirm": "{name} yeniden başlatılsın mı? Birkaç saniye kullanılamaz."
+			},
+			"empty": {
+				"title": "Hizmet bulunamadı",
+				"text": "Ferropost kapsayıcılarını listeleyemedi. Sunucuda Docker'ın çalıştığını denetleyin."
+			}
+		},
+		"bcc": {
+			"add": "BCC kuralı ekle",
+			"edit": "BCC kuralını düzenle",
+			"needCopy": "Posta kutusu veya alan adı",
+			"copyTo": "Kopyanın gideceği adres",
+			"type": "Kopyalanan posta",
+			"status": "Durum",
+			"active": "Etkin",
+			"inactive": "Kapalı",
+			"types": {
+				"sender": "Gönderdiği postalar",
+				"recipient": "Aldığı postalar"
+			},
+			"delete": {
+				"title": "BCC kuralını sil",
+				"content": "{address} postaları artık {goto} adresine kopyalanmaz."
+			},
+			"placeholders": {
+				"needCopy": "örn. satis{'@'}example.com veya example.com",
+				"copyTo": "örn. arsiv{'@'}example.com"
+			},
+			"validation": {
+				"address": "E-posta adresi veya alan adı girin",
+				"goto": "E-posta adresi girin"
+			},
+			"empty": {
+				"title": "Henüz BCC kuralı yok",
+				"text": "Kural, bir posta kutusunun veya alan adının her postasının gizli bir kopyasını başka bir adrese, örneğin bir arşive gönderir."
+			},
+			"loading": {
+				"adding": "Kural ekleniyor…",
+				"saving": "Kural kaydediliyor…",
+				"deleting": "Kural siliniyor…"
+			}
+		},
+		"forward": {
+			"add": "Yönlendirme ekle",
+			"edit": "Yönlendirmeyi düzenle",
+			"columns": {
+				"address": "Gelen adres",
+				"goto": "Gittiği adres",
+				"created": "Oluşturulma",
+				"modified": "Değiştirilme",
+				"status": "Etkin"
+			},
+			"form": {
+				"status": "Etkin",
+				"forwardedUsers": "Gelen adres",
+				"forwardedUsersPlaceholder": "örn. bilgi{'@'}example.com",
+				"receivingUser": "Gittiği adres",
+				"receivingUserPlaceholder": "Her satıra bir e-posta adresi",
+				"severalHint": "Her satıra bir adres. Tümü aynı alıcılara yönlendirilir."
+			},
+			"validation": {
+				"address": "Yönlendirilecek adresi girin",
+				"goto": "En az bir adres girin"
+			},
+			"empty": {
+				"title": "Henüz yönlendirme yok",
+				"text": "Adreslerinizden birine gelen posta, buradaki veya başka yerdeki posta kutularına iletilebilir."
+			},
+			"delete": {
+				"title": "Yönlendirmeyi sil",
+				"content": "{address} adresine gelen posta artık yönlendirilmez."
+			},
+			"loading": {
+				"adding": "Yönlendirme ekleniyor…",
+				"editing": "Yönlendirme kaydediliyor…",
+				"deleting": "Yönlendirme siliniyor…"
+			}
+		},
+		"common": {
+			"groups": {
+				"security": "Giriş ve erişim",
+				"network": "Adres ve sertifika",
+				"system": "Sunucu",
+				"alerts": "Kara liste uyarıları"
+			},
+			"loadFailed": "Ayarlar yüklenemedi",
+			"tryAgain": "Yeniden dene",
+			"runOnServer": "Uygulamak için bunu sunucuda çalıştırın:",
+			"security": {
+				"username": "Kullanıcı adı",
+				"usernameHelp": "Yöneticinin giriş yaptığı ad.",
+				"usernameRule": "4 ile 32 arası harf, rakam veya alt çizgi",
+				"password": "Parola",
+				"passwordHelp": "Yeni parola her yerdeki oturumunuzu kapatır. Yeni parolayla yeniden giriş yapın.",
+				"newPassword": "Yeni parola",
+				"confirmPassword": "Yeni parolayı yineleyin",
+				"changePassword": "Parolayı değiştir",
+				"passwordStrength": "Parola gücü: {level}",
+				"passwordMismatch": "Parolalar eşleşmiyor",
+				"strength": {
+					"weak": "zayıf",
+					"medium": "orta",
+					"strong": "güçlü"
+				},
+				"path": "Giriş yolu",
+				"pathHelp": "Giriş sayfası yalnızca bu yolda açılır; tahmin edilmesi zor bir yol seçin.",
+				"pathPlaceholder": "örn. admin-abc123",
+				"pathRule": "Harf, rakam, tire ve alt çizgi"
+			},
+			"network": {
+				"domain": "Konsol adresi",
+				"domainHelp": "Bu konsolun ve posta sunucusunun kullandığı ana makine adı. Bu sunucuyu gösteren bir A kaydı gerekir.",
+				"domainPlaceholder": "örn. mail.example.com",
+				"ssl": "Sertifika",
+				"sslHelp": "Tarayıcılar ve posta programları, bu sunucuyla konuştuklarını bununla denetler.",
+				"certValid": "{time} tarihine kadar geçerli, {days} gün kaldı",
+				"certExpired": "{time} tarihinde süresi doldu",
+				"certMissing": "Geçerli bir sertifika kurulu değil",
+				"requestCert": "Ücretsiz sertifika iste",
+				"ownCert": "Kendi sertifikanı kullan",
+				"saveCert": "Sertifikayı kaydet",
+				"sslCert": "Sertifika (PEM)",
+				"sslKey": "Özel anahtar (PEM)",
+				"keyHelp": "Geçerli anahtar hiç gösterilmez. Yukarıdaki sertifikaya ait anahtarı yapıştırın.",
+				"requestTitle": "Ücretsiz sertifika iste",
+				"requestText": "Let's Encrypt, şu DNS kaydı var olduğunda sertifikayı verir:",
+				"request": "Sertifika iste",
+				"recordType": "Tür",
+				"recordHost": "Ana makine",
+				"recordValue": "Değer"
+			},
+			"system": {
+				"port": "HTTPS bağlantı noktası",
+				"portHelp": "Bu konsolun dinlediği bağlantı noktası.",
+				"timezone": "Saat dilimi",
+				"timezoneHelp": "Zamanlamalar, istatistikler ve günlükler için kullanılır."
+			},
+			"ipWhitelist": {
+				"title": "İzin verilen IP listesi",
+				"description": "Konsolu yalnızca listedeki adresler açabilir. Dışarıda kalırsanız sunucuda {command} komutunu çalıştırın.",
+				"switch": "Yalnızca listedeki adreslere izin ver",
+				"add": "Ekle",
+				"clear": "Tümünü kaldır",
+				"empty": "Henüz adres yok. Önce kendi adresinizi ekleyin.",
+				"placeholder": "IP adresi veya aralığı, örn. 203.0.113.0/24",
+				"confirm": {
+					"deleteTitle": "Adresi kaldır",
+					"deleteContent": "İzin listesi açıkken {ip} artık konsolu açamaz.",
+					"enableTitle": "İzin listesini aç",
+					"enableContent": "Listede olmayan her adres konsola erişimini kaybeder.",
+					"disableTitle": "İzin listesini kapat",
+					"disableContent": "Konsol yeniden her adresten açılabilir.",
+					"clearTitle": "Tüm adresleri kaldır",
+					"clearContent": "İzin listesi boşaltılır ve kapatılır. Konsol yeniden her adresten açılabilir."
+				}
+			},
+			"proxy": {
+				"title": "Genel adres",
+				"description": "Konsolun önünde bir ters vekil sunucu varsa adresini girin. Kayıt, abonelikten çıkma ve izleme bağlantıları onu kullanır.",
+				"formatTip": "Bağlantılar artık {url} ile başlıyor",
+				"placeholder": "örn. https://mail.example.com",
+				"reset": "Kaldır",
+				"resetConfirm": {
+					"title": "Genel adresi kaldır",
+					"content": "Bağlantılar yeniden konsol adresini kullanır."
+				}
+			},
+			"api": {
+				"title": "API",
+				"description": "Diğer programlar konsolun yaptığı her şeyi kullanabilir. Belirteç tam erişim verir, bu yüzden gizli tutun.",
+				"enableApi": "API belgelerini yayımla",
+				"apiDocUrl": "OpenAPI dosyası",
+				"swaggerUrl": "Belgeler",
+				"token": "Belirteç",
+				"noToken": "Belirteci yalnızca yöneticiler görür",
+				"confirm": {
+					"enable": "API belgelerini yayımla",
+					"disable": "API belgelerini gizle",
+					"enableContent": "Konsol adresini açabilen herkes belgeleri okuyabilir.",
+					"disableContent": "Belge adresleri çalışmaz olur."
+				},
+				"expires": "{date} tarihine kadar geçerli",
+				"expired": "Bu belirtecin süresi {date} tarihinde doldu. Onu kullanan programlar erişemez.",
+				"endsSoon": "Yakında bitiyor: onu kullanan programlar {date} sonrasında erişimi kaybeder",
+				"never": "Bu belirtecin süresi hiç dolmaz. Bitiş tarihi olan yeni bir tane oluşturun.",
+				"renew": "Yeni belirteç oluştur",
+				"renewContent": "Geçerli belirteç hemen çalışmaz olur. Onu kullanan programlara yenisi gerekir.",
+				"validFor": "Geçerlilik süresi",
+				"forever": "Bitiş tarihi yok"
+			},
+			"alerts": {
+				"scan": "Günlük denetim",
+				"scanHelp": "Alan adlarınızı ve IP adreslerinizi herkese açık kara listelerde arar.",
+				"scanSwitch": "Otomatik denetle",
+				"enableTitle": "Denetimi aç",
+				"enableContent": "Alan adlarınız ve IP adresleriniz her gün herkese açık kara listelerde aranır.",
+				"disableTitle": "Denetimi kapat",
+				"disableContent": "Bir alan adı veya IP adresi listelendiğinde artık bilgi verilmez.",
+				"mail": "E-postayla uyarı",
+				"mailHelp": "Bir alan adı veya IP adresi listelendiğinde posta gönderir. Kendi sunucunuz o sırada engellenmiş olabileceği için başka bir sunucudaki posta kutusunu kullanın.",
+				"mailSwitch": "Uyarı gönder",
+				"configure": "Göndereni ayarla",
+				"dialog": {
+					"title": "Uyarı postası",
+					"name": "Gönderen adı",
+					"senderEmail": "Gönderen adresi",
+					"smtpPassword": "Parola",
+					"passwordKeep": "Kayıtlı olanı korumak için boş bırakın",
+					"smtpServer": "SMTP sunucusu",
+					"port": "Bağlantı noktası",
+					"recipients": "Uyarıların gideceği adresler",
+					"recipientsPlaceholder": "Her satıra bir e-posta adresi",
+					"test": "Kaydedince bu adreslere bir deneme postası gider."
+				}
+			},
+			"retention": {
+				"title": "Posta hizmeti günlükleri",
+				"help": "Posta hizmetlerinin günlük dosyaları bu süre boyunca saklanır. Değişiklikten sonra sunucuda {command} komutunu çalıştırın.",
+				"day": "gün"
+			},
+			"statistics": {
+				"title": "İstatistikler",
+				"help": "Bundan eski teslim, açılma ve tıklama verileri her gün silinir. Eski kampanyaların raporları o zaman sonuç göstermez.",
+				"days": "{n} gün",
+				"years": "{n} yıl",
+				"year": "1 yıl",
+				"forever": "Her şeyi sakla"
+			},
+			"twoStep": {
+				"title": "İki adımlı giriş",
+				"help": "Paroladan sonra telefonunuzdaki bir uygulamanın kodunu ister; böylece çalınan parola tek başına yetmez.",
+				"on": "Açık",
+				"off": "Kapalı",
+				"setUp": "Ayarla",
+				"turnOn": "Aç",
+				"turnOff": "Kapat",
+				"next": "İleri",
+				"recoveryLeft": "Kalan kurtarma kodu: {count}",
+				"password": "Şu anki parolanız",
+				"scan": "Bu resmi bir doğrulama uygulamasıyla tarayın, sonra uygulamanın gösterdiği kodu yazın.",
+				"qr": "Doğrulama uygulaması için QR kodu",
+				"secret": "Veya bu anahtarı uygulamaya yazın:",
+				"code": "Uygulamadaki kod",
+				"codeOrRecovery": "Uygulamadaki kod veya bir kurtarma kodu",
+				"recoveryOnce": "Bu kurtarma kodlarını güvenli bir yerde saklayın, yalnızca şimdi gösterilir. Telefonunuzu kaybederseniz her biri bir kez giriş yapmanızı sağlar.",
+				"saved": "Kaydettim"
+			},
+			"cleanup": {
+				"title": "Eski postalar",
+				"help": "Bu klasörlerde çok uzun kalan postaları günde bir kez, her posta kutusunda siler. Diğer klasörlere dokunulmaz.",
+				"trash_days": "Çöp kutusu",
+				"junk_days": "İstenmeyen",
+				"days": "{n} gün sonra",
+				"never": "Hiç silme",
+				"confirmTitle": "Eski postaları sil",
+				"confirm": "Bundan daha eski olan postalar, bir gün içinde her posta kutusunda kalıcı olarak silinir."
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "DNS'i Cloudflare'de olan alan adları için. Posta kayıtları tek tıklamayla ayarlanır ve ücretsiz sertifikalar 80 numaralı bağlantı noktası olmadan çalışır.",
+				"connected": "Bağlı",
+				"disconnect": "Bağlantıyı kes",
+				"disconnectContent": "DNS kayıtları olduğu gibi kalır. Sertifikalar yeniden 80 numaralı bağlantı noktasından istenir.",
+				"token": "API belirteci",
+				"connect": "Bağlan",
+				"hint": "Belirtecin, alan adlarınız için Zone Read ve DNS Edit izinleri olmalıdır.",
+				"create": "Cloudflare'de belirteç oluştur"
+			}
+		},
+		"api": {
+			"loading": {
+				"restarting": "Hizmet yeniden başlatılıyor…",
+				"saving": "Yapılandırma kaydediliyor…",
+				"setting": "Kaydediliyor…",
+				"settingSSL": "Sertifika kuruluyor…",
+				"applyingCert": "Sertifika isteniyor…",
+				"adding": "Ekleniyor…",
+				"deleting": "Kaldırılıyor…",
+				"clearing": "Kaldırılıyor…"
+			}
+		},
+		"aiModel": {
+			"addProvider": "Sağlayıcı ekle",
+			"removeProvider": "Sağlayıcıyı kaldır",
+			"removeProviderText": "{name} ve modelleri kaldırılır.",
+			"empty": {
+				"title": "Henüz yapay zekâ sağlayıcısı yok",
+				"text": "AskAI ile şablon yazmak için adresi ve API anahtarıyla bir sağlayıcı ekleyin."
+			},
+			"enabled": "Açık",
+			"disabled": "Kapalı",
+			"use": "{name} kullan",
+			"modelId": "Model kimliği",
+			"modelAlias": "Görünen ad",
+			"modelFeature": "Yapabildikleri",
+			"capability": {
+				"llm": "Metin",
+				"vision": "Girdi olarak görsel",
+				"tools": "Araçlar",
+				"textToImage": "Görsel oluşturma"
+			},
+			"contentLength": "Bağlam uzunluğu (token)",
+			"supplierTitle": "Ad",
+			"supplierName": "Tanımlayıcı",
+			"supplierNameHelp": "Harf, rakam, nokta, tire ve alt çizgi",
+			"aPIKey": "API anahtarı",
+			"apiPath": "Temel URL",
+			"check": "Bağlantıyı sına",
+			"getKey": "API anahtarı nasıl alınır",
+			"undo": "Değişiklikleri geri al",
+			"example": "örn. {url}",
+			"model": "Modeller",
+			"byDefault": "İlk kullanıldığında sağlayıcıdan okunur. Diğerlerini elle ekleyin.",
+			"addModel": "Model ekle",
+			"removeModel": "Modeli kaldır",
+			"removeModelText": "{name} artık AskAI'de seçilemez.",
+			"noModels": "Henüz model yok. Önce bir API anahtarı kaydedin veya elle ekleyin.",
+			"required": "Bu alan zorunludur",
+			"loading": {
+				"testing": "Bağlantı sınanıyor…"
+			}
+		},
+		"webhooks": {
+			"add": "Webhook ekle",
+			"edit": "Webhook'u düzenle",
+			"name": "Ad",
+			"namePlaceholder": "CRM",
+			"url": "Adres",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "Bildirilecek olaylar",
+			"active": "Açık",
+			"secret": "Gizli anahtar",
+			"secretHint": "Sisteminiz her isteğin imzasını bu gizli anahtarla denetler.",
+			"status": "Durum",
+			"waiting": "{count} bekliyor",
+			"states": {
+				"off": "Kapalı",
+				"failing": "Yanıt vermiyor",
+				"ok": "Çalışıyor",
+				"unused": "Henüz bir şey gönderilmedi"
+			},
+			"lastSuccess": "Son kabul: {time}",
+			"empty": {
+				"title": "Webhook yok",
+				"text": "Webhook, bir posta açıldığında, geri döndüğünde veya geldiğinde CRM gibi başka bir sisteme haber verir."
+			},
+			"delete": {
+				"title": "Webhook'u sil",
+				"content": "\"{name}\" silinsin mi? Onu bekleyen olaylar atılır."
+			},
+			"validation": {
+				"name": "Ad girin",
+				"url": "http:// veya https:// ile başlayan bir adres girin",
+				"events": "En az bir olay seçin"
+			},
+			"loading": {
+				"saving": "Kaydediliyor…",
+				"deleting": "Siliniyor…",
+				"testing": "Deneme gönderiliyor…"
+			},
+			"names": {
+				"mail_delivered": "Posta teslim edildi",
+				"mail_bounced": "Posta geri döndü",
+				"mail_received": "Bir posta kutusuna posta geldi",
+				"mail_opened": "Posta açıldı",
+				"mail_clicked": "Bağlantı tıklandı",
+				"mail_complained": "Spam şikâyeti (Amazon SES)",
+				"contact_subscribed": "Kişi abone oldu",
+				"contact_unsubscribed": "Kişi abonelikten çıktı",
+				"server_blocklisted": "Sunucu kara listede"
+			}
+		},
+		"users": {
+			"add": "Kullanıcı ekle",
+			"edit": "Kullanıcıyı düzenle",
+			"username": "Kullanıcı adı",
+			"password": "Parola",
+			"newPassword": "Yeni parola",
+			"passwordHint": "En az 8 karakter",
+			"passwordKeep": "Şu ankini korumak için boş bırakın",
+			"role": "Rol",
+			"active": "Giriş yapabilir",
+			"status": "Durum",
+			"twoStep": "İki adımlı giriş",
+			"lastLogin": "Son giriş",
+			"never": "Hiç",
+			"on": "Açık",
+			"off": "Kapalı",
+			"main": "Ana yönetici. Bu girişi \"Genel\" altında değiştirin.",
+			"you": "Siz. Parolanızı sağ üstteki hesabınızdan değiştirin.",
+			"otherRole": "Diğer",
+			"roles": {
+				"admin": "Yönetici",
+				"marketing": "Pazarlama",
+				"mail_server": "Posta sunucusu",
+				"viewer": "İzleyici"
+			},
+			"roleHelp": {
+				"admin": "Ayarlar ve kullanıcılar dâhil her şey",
+				"marketing": "Kampanyalar, şablonlar, kişiler ve gönderim API'si",
+				"mail_server": "Alan adları, posta kutuları, yönlendirme ve SMTP aktarıcıları",
+				"viewer": "Kampanyaları, kişileri ve istatistikleri görür, hiçbir şeyi değiştirmez"
+			},
+			"delete": {
+				"title": "Kullanıcıyı sil",
+				"content": "\"{name}\" silinsin mi? Oturumu hemen kapatılır. Kampanyalar ve kişiler kalır."
+			},
+			"twoStepOff": {
+				"action": "İki adımlı girişi kapat",
+				"title": "İki adımlı girişi kapat",
+				"content": "\"{name}\" için kapatılsın mı? Bunu yalnızca telefonunu kaybettiğinden eminseniz yapın: bundan sonra parola tek başına yeterlidir."
+			},
+			"validation": {
+				"username": "4 ile 32 arası harf, rakam veya alt çizgi",
+				"password": "En az 8 karakter",
+				"role": "Rol seçin"
+			},
+			"loading": {
+				"saving": "Kaydediliyor…",
+				"deleting": "Siliniyor…"
+			}
+		}
+	},
+	"logs": {
+		"table": {
+			"columns": {
+				"username": "Kullanıcı",
+				"type": "Alan",
+				"operatingTime": "Zaman",
+				"details": "Ne oldu"
+			}
+		},
+		"filter": {
+			"all": "Tüm alanlar"
+		},
+		"search": {
+			"placeholder": "Metin veya IP adresi ara"
+		},
+		"empty": {
+			"title": "Etkinlik bulunamadı",
+			"text": "Konsoldaki girişler ve değişiklikler burada listelenir."
+		},
+		"error": {
+			"description": "Ferropost çekirdeğinin yazdığı en yeni satırlar, uyarılar ve hatalar dâhil."
+		}
+	},
+	"api": {
+		"title": "Gönderim API'si",
+		"searchPlaceholder": "Ada göre ara",
+		"refreshData": "Yenile",
+		"createNew": "API anahtarı ekle",
+		"statusOptions": {
+			"all": "Tüm durumlar",
+			"active": "Etkin",
+			"inactive": "Kapalı"
+		},
+		"columns": {
+			"apiName": "Ad",
+			"apiKey": "Anahtar",
+			"sendCount": "Gönderildi",
+			"openRate": "Açıldı",
+			"clickRate": "Tıklandı",
+			"bounceRate": "Geri döndü",
+			"status": "Durum"
+		},
+		"statusLabels": {
+			"active": "Etkin",
+			"inactive": "Kapalı"
+		},
+		"confirmDelete": {
+			"title": "{apiName} sil",
+			"content": "Bu API anahtarı silinsin mi? Onu kullanan yazılım artık posta gönderemez."
+		},
+		"overview": {
+			"totalSend": "Gönderildi",
+			"avgOpenRate": "Açıldı",
+			"avgClickRate": "Tıklandı",
+			"avgBounceRate": "Geri döndü"
+		},
+		"form": {
+			"apiName": "Ad",
+			"status": "Etkin",
+			"ipWhitelist": "İzin verilen IP adresleri",
+			"apiNamePlaceholder": "Örneğin: Web mağazası",
+			"ipWhitelistPlaceholder": "Virgülle ayrılır; boşsa tümüne izin verilir",
+			"advancedFeatures": "Diğer seçenekler",
+			"validation": {
+				"apiNameRequired": "Ad girin",
+				"addresserRequired": "Gönderen seçin",
+				"templateRequired": "Şablon seçin"
+			},
+			"title": {
+				"edit": "API anahtarını düzenle",
+				"add": "API anahtarı ekle"
+			},
+			"group": {
+				"label": "Yeni alıcılar için grup",
+				"tip": "Alıcılar bu gruba eklenir. Seçim yapılmazsa bu anahtar için yeni bir grup oluşturulur."
+			},
+			"statusTip": "Bu anahtarla posta gönderilebilir"
+		},
+		"loading": {
+			"creating": "Oluşturuluyor…",
+			"updating": "Kaydediliyor…",
+			"deleting": "Siliniyor…"
+		},
+		"empty": {
+			"title": "Henüz API anahtarı yok",
+			"text": "API anahtarı, kendi yazılımınızın makbuz ve parola sıfırlama gibi tek tek postalar göndermesini sağlar.",
+			"noMatch": "Eşleşen API anahtarı yok"
+		},
+		"test": {
+			"title": "API anahtarını sına",
+			"text": "Bir adres girin ve komutu uçbirimde çalıştırın. Bir posta gönderir.",
+			"command": "Komut",
+			"own": "Anahtarın kendi konusu ve şablonu yerine kullanmak için çağrıya \"subject\", \"html\" veya \"reply_to\" ekleyin. İkisi de şablon değişkenlerini kullanabilir. Dosya göndermek için, dosyanın \"filename\" ve base64 biçiminde \"content\" değeriyle \"attachments\" ekleyin."
+		}
+	},
+	"received": {
+		"from": "Kimden",
+		"to": "Kime",
+		"cc": "Cc",
+		"replyTo": "Yanıt adresi",
+		"subject": "Konu",
+		"mailbox": "Posta kutusu",
+		"size": "Boyut",
+		"time": "Alındı",
+		"noSubject": "(konu yok)",
+		"allMailboxes": "Tüm posta kutuları",
+		"search": "Gönderen veya konu ara",
+		"searched": "En yeni {count} iletide arandı",
+		"downloading": "İndiriliyor…",
+		"imagesBlocked": "İnternetteki resimler yüklenmez: gönderene postanın açıldığını bildirirler.",
+		"folders": {
+			"all": "Gelen kutusu ve istenmeyen",
+			"inbox": "Gelen kutusu",
+			"junk": "İstenmeyen"
+		},
+		"tabs": {
+			"html": "İleti",
+			"text": "Düz metin",
+			"headers": "Üst bilgiler"
+		},
+		"empty": {
+			"title": "Posta yok",
+			"text": "Posta kutularınıza gelen postalar burada görünür. Burada okumak onları okundu olarak işaretlemez."
+		}
+	}
+}

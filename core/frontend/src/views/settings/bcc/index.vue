@@ -92,7 +92,7 @@ const columns: DataTableColumns<Bcc> = [
 		title: t('common.columns.actions'),
 		key: 'actions',
 		align: 'right',
-		width: 130,
+		width: 150,
 		render: row => (
 			<RowActions
 				actions={[

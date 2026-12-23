@@ -52,7 +52,7 @@
 				</bt-search>
 			</template>
 			<template #table>
-				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="960">
+				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="1000">
 					<template #empty>
 						<bt-table-help
 							:title="t(`contacts.subscribers.empty.${isFiltered(shown) ? 'noMatch' : 'title'}`)"
@@ -166,7 +166,7 @@ const columns = computed<DataTableColumns<Subscriber>>(() => [
 	{
 		key: 'status',
 		title: t('contacts.subscribers.columns.status'),
-		width: 130,
+		width: 150,
 		render: row => {
 			if (row.active === 0) {
 				return (
@@ -235,7 +235,7 @@ const columns = computed<DataTableColumns<Subscriber>>(() => [
 		key: 'actions',
 		align: 'right',
 		fixed: 'right',
-		width: 130,
+		width: 150,
 		render: row => (
 			<BtRowActions
 				actions={[

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use md5::{Digest, Md5};
 
-const LANGUAGES: [&str; 3] = ["en", "zh", "ja"];
+const LANGUAGES: [&str; 7] = ["en", "zh", "ja", "de", "pt", "tr", "vi"];
 
 fn sources(dir: &Path, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).expect("source directory") {

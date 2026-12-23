@@ -18,10 +18,10 @@ router.beforeEach(async (to, from, next) => {
 	// Set the language
 	try {
 		await globalStore.getLang()
-		setLanguage(globalStore.lang)
 	} catch {
-		setLanguage(globalStore.lang)
+		// The console opens in the language it has
 	}
+	await setLanguage(globalStore.lang)
 
 	// A path without a page
 	if (!to.matched.length) {

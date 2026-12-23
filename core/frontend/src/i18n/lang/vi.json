@@ -1,0 +1,2134 @@
+{
+	"common": {
+		"all": {
+			"domain": "Tất cả tên miền"
+		},
+		"time": {
+			"today": "Hôm nay",
+			"yesterday": "Hôm qua",
+			"last7days": "7 ngày qua",
+			"custom": "Tùy chọn"
+		},
+		"unit": {
+			"days": "Ngày",
+			"hours": "Giờ",
+			"minutes": "Phút",
+			"seconds": "Giây"
+		},
+		"columns": {
+			"actions": "Thao tác"
+		},
+		"actions": {
+			"edit": "Sửa",
+			"delete": "Xóa",
+			"add": "Thêm",
+			"create": "Tạo",
+			"save": "Lưu",
+			"cancel": "Hủy",
+			"confirm": "Xác nhận",
+			"back": "Quay lại",
+			"refresh": "Làm mới",
+			"copy": "Sao chép",
+			"restart": "Khởi động lại",
+			"import": "Nhập",
+			"export": "Xuất",
+			"test": "Kiểm tra",
+			"preview": "Xem trước",
+			"config": "Sửa cấu hình",
+			"help": "Trợ giúp",
+			"settings": "Cài đặt",
+			"more": "Thêm nữa",
+			"close": "Đóng"
+		},
+		"useCopy": {
+			"noText": "Không có văn bản để sao chép",
+			"success": "Đã sao chép",
+			"failed": "Không sao chép được"
+		},
+		"table": {
+			"total": "Tổng cộng {count}",
+			"selected": "Đã chọn {count}"
+		},
+		"request": {
+			"unreachable": "Không kết nối được với máy chủ. Hãy kiểm tra kết nối rồi thử lại",
+			"failed": "Máy chủ trả về lỗi {status}. Hãy thử lại"
+		}
+	},
+	"components": {
+		"tableHelp": {
+			"title": "Chưa có gì ở đây"
+		},
+		"upload": {
+			"error": {
+				"fileSizeExceeded": "{fileName} lớn hơn {maxSize} MB"
+			},
+			"prompt": {
+				"dragText": "Thả tệp vào đây hoặc bấm để chọn",
+				"supportedFiles": "Chấp nhận: {suffix}"
+			}
+		},
+		"logs": {
+			"empty": "Không có dòng nhật ký nào"
+		}
+	},
+	"layout": {
+		"header": {
+			"submit": "Báo lỗi",
+			"toggleSidebar": "Hiện hoặc ẩn thanh bên",
+			"theme": "Chuyển giữa giao diện sáng và tối",
+			"language": "Ngôn ngữ"
+		},
+		"instances": {
+			"manage": "Quản lý máy chủ",
+			"add": "Thêm máy chủ",
+			"namePlaceholder": "vd. Chính thức",
+			"urlPlaceholder": "vd. https://mail.acme.com",
+			"current": "Hiện tại",
+			"noInstances": "Chưa lưu máy chủ nào",
+			"deleteConfirm": "Gỡ \"{name}\"?",
+			"invalidUrl": "Nhập địa chỉ đầy đủ, vd. https://mail.example.com"
+		},
+		"menu": {
+			"overview": "Tổng quan",
+			"market": "Tiếp thị qua email",
+			"template": "Mẫu",
+			"sendApi": "API gửi thư",
+			"contacts": "Liên hệ",
+			"subscribers": "Người đăng ký",
+			"group": "Nhóm",
+			"domain": "Tên miền",
+			"mailboxes": "Hộp thư",
+			"settings": "Cài đặt",
+			"common": "Chung",
+			"bcc": "BCC tự động",
+			"forward": "Chuyển tiếp thư",
+			"logout": "Đăng xuất",
+			"service": "Dịch vụ",
+			"logs": "Nhật ký",
+			"aiModel": "Mô hình AI",
+			"sendQueue": "Hàng đợi gửi",
+			"operationLogs": "Hoạt động",
+			"errorLogs": "Nhật ký máy chủ",
+			"webhooks": "Webhook",
+			"users": "Người dùng",
+			"received": "Thư đã nhận"
+		},
+		"groups": {
+			"campaigns": "Chiến dịch",
+			"server": "Máy chủ thư",
+			"system": "Hệ thống"
+		},
+		"sourceCode": "Mã nguồn",
+		"account": {
+			"title": "Tài khoản của bạn",
+			"password": "Mật khẩu hiện tại",
+			"viewOnly": "Chỉ xem"
+		}
+	},
+	"login": {
+		"form": {
+			"usernamePlaceholder": "Tên đăng nhập",
+			"passwordPlaceholder": "Mật khẩu",
+			"loginButton": "Đăng nhập",
+			"changeCaptcha": "Bấm để đổi",
+			"captcha": "Mã xác minh"
+		},
+		"validation": {
+			"usernameRequired": "Nhập tên đăng nhập",
+			"passwordRequired": "Nhập mật khẩu",
+			"captchaRequired": "Nhập mã xác minh"
+		},
+		"title": "Chào mừng trở lại",
+		"subtitle": "Đăng nhập để quản lý máy chủ thư và các chiến dịch.",
+		"twoStep": {
+			"title": "Nhập mã của bạn",
+			"subtitle": "Mở ứng dụng xác thực và nhập sáu chữ số hiển thị ở đó.",
+			"code": "Mã",
+			"back": "Quay lại",
+			"lost": "Không có điện thoại bên mình? Hãy nhập mã khôi phục."
+		}
+	},
+	"user": {
+		"logout": {
+			"title": "Gợi ý",
+			"content": "Bạn có chắc muốn đăng xuất không?"
+		},
+		"api": {
+			"loading": {
+				"logout": "Đang đăng xuất…"
+			}
+		}
+	},
+	"overview": {
+		"delivered": "Đã giao",
+		"opened": "Đã mở",
+		"clicked": "Đã bấm",
+		"bounced": "Bị trả lại",
+		"delayedQueue": "Còn phải gửi",
+		"mailProviders": "Nhà cung cấp thư",
+		"sendStats": "Thư đã gửi",
+		"provider": {
+			"mailProvider": "Nhà cung cấp",
+			"delivered": "Đã giao",
+			"open": "Đã mở",
+			"click": "Đã bấm",
+			"bounce": "Bị trả lại",
+			"other": "Khác",
+			"local": "Máy chủ này"
+		},
+		"send": {
+			"successRate": "Tỷ lệ giao",
+			"success": "Đã giao",
+			"fail": "Thất bại",
+			"sendSuccess": "Đã giao",
+			"sendFail": "Thất bại"
+		},
+		"rate": {
+			"openRate": "Tỷ lệ mở",
+			"clickRate": "Tỷ lệ bấm",
+			"bounceRate": "Tỷ lệ trả lại"
+		},
+		"sendFailDetails": {
+			"title": "Thư không giao được",
+			"columns": {
+				"recipient": "Người nhận",
+				"dsn": "Mã trạng thái",
+				"delay": "Độ trễ",
+				"delays": "Độ trễ từng bước",
+				"status": "Trạng thái",
+				"relay": "Máy chủ nhận",
+				"details": "Chi tiết"
+			}
+		},
+		"sendQueue": {
+			"buttons": {
+				"refresh": "Làm mới",
+				"quickClear": "Dọn hàng đợi",
+				"paramConfig": "Cài đặt gửi lại",
+				"resend": "Gửi ngay",
+				"batchDelete": "Xóa",
+				"batchResend": "Gửi ngay"
+			},
+			"table": {
+				"columns": {
+					"sender": "Từ",
+					"recipient": "Đến",
+					"arrivalTime": "Chờ từ",
+					"messageSize": "Kích thước",
+					"delayReason": "Lý do chậm",
+					"action": "Thao tác"
+				}
+			},
+			"empty": {
+				"title": "Hàng đợi trống",
+				"text": "Thư chưa giao được sẽ chờ ở đây đến lần thử tiếp theo."
+			},
+			"confirm": {
+				"quickClear": {
+					"title": "Dọn hàng đợi",
+					"content": "Mọi thư đang chờ sẽ bị xóa và không bao giờ được giao."
+				},
+				"resend": {
+					"title": "Gửi ngay",
+					"content": "Thử giao lại thư này ngay?"
+				},
+				"delete": {
+					"title": "Xóa thư",
+					"content": "Thư này sẽ bị xóa và không bao giờ được giao."
+				},
+				"batchDelete": {
+					"title": "Xóa thư",
+					"content": "Số thư sẽ xóa và không bao giờ giao: {count}"
+				},
+				"batchResend": {
+					"title": "Gửi ngay",
+					"content": "Số thư sẽ giao ngay: {count}"
+				}
+			},
+			"paramConfig": {
+				"title": "Cài đặt gửi lại",
+				"help": "Thời gian là một số kèm s, m, h, d hoặc w, ví dụ 300s hoặc 5d.",
+				"invalid": "Nhập thời gian như 300s hoặc 5d",
+				"fields": {
+					"maximalQueueLifetime": "Ngừng gửi thư sau",
+					"bounceQueueLifetime": "Ngừng gửi thư trả lại sau",
+					"minimalBackoffTime": "Thời gian chờ ngắn nhất trước khi thử lại",
+					"maximalBackoffTime": "Thời gian chờ dài nhất trước khi thử lại",
+					"queueRunDelay": "Kiểm tra hàng đợi mỗi",
+					"triggerTimeout": "Thời hạn kích hoạt"
+				}
+			},
+			"queueLogs": {
+				"title": "Nhật ký giao thư của {id}"
+			}
+		},
+		"api": {
+			"loading": {
+				"resendQueue": "Đang gửi lại hàng đợi…",
+				"deleteQueue": "Đang xóa hàng đợi…",
+				"setQueueConfig": "Đang lưu cài đặt hàng đợi…",
+				"clearQueue": "Đang dọn hàng đợi…"
+			}
+		}
+	},
+	"market": {
+		"task": {
+			"title": "Chiến dịch",
+			"actions": {
+				"add": "Thêm chiến dịch",
+				"detail": "Chi tiết",
+				"send": "Gửi",
+				"pause": "Tạm dừng",
+				"analytics": "Phân tích"
+			},
+			"columns": {
+				"time": "Ngày tạo",
+				"subject": "Tiêu đề",
+				"sender": "Người gửi",
+				"recipients": "Người nhận",
+				"success": "Đã giao",
+				"failed": "Thất bại",
+				"status": "Trạng thái",
+				"estimatedTime": "Thời gian còn lại"
+			},
+			"status": {
+				"pending": "Đang chờ",
+				"processing": "Đang gửi",
+				"done": "Hoàn tất",
+				"paused": "Đã tạm dừng"
+			},
+			"search": {
+				"subjectPlaceholder": "Tìm theo tiêu đề"
+			},
+			"changeStatus": {
+				"title": "{subject}",
+				"startConfirm": "Tiếp tục gửi chiến dịch này ngay?",
+				"pauseConfirm": "Tạm dừng chiến dịch này? Bạn có thể gửi tiếp sau."
+			},
+			"delete": {
+				"title": "Xóa chiến dịch",
+				"confirm": "Xóa chiến dịch \"{subject}\" và số liệu của nó? Không thể hoàn tác."
+			},
+			"detail": {
+				"title": "Chi tiết chiến dịch",
+				"displayName": "Tên người gửi",
+				"sender": "Người gửi",
+				"subject": "Tiêu đề",
+				"groups": "Nhóm",
+				"sendTime": "Thời điểm gửi",
+				"unsubscribeLink": "Liên kết hủy đăng ký",
+				"threads": "Luồng",
+				"remark": "Ghi chú",
+				"yes": "Có",
+				"no": "Không",
+				"auto": "Tự động"
+			},
+			"edit": {
+				"addTitle": "Chiến dịch mới",
+				"editTitle": "Sửa chiến dịch",
+				"from": "Từ",
+				"to": "Đến",
+				"displayName": "Tên người gửi",
+				"displayNamePlaceholder": "Tên mà người đọc nhìn thấy, ví dụ Northwind",
+				"subject": "Tiêu đề",
+				"subjectPlaceholder": "Nội dung chính của thư",
+				"recipients": "Người nhận",
+				"recipientsPlaceholder": "Chọn nhóm",
+				"recipientsCount": "{count} liên hệ nhận thư này",
+				"template": "Mẫu",
+				"ipWarmup": "Làm ấm IP",
+				"ipWarmupTip": "Gửi chậm trong khi địa chỉ máy chủ xây dựng uy tín",
+				"trackClick": "Theo dõi lượt bấm",
+				"trackOpen": "Theo dõi lượt mở",
+				"unsubscribeLink": "Liên kết hủy đăng ký",
+				"threads": "Tốc độ gửi (luồng)",
+				"threadsAuto": "Tự động",
+				"threadsCustom": "Tùy chọn",
+				"sendTime": "Thời điểm gửi",
+				"sendTimeNow": "Bây giờ",
+				"remark": "Ghi chú",
+				"remarkPlaceholder": "Chỉ bạn thấy mục này",
+				"testEmail": "Địa chỉ nhận thư thử",
+				"testEmailPlaceholder": "ban{'@'}example.com",
+				"sendTest": "Gửi thư thử",
+				"tags": "Chỉ các liên hệ có thẻ này",
+				"tagLogic": "Bộ lọc thẻ",
+				"preview": {
+					"empty": "Chọn một mẫu để xem ở đây"
+				},
+				"validation": {
+					"displayNameRequired": "Nhập tên người gửi",
+					"subjectRequired": "Nhập tiêu đề",
+					"recipientsRequired": "Chọn nhóm liên hệ",
+					"sendTimeRequired": "Chọn ngày và giờ",
+					"testEmailRequired": "Nhập địa chỉ nhận thư thử",
+					"templateRequired": "Chọn mẫu",
+					"replyToInvalid": "Nhập địa chỉ hợp lệ",
+					"filesCount": "Nhiều nhất 10 tệp",
+					"filesSize": "Tổng các tệp lớn hơn 5 MB",
+					"filesEmpty": "Có một tệp trống"
+				},
+				"discard": {
+					"title": "Bỏ các thay đổi",
+					"content": "Rời đi mà không lưu? Các thay đổi sẽ mất.",
+					"confirm": "Bỏ"
+				},
+				"sections": {
+					"message": "Nội dung thư",
+					"recipients": "Người nhận",
+					"delivery": "Gửi thư",
+					"options": "Tùy chọn"
+				},
+				"group": "Nhóm liên hệ",
+				"tagsPlaceholder": "Mọi liên hệ trong nhóm",
+				"tagLogicOptions": {
+					"OR": "Có bất kỳ thẻ nào",
+					"AND": "Có tất cả các thẻ",
+					"NOT": "Không có thẻ nào"
+				},
+				"trackClickTip": "Đếm người bấm vào liên kết",
+				"trackOpenTip": "Đếm người mở thư",
+				"unsubscribeTip": "Đặt liên kết ở cuối thư",
+				"sendTimeLater": "Vào thời điểm đã định",
+				"submitNow": "Gửi chiến dịch",
+				"submitLater": "Lên lịch chiến dịch",
+				"hourlyLimit": "Giới hạn mỗi giờ",
+				"hourlyNone": "Không giới hạn",
+				"hourlyCustom": "Số email mỗi giờ",
+				"hourlyDuration": "Cả nhóm mất khoảng {time}",
+				"spamCheck": "Kiểm tra điểm thư rác",
+				"moreSenders": "Thêm người gửi",
+				"moreSendersPlaceholder": "Không bắt buộc: các hộp thư gửi luân phiên",
+				"moreSendersTip": "{count} hộp thư chia đều số thư",
+				"replyTo": "Thư trả lời đến",
+				"replyToPlaceholder": "Người gửi",
+				"files": "Tệp đính kèm",
+				"addFiles": "Thêm tệp",
+				"removeFile": "Gỡ {name}",
+				"filesTip": "Tối đa 10 tệp, tổng cộng 5 MB. Một liên kết trong thư đến được nhiều hộp thư đến hơn một tệp.",
+				"filesTraffic": "Tổng cộng {size} phải gửi cho mọi liên hệ"
+			},
+			"createGroup": {
+				"title": "Thêm nhóm",
+				"groupName": "Tên",
+				"email": "Liên hệ (CSV)",
+				"groupNamePlaceholder": "Ví dụ: Bản tin",
+				"validation": {
+					"groupNameRequired": "Nhập tên nhóm"
+				}
+			},
+			"loading": {
+				"creating": "Đang tạo chiến dịch…",
+				"updating": "Đang lưu chiến dịch…",
+				"deleting": "Đang xóa chiến dịch…",
+				"pausing": "Đang tạm dừng chiến dịch…",
+				"resuming": "Đang tiếp tục chiến dịch…",
+				"sendingTest": "Đang gửi thư thử…",
+				"spamCheck": "Đang kiểm tra bằng bộ lọc thư rác…"
+			},
+			"empty": {
+				"title": "Chưa có chiến dịch nào",
+				"text": "Một chiến dịch gửi một email cho một nhóm liên hệ. Trước tiên bạn cần một nhóm và một mẫu.",
+				"noMatch": "Không có chiến dịch nào có tiêu đề này"
+			},
+			"failures": {
+				"title": "Thư thất bại: {subject}",
+				"detailTitle": "Thư thất bại đến {provider}",
+				"empty": "Không có thư thất bại",
+				"open": "Hiện thư thất bại",
+				"provider": "Nhà cung cấp thư",
+				"count": "Thư",
+				"reasons": "Hiện lý do",
+				"recipient": "Người nhận",
+				"code": "Mã",
+				"answer": "Trả lời của máy chủ",
+				"relay": "Máy chủ",
+				"delay": "Giây",
+				"delays": "Độ trễ từng bước"
+			},
+			"recipients": {
+				"title": "Người nhận",
+				"search": "Tìm địa chỉ",
+				"empty": "Không có người nhận nào",
+				"opens": "Đã mở",
+				"clicks": "Đã bấm",
+				"sent": "Đã gửi",
+				"result": "Kết quả",
+				"exporting": "Đang ghi tệp…",
+				"exportHint": "Nhập tệp này vào một nhóm để viết lại cho những người này.",
+				"filters": {
+					"all": "Mọi người",
+					"delivered": "Đã giao",
+					"opened": "Đã mở",
+					"not_opened": "Không mở",
+					"clicked": "Đã bấm",
+					"bounced": "Bị trả lại",
+					"not_sent": "Chưa gửi"
+				},
+				"results": {
+					"waiting": "Đang chờ",
+					"sent": "Đã gửi",
+					"delivered": "Đã giao",
+					"bounced": "Bị trả lại",
+					"failed": "Thất bại",
+					"skipped": "Bỏ qua"
+				},
+				"skippedHint": "Đã hủy đăng ký hoặc bị tạm ngưng sau khi chiến dịch được tạo",
+				"sentHint": "Máy chủ của họ chưa trả lời"
+			},
+			"spamScore": {
+				"title": "Điểm thư rác",
+				"level": {
+					"good": "Trông ổn",
+					"doubtful": "Đáng ngờ",
+					"spam": "Trông giống thư rác"
+				},
+				"from": "Càng thấp càng tốt. Máy chủ này đánh dấu thư là thư rác từ {score} điểm.",
+				"findings": "Những gì làm tăng điểm",
+				"nothing": "Bộ lọc thư rác không tìm thấy gì cần sửa.",
+				"note": "Đây là đánh giá của bộ lọc thư rác trên máy chủ này về văn bản, liên kết và địa chỉ. Gmail, Outlook và những nơi khác dùng bộ lọc riêng, có xét cả uy tín và bản ghi DNS của bạn."
+			}
+		},
+		"template": {
+			"uploadHtml": "Tải tệp HTML lên",
+			"actions": {
+				"add": "Thêm mẫu",
+				"duplicate": "Nhân bản",
+				"rename": "Đổi tên"
+			},
+			"columns": {
+				"name": "Tên",
+				"type": "Loại",
+				"createdAt": "Ngày tạo"
+			},
+			"types": {
+				"drag": "Kéo và thả",
+				"html": "HTML",
+				"ai": "AI"
+			},
+			"search": {
+				"namePlaceholder": "Tìm theo tên"
+			},
+			"delete": {
+				"title": "Xóa mẫu",
+				"confirm": "Xóa mẫu {name}? Không thể hoàn tác."
+			},
+			"add": {
+				"namePlaceholder": "Ví dụ: Bản tin tháng 12",
+				"nameRequired": "Nhập tên mẫu",
+				"title": "Mẫu mới"
+			},
+			"preview": {
+				"title": "Xem trước"
+			},
+			"loading": {
+				"creating": "Đang tạo mẫu…",
+				"updating": "Đang lưu mẫu…",
+				"copying": "Đang sao chép mẫu…",
+				"deleting": "Đang xóa mẫu…"
+			},
+			"empty": {
+				"title": "Chưa có mẫu nào",
+				"text": "Mẫu chứa thiết kế của một email. Các chiến dịch và API gửi thư sử dụng nó.",
+				"noMatch": "Không có mẫu nào có tên này"
+			},
+			"dragOnPhone": "Trình soạn thảo kéo và thả cần chuột và màn hình rộng. Trên điện thoại bạn có thể xem mẫu ở đây; để thay đổi, hãy dùng máy tính."
+		}
+	},
+	"template": {
+		"template": "Mẫu",
+		"createTpl": {
+			"sourceUrl": "Tên miền mà email này dành cho",
+			"create": "Tạo",
+			"notices": {
+				"domainListEmpty": "Trước tiên bạn cần một tên miền gửi.",
+				"aiConfigurationInvalid": "Chưa thiết lập mô hình AI nào.",
+				"invalidBrandDomain": "Tên miền này chưa có thông tin thương hiệu. Thông tin sẽ được lấy từ trang web khi bạn tạo mẫu, hoặc bạn có thể tự thêm.",
+				"initFailed": "Không lấy được thông tin thương hiệu. Hãy thử lại sau.",
+				"createFailed": "Không tạo được mẫu AI. Hãy kiểm tra cài đặt của mô hình AI."
+			},
+			"buttons": {
+				"configureNow": "Thiết lập mô hình",
+				"addDomain": "Thêm tên miền",
+				"addBrand": "Thêm thông tin thương hiệu"
+			},
+			"title": "Mẫu mới",
+			"dragText": "Ghép email từ các khối: văn bản, hình ảnh, nút bấm.",
+			"htmlText": "Tự viết HTML hoặc tải tệp lên.",
+			"aiText": "Mô tả email trong cuộc trò chuyện và để mô hình AI viết."
+		},
+		"ai": {
+			"title": "Mẫu AI",
+			"welcomeMessage": "Ví dụ: Viết email chào mừng cho người đăng ký tại {domain}",
+			"greeting": "Email nên nói gì?",
+			"buttons": {
+				"regenerate": "Hỏi lại",
+				"info": "Mức sử dụng",
+				"view": "Xem trước",
+				"edit": "HTML",
+				"copy": "Sao chép",
+				"copied": "Đã sao chép",
+				"apply": "Dùng phiên bản này",
+				"send": "Gửi tin nhắn",
+				"stop": "Dừng"
+			},
+			"spintax": {
+				"instruction": "Dùng cú pháp spintax với {count} biến thể",
+				"label": "Biến thể spintax"
+			},
+			"tips": {
+				"saveShortcut": "Ctrl + S lưu các thay đổi"
+			},
+			"loading": {
+				"message": "Đang tải…"
+			},
+			"send": "Tạo chiến dịch",
+			"greetingText": "Mô tả dịp gửi, người đọc và giọng văn. Sau đó bạn có thể yêu cầu chỉnh sửa.",
+			"writing": "Đang viết…",
+			"empty": "Email sẽ hiện ở đây khi viết xong",
+			"model": "Mô hình AI"
+		},
+		"editor": {
+			"blocks": {
+				"title": "Khối",
+				"hint": "Kéo một khối vào email",
+				"columns": "Cột",
+				"button": "Nút",
+				"link": "Liên kết",
+				"divider": "Đường chia",
+				"header": "Tiêu đề mục",
+				"text": "Văn bản",
+				"image": "Hình ảnh",
+				"menu": "Menu"
+			},
+			"canvas": {
+				"empty": "Email đang trống. Kéo một khối vào đây để bắt đầu.",
+				"drop": "Thả vào đây",
+				"emptyColumn": "Kéo khối vào cột này",
+				"move": "Kéo để di chuyển",
+				"duplicate": "Nhân bản",
+				"delete": "Xóa"
+			},
+			"tabs": {
+				"block": "Khối",
+				"page": "Trang",
+				"none": "Chưa chọn gì",
+				"noneHint": "Bấm vào một khối trong email để thay đổi."
+			},
+			"sections": {
+				"spacing": "Căn chỉnh và khoảng cách",
+				"layout": "Bố cục cột",
+				"column": "Cột",
+				"row": "Hàng",
+				"line": "Đường kẻ",
+				"menuItems": "Mục menu",
+				"style": "Kiểu"
+			},
+			"fields": {
+				"background": "Nền",
+				"rowBackground": "Nền của hàng",
+				"contentBackground": "Nền nội dung",
+				"textColor": "Màu chữ",
+				"width": "Chiều rộng",
+				"auto": "Tự động",
+				"fontWeight": "Độ đậm chữ",
+				"normal": "Thường",
+				"bold": "Đậm",
+				"fontSize": "Cỡ chữ",
+				"lineHeight": "Chiều cao dòng",
+				"letterSpacing": "Khoảng cách chữ",
+				"padding": "Khoảng đệm",
+				"border": "Viền",
+				"corners": "Góc bo tròn",
+				"eachSide": "Từng cạnh",
+				"eachCorner": "Từng góc",
+				"top": "Trên",
+				"right": "Phải",
+				"bottom": "Dưới",
+				"left": "Trái",
+				"topLeft": "Trên bên trái",
+				"topRight": "Trên bên phải",
+				"bottomLeft": "Dưới bên trái",
+				"bottomRight": "Dưới bên phải",
+				"align": "Căn chỉnh",
+				"alignLeft": "Trái",
+				"alignCenter": "Giữa",
+				"alignRight": "Phải",
+				"heading": "Cỡ tiêu đề mục",
+				"imageUrl": "Địa chỉ hình ảnh",
+				"altText": "Văn bản thay thế",
+				"altHint": "Hiện khi hình ảnh không tải được",
+				"direction": "Hướng",
+				"horizontal": "Cạnh nhau",
+				"vertical": "Xếp chồng",
+				"solid": "Nét liền",
+				"dotted": "Nét chấm",
+				"dashed": "Nét đứt",
+				"link": "Địa chỉ liên kết",
+				"newTab": "Mở trong thẻ mới",
+				"unsubscribe": "Liên kết hủy đăng ký",
+				"columnName": "Cột {n}",
+				"addColumn": "Thêm cột",
+				"deleteColumn": "Xóa cột",
+				"itemText": "Văn bản",
+				"itemLink": "Địa chỉ",
+				"addItem": "Thêm mục",
+				"deleteItem": "Xóa mục"
+			}
+		}
+	},
+	"contacts": {
+		"subscribers": {
+			"joinGroup": "Nhóm",
+			"tags": "Thẻ",
+			"trends": {
+				"subscriber": "Liên hệ",
+				"added": "Liên hệ mới",
+				"active": "Liên hệ theo hoạt động gần nhất"
+			},
+			"search": {
+				"emailPlaceholder": "Tìm theo email"
+			},
+			"columns": {
+				"email": "Email",
+				"lastActiveAt": "Hoạt động gần nhất",
+				"status": "Trạng thái"
+			},
+			"status": {
+				"subscribed": "Đã đăng ký",
+				"unsubscribed": "Đã hủy đăng ký",
+				"unconfirmed": "Chưa xác nhận"
+			},
+			"activeSelect": {
+				"options": {
+					"all": "Mọi hoạt động",
+					"yes": "Đang hoạt động",
+					"no": "Không hoạt động"
+				},
+				"timeOptions": {
+					"past7Days": "7 ngày qua",
+					"pastMonth": "Tháng qua",
+					"past90Days": "90 ngày qua",
+					"pastHalfYear": "6 tháng qua",
+					"pastYear": "Năm qua"
+				}
+			},
+			"actions": {
+				"setTag": "Đặt thẻ"
+			},
+			"delete": {
+				"title": "Xóa liên hệ",
+				"confirm": "Xóa {email} khỏi nhóm này? Không thể hoàn tác."
+			},
+			"batchDelete": {
+				"title": "Xóa liên hệ",
+				"confirm": "Xóa {count} liên hệ đã chọn? Không thể hoàn tác."
+			},
+			"edit": {
+				"title": "Sửa liên hệ",
+				"email": "Email",
+				"group": "Nhóm",
+				"attributes": "Thuộc tính (JSON)",
+				"statusOptions": {
+					"subscribe": "Đã đăng ký",
+					"unsubscribe": "Đã hủy đăng ký"
+				},
+				"validation": {
+					"groupRequired": "Chọn nhóm",
+					"attributes": "Thuộc tính phải là một đối tượng JSON"
+				}
+			},
+			"import": {
+				"title": "Nhập liên hệ",
+				"group": "Nhóm",
+				"data": "Liên hệ",
+				"pasteData": "Dán văn bản",
+				"uploadFile": "Tải tệp lên",
+				"overwriteLabel": "Ghi đè liên hệ đã có",
+				"overwriteDescription": "Thay thuộc tính của các địa chỉ đã có trong nhóm",
+				"subscriptionStatus": "Đăng ký",
+				"status": "Địa chỉ",
+				"subscriptionOptions": {
+					"subscribe": "Đã đăng ký",
+					"unsubscribe": "Đã hủy đăng ký"
+				},
+				"statusOptions": {
+					"confirmed": "Đã xác nhận",
+					"unconfirmed": "Chưa xác nhận"
+				},
+				"validation": {
+					"groupRequired": "Chọn ít nhất một nhóm",
+					"dataRequired": "Dán ít nhất một địa chỉ",
+					"fileRequired": "Chọn tệp CSV"
+				},
+				"pasteHint": "Mỗi dòng một địa chỉ. Thuộc tính sau dấu phẩy là không bắt buộc."
+			},
+			"batchSetTag": {
+				"title": "Đặt thẻ",
+				"labels": {
+					"tag": "Thẻ",
+					"action": "Thao tác"
+				},
+				"actions": {
+					"add": "Thêm các thẻ này",
+					"remove": "Gỡ các thẻ này"
+				}
+			},
+			"tagSelect": {
+				"manageTags": "Quản lý thẻ"
+			},
+			"loading": {
+				"importSubscribers": "Đang nhập liên hệ…",
+				"updateSubscriberGroup": "Đang cập nhật nhóm…",
+				"deleteSubscriber": "Đang xóa liên hệ…",
+				"batchSetTag": "Đang xử lý…"
+			},
+			"filters": {
+				"allGroups": "Tất cả nhóm",
+				"anyStatus": "Mọi trạng thái",
+				"tags": "Tất cả thẻ",
+				"tagsHint": "Hãy chọn nhóm trước"
+			},
+			"empty": {
+				"title": "Chưa có liên hệ nào",
+				"text": "Nhập tệp CSV hoặc để mọi người đăng ký bằng biểu mẫu của một nhóm.",
+				"noMatch": "Không có liên hệ nào khớp bộ lọc này"
+			},
+			"deleteFound": {
+				"action": "Xóa cả {count} liên hệ tìm thấy",
+				"title": "Xóa mọi liên hệ tìm thấy",
+				"confirm": "Bộ lọc hiện tại tìm thấy {count} liên hệ trên tất cả các trang. Xóa chúng? Không thể hoàn tác."
+			}
+		},
+		"group": {
+			"search": {
+				"namePlaceholder": "Tìm theo tên"
+			},
+			"columns": {
+				"name": "Tên",
+				"subscribers": "Người đăng ký",
+				"createdAt": "Ngày tạo",
+				"type": "Đăng ký"
+			},
+			"type": {
+				"doubleOptin": "Xác nhận qua email",
+				"singleOptin": "Không cần xác nhận"
+			},
+			"export": {
+				"title": "Xuất nhóm",
+				"confirm": "Xuất liên hệ của các nhóm đã chọn ({count}) dưới dạng:"
+			},
+			"form": {
+				"name": "Tên",
+				"file": "Liên hệ (không bắt buộc)",
+				"nameRequired": "Nhập tên nhóm"
+			},
+			"add": {
+				"title": "Thêm nhóm"
+			},
+			"rename": {
+				"title": "Đổi tên nhóm"
+			},
+			"delete": {
+				"title": "Xóa nhóm",
+				"confirm": "Xóa nhóm {name} và các liên hệ trong đó? Không thể hoàn tác."
+			},
+			"loading": {
+				"createGroup": "Đang tạo nhóm…",
+				"updateGroup": "Đang cập nhật nhóm…",
+				"deleteGroup": "Đang xóa nhóm…",
+				"exportGroup": "Đang xuất…",
+				"saveSettings": "Đang lưu…"
+			},
+			"actions": {
+				"rename": "Đổi tên"
+			},
+			"empty": {
+				"title": "Chưa có nhóm nào",
+				"text": "Nhóm là danh sách liên hệ mà các chiến dịch gửi đến.",
+				"noMatch": "Không có nhóm nào có tên này"
+			}
+		},
+		"settings": {
+			"title": "Cài đặt nhóm",
+			"tabs": {
+				"subscribeForm": "Biểu mẫu đăng ký",
+				"subscribeSettings": "Cài đặt đăng ký",
+				"unsubscribeSettings": "Cài đặt hủy đăng ký"
+			},
+			"subscribeForm": {
+				"separateSubscriptionPage": {
+					"title": "Trang đăng ký",
+					"description": "Hãy chia sẻ liên kết này. Nó mở một biểu mẫu có sẵn cho nhóm này."
+				},
+				"embeddableForm": {
+					"title": "Biểu mẫu cho trang web của bạn",
+					"description": "Dán đoạn mã này vào một trang web của bạn và chỉnh kiểu tùy ý."
+				}
+			},
+			"subscribeSettings": {
+				"listType": {
+					"label": "Sau khi có người đăng ký",
+					"options": {
+						"doubleOptin": "Yêu cầu xác nhận qua email (xác nhận hai bước)",
+						"singleOptin": "Thêm ngay (xác nhận một bước)"
+					}
+				},
+				"publicForm": {
+					"label": "Hiện trên trang đăng ký công khai",
+					"description": "Người truy cập /subscription/form có thể chọn nhóm này"
+				},
+				"confirmEmail": {
+					"redirectLink": "Sau khi xác nhận địa chỉ",
+					"emailContent": "Email xác nhận",
+					"text": "Yêu cầu liên hệ mới xác nhận địa chỉ của họ.",
+					"linkTip": "Thư phải chứa liên kết xác nhận:"
+				},
+				"welcomeEmail": {
+					"redirectLink": "Sau khi đăng ký",
+					"emailContent": "Email chào mừng",
+					"enabledDescription": "Gửi cho người đăng ký qua biểu mẫu hoặc API, không gửi cho liên hệ bạn nhập vào. Gửi từ {sender}.",
+					"templateVariablesTip": "Tiêu đề và nội dung có thể dùng những gì bạn biết về liên hệ:",
+					"enable": "Gửi email chào mừng"
+				},
+				"alreadySubscribed": {
+					"redirectLink": "Nếu địa chỉ đã đăng ký rồi"
+				},
+				"signUp": {
+					"title": "Đăng ký",
+					"text": "Cách mọi người tham gia nhóm này."
+				},
+				"redirects": {
+					"title": "Trang sau khi đăng ký",
+					"text": "Đưa mọi người đến các trang trên web của bạn. Nếu không có liên kết, họ sẽ thấy trang chuẩn."
+				}
+			},
+			"unsubscribeSettings": {
+				"subject": "Tiêu đề",
+				"redirectLink": "Liên kết",
+				"emailPage": "Email tạm biệt",
+				"enabledDescription": "Gửi cho người tự hủy đăng ký hoặc hủy qua API. Gửi từ {sender}.",
+				"redirectTitle": "Trang sau khi hủy đăng ký",
+				"redirectText": "Đưa mọi người đến một trang trên web của bạn. Nếu không có liên kết, họ sẽ thấy trang chuẩn.",
+				"enable": "Gửi email tạm biệt"
+			},
+			"emailSubject": "Tiêu đề",
+			"content": "Nội dung"
+		},
+		"suspend": {
+			"buttons": {
+				"scanInvalidDomains": "Quét nhóm",
+				"scanLogs": "Nhật ký quét",
+				"autoBlockFailedEmails": "Tự động chặn các địa chỉ thất bại",
+				"clear": "Xóa danh sách"
+			},
+			"search": {
+				"emailPlaceholder": "Tìm theo email"
+			},
+			"columns": {
+				"email": "Email",
+				"description": "Lý do",
+				"status": "Trạng thái",
+				"addTime": "Ngày thêm"
+			},
+			"status": {
+				"invalid": "Đã chặn",
+				"checking": "Đang theo dõi"
+			},
+			"confirm": {
+				"clear": {
+					"title": "Xóa danh sách",
+					"content": "Gỡ mọi địa chỉ khỏi danh sách này? Chúng có thể nhận thư trở lại."
+				},
+				"delete": {
+					"title": "Gỡ địa chỉ",
+					"content": "Gỡ {email} khỏi danh sách này? Địa chỉ này có thể nhận thư trở lại."
+				}
+			},
+			"scan": {
+				"title": "Quét nhóm",
+				"form": {
+					"groupRequired": "Chọn nhóm"
+				},
+				"methods": {
+					"noOperation": "Chỉ ghi vào nhật ký",
+					"addToExceptionTable": "Đưa vào danh sách tạm ngưng",
+					"deleteFromGroup": "Xóa khỏi nhóm"
+				},
+				"text": "Kiểm tra xem tên miền của từng địa chỉ có nhận được thư không.",
+				"confirm": "Quét",
+				"group": "Nhóm",
+				"method": "Địa chỉ không đến được"
+			},
+			"scanLogs": {
+				"title": "Nhật ký quét",
+				"none": "Chưa quét lần nào"
+			},
+			"api": {
+				"loading": {
+					"deleting": "Đang xóa…",
+					"scanning": "Đang quét…",
+					"clearing": "Đang dọn…",
+					"setting": "Đang đặt…"
+				}
+			},
+			"title": "Danh sách tạm ngưng",
+			"empty": {
+				"title": "Không có địa chỉ bị tạm ngưng",
+				"text": "Các địa chỉ liên tục thất bại được liệt kê ở đây và không nhận chiến dịch nữa.",
+				"noMatch": "Không có địa chỉ tạm ngưng nào khớp"
+			}
+		},
+		"tags": {
+			"addTag": "Thêm thẻ",
+			"bulkTag": "Gắn thẻ cho nhiều liên hệ",
+			"searchPlaceholder": "Tìm theo tên",
+			"columns": {
+				"name": "Tên",
+				"groupName": "Nhóm",
+				"createTime": "Ngày tạo",
+				"actions": "Thao tác"
+			},
+			"delete": {
+				"title": "Xóa thẻ",
+				"confirm": "Xóa thẻ {name}? Các liên hệ vẫn ở trong nhóm."
+			},
+			"bulk": {
+				"title": "Gắn thẻ cho nhiều liên hệ",
+				"form": {
+					"group": "Nhóm",
+					"tags": "Thẻ",
+					"emails": "Địa chỉ",
+					"action": "Ai được gắn thẻ",
+					"emailsPlaceholder": "Mỗi dòng một địa chỉ"
+				},
+				"actions": {
+					"tagThese": "Các địa chỉ này",
+					"tagExcept": "Mọi người trong nhóm trừ các địa chỉ này"
+				},
+				"validation": {
+					"tagsRequired": "Chọn ít nhất một thẻ",
+					"emailsRequired": "Nhập ít nhất một địa chỉ"
+				}
+			},
+			"form": {
+				"title": {
+					"create": "Thêm thẻ",
+					"edit": "Sửa thẻ"
+				},
+				"fields": {
+					"name": "Tên",
+					"group": "Nhóm"
+				},
+				"validation": {
+					"nameRequired": "Nhập tên thẻ",
+					"groupRequired": "Chọn nhóm"
+				}
+			},
+			"loading": {
+				"creating": "Đang tạo thẻ…",
+				"deleting": "Đang xóa thẻ…",
+				"updating": "Đang lưu thẻ…",
+				"bulkSetting": "Đang đặt thẻ…"
+			},
+			"title": "Thẻ",
+			"viewContacts": "Hiện liên hệ",
+			"empty": {
+				"title": "Chưa có thẻ nào",
+				"text": "Thẻ chia nhỏ một nhóm để chiến dịch có thể chỉ gửi đến một phần của nhóm.",
+				"noMatch": "Không có thẻ nào khớp"
+			}
+		},
+		"csv": {
+			"hint": "Tệp CSV có cột email và các thuộc tính không bắt buộc",
+			"download": "Tải tệp mẫu"
+		}
+	},
+	"domain": {
+		"addDomain": "Thêm tên miền",
+		"help": "Các tên miền bạn dùng để gửi và tình trạng sẵn sàng gửi của từng tên miền.",
+		"columns": {
+			"domain": "Tên miền",
+			"mailboxes": "Hộp thư",
+			"dedicatedIp": "IP riêng",
+			"actions": "Thao tác",
+			"dns": "DNS",
+			"certificate": "Chứng chỉ",
+			"blocklists": "Danh sách chặn",
+			"storage": "Dung lượng"
+		},
+		"ipSet": {
+			"titleWithDomain": "IP riêng cho {domain}",
+			"dedicatedIp": "IP riêng",
+			"configFile": "Cấu hình",
+			"connectionStatus": "Kết nối",
+			"warning": "Để kích hoạt kết nối, hãy chạy một lệnh trên máy chủ qua SSH. Lệnh này làm gián đoạn máy chủ thư trong chốc lát, vì vậy hãy thiết lập mọi tên miền có IP riêng trước rồi chạy một lần.",
+			"getCommand": "Lấy lệnh",
+			"fixCommandTip": "Nếu thất bại, lệnh này sẽ sửa:",
+			"command": "Lệnh",
+			"status": {
+				"applied": "Đang hoạt động",
+				"failed": "Thất bại",
+				"applying": "Đang áp dụng",
+				"pending": "Đang chờ"
+			}
+		},
+		"status": {
+			"default": "Mặc định",
+			"brand": "Có thông tin thương hiệu"
+		},
+		"actions": {
+			"dnsRecord": "Bản ghi DNS",
+			"setDefault": "Đặt làm mặc định"
+		},
+		"notSpam": {
+			"checkNow": "Kiểm tra ngay",
+			"logs": "Nhật ký",
+			"notChecked": "Chưa kiểm tra",
+			"clean": "Không bị liệt kê",
+			"listed": "Có trong {count} danh sách"
+		},
+		"blacklistDetection": {
+			"success": "Không có trong danh sách chặn nào đã biết",
+			"columns": {
+				"blacklist": "Danh sách chặn",
+				"responseIp": "Trả lời",
+				"checkTime": "Đã kiểm tra"
+			},
+			"titleWithDomain": "Kiểm tra danh sách chặn cho {domain}",
+			"result": "Kết quả",
+			"checked": "{host} ({ip}) đã được đối chiếu lúc {time} với {count} danh sách chặn.",
+			"intro": "Máy chủ thư từ chối thư từ các địa chỉ trong danh sách chặn. Việc kiểm tra mất khoảng hai phút.",
+			"logHint": "Việc kiểm tra mất khoảng hai phút. Làm mới để theo dõi."
+		},
+		"setDefault": {
+			"title": "Đặt {domain} làm mặc định?",
+			"confirm": "Thư không có tên miền gửi riêng sẽ được gửi từ tên miền mặc định."
+		},
+		"delete": {
+			"title": "Xóa tên miền",
+			"confirm": "Xóa {domain}? Tên miền này sẽ không thể gửi hoặc nhận thư nữa."
+		},
+		"waitAndCheckDomainStatus": {
+			"success": "Thông tin thương hiệu đã sẵn sàng",
+			"error": "Không đọc được thông tin thương hiệu từ trang web",
+			"loading": "Đang đọc thương hiệu từ trang web…"
+		},
+		"form": {
+			"addTitle": "Thêm tên miền",
+			"domain": "Tên miền",
+			"urlsPlacement": "https://example.com",
+			"quota": "Dung lượng cho tên miền",
+			"mailboxCount": "Giới hạn hộp thư",
+			"globalCatch": "Địa chỉ nhận tất cả",
+			"globalCatchPlaceholder": "Nhận thư gửi đến các địa chỉ không tồn tại",
+			"dedicatedIp": "IP riêng",
+			"notSet": "Chưa đặt",
+			"testConnection": "Kiểm tra kết nối",
+			"validation": {
+				"domainRequired": "Nhập tên miền",
+				"domainInputRequired": "Hãy nhập tên miền trước",
+				"dedicatedIpRequired": "Hãy nhập IP riêng trước"
+			},
+			"tips": {
+				"dnsSetup": "Tên mà máy chủ thư của bạn dùng trên internet. Sau khi thêm tên miền, bạn sẽ nhận được các bản ghi DNS tương ứng."
+			},
+			"createBrandInfo": "Thông tin thương hiệu cho mẫu AI",
+			"modelNotice": "Việc này cần một mô hình AI.",
+			"integrateImmediately": "Thiết lập mô hình",
+			"modelDescription": "Mô hình AI đọc trang web của bạn và thu thập logo, màu sắc, hình ảnh và nội dung cho mẫu email. Sau đó bạn có thể thay đổi mọi thứ.",
+			"specifyDomain": "Trang web",
+			"hostname": "Tên máy chủ thư",
+			"dedicatedIpHelp": "Chỉ cần khi máy chủ có nhiều hơn một địa chỉ IP.",
+			"more": "Địa chỉ nhận tất cả và IP riêng",
+			"createBrandFrom": "Đọc thương hiệu từ một trang web",
+			"sendOnly": "Máy chủ khác nhận thư của tên miền này",
+			"sendOnlyHelp": "Dành cho tên miền ở Google Workspace, Microsoft 365 hoặc nhà cung cấp khác. Ferropost chỉ gửi thư cho nó và không đụng đến bản ghi MX."
+		},
+		"dns": {
+			"verify": "Kiểm tra bản ghi",
+			"status": {
+				"ok": "Đã xác nhận",
+				"notSet": "Thiếu hoặc khác",
+				"optional": "Không bắt buộc"
+			},
+			"table": {
+				"recordType": "Loại",
+				"host": "Host",
+				"value": "Giá trị",
+				"mxPriority": "Độ ưu tiên"
+			},
+			"dkim": {
+				"formatLabel": "Độ dài khóa DKIM",
+				"keySize": {
+					"option2048": "2048 bit",
+					"option1024": "1024 bit"
+				}
+			},
+			"titleWithDomain": "Bản ghi DNS của {domain}",
+			"count": "Đã xác nhận {done} trên {total} bản ghi",
+			"intro": "Sao chép các bản ghi này vào cài đặt DNS của tên miền tại nhà đăng ký hoặc nhà cung cấp DNS. Thay đổi có thể mất vài giờ mới thấy được.",
+			"allSet": "Tên miền này đã sẵn sàng gửi thư.",
+			"missing": "Còn thiếu {count}",
+			"verified": "Đã xác nhận",
+			"records": {
+				"a": {
+					"title": "Địa chỉ máy chủ",
+					"help": "Trỏ tên máy chủ thư đến máy chủ này. Tại Cloudflare, hãy chọn \"DNS only\"."
+				},
+				"mx": {
+					"title": "Thư đến",
+					"help": "Cho máy chủ khác biết nơi giao thư của tên miền này. {'@'} nghĩa là chính tên miền đó."
+				},
+				"spf": {
+					"title": "SPF",
+					"help": "Liệt kê các máy chủ được phép gửi thay cho tên miền này. Mỗi tên miền chỉ có một bản ghi SPF: hãy mở rộng bản ghi đã có."
+				},
+				"dkim": {
+					"title": "DKIM",
+					"help": "Giúp người nhận kiểm tra chữ ký trên thư của bạn. Chỉ dùng khóa 1024 bit nếu nhà cung cấp từ chối khóa dài."
+				},
+				"dmarc": {
+					"title": "DMARC",
+					"help": "Cho biết cách xử lý thư không qua được SPF và DKIM. Gmail và Yahoo yêu cầu điều này với thư gửi hàng loạt."
+				},
+				"ptr": {
+					"title": "DNS ngược",
+					"help": "Hãy đặt mục này tại công ty cung cấp máy chủ hoặc địa chỉ IP, không phải trong DNS của tên miền."
+				},
+				"autoconfig": {
+					"title": "Thunderbird và ứng dụng khác",
+					"help": "Thunderbird, K-9 Mail và FairEmail tìm máy chủ bằng bản ghi này. Cần cổng 80 của máy chủ này."
+				},
+				"autodiscover": {
+					"title": "Outlook",
+					"help": "Outlook cho Windows tìm máy chủ bằng bản ghi này. Tên máy chủ thư cần có chứng chỉ hợp lệ."
+				}
+			},
+			"apps": {
+				"title": "Tự động thiết lập ứng dụng thư",
+				"help": "Với các bản ghi này, mọi người chỉ cần nhập địa chỉ và mật khẩu. Thư vẫn hoạt động khi không có chúng."
+			}
+		},
+		"ssl": {
+			"expired": "Đã hết hạn",
+			"daysLeft": "Còn {days} ngày",
+			"notSet": "Chưa đặt",
+			"cert": {
+				"brand": "Cấp bởi",
+				"domains": "Bao gồm",
+				"privateKey": "Khóa riêng",
+				"certificate": "Chứng chỉ",
+				"status": "Trạng thái"
+			},
+			"actions": {
+				"applyFree": "Lấy chứng chỉ miễn phí",
+				"save": "Lưu chứng chỉ"
+			},
+			"titleWithDomain": "Chứng chỉ cho {domain}",
+			"validUntil": "Có hiệu lực đến {date}, còn {days} ngày",
+			"free": {
+				"title": "Chứng chỉ miễn phí từ Let's Encrypt",
+				"help": "Mã hóa thư đến và đi từ máy chủ này. Bản ghi A của tên máy chủ thư phải được đặt trước, trừ khi tên miền nằm trong tài khoản Cloudflare đã kết nối."
+			},
+			"own": {
+				"title": "Chứng chỉ của riêng bạn",
+				"help": "Dán cả hai ở định dạng PEM. Đặt chứng chỉ trung gian sau chứng chỉ của tên miền."
+			}
+		},
+		"edit": {
+			"save": "Lưu thay đổi",
+			"breadcrumb": {
+				"back": "Tất cả tên miền"
+			},
+			"tabs": {
+				"domainConfiguration": "Thư",
+				"projectDetails": "Thương hiệu",
+				"companyProfile": "Công ty",
+				"styling": "Màu sắc và phông chữ",
+				"sitemap": "Liên kết",
+				"footerSettings": "Chân trang"
+			},
+			"domainConfiguration": {
+				"domainQuota": "Dung lượng cho tên miền",
+				"mailboxCount": "Giới hạn hộp thư",
+				"catchAll": "Địa chỉ nhận tất cả",
+				"dedicatedIp": "IP riêng",
+				"dedicatedIpDesc": "Thư của tên miền này đi từ địa chỉ này. Để trống nếu máy chủ chỉ có một IP.",
+				"notSet": "Chưa đặt",
+				"testConnection": "Kiểm tra kết nối",
+				"catchAllDesc": "Nhận mọi thư gửi đến các địa chỉ không tồn tại của tên miền này.",
+				"aiIntegrationWarning": "Việc này cần một mô hình AI.",
+				"integrateImmediately": "Thiết lập mô hình",
+				"aiDescription": "Mô hình AI đọc trang web của bạn và thu thập logo, màu sắc, hình ảnh và nội dung cho mẫu email. Sau đó bạn có thể thay đổi mọi thứ.",
+				"specifyDomain": "Trang web",
+				"createNow": "Đọc trang web",
+				"brandInfo": "Thông tin thương hiệu",
+				"fillDomain": "Nhập địa chỉ trang web",
+				"fillValidDomain": "Nhập địa chỉ trang web hợp lệ, như https://example.com",
+				"validation": {
+					"setDedicatedIpFirst": "Hãy nhập IP riêng trước",
+					"limits": "Dung lượng và giới hạn hộp thư phải lớn hơn 0"
+				},
+				"api": {
+					"testingConnection": "Đang kiểm tra kết nối…"
+				},
+				"serverTitle": "Máy chủ gửi",
+				"serverHelp": "Tên và địa chỉ mà tên miền này dùng để gửi. Hãy kiểm tra lại bản ghi DNS sau khi thay đổi.",
+				"limitsTitle": "Hộp thư",
+				"limitsHelp": "Tên miền này được lưu bao nhiêu và ai nhận thư không có hộp thư.",
+				"useBrand": "Dùng cho mẫu AI"
+			},
+			"projectDetails": {
+				"title": "Về thương hiệu",
+				"projectName": "Tên thương hiệu",
+				"description": "Mô tả",
+				"brandLogos": "Logo",
+				"logoSystemDesc": "Hình ảnh dùng ở đầu trang và chân trang của mẫu.",
+				"primaryLogo": "Logo chính",
+				"primaryLogoDesc": "Nằm ngang, cho đầu trang",
+				"secondaryLogo": "Logo thứ hai",
+				"secondaryLogoDesc": "Phiên bản xếp dọc",
+				"favicon": "Favicon",
+				"faviconDesc": "Biểu tượng thẻ trình duyệt",
+				"loadingFailed": "Không tải được",
+				"knowledgeBase": "Tệp kiến thức",
+				"newFile": "Thêm tệp",
+				"newKnowledgeFile": "Thêm tệp kiến thức",
+				"fileName": "Tên",
+				"sureDel": "Xóa {name}? AI sẽ không dùng được tệp này nữa.",
+				"help": "Những gì AI biết về thương hiệu khi viết mẫu.",
+				"upload": "Tải lên",
+				"knowledgeHelp": "Thông tin AI có thể dùng, như sản phẩm, giá cả hoặc điều khoản.",
+				"noFiles": "Chưa có tệp nào",
+				"updated": "Cập nhật {time}",
+				"editKnowledgeFile": "Sửa tệp kiến thức",
+				"content": "Nội dung (Markdown)",
+				"deleteTitle": "Xóa tệp"
+			},
+			"companyProfile": {
+				"title": "Công ty",
+				"legalCompanyName": "Tên pháp lý",
+				"website": "Trang web",
+				"additionalInfo": "Thông tin thêm về công ty",
+				"contactInfo": "Liên lạc",
+				"contactEmail": "Email",
+				"phoneNumber": "Điện thoại",
+				"supportUrl": "Trang hỗ trợ",
+				"help": "Dùng cho thông tin người gửi trong mẫu.",
+				"contactHelp": "Cách người nhận liên lạc với bạn."
+			},
+			"styling": {
+				"colorPalette": "Màu sắc",
+				"accentColor": "Màu nhấn",
+				"textColor": "Văn bản",
+				"pageBackground": "Nền trang",
+				"containerBackground": "Nền nội dung",
+				"linkFooterColor": "Liên kết chân trang",
+				"linkSocialColor": "Liên kết mạng xã hội",
+				"typography": "Phông chữ",
+				"headingFont": "Tiêu đề mục",
+				"bodyFont": "Văn bản",
+				"previewText": "Trăm năm trong cõi người ta, chữ tài chữ mệnh khéo là ghét nhau",
+				"colorHelp": "Giá trị hex dùng trong mẫu AI.",
+				"fontHelp": "Chương trình thư chỉ hiện các phông chữ mà người đọc có. Hãy dùng phông phổ biến và thêm phông dự phòng, như Georgia, serif."
+			},
+			"sitemap": {
+				"title": "Liên kết trang web",
+				"addLink": "Thêm liên kết",
+				"help": "Các trang trên web của bạn mà mẫu có thể liên kết đến.",
+				"empty": "Chưa có liên kết nào",
+				"linkTitle": "Tiêu đề",
+				"linkPath": "Đường dẫn"
+			},
+			"footerSettings": {
+				"title": "Chân trang",
+				"copyrightText": "Bản quyền",
+				"help": "Các dòng cuối của mỗi mẫu.",
+				"disclaimer": "Miễn trừ trách nhiệm"
+			},
+			"common": {
+				"noBrandInfo": "Hãy tạo thông tin thương hiệu trong thẻ Thư trước",
+				"saving": "Đang lưu…",
+				"notFound": "Tên miền {domain} không tồn tại"
+			}
+		},
+		"api": {
+			"loading": {
+				"creating": "Đang thêm tên miền…",
+				"updating": "Đang lưu tên miền…",
+				"deleting": "Đang xóa tên miền…",
+				"settingSSL": "Đang lưu chứng chỉ…",
+				"refreshingDns": "Đang kiểm tra bản ghi DNS…",
+				"applyingCert": "Đang yêu cầu chứng chỉ…",
+				"settingDefault": "Đang lưu…",
+				"settingBrandInfo": "Đang đọc trang web…",
+				"testingConnection": "Đang kiểm tra kết nối…",
+				"detecting": "Đang bắt đầu kiểm tra…"
+			}
+		},
+		"mailboxLimit": "Tối đa {count} hộp thư, mặc định mỗi hộp {size}",
+		"empty": {
+			"title": "Chưa có tên miền nào",
+			"text": "Thêm tên miền bạn muốn dùng để gửi. Sau đó bạn sẽ nhận được các bản ghi DNS cần đặt."
+		},
+		"cloudflare": {
+			"title": "Tên miền tại Cloudflare",
+			"intro": "Các bản ghi còn thiếu có thể được đặt giúp bạn tại đó. Bạn sẽ xem từng thay đổi trước.",
+			"show": "Đặt tại Cloudflare",
+			"notConnected": "Cloudflare chưa được kết nối. Quản trị viên làm việc này một lần trong phần cài đặt, mục \"Địa chỉ và chứng chỉ\".",
+			"connect": "Kết nối Cloudflare",
+			"otherAccount": "Tài khoản Cloudflare đã kết nối không có tên miền này, hoặc token API của nó không bao gồm tên miền này.",
+			"nothing": "Cloudflare đã có đủ các bản ghi này. Có thể mất vài phút để chúng hiện ở đây.",
+			"pending": "Cloudflare vẫn đang chờ tên miền này dùng máy chủ tên của họ. Các bản ghi chỉ có hiệu lực sau đó.",
+			"review": "Các bản ghi có dấu \"Thêm\" hoặc \"Thay đổi\" sẽ được lưu tại Cloudflare. Những bản ghi khác giữ nguyên.",
+			"applied": "Bản ghi đã lưu sẽ hiện sau vài phút. Khi đó hãy kiểm tra lại các bản ghi.",
+			"apply": "Lưu {count} tại Cloudflare",
+			"now": "Hiện tại: {value}",
+			"states": {
+				"add": "Thêm",
+				"change": "Thay đổi",
+				"manual": "Không thay đổi",
+				"saved": "Đã lưu",
+				"failed": "Bị từ chối"
+			},
+			"reasons": {
+				"other_zone": "Tên này thuộc một tên miền khác. Hãy đặt nó ở đó.",
+				"alias": "Tên này là một bí danh (CNAME). Hãy gỡ bí danh trước hoặc chọn tên máy chủ thư khác.",
+				"several": "Có nhiều bản ghi cùng loại này. Hãy giữ lại một rồi thử lại.",
+				"other_mail": "Một dịch vụ khác nhận thư của tên miền này. Để nhận thư ở đây, hãy tự thay các bản ghi MX, hoặc tắt việc nhận thư cho tên miền này."
+			}
+		}
+	},
+	"mailbox": {
+		"created": {
+			"title": "Thông tin đăng nhập của các hộp thư mới",
+			"once": "Hãy lưu các mật khẩu này ngay: chúng sẽ không hiện lại. Mật khẩu bị quên chỉ có thể được thay trong mục \"Sửa\".",
+			"download": "Tải xuống"
+		},
+		"actions": {
+			"add": "Thêm hộp thư",
+			"batchAdd": "Thêm nhiều hộp thư",
+			"batchDelete": "Xóa hộp thư",
+			"exportAll": "Xuất",
+			"copyLogin": "Sao chép tài khoản"
+		},
+		"search": {
+			"usernamePlaceholder": "Tìm địa chỉ"
+		},
+		"domain": {
+			"selectPlaceholder": "Chọn tên miền"
+		},
+		"columns": {
+			"username": "Địa chỉ",
+			"type": "Loại",
+			"status": "Đang hoạt động",
+			"storage": "Dung lượng"
+		},
+		"userType": {
+			"admin": "Quản trị viên",
+			"general": "Người dùng"
+		},
+		"form": {
+			"addTitle": "Thêm hộp thư",
+			"editTitle": "Sửa hộp thư",
+			"batchAddTitle": "Thêm nhiều hộp thư",
+			"exportTitle": "Xuất hộp thư",
+			"importTitle": "Nhập hộp thư",
+			"emailAddress": "Địa chỉ",
+			"password": "Mật khẩu",
+			"passwordPlaceholder": "Ít nhất 8 ký tự",
+			"passwordKeep": "Để trống để giữ mật khẩu hiện tại",
+			"quota": "Dung lượng",
+			"userType": "Loại",
+			"status": "Đang hoạt động",
+			"domain": "Tên miền",
+			"prefix": "Tên bắt đầu bằng",
+			"count": "Số lượng",
+			"importHelp": "Tệp CSV có cột username (địa chỉ đầy đủ) và, nếu muốn, password, full_name và quota tính bằng byte. Hộp thư không có mật khẩu sẽ nhận mật khẩu ngẫu nhiên.",
+			"displayName": "Tên hiển thị",
+			"limitStorage": "Giới hạn dung lượng",
+			"format": "Định dạng",
+			"prefixHelp": "Tiếp theo là một số và hai chữ cái, ví dụ user1ab."
+		},
+		"validation": {
+			"emailRequired": "Nhập địa chỉ và chọn tên miền",
+			"passwordLength": "Mật khẩu phải có ít nhất 8 ký tự",
+			"passwordFormat": "Dùng ít nhất một chữ hoa, một chữ thường và một chữ số",
+			"domainRequired": "Chọn tên miền",
+			"prefixRequired": "Nhập phần đầu của tên",
+			"countRequired": "Nhập số lượng",
+			"fileRequired": "Chọn tệp",
+			"nameRequired": "Nhập tên",
+			"quotaRequired": "Nhập giới hạn lớn hơn 0"
+		},
+		"delete": {
+			"title": "Xóa hộp thư",
+			"confirm": "Xóa {name}? Thư vẫn ở trên máy chủ, nhưng hộp thư mới có địa chỉ này sẽ không thấy chúng.",
+			"batchConfirm": "Xóa {count} hộp thư? Thư vẫn ở trên máy chủ, nhưng các hộp thư mới có địa chỉ này sẽ không thấy chúng."
+		},
+		"loginInfo": {
+			"template": "Thư trên web: {webmail}\nTên đăng nhập: {username}\nThư đến: IMAP, {mx}, cổng 993, SSL/TLS (POP3: cổng 995)\nThư đi: SMTP, {mx}, cổng 465, SSL/TLS\niPhone, iPad và Mac: mở {apple} trong Safari để thiết lập Mail"
+		},
+		"api": {
+			"loading": {
+				"creating": "Đang thêm…",
+				"updating": "Đang lưu…",
+				"deleting": "Đang xóa…",
+				"exporting": "Đang xuất…",
+				"importing": "Đang nhập…"
+			}
+		},
+		"empty": {
+			"title": "Chưa có hộp thư nào",
+			"text": "Thêm hộp thư để gửi và nhận thư bằng một trong các tên miền của bạn.",
+			"noMatch": "Không có hộp thư nào khớp"
+		},
+		"noLimit": "không giới hạn"
+	},
+	"smtp": {
+		"title": "Máy chủ chuyển tiếp SMTP",
+		"description": "Gửi thư của các tên miền đã chọn qua một nhà cung cấp khác thay vì trực tiếp từ máy chủ này.",
+		"providers": {
+			"custom": "Máy chủ SMTP khác"
+		},
+		"delete": {
+			"title": "Xóa máy chủ chuyển tiếp",
+			"confirm": "Xóa {name}? Các tên miền của nó sẽ lại gửi trực tiếp từ máy chủ này."
+		},
+		"card": {
+			"domain": "Tên miền gửi",
+			"server": "Máy chủ",
+			"username": "Tên đăng nhập",
+			"dnsUpdateRequired": "Cập nhật SPF"
+		},
+		"form": {
+			"addTitle": "Thêm máy chủ chuyển tiếp",
+			"editTitle": "Sửa máy chủ chuyển tiếp",
+			"remark": "Tên",
+			"domain": "Tên miền gửi",
+			"server": "Máy chủ",
+			"port": "Cổng",
+			"username": "Tên đăng nhập",
+			"password": "Mật khẩu",
+			"authMethod": "Xác thực",
+			"advancedFeatures": "Nâng cao",
+			"testConnection": "Kiểm tra kết nối",
+			"bind": "(đang dùng ở máy chủ chuyển tiếp khác)",
+			"skipTlsVerify": "Chấp nhận chứng chỉ máy chủ không kiểm tra được",
+			"validation": {
+				"nameRequired": "Nhập tên",
+				"serverRequired": "Nhập máy chủ",
+				"portRequired": "Nhập cổng"
+			},
+			"domainHelp": "Thư của các tên miền này đi qua máy chủ chuyển tiếp. Mỗi tên miền chỉ dùng được một máy chủ chuyển tiếp.",
+			"authAutomatic": "Tự động",
+			"heloName": "Tên HELO"
+		},
+		"status": {
+			"online": "Đã kết nối",
+			"offline": "Chưa kết nối",
+			"disabled": "Tắt"
+		},
+		"api": {
+			"loading": {
+				"adding": "Đang thêm máy chủ chuyển tiếp…",
+				"editing": "Đang lưu máy chủ chuyển tiếp…",
+				"testing": "Đang kiểm tra kết nối…",
+				"deleting": "Đang xóa máy chủ chuyển tiếp…"
+			}
+		},
+		"add": "Thêm máy chủ chuyển tiếp",
+		"empty": {
+			"title": "Chưa có máy chủ chuyển tiếp nào",
+			"text": "Thư đi trực tiếp từ máy chủ này. Thêm máy chủ chuyển tiếp để gửi qua Gmail, Mailgun, AWS SES, SendGrid, Brevo, Resend, Postmark hoặc máy chủ SMTP khác."
+		},
+		"columns": {
+			"name": "Tên",
+			"connection": "Kết nối",
+			"active": "Đang hoạt động"
+		},
+		"dns": {
+			"title": "Bản ghi SPF cho máy chủ chuyển tiếp này",
+			"help": "Người nhận chỉ chấp nhận thư từ máy chủ chuyển tiếp nếu bản ghi SPF của tên miền gửi cho phép. Hãy thay bản ghi SPF của từng tên miền bằng giá trị dưới đây.",
+			"recordHelp": "Giữ lại các dịch vụ khác đã có trong bản ghi."
+		},
+		"ses": {
+			"title": "Thư trả lại và khiếu nại",
+			"help": "Amazon SES có thể báo cho máy chủ này biết địa chỉ nào không tồn tại và ai đã báo thư của bạn là thư rác. Khi đó các chiến dịch sẽ bỏ qua những địa chỉ này, nhờ vậy giữ được uy tín gửi thư của bạn. Chúng nằm trong danh sách tạm ngưng ở mục Liên hệ.",
+			"connected": "Đã kết nối với Amazon",
+			"notConnected": "Chưa kết nối",
+			"counts": "30 ngày qua: {bounces} thư trả lại, {complaints} khiếu nại.",
+			"last": "Gần nhất: {time}.",
+			"stepTopic": "Trong Amazon SNS, ở cùng khu vực với SES, hãy tạo một chủ đề (topic) loại Standard.",
+			"stepSubscribe": "Trong chủ đề đó, tạo một đăng ký với giao thức HTTPS và địa chỉ này. Để \"Raw message delivery\" ở trạng thái tắt. Máy chủ này sẽ tự xác nhận.",
+			"address": "Địa chỉ cho Amazon",
+			"stepIdentity": "Trong Amazon SES, mở tên miền của bạn ở Identities, rồi Notifications, và chọn chủ đề cho thông báo thư trả lại và khiếu nại.",
+			"certificate": "Amazon phải truy cập được địa chỉ này từ internet. Địa chỉ cần có chứng chỉ hợp lệ, không phải tự ký."
+		}
+	},
+	"settings": {
+		"service": {
+			"tips": "Ctrl+F để tìm, Ctrl+H để thay thế, Ctrl+S để lưu. Khởi động lại dịch vụ để dùng cấu hình mới.",
+			"editTitle": "Cấu hình {name}",
+			"openRspamd": "Mở Rspamd",
+			"columns": {
+				"name": "Dịch vụ",
+				"status": "Trạng thái",
+				"details": "Chi tiết"
+			},
+			"status": {
+				"running": "Đang chạy",
+				"stopped": "Đã dừng"
+			},
+			"restart": {
+				"title": "Khởi động lại dịch vụ",
+				"confirm": "Khởi động lại {name}? Dịch vụ sẽ không dùng được trong vài giây."
+			},
+			"empty": {
+				"title": "Không tìm thấy dịch vụ nào",
+				"text": "Ferropost không liệt kê được các container. Hãy kiểm tra xem Docker có đang chạy trên máy chủ không."
+			}
+		},
+		"bcc": {
+			"add": "Thêm quy tắc BCC",
+			"edit": "Sửa quy tắc BCC",
+			"needCopy": "Hộp thư hoặc tên miền",
+			"copyTo": "Bản sao gửi đến",
+			"type": "Thư được sao chép",
+			"status": "Trạng thái",
+			"active": "Đang hoạt động",
+			"inactive": "Tắt",
+			"types": {
+				"sender": "Thư gửi đi",
+				"recipient": "Thư nhận được"
+			},
+			"delete": {
+				"title": "Xóa quy tắc BCC",
+				"content": "Thư của {address} sẽ không còn được sao chép đến {goto}."
+			},
+			"placeholders": {
+				"needCopy": "vd. banhang{'@'}example.com hoặc example.com",
+				"copyTo": "vd. luutru{'@'}example.com"
+			},
+			"validation": {
+				"address": "Nhập địa chỉ email hoặc tên miền",
+				"goto": "Nhập địa chỉ email"
+			},
+			"empty": {
+				"title": "Chưa có quy tắc BCC nào",
+				"text": "Quy tắc gửi một bản sao ẩn của mọi thư từ một hộp thư hoặc tên miền đến địa chỉ khác, chẳng hạn nơi lưu trữ."
+			},
+			"loading": {
+				"adding": "Đang thêm quy tắc…",
+				"saving": "Đang lưu quy tắc…",
+				"deleting": "Đang xóa quy tắc…"
+			}
+		},
+		"forward": {
+			"add": "Thêm chuyển tiếp",
+			"edit": "Sửa chuyển tiếp",
+			"columns": {
+				"address": "Thư gửi đến",
+				"goto": "Chuyển đến",
+				"created": "Ngày tạo",
+				"modified": "Đã đổi",
+				"status": "Đang hoạt động"
+			},
+			"form": {
+				"status": "Đang hoạt động",
+				"forwardedUsers": "Thư gửi đến",
+				"forwardedUsersPlaceholder": "vd. lienhe{'@'}example.com",
+				"receivingUser": "Chuyển đến",
+				"receivingUserPlaceholder": "Mỗi dòng một địa chỉ email",
+				"severalHint": "Mỗi dòng một địa chỉ. Tất cả chuyển tiếp đến cùng những người nhận."
+			},
+			"validation": {
+				"address": "Nhập địa chỉ cần chuyển tiếp",
+				"goto": "Nhập ít nhất một địa chỉ"
+			},
+			"empty": {
+				"title": "Chưa có chuyển tiếp nào",
+				"text": "Thư gửi đến một địa chỉ của bạn có thể chuyển sang các hộp thư khác, ở đây hoặc nơi khác."
+			},
+			"delete": {
+				"title": "Xóa chuyển tiếp",
+				"content": "Thư gửi đến {address} sẽ không còn được chuyển tiếp."
+			},
+			"loading": {
+				"adding": "Đang thêm chuyển tiếp…",
+				"editing": "Đang lưu chuyển tiếp…",
+				"deleting": "Đang xóa chuyển tiếp…"
+			}
+		},
+		"common": {
+			"groups": {
+				"security": "Đăng nhập và truy cập",
+				"network": "Địa chỉ và chứng chỉ",
+				"system": "Máy chủ",
+				"alerts": "Cảnh báo danh sách chặn"
+			},
+			"loadFailed": "Không tải được cài đặt",
+			"tryAgain": "Thử lại",
+			"runOnServer": "Chạy lệnh này trên máy chủ để áp dụng:",
+			"security": {
+				"username": "Tên đăng nhập",
+				"usernameHelp": "Tên mà quản trị viên dùng để đăng nhập.",
+				"usernameRule": "4 đến 32 chữ cái, chữ số hoặc dấu gạch dưới",
+				"password": "Mật khẩu",
+				"passwordHelp": "Mật khẩu mới sẽ đăng xuất bạn ở mọi nơi. Hãy đăng nhập lại bằng mật khẩu mới.",
+				"newPassword": "Mật khẩu mới",
+				"confirmPassword": "Nhập lại mật khẩu mới",
+				"changePassword": "Đổi mật khẩu",
+				"passwordStrength": "Độ mạnh mật khẩu: {level}",
+				"passwordMismatch": "Hai mật khẩu không khớp",
+				"strength": {
+					"weak": "yếu",
+					"medium": "trung bình",
+					"strong": "mạnh"
+				},
+				"path": "Đường dẫn đăng nhập",
+				"pathHelp": "Trang đăng nhập chỉ mở ở đường dẫn này, vì vậy hãy chọn đường dẫn khó đoán.",
+				"pathPlaceholder": "vd. admin-abc123",
+				"pathRule": "Chữ cái, chữ số, dấu gạch ngang và gạch dưới"
+			},
+			"network": {
+				"domain": "Địa chỉ bảng điều khiển",
+				"domainHelp": "Tên máy mà bảng điều khiển này và máy chủ thư sử dụng. Cần có bản ghi A trỏ đến máy chủ này.",
+				"domainPlaceholder": "vd. mail.example.com",
+				"ssl": "Chứng chỉ",
+				"sslHelp": "Trình duyệt và chương trình thư dùng nó để kiểm tra rằng chúng đang nói chuyện với máy chủ này.",
+				"certValid": "Có hiệu lực đến {time}, còn {days} ngày",
+				"certExpired": "Hết hạn lúc {time}",
+				"certMissing": "Chưa cài chứng chỉ hợp lệ",
+				"requestCert": "Yêu cầu chứng chỉ miễn phí",
+				"ownCert": "Dùng chứng chỉ của bạn",
+				"saveCert": "Lưu chứng chỉ",
+				"sslCert": "Chứng chỉ (PEM)",
+				"sslKey": "Khóa riêng (PEM)",
+				"keyHelp": "Khóa hiện tại không bao giờ được hiển thị. Hãy dán khóa đi cùng chứng chỉ ở trên.",
+				"requestTitle": "Yêu cầu chứng chỉ miễn phí",
+				"requestText": "Let's Encrypt sẽ cấp chứng chỉ khi bản ghi DNS này tồn tại:",
+				"request": "Yêu cầu chứng chỉ",
+				"recordType": "Loại",
+				"recordHost": "Host",
+				"recordValue": "Giá trị"
+			},
+			"system": {
+				"port": "Cổng HTTPS",
+				"portHelp": "Cổng mà bảng điều khiển này lắng nghe.",
+				"timezone": "Múi giờ",
+				"timezoneHelp": "Dùng cho lịch gửi, số liệu và nhật ký."
+			},
+			"ipWhitelist": {
+				"title": "Danh sách IP được phép",
+				"description": "Chỉ các địa chỉ trong danh sách mới mở được bảng điều khiển. Nếu bạn tự khóa mình, hãy chạy {command} trên máy chủ.",
+				"switch": "Chỉ cho phép địa chỉ trong danh sách",
+				"add": "Thêm",
+				"clear": "Gỡ tất cả",
+				"empty": "Chưa có địa chỉ nào. Hãy thêm địa chỉ của bạn trước.",
+				"placeholder": "Địa chỉ hoặc dải IP, vd. 203.0.113.0/24",
+				"confirm": {
+					"deleteTitle": "Gỡ địa chỉ",
+					"deleteContent": "{ip} sẽ không mở được bảng điều khiển nữa khi danh sách đang bật.",
+					"enableTitle": "Bật danh sách",
+					"enableContent": "Mọi địa chỉ không có trong danh sách sẽ mất quyền truy cập bảng điều khiển.",
+					"disableTitle": "Tắt danh sách",
+					"disableContent": "Có thể mở lại bảng điều khiển từ mọi địa chỉ.",
+					"clearTitle": "Gỡ mọi địa chỉ",
+					"clearContent": "Danh sách sẽ được làm trống và tắt. Có thể mở lại bảng điều khiển từ mọi địa chỉ."
+				}
+			},
+			"proxy": {
+				"title": "Địa chỉ công khai",
+				"description": "Nếu có proxy ngược đứng trước bảng điều khiển, hãy nhập địa chỉ của nó. Các liên kết đăng ký, hủy đăng ký và theo dõi sẽ dùng địa chỉ này.",
+				"formatTip": "Liên kết giờ bắt đầu bằng {url}",
+				"placeholder": "vd. https://mail.example.com",
+				"reset": "Gỡ",
+				"resetConfirm": {
+					"title": "Gỡ địa chỉ công khai",
+					"content": "Liên kết sẽ lại dùng địa chỉ của bảng điều khiển."
+				}
+			},
+			"api": {
+				"title": "API",
+				"description": "Chương trình khác có thể dùng mọi thứ mà bảng điều khiển làm được. Token cho toàn quyền truy cập, vì vậy hãy giữ bí mật.",
+				"enableApi": "Công khai tài liệu API",
+				"apiDocUrl": "Tệp OpenAPI",
+				"swaggerUrl": "Tài liệu",
+				"token": "Token",
+				"noToken": "Chỉ quản trị viên thấy token",
+				"confirm": {
+					"enable": "Công khai tài liệu API",
+					"disable": "Ẩn tài liệu API",
+					"enableContent": "Ai mở được địa chỉ của bảng điều khiển đều đọc được tài liệu.",
+					"disableContent": "Các địa chỉ của tài liệu sẽ ngừng hoạt động."
+				},
+				"expires": "Có hiệu lực đến {date}",
+				"expired": "Token này đã hết hạn ngày {date}. Các chương trình dùng nó không còn quyền truy cập.",
+				"endsSoon": "Sắp hết hạn: các chương trình dùng nó sẽ mất quyền truy cập sau {date}",
+				"never": "Token này không bao giờ hết hạn. Hãy tạo token mới có ngày kết thúc.",
+				"renew": "Tạo token mới",
+				"renewContent": "Token hiện tại ngừng hoạt động ngay. Các chương trình dùng nó cần token mới.",
+				"validFor": "Hiệu lực trong",
+				"forever": "Không có ngày kết thúc"
+			},
+			"alerts": {
+				"scan": "Kiểm tra hằng ngày",
+				"scanHelp": "Tìm tên miền và địa chỉ IP của bạn trong các danh sách chặn công khai.",
+				"scanSwitch": "Kiểm tra tự động",
+				"enableTitle": "Bật kiểm tra",
+				"enableContent": "Tên miền và địa chỉ IP của bạn được tìm trong các danh sách chặn công khai mỗi ngày.",
+				"disableTitle": "Tắt kiểm tra",
+				"disableContent": "Bạn sẽ không còn được báo khi tên miền hoặc địa chỉ IP bị liệt kê.",
+				"mail": "Cảnh báo qua email",
+				"mailHelp": "Gửi email khi một tên miền hoặc địa chỉ IP bị liệt kê. Hãy dùng hộp thư ở máy chủ khác, vì máy chủ của bạn lúc đó có thể đang bị chặn.",
+				"mailSwitch": "Gửi cảnh báo",
+				"configure": "Thiết lập người gửi",
+				"dialog": {
+					"title": "Email cảnh báo",
+					"name": "Tên người gửi",
+					"senderEmail": "Địa chỉ người gửi",
+					"smtpPassword": "Mật khẩu",
+					"passwordKeep": "Để trống để giữ giá trị đã lưu",
+					"smtpServer": "Máy chủ SMTP",
+					"port": "Cổng",
+					"recipients": "Gửi cảnh báo đến",
+					"recipientsPlaceholder": "Mỗi dòng một địa chỉ email",
+					"test": "Khi lưu, một thư thử sẽ được gửi đến các địa chỉ này."
+				}
+			},
+			"retention": {
+				"title": "Nhật ký của dịch vụ thư",
+				"help": "Thời gian giữ tệp nhật ký của các dịch vụ thư. Sau khi thay đổi, hãy chạy {command} trên máy chủ.",
+				"day": "ngày"
+			},
+			"statistics": {
+				"title": "Số liệu",
+				"help": "Dữ liệu giao thư, mở thư và bấm liên kết cũ hơn mức này sẽ bị xóa mỗi ngày. Khi đó báo cáo của các chiến dịch cũ hơn không còn kết quả.",
+				"days": "{n} ngày",
+				"years": "{n} năm",
+				"year": "1 năm",
+				"forever": "Giữ tất cả"
+			},
+			"twoStep": {
+				"title": "Đăng nhập hai bước",
+				"help": "Sau mật khẩu, yêu cầu thêm mã từ ứng dụng trên điện thoại, nhờ đó chỉ có mật khẩu bị đánh cắp là chưa đủ.",
+				"on": "Bật",
+				"off": "Tắt",
+				"setUp": "Thiết lập",
+				"turnOn": "Bật lên",
+				"turnOff": "Tắt đi",
+				"next": "Tiếp",
+				"recoveryLeft": "Số mã khôi phục còn lại: {count}",
+				"password": "Mật khẩu hiện tại của bạn",
+				"scan": "Quét hình này bằng ứng dụng xác thực, rồi nhập mã mà ứng dụng hiển thị.",
+				"qr": "Mã QR cho ứng dụng xác thực",
+				"secret": "Hoặc nhập khóa này vào ứng dụng:",
+				"code": "Mã từ ứng dụng",
+				"codeOrRecovery": "Mã từ ứng dụng hoặc mã khôi phục",
+				"recoveryOnce": "Hãy giữ các mã khôi phục này ở nơi an toàn, chúng chỉ hiện lúc này. Mỗi mã cho bạn đăng nhập một lần nếu mất điện thoại.",
+				"saved": "Tôi đã lưu chúng"
+			},
+			"cleanup": {
+				"title": "Thư cũ",
+				"help": "Mỗi ngày một lần, xóa thư nằm quá lâu trong các thư mục này ở mọi hộp thư. Các thư mục khác không bị ảnh hưởng.",
+				"trash_days": "Thùng rác",
+				"junk_days": "Thư rác",
+				"days": "Sau {n} ngày",
+				"never": "Không bao giờ xóa",
+				"confirmTitle": "Xóa thư cũ",
+				"confirm": "Thư đã cũ hơn mức này sẽ bị xóa vĩnh viễn ở mọi hộp thư trong vòng một ngày."
+			},
+			"cloudflare": {
+				"title": "Cloudflare",
+				"help": "Dành cho tên miền có DNS tại Cloudflare. Các bản ghi thư được đặt chỉ bằng một lần bấm, và chứng chỉ miễn phí hoạt động không cần cổng 80.",
+				"connected": "Đã kết nối",
+				"disconnect": "Ngắt kết nối",
+				"disconnectContent": "Các bản ghi DNS giữ nguyên. Chứng chỉ sẽ lại được yêu cầu qua cổng 80.",
+				"token": "Token API",
+				"connect": "Kết nối",
+				"hint": "Token cần quyền Zone Read và DNS Edit cho các tên miền của bạn.",
+				"create": "Tạo token tại Cloudflare"
+			}
+		},
+		"api": {
+			"loading": {
+				"restarting": "Đang khởi động lại dịch vụ…",
+				"saving": "Đang lưu cấu hình…",
+				"setting": "Đang lưu…",
+				"settingSSL": "Đang cài chứng chỉ…",
+				"applyingCert": "Đang yêu cầu chứng chỉ…",
+				"adding": "Đang thêm…",
+				"deleting": "Đang gỡ…",
+				"clearing": "Đang gỡ…"
+			}
+		},
+		"aiModel": {
+			"addProvider": "Thêm nhà cung cấp",
+			"removeProvider": "Gỡ nhà cung cấp",
+			"removeProviderText": "{name} và các mô hình của nó sẽ bị gỡ.",
+			"empty": {
+				"title": "Chưa có nhà cung cấp AI nào",
+				"text": "Thêm một nhà cung cấp cùng địa chỉ và khóa API để viết mẫu bằng AskAI."
+			},
+			"enabled": "Bật",
+			"disabled": "Tắt",
+			"use": "Dùng {name}",
+			"modelId": "ID mô hình",
+			"modelAlias": "Tên hiển thị",
+			"modelFeature": "Khả năng",
+			"capability": {
+				"llm": "Văn bản",
+				"vision": "Nhận hình ảnh",
+				"tools": "Công cụ",
+				"textToImage": "Tạo hình ảnh"
+			},
+			"contentLength": "Độ dài ngữ cảnh (token)",
+			"supplierTitle": "Tên",
+			"supplierName": "Mã định danh",
+			"supplierNameHelp": "Chữ cái, chữ số, dấu chấm, gạch ngang và gạch dưới",
+			"aPIKey": "Khóa API",
+			"apiPath": "URL gốc",
+			"check": "Kiểm tra kết nối",
+			"getKey": "Cách lấy khóa API",
+			"undo": "Hoàn tác thay đổi",
+			"example": "vd. {url}",
+			"model": "Mô hình",
+			"byDefault": "Được đọc từ nhà cung cấp khi dùng lần đầu. Có thể tự thêm mô hình khác.",
+			"addModel": "Thêm mô hình",
+			"removeModel": "Gỡ mô hình",
+			"removeModelText": "{name} sẽ không chọn được trong AskAI nữa.",
+			"noModels": "Chưa có mô hình nào. Hãy lưu khóa API trước hoặc tự thêm một mô hình.",
+			"required": "Trường này là bắt buộc",
+			"loading": {
+				"testing": "Đang kiểm tra kết nối…"
+			}
+		},
+		"webhooks": {
+			"add": "Thêm webhook",
+			"edit": "Sửa webhook",
+			"name": "Tên",
+			"namePlaceholder": "CRM",
+			"url": "Địa chỉ",
+			"urlPlaceholder": "https://example.com/ferropost",
+			"events": "Báo về",
+			"active": "Bật",
+			"secret": "Khóa bí mật",
+			"secretHint": "Hệ thống của bạn kiểm tra chữ ký trên mỗi yêu cầu bằng khóa bí mật này.",
+			"status": "Trạng thái",
+			"waiting": "{count} đang chờ",
+			"states": {
+				"off": "Tắt",
+				"failing": "Không trả lời",
+				"ok": "Đang hoạt động",
+				"unused": "Chưa gửi gì"
+			},
+			"lastSuccess": "Lần chấp nhận gần nhất {time}",
+			"empty": {
+				"title": "Không có webhook nào",
+				"text": "Webhook báo cho hệ thống khác, như CRM, khi một thư được mở, bị trả lại hoặc vừa đến."
+			},
+			"delete": {
+				"title": "Xóa webhook",
+				"content": "Xóa \"{name}\"? Các sự kiện còn chờ nó sẽ bị bỏ."
+			},
+			"validation": {
+				"name": "Nhập tên",
+				"url": "Nhập địa chỉ bắt đầu bằng http:// hoặc https://",
+				"events": "Chọn ít nhất một sự kiện"
+			},
+			"loading": {
+				"saving": "Đang lưu…",
+				"deleting": "Đang xóa…",
+				"testing": "Đang gửi thử…"
+			},
+			"names": {
+				"mail_delivered": "Thư đã giao",
+				"mail_bounced": "Thư bị trả lại",
+				"mail_received": "Hộp thư nhận được thư",
+				"mail_opened": "Thư được mở",
+				"mail_clicked": "Liên kết được bấm",
+				"mail_complained": "Khiếu nại thư rác (Amazon SES)",
+				"contact_subscribed": "Liên hệ đăng ký",
+				"contact_unsubscribed": "Liên hệ hủy đăng ký",
+				"server_blocklisted": "Máy chủ bị đưa vào danh sách chặn"
+			}
+		},
+		"users": {
+			"add": "Thêm người dùng",
+			"edit": "Sửa người dùng",
+			"username": "Tên đăng nhập",
+			"password": "Mật khẩu",
+			"newPassword": "Mật khẩu mới",
+			"passwordHint": "Ít nhất 8 ký tự",
+			"passwordKeep": "Để trống để giữ mật khẩu hiện tại",
+			"role": "Vai trò",
+			"active": "Được đăng nhập",
+			"status": "Trạng thái",
+			"twoStep": "Đăng nhập hai bước",
+			"lastLogin": "Lần đăng nhập gần nhất",
+			"never": "Chưa bao giờ",
+			"on": "Bật",
+			"off": "Tắt",
+			"main": "Quản trị viên chính. Thay đổi tài khoản này trong mục \"Chung\".",
+			"you": "Là bạn. Hãy đổi mật khẩu trong tài khoản của bạn ở góc trên bên phải.",
+			"otherRole": "Khác",
+			"roles": {
+				"admin": "Quản trị viên",
+				"marketing": "Tiếp thị",
+				"mail_server": "Máy chủ thư",
+				"viewer": "Người xem"
+			},
+			"roleHelp": {
+				"admin": "Mọi thứ, gồm cả cài đặt và người dùng",
+				"marketing": "Chiến dịch, mẫu, liên hệ và API gửi thư",
+				"mail_server": "Tên miền, hộp thư, chuyển tiếp và máy chủ chuyển tiếp SMTP",
+				"viewer": "Xem chiến dịch, liên hệ và số liệu, không thay đổi gì"
+			},
+			"delete": {
+				"title": "Xóa người dùng",
+				"content": "Xóa \"{name}\"? Người này sẽ bị đăng xuất ngay. Chiến dịch và liên hệ vẫn còn."
+			},
+			"twoStepOff": {
+				"action": "Tắt đăng nhập hai bước",
+				"title": "Tắt đăng nhập hai bước",
+				"content": "Tắt cho \"{name}\"? Chỉ làm vậy khi bạn chắc chắn người đó đã mất điện thoại: sau đó chỉ cần mật khẩu là đủ."
+			},
+			"validation": {
+				"username": "4 đến 32 chữ cái, chữ số hoặc dấu gạch dưới",
+				"password": "Ít nhất 8 ký tự",
+				"role": "Chọn vai trò"
+			},
+			"loading": {
+				"saving": "Đang lưu…",
+				"deleting": "Đang xóa…"
+			}
+		}
+	},
+	"logs": {
+		"table": {
+			"columns": {
+				"username": "Người dùng",
+				"type": "Khu vực",
+				"operatingTime": "Thời gian",
+				"details": "Chuyện gì đã xảy ra"
+			}
+		},
+		"filter": {
+			"all": "Mọi khu vực"
+		},
+		"search": {
+			"placeholder": "Tìm văn bản hoặc địa chỉ IP"
+		},
+		"empty": {
+			"title": "Không tìm thấy hoạt động nào",
+			"text": "Các lần đăng nhập và thay đổi trong bảng điều khiển được liệt kê ở đây."
+		},
+		"error": {
+			"description": "Những dòng mới nhất do lõi Ferropost ghi, gồm cả cảnh báo và lỗi."
+		}
+	},
+	"api": {
+		"title": "API gửi thư",
+		"searchPlaceholder": "Tìm theo tên",
+		"refreshData": "Làm mới",
+		"createNew": "Thêm khóa API",
+		"statusOptions": {
+			"all": "Mọi trạng thái",
+			"active": "Đang hoạt động",
+			"inactive": "Tắt"
+		},
+		"columns": {
+			"apiName": "Tên",
+			"apiKey": "Khóa",
+			"sendCount": "Đã gửi",
+			"openRate": "Đã mở",
+			"clickRate": "Đã bấm",
+			"bounceRate": "Bị trả lại",
+			"status": "Trạng thái"
+		},
+		"statusLabels": {
+			"active": "Đang hoạt động",
+			"inactive": "Tắt"
+		},
+		"confirmDelete": {
+			"title": "Xóa {apiName}",
+			"content": "Xóa khóa API này? Phần mềm dùng nó sẽ không gửi thư được nữa."
+		},
+		"overview": {
+			"totalSend": "Đã gửi",
+			"avgOpenRate": "Đã mở",
+			"avgClickRate": "Đã bấm",
+			"avgBounceRate": "Bị trả lại"
+		},
+		"form": {
+			"apiName": "Tên",
+			"status": "Đang hoạt động",
+			"ipWhitelist": "Địa chỉ IP được phép",
+			"apiNamePlaceholder": "Ví dụ: Cửa hàng trực tuyến",
+			"ipWhitelistPlaceholder": "Cách nhau bằng dấu phẩy; để trống là cho phép tất cả",
+			"advancedFeatures": "Tùy chọn khác",
+			"validation": {
+				"apiNameRequired": "Nhập tên",
+				"addresserRequired": "Chọn người gửi",
+				"templateRequired": "Chọn mẫu"
+			},
+			"title": {
+				"edit": "Sửa khóa API",
+				"add": "Thêm khóa API"
+			},
+			"group": {
+				"label": "Nhóm cho người nhận mới",
+				"tip": "Người nhận được thêm vào nhóm này. Nếu không chọn, một nhóm mới sẽ được tạo cho khóa này."
+			},
+			"statusTip": "Có thể gửi thư bằng khóa này"
+		},
+		"loading": {
+			"creating": "Đang tạo…",
+			"updating": "Đang lưu…",
+			"deleting": "Đang xóa…"
+		},
+		"empty": {
+			"title": "Chưa có khóa API nào",
+			"text": "Khóa API cho phép phần mềm của bạn gửi từng email riêng, như biên lai và thư đặt lại mật khẩu.",
+			"noMatch": "Không có khóa API nào khớp"
+		},
+		"test": {
+			"title": "Thử khóa API",
+			"text": "Nhập một địa chỉ rồi chạy lệnh trong terminal. Lệnh sẽ gửi một email.",
+			"command": "Lệnh",
+			"own": "Thêm \"subject\", \"html\" hoặc \"reply_to\" vào lệnh gọi để dùng thay cho tiêu đề và mẫu của khóa. Cả hai đều dùng được các biến của mẫu. Để gửi tệp, hãy thêm \"attachments\", mỗi tệp có \"filename\" và \"content\" của tệp ở dạng base64."
+		}
+	},
+	"received": {
+		"from": "Từ",
+		"to": "Đến",
+		"cc": "Cc",
+		"replyTo": "Trả lời đến",
+		"subject": "Tiêu đề",
+		"mailbox": "Hộp thư",
+		"size": "Kích thước",
+		"time": "Đã nhận",
+		"noSubject": "(không có tiêu đề)",
+		"allMailboxes": "Tất cả hộp thư",
+		"search": "Tìm người gửi hoặc tiêu đề",
+		"searched": "Đã tìm trong {count} thư mới nhất",
+		"downloading": "Đang tải xuống…",
+		"imagesBlocked": "Hình ảnh từ internet không được tải: chúng báo cho người gửi biết thư đã được mở.",
+		"folders": {
+			"all": "Hộp thư đến và thư rác",
+			"inbox": "Hộp thư đến",
+			"junk": "Thư rác"
+		},
+		"tabs": {
+			"html": "Nội dung thư",
+			"text": "Văn bản thuần",
+			"headers": "Phần đầu thư"
+		},
+		"empty": {
+			"title": "Không có thư",
+			"text": "Thư đến các hộp thư của bạn hiện ở đây. Đọc ở đây không đánh dấu thư là đã đọc."
+		}
+	}
+}

@@ -1,6 +1,6 @@
 <template>
 	<div class="provider-table">
-		<n-data-table :columns="columns" :data="tableData" :max-height="320"> </n-data-table>
+		<n-data-table :columns="columns" :data="tableData"> </n-data-table>
 	</div>
 </template>
 
@@ -26,7 +26,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	{
 		key: 'mail_provider',
 		title: t('overview.provider.mailProvider'),
-		minWidth: 130,
+		className: 'provider-name',
 		render: row => providerName(row.mail_provider) || otherName(row.mail_provider),
 	},
 	{
@@ -65,9 +65,26 @@ const columns = ref<DataTableColumns<MailProvider>>([
 </script>
 
 <style lang="scss" scoped>
+.provider-table {
+	max-height: 360px;
+	overflow: auto;
+}
+
 .provider-table :deep(.n-data-table-td),
 .provider-table :deep(.n-data-table-th) {
-	padding-inline: 8px;
+	padding-inline: 6px;
 	white-space: nowrap;
+}
+
+.provider-table :deep(.n-data-table-th) {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+
+.provider-table :deep(.provider-name) {
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: normal;
 }
 </style>

@@ -62,10 +62,10 @@ describe('GlobalStore', () => {
     it('keeps to the languages the console is translated into', async () => {
       const store = useGlobalStore()
       mockGetLanguages.mockResolvedValue({
-        current_language: 'tr',
+        current_language: 'xx',
         available_languages: [
           { cn: 'English', name: 'en' },
-          { cn: 'Turkish', name: 'tr' },
+          { cn: 'Unknown', name: 'xx' },
         ],
       })
 

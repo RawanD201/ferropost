@@ -192,7 +192,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
 		key: 'error_count',
 		title: t('market.task.columns.failed'),
 		align: 'right',
-		width: 66,
+		width: 106,
 		render: row =>
 			row.error_count > 0 ? (
 				<NButton
@@ -230,7 +230,7 @@ const columns = computed<DataTableColumns<Task>>(() => [
 		key: 'actions',
 		align: 'right',
 		fixed: 'right',
-		width: 166,
+		width: 184,
 		render: row => <BtRowActions actions={getActions(row)} />,
 	},
 ])

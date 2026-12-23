@@ -21,7 +21,7 @@
 				</bt-search>
 			</template>
 			<template #table>
-				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="820">
+				<n-data-table v-bind="tableProps" :columns="columns" :scroll-x="860">
 					<template #empty>
 						<bt-table-help
 							v-if="!tableProps.loading"
@@ -160,7 +160,7 @@ const columns: DataTableColumns<MailBox> = [
 	{
 		key: 'status',
 		title: t('mailbox.columns.status'),
-		width: 90,
+		width: 130,
 		render: row => (
 			<NSwitch
 				value={row.active}

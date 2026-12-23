@@ -17,6 +17,30 @@
       "google": "ja",
       "title": "日本語",
       "cn": "日本語"
+    },
+    {
+      "name": "de",
+      "google": "de",
+      "title": "Deutsch",
+      "cn": "Deutsch"
+    },
+    {
+      "name": "pt",
+      "google": "pt-br",
+      "title": "Português (Brasil)",
+      "cn": "Português (Brasil)"
+    },
+    {
+      "name": "tr",
+      "google": "tr",
+      "title": "Türkçe",
+      "cn": "Türkçe"
+    },
+    {
+      "name": "vi",
+      "google": "vi",
+      "title": "Tiếng Việt",
+      "cn": "Tiếng Việt"
     }
   ]
 }
