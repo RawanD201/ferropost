@@ -113,7 +113,7 @@ pub async fn update(pg: &PgPool, id: i32, changes: &GroupChanges<'_>, now: i32) 
 }
 
 /// Deletes a group with its contacts, its tags and every tag assignment of
-/// those, atomically. Returns the group's name, or `None` when it did not
+/// those, atomically. Its automatic series stop. Returns the group's name, or `None` when it did not
 /// exist.
 pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<String>> {
     let mut tx = pg.begin().await?;
@@ -127,6 +127,7 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<String>> {
         return Ok(None);
     };
     for sql in [
+        "UPDATE automations SET active = FALSE WHERE group_id = $1",
         "DELETE FROM bm_contact_tags
           WHERE contact_id IN (SELECT id FROM bm_contacts WHERE group_id = $1)
              OR tag_id IN (SELECT id FROM bm_tags WHERE group_id = $1)",

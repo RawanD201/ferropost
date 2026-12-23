@@ -385,5 +385,22 @@
     "0912dd7c451e90ad480e9e2c0eb6351a": "{} không phải là hộp thư mà máy chủ này có thể gửi từ đó",
     "4b024404198d9dbaf0a5332f94e62835": "Thư đang được sao chép vào hộp thư này rồi",
     "e921c51a7e7b6cb25dcd95264bcfe7f5": "Đã bắt đầu sao chép",
-    "fcc5ca18a27f7a9ac274e61172d2be7f": "Đã dừng sao chép"
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Đã dừng sao chép",
+    "9a6b51963a59082169ab6a9a622620ed": "Email này thuộc một chuỗi tự động. Hãy sửa ở đó",
+    "5f605147272a8d119e8841e1dcae96cd": "Chuỗi không còn tồn tại",
+    "6e2897fab663c169f9dd99fac985a5ec": "Một chuỗi cần ít nhất một email",
+    "03f384954964b92cc479b178eada3f35": "Một thẻ của chuỗi không thuộc nhóm của chuỗi",
+    "61c086dd2b4e3bd5888ce4da8723f720": "Người khác vừa thay đổi chuỗi. Hãy mở lại",
+    "66be0fc84191157d9cd60c5796e73b5e": "Đang có người trong chuỗi nên không thể đổi nhóm",
+    "e3c2b9e1cea76dcc6483d4aa29c90dba": "Đã lưu chuỗi",
+    "ba91751d9858f0d7c341d0198029ab28": "Đã bắt đầu chuỗi",
+    "27ecf908e0313d8762cc153e8fd5a6cb": "Đã tạm dừng chuỗi",
+    "0fa2e6f48009fd7909c25ac47cc7fedc": "Đã xóa chuỗi",
+    "3b1b68101754a1fa3cdad75622256dcf": "Nhóm của chuỗi đã bị xóa",
+    "9bc7a321eb1baae089b92c688a18a0d2": "Thẻ bắt đầu chuỗi đã bị xóa",
+    "219c825ea98ce6844544e684a63caaad": "Mẫu không còn tồn tại",
+    "26e1970a666ac9f4653d3bfdacdf6b3a": "{} không có hộp thư, hoặc hộp thư được nhập mà không có mật khẩu máy chủ dùng được",
+    "3453cbe91ca319b09a61b814de83c8a1": "Máy chủ thư không trả lời",
+    "3f47f946968b746238129813297cd1fc": "Máy chủ thư hiện từ chối mọi email",
+    "b46289cf221c837a62d48561f398731d": "Quá nhiều email liên tiếp không gửi được"
 }

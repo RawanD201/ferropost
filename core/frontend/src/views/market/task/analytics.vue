@@ -157,7 +157,9 @@ const getDetails = async () => {
 }
 
 const handleBack = () => {
-	router.push('/market/task')
+	// The mail of a series goes back to it
+	const series = getNumber(route.query.series || '0')
+	router.push(series ? `/series/${series}` : '/market/task')
 }
 
 const [FailModal, failModalApi] = useModal({

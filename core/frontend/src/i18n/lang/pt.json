@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "Visão geral",
 			"market": "E-mail marketing",
+			"series": "Séries de e-mails",
 			"template": "Modelos",
 			"sendApi": "API de envio",
 			"contacts": "Contatos",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "Nenhum e-mail",
 			"text": "Os e-mails que chegam às suas caixas aparecem aqui. Ler aqui não os marca como lidos."
+		}
+	},
+	"series": {
+		"add": "Adicionar série",
+		"search": "Buscar pelo nome",
+		"empty": {
+			"title": "Nenhuma série de e-mails ainda",
+			"text": "E-mails que saem sozinhos, um depois do outro, para todos que entram em um grupo ou recebem uma tag.",
+			"noMatch": "Nenhuma série com este nome"
+		},
+		"groupDeleted": "Grupo excluído",
+		"columns": {
+			"name": "Nome",
+			"group": "Grupo",
+			"mails": "E-mails",
+			"running": "Na série",
+			"done": "Concluíram",
+			"left": "Saíram antes"
+		},
+		"state": {
+			"active": "Ativa",
+			"paused": "Pausada",
+			"stopped": "Parou"
+		},
+		"start": {
+			"action": "Iniciar",
+			"title": "Iniciar “{name}”",
+			"joined": "A partir de agora, todos que entrarem no grupo passam pela série, também quem você adicionar ou importar.",
+			"tagged": "A partir de agora, todos do grupo que receberem a tag passam pela série.",
+			"existing": {
+				"joined": "Também quem já está no grupo",
+				"tagged": "Também quem já tem a tag"
+			},
+			"existingHint": "Essas pessoas também recebem o primeiro e-mail. Em um grupo grande, são muitos e-mails de uma vez."
+		},
+		"pause": {
+			"title": "Pausar “{name}”?",
+			"text": "Enquanto estiver pausada, nenhum e-mail sai e ninguém novo entra. Quem está na série mantém o lugar."
+		},
+		"delete": {
+			"title": "Excluir série",
+			"text": "Excluir “{name}”? Os resultados também são excluídos, e quem está nela não recebe mais e-mails."
+		},
+		"edit": {
+			"editTitle": "Editar série",
+			"namePlaceholder": "Boas-vindas aos novos assinantes",
+			"start": "Início",
+			"startsOn": "Começa quando alguém",
+			"joined": "entra no grupo",
+			"tagged": "recebe uma tag",
+			"tagPlaceholder": "Escolha uma tag",
+			"once": "Cada pessoa passa pela série só uma vez. Quem cancela a inscrição não recebe mais e-mails.",
+			"sender": "Remetente",
+			"branchHint": "Para enviar e-mails diferentes a quem abriu e a quem não abriu um e-mail, adicione dois e-mails seguidos: um para “abriu” e outro para “não abriu”, sem tempo de espera."
+		},
+		"step": {
+			"add": "Adicionar e-mail",
+			"untitled": "Ainda sem assunto",
+			"up": "Mover para cima",
+			"down": "Mover para baixo",
+			"waitStart": "Espera após o início",
+			"wait": "Espera após a etapa anterior",
+			"who": "Quem recebe",
+			"whichMail": "Escolha um e-mail",
+			"templatePlaceholder": "Escolha um modelo"
+		},
+		"only": {
+			"everyone": "Todos",
+			"opened": "Quem abriu um e-mail",
+			"not_opened": "Quem não abriu um e-mail",
+			"clicked": "Quem clicou em um link de um e-mail",
+			"not_clicked": "Quem não clicou em um link de um e-mail",
+			"tagged": "Quem tem uma tag",
+			"not_tagged": "Quem não tem uma tag"
+		},
+		"problem": {
+			"name": "Digite um nome",
+			"sender": "Escolha um remetente",
+			"subject": "Digite um assunto",
+			"template": "Escolha um modelo",
+			"about": "Escolha um e-mail anterior",
+			"tag": "Escolha uma tag"
+		},
+		"results": {
+			"action": "Resultados",
+			"stopped": "A série parou sozinha",
+			"leftHint": "Cancelou a inscrição, foi bloqueado ou removido do grupo",
+			"people": "Pessoas",
+			"after": "Espera: {time}",
+			"atOnce": "Na hora",
+			"mail": "e-mail {number}",
+			"waiting": "Esperando",
+			"sent": "Enviados"
+		},
+		"people": {
+			"empty": "Ninguém aqui ainda",
+			"all": "Todos",
+			"entered": "Início",
+			"next": "Próximo e-mail",
+			"due": "Previsto"
+		},
+		"api": {
+			"saving": "Salvando..."
 		}
 	}
 }

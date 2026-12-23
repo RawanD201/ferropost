@@ -47,6 +47,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Webhooks that tell your other systems about opens, clicks, bounces, incoming mail and more ([guide](docs/WEBHOOKS.md))
 - A list of who received, opened, clicked or bounced each campaign, with CSV export
 - An hourly sending limit per campaign, spread evenly over the hour
+- Email series that run by themselves: mails sent one after another to everyone who joins a group or gets a tag, with waiting times, and different mails for who opened, clicked or has a tag
 - Campaigns sent from several mailboxes in turn, with their own reply address and attachments
 - IP warmup that limits how much a new sending address sends
 

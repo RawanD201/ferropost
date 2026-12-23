@@ -45,6 +45,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `maillog` | Follows `logs/postfix/mail.log` with a file cursor stored in the same transaction as the rows (exactly once; finishes the rotated file, `mail-<date>.log`, which stays uncompressed for a day; on an older install it starts where that one stopped). Copies local deliveries every minute with a one-hour overlap. |
 | `warmup` | Hourly (and at start-up): re-scores each sending IP in warmup and each of its eight provider groups from delivery, bounce, open, click and complaint data, then moves the warmup period and progress along. One aggregate query per score; a lock keeps a pass from running twice. |
 | `campaigns` | Sends campaigns from the `recipient_info` queue (claims with `SKIP LOCKED`, each submission recorded as it finishes, claims released after a restart), one worker per due campaign, one sender process at a time. Refreshes each campaign's delivery counts every minute, large ones less often (a second per thousand recipients, at most 15 minutes). Pausing and changing the speed act on this sender. |
+| `automations` | Takes people through automatic email series: whose next step is due goes into the queue of that step's mail, which `campaigns` sends. |
 | `api_mail` | Sends mail queued through the send API (`api_mail_logs`) continuously, woken as soon as the API queues mail, with the same claim-and-settle queue as campaigns. |
 | `mailboxes` | At start-up lower-cases addresses and, once per install, writes missing `maildirsize` files, and logs mailboxes with a `+` in the name, which get no mail. Hourly: reads every `maildirsize` into `used_quota` and the domain totals, and mails 90%/95% quota alerts (once a day per level, across restarts). Daily, when the console turned it on: has Dovecot delete the mail that was in Trash or Junk longer than the chosen days. |
 | `relay` | At start-up runs a one-off `main.cf` migration for older installs (their marker file) and writes the relays to Postfix. Every 5 minutes tests each active relay's connection and login; the console shows the result. Every 5 minutes also retries a Postfix update that failed. |
@@ -66,6 +67,7 @@ Every job runs unless `FERROPOST_RUST_JOBS` names only some of them
 | `/api/contact/group/*` (all 12 routes) | Create, import, export, update, delete, list, all, info, merge and counts. Create-and-import is one transaction; imports are one statement each and skip or overwrite duplicates; list counts subscribers in one query; export adds Excel; `info` fills unset subscription settings with the built-in defaults. |
 | `/api/contact/*` (all 10 routes) | `delete_filtered` deletes what a filter finds, if the number is still the one the console showed. Edits and moves keep the rows (tags, history) of groups an address stays in; deletes remove tag assignments; bulk tagging is one statement; the trend no longer skips months. |
 | `/api/email_template/*` (all 8 routes) | Unique names decided by the constraint; `copy` picks the next free `_bak` name; deleting a missing template is a 404; the content check ignores void elements such as `<br>`. |
+| `/api/automation/*` (6 routes) | Automatic email series: list, find (steps with their results), people, save, start or pause, delete. |
 | `/api/batch_mail/task/*` (13 routes), `/api/batch_mail/tracking/*` (2) | Campaigns: create, update, delete, list, find, pause, resume, speed, test mail, spam score (rspamd's `/checkv2`, without the rules about the delivery itself), send counts, stats, delivery logs. The `campaigns` job (above) sends them. |
 | `/api/login`, `/api/aapanel/sso`, `/api/logout`, `/api/refresh-token`, `/api/get_validate_code` | Signing in and out. Tokens carry a session ID, so logout ends the whole session. |
 | `/api/abnormal_recipient/*` (all 8 routes) | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
@@ -446,6 +448,14 @@ so mail is never lost or sent twice.
   joins the main network at `<IPV4_NETWORK>.100`.
 - **Configuration editor:** a saved `main.cf`, `dovecot.conf` or `rspamd.conf`
   is checked by its service and put back when it fails. Ten backups are kept.
+- **Email series:** each step's mail is a campaign (`email_tasks.add_type` 2)
+  that never completes and is hidden from the campaign list, so tracking,
+  unsubscribing, warmup and results work as for campaigns. Database triggers
+  (migration 0015) put people in, so every way into a group counts; everyone
+  goes through a series once. A step whose condition does not match is passed
+  at once, which makes branches out of a plain list. The next wait starts when
+  the mail before it left the queue. A mail that cannot be sent (no mailbox, no
+  template) pauses its series, which keeps the reason.
 - **Copied mail** is read over IMAP, always encrypted, and written straight into
   the maildir with its date and flags. Nothing changes on the other server.
   The place reached in each folder is kept (table `mail_copy_folders`), so a

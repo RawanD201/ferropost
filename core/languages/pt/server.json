@@ -385,5 +385,22 @@
     "0912dd7c451e90ad480e9e2c0eb6351a": "{} não é uma caixa de e-mail de onde este servidor possa enviar",
     "4b024404198d9dbaf0a5332f94e62835": "Já há e-mails sendo copiados para esta caixa",
     "e921c51a7e7b6cb25dcd95264bcfe7f5": "Cópia iniciada",
-    "fcc5ca18a27f7a9ac274e61172d2be7f": "Cópia parada"
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Cópia parada",
+    "9a6b51963a59082169ab6a9a622620ed": "Este e-mail pertence a uma série automática. Altere-o lá",
+    "5f605147272a8d119e8841e1dcae96cd": "A série não existe mais",
+    "6e2897fab663c169f9dd99fac985a5ec": "Uma série precisa de pelo menos um e-mail",
+    "03f384954964b92cc479b178eada3f35": "Uma tag da série não pertence ao grupo dela",
+    "61c086dd2b4e3bd5888ce4da8723f720": "Outra pessoa alterou a série nesse meio tempo. Abra-a de novo",
+    "66be0fc84191157d9cd60c5796e73b5e": "Há pessoas na série, por isso o grupo não pode ser alterado",
+    "e3c2b9e1cea76dcc6483d4aa29c90dba": "Série salva",
+    "ba91751d9858f0d7c341d0198029ab28": "Série iniciada",
+    "27ecf908e0313d8762cc153e8fd5a6cb": "Série pausada",
+    "0fa2e6f48009fd7909c25ac47cc7fedc": "Série excluída",
+    "3b1b68101754a1fa3cdad75622256dcf": "O grupo da série foi excluído",
+    "9bc7a321eb1baae089b92c688a18a0d2": "A tag que inicia a série foi excluída",
+    "219c825ea98ce6844544e684a63caaad": "O modelo não existe mais",
+    "26e1970a666ac9f4653d3bfdacdf6b3a": "{} não tem caixa de e-mail, ou ela foi importada sem uma senha que o servidor possa usar",
+    "3453cbe91ca319b09a61b814de83c8a1": "O servidor de e-mail não responde",
+    "3f47f946968b746238129813297cd1fc": "O servidor de e-mail está recusando todos os e-mails no momento",
+    "b46289cf221c837a62d48561f398731d": "Muitos e-mails seguidos não puderam ser enviados"
 }

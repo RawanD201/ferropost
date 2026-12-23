@@ -385,5 +385,22 @@
     "0912dd7c451e90ad480e9e2c0eb6351a": "{} ist kein Postfach, von dem dieser Server senden kann",
     "4b024404198d9dbaf0a5332f94e62835": "In dieses Postfach werden bereits E-Mails kopiert",
     "e921c51a7e7b6cb25dcd95264bcfe7f5": "Kopieren gestartet",
-    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopieren gestoppt"
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopieren gestoppt",
+    "9a6b51963a59082169ab6a9a622620ed": "Diese E-Mail gehört zu einer automatischen Serie. Ändern Sie sie dort",
+    "5f605147272a8d119e8841e1dcae96cd": "Die Serie gibt es nicht mehr",
+    "6e2897fab663c169f9dd99fac985a5ec": "Eine Serie braucht mindestens eine E-Mail",
+    "03f384954964b92cc479b178eada3f35": "Ein Tag der Serie gehört nicht zu ihrer Gruppe",
+    "61c086dd2b4e3bd5888ce4da8723f720": "Jemand anderes hat die Serie inzwischen geändert. Öffnen Sie sie erneut",
+    "66be0fc84191157d9cd60c5796e73b5e": "Es sind Personen in der Serie, daher kann ihre Gruppe nicht geändert werden",
+    "e3c2b9e1cea76dcc6483d4aa29c90dba": "Serie gespeichert",
+    "ba91751d9858f0d7c341d0198029ab28": "Serie gestartet",
+    "27ecf908e0313d8762cc153e8fd5a6cb": "Serie pausiert",
+    "0fa2e6f48009fd7909c25ac47cc7fedc": "Serie gelöscht",
+    "3b1b68101754a1fa3cdad75622256dcf": "Die Gruppe der Serie wurde gelöscht",
+    "9bc7a321eb1baae089b92c688a18a0d2": "Das Tag, das die Serie startet, wurde gelöscht",
+    "219c825ea98ce6844544e684a63caaad": "Die Vorlage gibt es nicht mehr",
+    "26e1970a666ac9f4653d3bfdacdf6b3a": "{} hat kein Postfach oder eines, das ohne ein für den Server nutzbares Passwort importiert wurde",
+    "3453cbe91ca319b09a61b814de83c8a1": "Der Mailserver antwortet nicht",
+    "3f47f946968b746238129813297cd1fc": "Der Mailserver lehnt derzeit jede E-Mail ab",
+    "b46289cf221c837a62d48561f398731d": "Zu viele E-Mails nacheinander konnten nicht gesendet werden"
 }

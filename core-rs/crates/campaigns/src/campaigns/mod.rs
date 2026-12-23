@@ -346,8 +346,13 @@ async fn mailer_for(state: &AppState, task: &Task, address: &str) -> Result<Opti
 }
 
 async fn halt(pg: &PgPool, task_id: i32, why: &str) -> Result<()> {
-    tracing::warn!(task_id, "campaign paused: {why}");
-    store::halt(pg, task_id).await
+    halt_about(pg, task_id, why, "").await
+}
+
+/// Pauses the campaign; `about` takes the place of `{}` in the reason.
+async fn halt_about(pg: &PgPool, task_id: i32, why: &str, about: &str) -> Result<()> {
+    tracing::warn!(task_id, about, "campaign paused: {why}");
+    store::halt(pg, task_id, why, about).await
 }
 
 async fn run(
@@ -385,7 +390,7 @@ async fn run(
             continue;
         }
         let Some(template) = ferropost_store::templates::get(pg, task.template_id).await? else {
-            return halt(pg, task_id, "its template no longer exists").await;
+            return halt(pg, task_id, "The template no longer exists").await;
         };
         let concurrency = task.concurrency();
         let current = match senders.take().filter(|s| s.serve(&task)) {
@@ -393,10 +398,9 @@ async fn run(
             None => match senders_for(state, &task).await? {
                 Ok(new) => new,
                 Err(address) => {
-                    let why = format!(
-                        "{address} has no mailbox, or one imported without a password the server can use"
-                    );
-                    return halt(pg, task_id, &why).await;
+                    let why =
+                        "{} has no mailbox, or one imported without a password the server can use";
+                    return halt_about(pg, task_id, why, &address).await;
                 }
             },
         };
@@ -424,7 +428,7 @@ async fn run(
                 health.note(joined);
             }
             if since.elapsed() > DOWN_LIMIT {
-                return halt(pg, task_id, "the mail server does not answer").await;
+                return halt(pg, task_id, "The mail server does not answer").await;
             }
             let mut stop = shutdown.clone();
             tokio::select! {
@@ -448,7 +452,7 @@ async fn run(
                 .refusing
                 .is_some_and(|since| since.elapsed() > DOWN_LIMIT)
             {
-                return halt(pg, task_id, "the mail server refuses every message for now").await;
+                return halt(pg, task_id, "The mail server refuses every mail for now").await;
             }
             tracing::warn!(
                 task_id,
@@ -496,7 +500,7 @@ async fn run(
                 continue;
             }
             if health.failures >= CIRCUIT_BREAKER {
-                return halt(pg, task_id, "too many submissions failed in a row").await;
+                return halt(pg, task_id, "Too many mails in a row could not be sent").await;
             }
             let left = store::remaining(pg, task_id, now).await?;
             if left.finished() {
@@ -562,7 +566,7 @@ async fn run(
                 break;
             }
             if health.failures >= CIRCUIT_BREAKER {
-                return halt(pg, task_id, "too many submissions failed in a row").await;
+                return halt(pg, task_id, "Too many mails in a row could not be sent").await;
             }
             if let Some(ip) = &warmup_ip {
                 let provider = warmup_group(&email);

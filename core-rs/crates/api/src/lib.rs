@@ -29,7 +29,7 @@ pub use ferropost_app::{
 // AskAI (its crawler is a job the server starts; its images are served here).
 pub use ferropost_askai::askai;
 // The sender and the send API's queue, started as jobs by the server.
-pub use ferropost_campaigns::{api_mail, campaigns};
+pub use ferropost_campaigns::{api_mail, automations, campaigns};
 
 // The mail server's modules (jobs the server starts, and what settings,
 // sign-in and the start-up work use).

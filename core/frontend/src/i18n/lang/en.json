@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "Overview",
 			"market": "Email marketing",
+			"series": "Email series",
 			"template": "Templates",
 			"sendApi": "Send API",
 			"contacts": "Contacts",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "No mail",
 			"text": "Mail that arrives in your mailboxes shows here. Reading it here does not mark it as read."
+		}
+	},
+	"series": {
+		"add": "Add series",
+		"search": "Search by name",
+		"empty": {
+			"title": "No email series yet",
+			"text": "Mails that go out by themselves, one after another, to everyone who joins a group or gets a tag.",
+			"noMatch": "No series with this name"
+		},
+		"groupDeleted": "Group deleted",
+		"columns": {
+			"name": "Name",
+			"group": "Group",
+			"mails": "Mails",
+			"running": "In the series",
+			"done": "Finished",
+			"left": "Left early"
+		},
+		"state": {
+			"active": "Running",
+			"paused": "Paused",
+			"stopped": "Stopped"
+		},
+		"start": {
+			"action": "Start",
+			"title": "Start “{name}”",
+			"joined": "From now on, everyone who joins the group goes through the series, also people you add or import.",
+			"tagged": "From now on, everyone in the group who gets the tag goes through the series.",
+			"existing": {
+				"joined": "Also people who are in the group already",
+				"tagged": "Also people who have the tag already"
+			},
+			"existingHint": "They get the first mail too. For a large group that is a lot of mail at once."
+		},
+		"pause": {
+			"title": "Pause “{name}”?",
+			"text": "No mails go out while it is paused, and nobody new enters. People in the series keep their place."
+		},
+		"delete": {
+			"title": "Delete series",
+			"text": "Delete “{name}”? Its results are deleted too, and people in it get no more mails."
+		},
+		"edit": {
+			"editTitle": "Edit series",
+			"namePlaceholder": "Welcome new subscribers",
+			"start": "Start",
+			"startsOn": "Starts when someone",
+			"joined": "joins the group",
+			"tagged": "gets a tag",
+			"tagPlaceholder": "Choose a tag",
+			"once": "Everyone goes through a series only once. Who unsubscribes gets no more mails.",
+			"sender": "Sender",
+			"branchHint": "To send different mails to people who opened a mail and people who did not, add two mails in a row: one for “opened”, one for “did not open” with no waiting time."
+		},
+		"step": {
+			"add": "Add mail",
+			"untitled": "No subject yet",
+			"up": "Move up",
+			"down": "Move down",
+			"waitStart": "Wait after the start",
+			"wait": "Wait after the step before",
+			"who": "Who gets it",
+			"whichMail": "Choose a mail",
+			"templatePlaceholder": "Choose a template"
+		},
+		"only": {
+			"everyone": "Everyone",
+			"opened": "Who opened a mail",
+			"not_opened": "Who did not open a mail",
+			"clicked": "Who clicked a link in a mail",
+			"not_clicked": "Who did not click a link in a mail",
+			"tagged": "Who has a tag",
+			"not_tagged": "Who does not have a tag"
+		},
+		"problem": {
+			"name": "Enter a name",
+			"sender": "Choose a sender",
+			"subject": "Enter a subject",
+			"template": "Choose a template",
+			"about": "Choose an earlier mail",
+			"tag": "Choose a tag"
+		},
+		"results": {
+			"action": "Results",
+			"stopped": "The series stopped by itself",
+			"leftHint": "Unsubscribed, blocked or removed from the group",
+			"people": "People",
+			"after": "Wait: {time}",
+			"atOnce": "At once",
+			"mail": "mail {number}",
+			"waiting": "Waiting",
+			"sent": "Sent"
+		},
+		"people": {
+			"empty": "Nobody here yet",
+			"all": "Everyone",
+			"entered": "Started",
+			"next": "Next mail",
+			"due": "Due"
+		},
+		"api": {
+			"saving": "Saving..."
 		}
 	}
 }

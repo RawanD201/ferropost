@@ -385,5 +385,22 @@
     "0912dd7c451e90ad480e9e2c0eb6351a": "{} bu sunucunun gönderim yapabileceği bir posta kutusu değil",
     "4b024404198d9dbaf0a5332f94e62835": "Bu posta kutusuna zaten posta kopyalanıyor",
     "e921c51a7e7b6cb25dcd95264bcfe7f5": "Kopyalama başladı",
-    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopyalama durduruldu"
+    "fcc5ca18a27f7a9ac274e61172d2be7f": "Kopyalama durduruldu",
+    "9a6b51963a59082169ab6a9a622620ed": "Bu e-posta otomatik bir diziye ait. Orada değiştirin",
+    "5f605147272a8d119e8841e1dcae96cd": "Dizi artık yok",
+    "6e2897fab663c169f9dd99fac985a5ec": "Bir dizide en az bir e-posta olmalı",
+    "03f384954964b92cc479b178eada3f35": "Dizinin bir etiketi grubuna ait değil",
+    "61c086dd2b4e3bd5888ce4da8723f720": "Bu arada başka biri diziyi değiştirdi. Yeniden açın",
+    "66be0fc84191157d9cd60c5796e73b5e": "Dizide kişiler var, bu yüzden grubu değiştirilemez",
+    "e3c2b9e1cea76dcc6483d4aa29c90dba": "Dizi kaydedildi",
+    "ba91751d9858f0d7c341d0198029ab28": "Dizi başlatıldı",
+    "27ecf908e0313d8762cc153e8fd5a6cb": "Dizi duraklatıldı",
+    "0fa2e6f48009fd7909c25ac47cc7fedc": "Dizi silindi",
+    "3b1b68101754a1fa3cdad75622256dcf": "Dizinin grubu silindi",
+    "9bc7a321eb1baae089b92c688a18a0d2": "Diziyi başlatan etiket silindi",
+    "219c825ea98ce6844544e684a63caaad": "Şablon artık yok",
+    "26e1970a666ac9f4653d3bfdacdf6b3a": "{} için posta kutusu yok veya sunucunun kullanabileceği bir parola olmadan içe aktarılmış",
+    "3453cbe91ca319b09a61b814de83c8a1": "Posta sunucusu yanıt vermiyor",
+    "3f47f946968b746238129813297cd1fc": "Posta sunucusu şu anda her e-postayı reddediyor",
+    "b46289cf221c837a62d48561f398731d": "Art arda çok fazla e-posta gönderilemedi"
 }

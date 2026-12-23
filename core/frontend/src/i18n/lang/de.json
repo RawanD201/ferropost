@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "Übersicht",
 			"market": "E-Mail-Marketing",
+			"series": "E-Mail-Serien",
 			"template": "Vorlagen",
 			"sendApi": "Sende-API",
 			"contacts": "Kontakte",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "Keine E-Mails",
 			"text": "E-Mails, die in Ihren Postfächern eintreffen, stehen hier. Das Lesen hier markiert sie nicht als gelesen."
+		}
+	},
+	"series": {
+		"add": "Serie hinzufügen",
+		"search": "Nach Name suchen",
+		"empty": {
+			"title": "Noch keine E-Mail-Serien",
+			"text": "E-Mails, die von selbst nacheinander an alle gehen, die einer Gruppe beitreten oder ein Tag bekommen.",
+			"noMatch": "Keine Serie mit diesem Namen"
+		},
+		"groupDeleted": "Gruppe gelöscht",
+		"columns": {
+			"name": "Name",
+			"group": "Gruppe",
+			"mails": "E-Mails",
+			"running": "In der Serie",
+			"done": "Fertig",
+			"left": "Ausgestiegen"
+		},
+		"state": {
+			"active": "Läuft",
+			"paused": "Pausiert",
+			"stopped": "Angehalten"
+		},
+		"start": {
+			"action": "Starten",
+			"title": "„{name}“ starten",
+			"joined": "Ab jetzt durchlaufen alle die Serie, die der Gruppe beitreten, auch wen Sie hinzufügen oder importieren.",
+			"tagged": "Ab jetzt durchlaufen alle in der Gruppe die Serie, die das Tag bekommen.",
+			"existing": {
+				"joined": "Auch alle, die schon in der Gruppe sind",
+				"tagged": "Auch alle, die das Tag schon haben"
+			},
+			"existingHint": "Auch sie bekommen die erste E-Mail. Bei einer großen Gruppe sind das viele E-Mails auf einmal."
+		},
+		"pause": {
+			"title": "„{name}“ pausieren?",
+			"text": "Solange die Serie pausiert ist, geht keine E-Mail hinaus und niemand Neues kommt hinzu. Alle in der Serie behalten ihren Platz."
+		},
+		"delete": {
+			"title": "Serie löschen",
+			"text": "„{name}“ löschen? Auch die Ergebnisse werden gelöscht, und niemand in der Serie bekommt weitere E-Mails."
+		},
+		"edit": {
+			"editTitle": "Serie bearbeiten",
+			"namePlaceholder": "Neue Abonnenten begrüßen",
+			"start": "Start",
+			"startsOn": "Beginnt, wenn jemand",
+			"joined": "der Gruppe beitritt",
+			"tagged": "ein Tag bekommt",
+			"tagPlaceholder": "Tag auswählen",
+			"once": "Jede Person durchläuft eine Serie nur einmal. Wer sich abmeldet, bekommt keine weiteren E-Mails.",
+			"sender": "Absender",
+			"branchHint": "Um unterschiedliche E-Mails an Personen zu senden, die eine E-Mail geöffnet oder nicht geöffnet haben, fügen Sie zwei E-Mails nacheinander hinzu: eine für „geöffnet“ und eine für „nicht geöffnet“ ohne Wartezeit."
+		},
+		"step": {
+			"add": "E-Mail hinzufügen",
+			"untitled": "Noch kein Betreff",
+			"up": "Nach oben",
+			"down": "Nach unten",
+			"waitStart": "Wartezeit nach dem Start",
+			"wait": "Wartezeit nach dem vorigen Schritt",
+			"who": "Wer sie bekommt",
+			"whichMail": "E-Mail auswählen",
+			"templatePlaceholder": "Vorlage auswählen"
+		},
+		"only": {
+			"everyone": "Alle",
+			"opened": "Wer eine E-Mail geöffnet hat",
+			"not_opened": "Wer eine E-Mail nicht geöffnet hat",
+			"clicked": "Wer einen Link in einer E-Mail angeklickt hat",
+			"not_clicked": "Wer keinen Link in einer E-Mail angeklickt hat",
+			"tagged": "Wer ein Tag hat",
+			"not_tagged": "Wer ein Tag nicht hat"
+		},
+		"problem": {
+			"name": "Geben Sie einen Namen ein",
+			"sender": "Wählen Sie einen Absender aus",
+			"subject": "Geben Sie einen Betreff ein",
+			"template": "Wählen Sie eine Vorlage aus",
+			"about": "Wählen Sie eine frühere E-Mail aus",
+			"tag": "Wählen Sie ein Tag aus"
+		},
+		"results": {
+			"action": "Ergebnisse",
+			"stopped": "Die Serie hat von selbst angehalten",
+			"leftHint": "Abgemeldet, gesperrt oder aus der Gruppe entfernt",
+			"people": "Personen",
+			"after": "Wartezeit: {time}",
+			"atOnce": "Sofort",
+			"mail": "E-Mail {number}",
+			"waiting": "Wartend",
+			"sent": "Gesendet"
+		},
+		"people": {
+			"empty": "Noch niemand hier",
+			"all": "Alle",
+			"entered": "Begonnen",
+			"next": "Nächste E-Mail",
+			"due": "Fällig"
+		},
+		"api": {
+			"saving": "Wird gespeichert..."
 		}
 	}
 }

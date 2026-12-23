@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "Tổng quan",
 			"market": "Tiếp thị qua email",
+			"series": "Chuỗi email",
 			"template": "Mẫu",
 			"sendApi": "API gửi thư",
 			"contacts": "Liên hệ",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "Không có thư",
 			"text": "Thư đến các hộp thư của bạn hiện ở đây. Đọc ở đây không đánh dấu thư là đã đọc."
+		}
+	},
+	"series": {
+		"add": "Thêm chuỗi",
+		"search": "Tìm theo tên",
+		"empty": {
+			"title": "Chưa có chuỗi email nào",
+			"text": "Các email tự động gửi lần lượt đến mọi người tham gia một nhóm hoặc được gắn một thẻ.",
+			"noMatch": "Không có chuỗi nào có tên này"
+		},
+		"groupDeleted": "Nhóm đã bị xóa",
+		"columns": {
+			"name": "Tên",
+			"group": "Nhóm",
+			"mails": "Email",
+			"running": "Đang trong chuỗi",
+			"done": "Đã xong",
+			"left": "Rời sớm"
+		},
+		"state": {
+			"active": "Đang chạy",
+			"paused": "Tạm dừng",
+			"stopped": "Đã dừng"
+		},
+		"start": {
+			"action": "Bắt đầu",
+			"title": "Bắt đầu “{name}”",
+			"joined": "Từ bây giờ, mọi người tham gia nhóm sẽ đi qua chuỗi, kể cả người bạn thêm hoặc nhập vào.",
+			"tagged": "Từ bây giờ, mọi người trong nhóm được gắn thẻ sẽ đi qua chuỗi.",
+			"existing": {
+				"joined": "Cả những người đã ở trong nhóm",
+				"tagged": "Cả những người đã có thẻ"
+			},
+			"existingHint": "Họ cũng nhận email đầu tiên. Với nhóm lớn, đó là rất nhiều email cùng lúc."
+		},
+		"pause": {
+			"title": "Tạm dừng “{name}”?",
+			"text": "Trong khi tạm dừng, không email nào được gửi và không có ai mới tham gia. Những người trong chuỗi giữ nguyên vị trí."
+		},
+		"delete": {
+			"title": "Xóa chuỗi",
+			"text": "Xóa “{name}”? Kết quả của chuỗi cũng bị xóa và những người trong đó không nhận thêm email nào."
+		},
+		"edit": {
+			"editTitle": "Sửa chuỗi",
+			"namePlaceholder": "Chào người đăng ký mới",
+			"start": "Bắt đầu",
+			"startsOn": "Bắt đầu khi ai đó",
+			"joined": "tham gia nhóm",
+			"tagged": "được gắn thẻ",
+			"tagPlaceholder": "Chọn thẻ",
+			"once": "Mỗi người chỉ đi qua chuỗi một lần. Ai hủy đăng ký sẽ không nhận thêm email.",
+			"sender": "Người gửi",
+			"branchHint": "Để gửi email khác nhau cho người đã mở và người chưa mở một email, hãy thêm hai email liên tiếp: một cho “đã mở”, một cho “chưa mở” với thời gian chờ bằng 0."
+		},
+		"step": {
+			"add": "Thêm email",
+			"untitled": "Chưa có tiêu đề",
+			"up": "Chuyển lên",
+			"down": "Chuyển xuống",
+			"waitStart": "Chờ sau khi bắt đầu",
+			"wait": "Chờ sau bước trước",
+			"who": "Ai nhận",
+			"whichMail": "Chọn email",
+			"templatePlaceholder": "Chọn mẫu"
+		},
+		"only": {
+			"everyone": "Mọi người",
+			"opened": "Người đã mở một email",
+			"not_opened": "Người chưa mở một email",
+			"clicked": "Người đã nhấp liên kết trong một email",
+			"not_clicked": "Người chưa nhấp liên kết trong một email",
+			"tagged": "Người có thẻ",
+			"not_tagged": "Người không có thẻ"
+		},
+		"problem": {
+			"name": "Nhập tên",
+			"sender": "Chọn người gửi",
+			"subject": "Nhập tiêu đề",
+			"template": "Chọn mẫu",
+			"about": "Chọn một email trước đó",
+			"tag": "Chọn thẻ"
+		},
+		"results": {
+			"action": "Kết quả",
+			"stopped": "Chuỗi đã tự dừng",
+			"leftHint": "Đã hủy đăng ký, bị chặn hoặc bị xóa khỏi nhóm",
+			"people": "Mọi người",
+			"after": "Chờ: {time}",
+			"atOnce": "Ngay lập tức",
+			"mail": "email {number}",
+			"waiting": "Đang chờ",
+			"sent": "Đã gửi"
+		},
+		"people": {
+			"empty": "Chưa có ai",
+			"all": "Tất cả",
+			"entered": "Bắt đầu",
+			"next": "Email tiếp theo",
+			"due": "Đến hạn"
+		},
+		"api": {
+			"saving": "Đang lưu..."
 		}
 	}
 }

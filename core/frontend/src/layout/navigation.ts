@@ -6,7 +6,7 @@ export interface NavGroup {
 
 export const navGroups: NavGroup[] = [
 	{ titleKey: '', keys: ['overview'] },
-	{ titleKey: 'layout.groups.campaigns', keys: ['market', 'template', 'contacts', 'api'] },
+	{ titleKey: 'layout.groups.campaigns', keys: ['market', 'series', 'template', 'contacts', 'api'] },
 	{ titleKey: 'layout.groups.server', keys: ['domain', 'mailbox', 'received', 'smtp'] },
 	{ titleKey: 'layout.groups.system', keys: ['logs', 'settings'] },
 ]
@@ -14,6 +14,7 @@ export const navGroups: NavGroup[] = [
 export const navIcons: Record<string, string> = {
 	overview: 'i-lucide-layout-dashboard',
 	market: 'i-lucide-send',
+	series: 'i-lucide-workflow',
 	template: 'i-lucide-layout-template',
 	contacts: 'i-lucide-users',
 	api: 'i-lucide-braces',

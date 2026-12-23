@@ -39,8 +39,8 @@ pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Task>> {
     )
 }
 
-/// A page of campaigns, newest first. The keyword matches the name or the
-/// subject.
+/// A page of campaigns, newest first, without the mails of automatic
+/// series. The keyword matches the name or the subject.
 pub async fn list(
     pg: &PgPool,
     keyword: Option<&str>,
@@ -50,7 +50,7 @@ pub async fn list(
 ) -> Result<(i64, Vec<Task>)> {
     let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR task_name LIKE $1 OR subject LIKE $1)
-        AND ($2::int IS NULL OR task_process = $2)";
+        AND ($2::int IS NULL OR task_process = $2) AND add_type <> 2";
     let total: i64 =
         sqlx::query_scalar(&format!("SELECT COUNT(*) FROM email_tasks WHERE {filter}"))
             .bind(&pattern)
@@ -143,7 +143,11 @@ pub async fn warmup_ip(pg: &PgPool, task_id: i32) -> Result<Option<String>> {
 }
 
 /// Ties a campaign to an IP's warmup.
-async fn associate_warmup(conn: &mut PgConnection, task_id: i32, warmup_id: i32) -> Result<()> {
+pub(crate) async fn associate_warmup(
+    conn: &mut PgConnection,
+    task_id: i32,
+    warmup_id: i32,
+) -> Result<()> {
     sqlx::query(
         "WITH upd AS (UPDATE bm_campaign_warmup SET warmup_id = $2 WHERE task_id = $1 RETURNING id)
          INSERT INTO bm_campaign_warmup (task_id, warmup_id)
@@ -156,7 +160,7 @@ async fn associate_warmup(conn: &mut PgConnection, task_id: i32, warmup_id: i32)
     Ok(())
 }
 
-async fn dissociate_warmup(conn: &mut PgConnection, task_id: i32) -> Result<()> {
+pub(crate) async fn dissociate_warmup(conn: &mut PgConnection, task_id: i32) -> Result<()> {
     let ended = sqlx::query("DELETE FROM bm_campaign_warmup WHERE task_id = $1")
         .bind(i64::from(task_id))
         .execute(&mut *conn)
@@ -799,11 +803,16 @@ impl SenderLock {
     }
 }
 
-/// Campaigns that should be sending now.
+/// Campaigns that should be sending now; mails of automatic series, which
+/// never complete, while someone waits for them.
 pub async fn due(pg: &PgPool, now: i64) -> Result<Vec<i32>> {
     Ok(sqlx::query_scalar(
         "SELECT id FROM email_tasks
-          WHERE task_process IN (0, 1) AND pause = 0 AND start_time <= $1 ORDER BY id",
+          WHERE task_process IN (0, 1) AND pause = 0 AND start_time <= $1
+            AND (add_type <> 2 OR EXISTS (
+                 SELECT 1 FROM recipient_info ri
+                  WHERE ri.task_id = email_tasks.id AND ri.is_sent = 0 AND ri.sent_time <= $1))
+          ORDER BY id",
     )
     .bind(now)
     .fetch_all(pg)
@@ -886,7 +895,11 @@ pub async fn last_sent(pg: &PgPool, task_id: i32) -> Result<Option<i64>> {
 /// Which of `emails` may be mailed now as members of the group: confirmed,
 /// subscribed (in any letter case) and not blocked. Campaigns made before
 /// groups (`group_id` 0) only look at blocked addresses.
-pub async fn mailable(pg: &PgPool, group_id: i32, emails: &[String]) -> Result<HashSet<String>> {
+pub async fn mailable(
+    pg: impl sqlx::PgExecutor<'_>,
+    group_id: i32,
+    emails: &[String],
+) -> Result<HashSet<String>> {
     let rows: Vec<String> = sqlx::query_scalar(
         "SELECT e FROM unnest($2::text[]) AS e
           WHERE NOT EXISTS (SELECT 1 FROM abnormal_recipient ar
@@ -1005,11 +1018,12 @@ pub async fn remaining(pg: &PgPool, task_id: i32, now: i64) -> Result<Remaining>
     .await?)
 }
 
-/// Marks a campaign completed unless it was paused meanwhile.
+/// Marks a campaign completed unless it was paused meanwhile. The mail of an
+/// automatic series stays open for the next people.
 pub async fn complete(pg: &PgPool, id: i32, now: i64) -> Result<bool> {
     Ok(sqlx::query(
         "UPDATE email_tasks SET task_process = 2, update_time = $2
-          WHERE id = $1 AND task_process = 1 AND pause = 0",
+          WHERE id = $1 AND task_process = 1 AND pause = 0 AND add_type <> 2",
     )
     .bind(id)
     .bind(now as i32)
@@ -1085,7 +1099,10 @@ pub async fn refresh_stats(pg: &PgPool, now: i64) -> Result<u64> {
 }
 
 /// Takes a campaign out of sending (missing template or sender mailbox,
-/// repeated failures): the console shows it paused.
-pub async fn halt(pg: &PgPool, id: i32) -> Result<()> {
-    set_paused(pg, id, true).await
+/// repeated failures): the console shows it paused. The mail of an automatic
+/// series pauses the whole series, which keeps the reason: `why`, with
+/// `about` for its `{}`.
+pub async fn halt(pg: &PgPool, id: i32, why: &str, about: &str) -> Result<()> {
+    set_paused(pg, id, true).await?;
+    crate::automations::halt(pg, id, why, about).await
 }

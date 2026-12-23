@@ -5,6 +5,7 @@ import { is } from '@/utils'
 const routesReflectList = [
 	'Overview',
 	'Email Marketing',
+	'Email series',
 	'template',
 	'Send API',
 	'Contacts',

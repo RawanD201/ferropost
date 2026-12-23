@@ -71,6 +71,18 @@ fn no_recipients(state: &AppState, lang: &str, why: NoRecipients, group_id: i32)
     })
 }
 
+/// Refuses a mail of an automatic series, which is changed with its series.
+async fn refuse_series(state: &AppState, lang: &str, id: i32) -> Result<(), ApiError> {
+    if ferropost_store::automations::owns(&state.store.pg, id).await? {
+        return Err(ApiError::Rejected(state.i18n.tr(
+            lang,
+            "This mail belongs to an automatic series. Change it there",
+            &[],
+        )));
+    }
+    Ok(())
+}
+
 fn running(state: &AppState, lang: &str) -> ApiError {
     ApiError::Rejected(state.i18n.tr(
         lang,
@@ -502,7 +514,7 @@ fn hourly_limit(value: Option<i64>) -> Result<Option<i32>, ApiError> {
 
 /// The warmup of this server's IP, started if needed. Without a known IP
 /// there are no limits to keep to, so the campaign is refused.
-async fn server_warmup(state: &AppState, lang: &str) -> Result<i32, ApiError> {
+pub(super) async fn server_warmup(state: &AppState, lang: &str) -> Result<i32, ApiError> {
     let Some(ip) = crate::edge::server_public_ip(state).await else {
         return Err(ApiError::Rejected(state.i18n.tr(
             lang,
@@ -686,6 +698,7 @@ async fn update(
     let task = store::get(pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(&lang, "The task does not exist.", &[])))?;
+    refuse_series(&state, &lang, id).await?;
     if task.is_running() {
         return Err(running(&state, &lang));
     }
@@ -809,6 +822,7 @@ async fn delete(
 ) -> Result<ApiResponse<()>, ApiError> {
     let id = validate::id("id", body.id)?;
     let task = load(&state, &lang, id).await?;
+    refuse_series(&state, &lang, id).await?;
     store::delete(&state.store.pg, id).await?;
     let info = TaskInfo::from(task);
     audit
@@ -850,6 +864,7 @@ async fn pause(
 ) -> Result<ApiResponse<()>, ApiError> {
     let id = validate::id("task_id", body.task_id)?;
     let task = load(&state, &lang, id).await?;
+    refuse_series(&state, &lang, id).await?;
     if task.pause == 1 {
         return Ok(ApiResponse::ok(
             state.i18n.tr(&lang, "Task is already paused", &[]),
@@ -887,6 +902,7 @@ async fn resume(
 ) -> Result<ApiResponse<()>, ApiError> {
     let id = validate::id("task_id", body.task_id)?;
     let task = load(&state, &lang, id).await?;
+    refuse_series(&state, &lang, id).await?;
     if task.task_process != status::RUNNING && task.task_process != status::PAUSED {
         let why = state.i18n.tr(&lang, state_text(task.task_process), &[]);
         return Err(ApiError::Rejected(state.i18n.tr(

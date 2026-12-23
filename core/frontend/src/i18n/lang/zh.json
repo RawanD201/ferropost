@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "概览",
 			"market": "邮件营销",
+			"series": "邮件系列",
 			"template": "模板",
 			"sendApi": "发件 API",
 			"contacts": "联系人",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "没有邮件",
 			"text": "您的邮箱收到的邮件会显示在这里。在此阅读不会将其标记为已读。"
+		}
+	},
+	"series": {
+		"add": "添加系列",
+		"search": "按名称搜索",
+		"empty": {
+			"title": "还没有邮件系列",
+			"text": "自动依次发送给每个加入群组或获得标签的人的邮件。",
+			"noMatch": "没有这个名称的系列"
+		},
+		"groupDeleted": "群组已删除",
+		"columns": {
+			"name": "名称",
+			"group": "群组",
+			"mails": "邮件",
+			"running": "系列中",
+			"done": "已完成",
+			"left": "提前离开"
+		},
+		"state": {
+			"active": "运行中",
+			"paused": "已暂停",
+			"stopped": "已停止"
+		},
+		"start": {
+			"action": "启动",
+			"title": "启动“{name}”",
+			"joined": "从现在起，每个加入群组的人都会经历该系列，包括您添加或导入的人。",
+			"tagged": "从现在起，群组中每个获得该标签的人都会经历该系列。",
+			"existing": {
+				"joined": "也包括已在群组中的人",
+				"tagged": "也包括已有该标签的人"
+			},
+			"existingHint": "他们也会收到第一封邮件。群组较大时，会一次发送大量邮件。"
+		},
+		"pause": {
+			"title": "暂停“{name}”？",
+			"text": "暂停期间不会发送邮件，也不会有新人进入。系列中的人保留原位。"
+		},
+		"delete": {
+			"title": "删除系列",
+			"text": "删除“{name}”？其结果也会被删除，其中的人不会再收到邮件。"
+		},
+		"edit": {
+			"editTitle": "编辑系列",
+			"namePlaceholder": "欢迎新订阅者",
+			"start": "开始",
+			"startsOn": "何时开始",
+			"joined": "加入群组时",
+			"tagged": "获得标签时",
+			"tagPlaceholder": "选择标签",
+			"once": "每个人只经历一次系列。退订的人不会再收到邮件。",
+			"sender": "发件人",
+			"branchHint": "要向打开和未打开某封邮件的人发送不同邮件，请连续添加两封邮件：一封给“已打开”的人，一封给“未打开”的人，等待时间为 0。"
+		},
+		"step": {
+			"add": "添加邮件",
+			"untitled": "还没有主题",
+			"up": "上移",
+			"down": "下移",
+			"waitStart": "开始后等待",
+			"wait": "上一步之后等待",
+			"who": "谁会收到",
+			"whichMail": "选择邮件",
+			"templatePlaceholder": "选择模板"
+		},
+		"only": {
+			"everyone": "所有人",
+			"opened": "打开了某封邮件的人",
+			"not_opened": "未打开某封邮件的人",
+			"clicked": "点击了某封邮件中链接的人",
+			"not_clicked": "未点击某封邮件中链接的人",
+			"tagged": "有某个标签的人",
+			"not_tagged": "没有某个标签的人"
+		},
+		"problem": {
+			"name": "请输入名称",
+			"sender": "请选择发件人",
+			"subject": "请输入主题",
+			"template": "请选择模板",
+			"about": "请选择更早的一封邮件",
+			"tag": "请选择标签"
+		},
+		"results": {
+			"action": "结果",
+			"stopped": "系列已自行停止",
+			"leftHint": "已退订、被屏蔽或从群组中移除",
+			"people": "人员",
+			"after": "等待：{time}",
+			"atOnce": "立即",
+			"mail": "邮件 {number}",
+			"waiting": "等待中",
+			"sent": "已发送"
+		},
+		"people": {
+			"empty": "还没有人",
+			"all": "全部",
+			"entered": "开始时间",
+			"next": "下一封邮件",
+			"due": "预定时间"
+		},
+		"api": {
+			"saving": "正在保存..."
 		}
 	}
 }

@@ -91,6 +91,7 @@
 		"menu": {
 			"overview": "Genel bakış",
 			"market": "E-posta pazarlama",
+			"series": "E-posta dizileri",
 			"template": "Şablonlar",
 			"sendApi": "Gönderim API'si",
 			"contacts": "Kişiler",
@@ -2158,6 +2159,109 @@
 		"empty": {
 			"title": "Posta yok",
 			"text": "Posta kutularınıza gelen postalar burada görünür. Burada okumak onları okundu olarak işaretlemez."
+		}
+	},
+	"series": {
+		"add": "Dizi ekle",
+		"search": "Ada göre ara",
+		"empty": {
+			"title": "Henüz e-posta dizisi yok",
+			"text": "Bir gruba katılan veya bir etiket alan herkese art arda kendiliğinden giden e-postalar.",
+			"noMatch": "Bu adda bir dizi yok"
+		},
+		"groupDeleted": "Grup silindi",
+		"columns": {
+			"name": "Ad",
+			"group": "Grup",
+			"mails": "E-postalar",
+			"running": "Dizide",
+			"done": "Bitiren",
+			"left": "Ayrılan"
+		},
+		"state": {
+			"active": "Çalışıyor",
+			"paused": "Duraklatıldı",
+			"stopped": "Durdu"
+		},
+		"start": {
+			"action": "Başlat",
+			"title": "“{name}” dizisini başlat",
+			"joined": "Bundan sonra gruba katılan herkes diziden geçer; eklediğiniz veya içe aktardığınız kişiler de.",
+			"tagged": "Bundan sonra grupta etiketi alan herkes diziden geçer.",
+			"existing": {
+				"joined": "Zaten grupta olanlar da",
+				"tagged": "Etiketi zaten olanlar da"
+			},
+			"existingHint": "İlk e-postayı onlar da alır. Büyük bir grupta bu, bir anda çok sayıda e-posta demektir."
+		},
+		"pause": {
+			"title": "“{name}” duraklatılsın mı?",
+			"text": "Duraklatıldığı sürece e-posta gitmez ve kimse diziye girmez. Dizidekiler yerini korur."
+		},
+		"delete": {
+			"title": "Diziyi sil",
+			"text": "“{name}” silinsin mi? Sonuçları da silinir ve dizidekiler başka e-posta almaz."
+		},
+		"edit": {
+			"editTitle": "Diziyi düzenle",
+			"namePlaceholder": "Yeni aboneleri karşıla",
+			"start": "Başlangıç",
+			"startsOn": "Şu durumda başlar",
+			"joined": "kişi gruba katılınca",
+			"tagged": "kişi bir etiket alınca",
+			"tagPlaceholder": "Etiket seçin",
+			"once": "Herkes bir diziden yalnızca bir kez geçer. Abonelikten çıkan başka e-posta almaz.",
+			"sender": "Gönderen",
+			"branchHint": "Bir e-postayı açanlara ve açmayanlara farklı e-postalar göndermek için art arda iki e-posta ekleyin: biri “açanlar”, diğeri bekleme süresi olmadan “açmayanlar” için."
+		},
+		"step": {
+			"add": "E-posta ekle",
+			"untitled": "Henüz konu yok",
+			"up": "Yukarı taşı",
+			"down": "Aşağı taşı",
+			"waitStart": "Başlangıçtan sonra bekle",
+			"wait": "Önceki adımdan sonra bekle",
+			"who": "Kim alır",
+			"whichMail": "E-posta seçin",
+			"templatePlaceholder": "Şablon seçin"
+		},
+		"only": {
+			"everyone": "Herkes",
+			"opened": "Bir e-postayı açanlar",
+			"not_opened": "Bir e-postayı açmayanlar",
+			"clicked": "Bir e-postadaki bağlantıya tıklayanlar",
+			"not_clicked": "Bir e-postadaki bağlantıya tıklamayanlar",
+			"tagged": "Bir etiketi olanlar",
+			"not_tagged": "Bir etiketi olmayanlar"
+		},
+		"problem": {
+			"name": "Bir ad girin",
+			"sender": "Bir gönderen seçin",
+			"subject": "Bir konu girin",
+			"template": "Bir şablon seçin",
+			"about": "Daha önceki bir e-postayı seçin",
+			"tag": "Bir etiket seçin"
+		},
+		"results": {
+			"action": "Sonuçlar",
+			"stopped": "Dizi kendiliğinden durdu",
+			"leftHint": "Abonelikten çıktı, engellendi veya gruptan kaldırıldı",
+			"people": "Kişiler",
+			"after": "Bekleme: {time}",
+			"atOnce": "Hemen",
+			"mail": "{number}. e-posta",
+			"waiting": "Bekleyen",
+			"sent": "Gönderilen"
+		},
+		"people": {
+			"empty": "Henüz kimse yok",
+			"all": "Herkes",
+			"entered": "Başladı",
+			"next": "Sonraki e-posta",
+			"due": "Zamanı"
+		},
+		"api": {
+			"saving": "Kaydediliyor..."
 		}
 	}
 }

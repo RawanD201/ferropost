@@ -5,6 +5,7 @@
 
 pub mod askai;
 pub mod audit;
+pub mod automations;
 pub mod blocklist;
 pub mod campaigns;
 pub mod cloudflare;

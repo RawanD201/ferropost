@@ -21,6 +21,7 @@ pub enum Role {
 const MARKETING: &[&str] = &[
     "overview",
     "batch_mail/",
+    "automation/",
     "contact/",
     "email_template/",
     "tags/",
@@ -57,6 +58,7 @@ const VIEWER: &[&str] = &[
     "domains/all",
     "batch_mail/task/",
     "batch_mail/tracking/",
+    "automation/",
     "contact/",
     "email_template/",
     "tags/",
@@ -124,7 +126,14 @@ impl Role {
     pub fn pages(self) -> &'static [&'static str] {
         match self {
             Self::Admin => &["/"],
-            Self::Marketing => &["/overview", "/market", "/template", "/contacts", "/send"],
+            Self::Marketing => &[
+                "/overview",
+                "/market",
+                "/series",
+                "/template",
+                "/contacts",
+                "/send",
+            ],
             Self::MailServer => &[
                 "/overview",
                 "/domain",
@@ -134,7 +143,7 @@ impl Role {
                 "/settings/forward",
                 "/settings/send-queue",
             ],
-            Self::Viewer => &["/overview", "/market", "/template", "/contacts"],
+            Self::Viewer => &["/overview", "/market", "/series", "/template", "/contacts"],
         }
     }
 }
@@ -178,6 +187,8 @@ mod tests {
                 "/api/settings/get_version",
                 &[Admin, Marketing, MailServer, Viewer],
             ),
+            (true, "/api/automation/list", &[Admin, Marketing, Viewer]),
+            (false, "/api/automation/save", &[Admin, Marketing]),
             // Holds the keys.
             (true, "/api/batch_mail/api/list", &[Admin, Marketing]),
             (false, "/api/contact/delete_ndp", &[Admin, Marketing]),

@@ -5116,6 +5116,340 @@
     ]
    }
   },
+  "/api/automation/delete": {
+   "post": {
+    "summary": "Delete",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/automation/find": {
+   "get": {
+    "summary": "Find",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "People only: `running`, `done` or `left`.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/automation/list": {
+   "get": {
+    "summary": "List",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "People only: `running`, `done` or `left`.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/automation/people": {
+   "get": {
+    "summary": "People",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "keyword",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "description": "People only: `running`, `done` or `left`.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/automation/save": {
+   "post": {
+    "summary": "Save",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "description": "Left out to create one, which starts paused."
+         },
+         "name": {
+          "type": "string"
+         },
+         "group_id": {
+          "type": "integer",
+          "description": "Stays the same once people are in the series."
+         },
+         "starts_on": {
+          "type": "string",
+          "description": "`joined` (default) or `tagged`."
+         },
+         "tag_id": {
+          "type": "integer",
+          "description": "The tag that starts it, for `tagged`."
+         },
+         "addresser": {
+          "type": "string"
+         },
+         "full_name": {
+          "type": "string"
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "Where replies go; empty: to the sender."
+         },
+         "warmup": {
+          "type": "boolean",
+          "description": "Keeps to the warmup limits of the server's IP."
+         },
+         "steps": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "description": "Left out for a new step."
+            },
+            "wait_minutes": {
+             "type": "integer",
+             "description": "Minutes after the step before it, or after the start."
+            },
+            "only_if": {
+             "type": "string",
+             "description": "`everyone` (default), `opened`, `not_opened`, `clicked`, `not_clicked`, `tagged` or `not_tagged`."
+            },
+            "about_step": {
+             "type": "integer",
+             "description": "The earlier step (counted from 1) whose mail `only_if` is about."
+            },
+            "about_tag": {
+             "type": "integer"
+            },
+            "template_id": {
+             "type": "integer"
+            },
+            "subject": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/automation/set_active": {
+   "post": {
+    "summary": "Set active",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer"
+         },
+         "active": {
+          "type": "boolean"
+         },
+         "existing": {
+          "type": "boolean",
+          "description": "Also takes in who is in the group (with the tag) already."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "automation"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/batch_mail/api/batch_send": {
    "post": {
     "summary": "Batch send",
