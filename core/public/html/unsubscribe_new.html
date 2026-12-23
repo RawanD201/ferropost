@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Unsubscribe</title>
+    <title data-t="unsubscribe">Unsubscribe</title>
     <style>
         :root {
             color-scheme: light dark;
@@ -127,18 +127,19 @@
 <body>
 <main>
     <div id="question">
-        <h1>Unsubscribe?</h1>
-        <p>You will no longer receive emails from this mailing list.</p>
+        <h1 data-t="question">Unsubscribe?</h1>
+        <p data-t="questionText">You will no longer receive emails from this mailing list.</p>
         <p id="error" class="error" role="alert" hidden></p>
-        <button type="button" class="button" id="unsubscribe-btn" onclick="confirmUnsubscribe()">Unsubscribe</button>
-        <button type="button" class="button plain" onclick="keepSubscription()">Keep my subscription</button>
+        <button type="button" class="button" id="unsubscribe-btn" onclick="confirmUnsubscribe()" data-t="unsubscribe">Unsubscribe</button>
+        <button type="button" class="button plain" onclick="keepSubscription()" data-t="keep">Keep my subscription</button>
     </div>
     <div id="kept" hidden>
-        <h1>Nothing has changed</h1>
-        <p>You are still subscribed. You can close this page.</p>
+        <h1 data-t="kept">Nothing has changed</h1>
+        <p data-t="keptText">You are still subscribed. You can close this page.</p>
     </div>
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 <script>
     const jwt = new URLSearchParams(window.location.search).get('jwt');
 
@@ -164,7 +165,7 @@
 
     window.onload = function () {
         if (!jwt) {
-            showError('This link is incomplete. Please use the link from the email.');
+            showError(pageText('incomplete'));
             document.getElementById('unsubscribe-btn').disabled = true;
         }
     };
@@ -178,14 +179,14 @@
 
     function confirmUnsubscribe() {
         if (!jwt) {
-            showError('This link is incomplete. Please use the link from the email.');
+            showError(pageText('incomplete'));
             return;
         }
 
         const button = document.getElementById('unsubscribe-btn');
         button.disabled = true;
 
-        fetch('api/unsubscribe_new', {
+        fetch('api/unsubscribe_new?lang=' + pageLanguage, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -197,11 +198,11 @@
                 if (res.success) {
                     window.location.href = nextPage(res.data && res.data.redirect_url);
                 } else {
-                    showError(res.msg || 'You could not be unsubscribed. Please try again.');
+                    showError(res.msg || pageText('notUnsubscribed'));
                 }
             })
-            .catch(err => {
-                showError('You could not be unsubscribed (' + err.message + '). Please try again.');
+            .catch(() => {
+                showError(pageText('notUnsubscribed'));
             })
             .finally(() => {
                 button.disabled = false;

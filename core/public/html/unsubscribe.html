@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Unsubscribe</title>
+    <title data-t="unsubscribe">Unsubscribe</title>
     <style>
         :root {
             color-scheme: light dark;
@@ -147,24 +147,25 @@
 <body>
 <main>
     <div id="container">
-        <h1>Unsubscribe</h1>
-        <p id="loading" role="status">Loading your mailing lists…</p>
-        <p id="empty" hidden>There is no mailing list to unsubscribe from.</p>
+        <h1 data-t="unsubscribe">Unsubscribe</h1>
+        <p id="loading" role="status" data-t="loading">Loading your mailing lists…</p>
+        <p id="empty" hidden data-t="noLists">There is no mailing list to unsubscribe from.</p>
         <form id="lists" hidden>
-            <p>Choose the mailing lists you no longer want to receive.</p>
+            <p data-t="chooseLists">Choose the mailing lists you no longer want to receive.</p>
             <div class="options" id="reasonOptions">
-                <label class="group"><input type="checkbox" id="selectAll" />Select all</label>
+                <label class="group"><input type="checkbox" id="selectAll" /><span data-t="selectAll">Select all</span></label>
             </div>
-            <button type="submit" class="button" id="submit">Unsubscribe</button>
+            <button type="submit" class="button" id="submit" data-t="unsubscribe">Unsubscribe</button>
         </form>
         <p id="error" class="error" role="alert" hidden></p>
     </div>
     <div id="success" role="status" hidden>
-        <h1>You are unsubscribed</h1>
+        <h1 data-t="unsubscribed">You are unsubscribed</h1>
         <p id="tips_success"></p>
     </div>
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 <script>
     const byId = id => document.getElementById(id);
 
@@ -175,7 +176,7 @@
     }
 
     function showError(message) {
-        byId('error').textContent = message || 'Something went wrong. Please try again later.';
+        byId('error').textContent = message || pageText('wrong');
         byId('error').hidden = false;
     }
 
@@ -184,7 +185,7 @@
     const jwt = new URLSearchParams(window.location.search).get('jwt');
 
     function post(url, body) {
-        return fetch(url, {
+        return fetch(url + '?lang=' + pageLanguage, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -192,7 +193,7 @@
             body: JSON.stringify(body),
         }).then(response => {
             if (!response.ok) {
-                throw new Error('The server did not answer. Please try again later.');
+                throw new Error();
             }
             return response.json();
         });
@@ -236,7 +237,7 @@
                     showError(res.msg);
                 }
             })
-            .catch(err => showError(err.message))
+            .catch(() => showError())
             .finally(() => {
                 byId('loading').hidden = true;
             });
@@ -247,7 +248,7 @@
         byId('error').hidden = true;
         const chosen = Array.from(document.querySelectorAll('input[name="reason"]:checked')).map(box => box.value);
         if (chosen.length === 0) {
-            showError('Choose at least one mailing list.');
+            showError(pageText('chooseOne'));
             return;
         }
         byId('submit').disabled = true;
@@ -259,7 +260,7 @@
                     showError(res.msg);
                 }
             })
-            .catch(err => showError(err.message))
+            .catch(() => showError())
             .finally(() => {
                 byId('submit').disabled = false;
             });

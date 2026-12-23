@@ -59,6 +59,8 @@ pub const PUBLIC_EXACT_PATHS: &[&str] = &[
     "/subscribe_success.html",
     "/unsubscribe_success.html",
     "/subscribe_form_code.html",
+    // The texts of these pages.
+    "/page-texts.js",
     // Where a broken or expired confirmation link leads.
     "/invalid.html",
     "/subscription/form",

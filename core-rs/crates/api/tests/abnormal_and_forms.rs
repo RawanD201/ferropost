@@ -333,9 +333,11 @@ async fn abnormal_recipients_languages_and_form() {
         ],
     )
     .await;
-    assert_eq!(
-        (r.status.as_u16(), r.body.as_str()),
-        (400, Some("CSRF token not valid"))
+    assert_eq!(r.status.as_u16(), 400);
+    assert!(
+        r.body
+            .as_str()
+            .is_some_and(|page| page.contains("Link not valid"))
     );
     let r = post_form(
         &app,

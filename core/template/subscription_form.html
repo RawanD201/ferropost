@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Subscribe</title>
+    <title data-t="subscribe">Subscribe</title>
     <!-- Self-contained: this page is served from the console's own address, so
          a script from another site would run with access to the console. -->
     <style>
@@ -172,20 +172,20 @@
 </head>
 <body>
 <main>
-    <h1>Subscribe to our newsletter</h1>
+    <h1 data-t="formTitle">Subscribe to our newsletter</h1>
     {{if .Groups}}
     <form method="post" action="">
         <input type="hidden" name="token" value="{{.CSRFToken}}">
         <label class="field">
-            Email address
+            <span data-t="email">Email address</span>
             <input name="email" type="email" autocomplete="email" required autofocus>
         </label>
         <label class="field">
-            Name (optional)
+            <span data-t="name">Name (optional)</span>
             <input name="name" type="text" autocomplete="name">
         </label>
 
-        <h2>Mailing lists</h2>
+        <h2 data-t="lists">Mailing lists</h2>
         <div class="groups">
             {{range $_, $group := .Groups}}
             <label class="group">
@@ -195,12 +195,13 @@
             {{end}}
         </div>
 
-        <button type="submit" class="button">Subscribe</button>
+        <button type="submit" class="button" data-t="subscribe">Subscribe</button>
     </form>
     {{else}}
-    <p>There is nothing to subscribe to at the moment.</p>
+    <p data-t="noForm">There is nothing to subscribe to at the moment.</p>
     {{end}}
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 </body>
 </html>

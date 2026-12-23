@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Link not valid</title>
+    <title data-t="invalidTitle">Link not valid</title>
     <style>
         :root {
             color-scheme: light dark;
@@ -82,9 +82,10 @@
 </head>
 <body>
 <main>
-    <h1>This link is not valid</h1>
-    <p>It may be incomplete or no longer active, or the email address was not accepted. Please go back and try again.</p>
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <h1 data-t="invalid">This link is not valid</h1>
+    <p data-t="invalidText">It may be incomplete or no longer active, or the email address was not accepted. Please go back and try again.</p>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 </body>
 </html>

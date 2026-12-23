@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Subscribe to our newsletter</title>
+    <title data-t="formTitle">Subscribe to our newsletter</title>
     <style>
         :root {
             color-scheme: light dark;
@@ -163,21 +163,21 @@
 </head>
 <body>
 <main>
-    <h1>Subscribe to our newsletter</h1>
-    <p>Enter your email address to receive our emails.</p>
+    <h1 data-t="formTitle">Subscribe to our newsletter</h1>
+    <p data-t="formText">Enter your email address to receive our emails.</p>
     <form id="subscribeForm" method="post">
         <label class="field" for="email">
-            Email address
+            <span data-t="email">Email address</span>
             <input type="email" id="email" name="email" autocomplete="email" required />
         </label>
         <label class="field" for="name">
-            Name (optional)
+            <span data-t="name">Name (optional)</span>
             <input type="text" id="name" name="name" autocomplete="name" />
         </label>
         <!-- Hidden field: for submitting custom attributes -->
         <input type="hidden" id="attribs" name="attribs" value="" />
         <!-- Extensible for more custom fields  Attribs:map["key":"value","key":"value"]   -->
-        <button class="button" type="submit">Subscribe</button>
+        <button class="button" type="submit" data-t="subscribe">Subscribe</button>
     </form>
 
     <script>
@@ -200,7 +200,8 @@
             // Submit form normally
         };
     </script>
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 </body>
 </html>

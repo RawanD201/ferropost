@@ -10,7 +10,6 @@
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::http::header::CONTENT_TYPE;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Extension, Router};
@@ -76,13 +75,13 @@ fn page(state: &AppState, file: &str, data: &serde_json::Value) -> Result<Respon
     Ok(Html(html).into_response())
 }
 
-fn plain(status: StatusCode, text: &str) -> Response {
-    (
-        status,
-        [(CONTENT_TYPE, "text/plain; charset=utf-8")],
-        text.to_owned(),
-    )
-        .into_response()
+/// A form left open too long, or an address that is none: the public page
+/// that says so, in the reader's language.
+fn refused(state: &AppState) -> Response {
+    let file = state.config.root.join("public/html/invalid.html");
+    let html = std::fs::read_to_string(file)
+        .unwrap_or_else(|_| "<!DOCTYPE html><title>Link not valid</title>".to_owned());
+    (StatusCode::BAD_REQUEST, Html(html)).into_response()
 }
 
 async fn form(State(state): State<AppState>) -> Result<Response, ApiError> {
@@ -145,15 +144,9 @@ async fn submit(
     };
     let now = chrono::Utc::now().timestamp();
     let token = field("token");
-    if token.is_empty() {
-        return Ok(plain(StatusCode::BAD_REQUEST, "CSRF token not provided"));
-    }
-    if !token_valid(&state, &token, now) {
-        return Ok(plain(StatusCode::BAD_REQUEST, "CSRF token not valid"));
-    }
     let email = field("email").to_ascii_lowercase();
-    if !is_valid_email(&email) {
-        return Ok(plain(StatusCode::BAD_REQUEST, "Invalid email format"));
+    if !token_valid(&state, &token, now) || !is_valid_email(&email) {
+        return Ok(refused(&state));
     }
     limit_client(&state, ip).await?;
     let name = field("name");

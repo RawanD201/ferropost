@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Thank you for subscribing</title>
+    <title data-t="thanks">Thank you for subscribing</title>
     <!-- Self-contained: this page is served from the console's own address, so
          a script from another site would run with access to the console. -->
     <style>
@@ -128,11 +128,12 @@
 </head>
 <body>
 <main>
-    <h1>Thank you for subscribing</h1>
-    <p>If your subscription still needs to be confirmed, you will get an email at <strong>{{.EmailAddress}}</strong>. Open the link in it to finish signing up.</p>
-    <p>If it does not arrive, look in your spam folder.</p>
-    <a href="/subscription/form" class="button plain">Back to the form</a>
-    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener">Source code</a>
+    <h1 data-t="thanks">Thank you for subscribing</h1>
+    <p data-t="sentTo">If your subscription still needs to be confirmed, you will get an email at <strong>{{.EmailAddress}}</strong>. Open the link in it to finish signing up.</p>
+    <p data-t="spam">If it does not arrive, look in your spam folder.</p>
+    <a href="/subscription/form" class="button plain" data-t="back">Back to the form</a>
+    <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
+<script src="/page-texts.js"></script>
 </body>
 </html>
