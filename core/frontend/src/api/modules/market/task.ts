@@ -44,6 +44,16 @@ interface TaskAddParams {
 	remark: string
 	tag_ids: number[]
 	tag_logic: string
+	reply_to: string
+	more_senders: string[]
+	attachments: FileParams[]
+}
+
+/** The `id` of a file the server has, or a new file in base64 */
+interface FileParams {
+	id?: number
+	filename?: string
+	content?: string
 }
 
 /**
@@ -114,6 +124,8 @@ export function sendTestEmail(params: {
 	subject: string
 	recipient: string
 	template_id: number
+	reply_to: string
+	attachments: FileParams[]
 }) {
 	return instance.post('/batch_mail/task/send_test', params, {
 		fetchOptions: {
@@ -128,6 +140,8 @@ export function checkSpamScore(params: {
 	addresser: string
 	subject: string
 	template_id: number
+	reply_to: string
+	attachments: FileParams[]
 }): Promise<SpamScore> {
 	return instance.post('/batch_mail/task/spam_check', params, {
 		fetchOptions: {

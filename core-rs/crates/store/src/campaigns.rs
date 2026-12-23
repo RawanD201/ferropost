@@ -11,6 +11,7 @@ use anyhow::Result;
 use ferropost_domain::campaigns::{Task, format_tag_ids, recipient, status};
 use ferropost_domain::groups::TagLogic;
 use ferropost_domain::paging::PageRequest;
+use ferropost_domain::send_api::Attachment;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 use crate::{like_contains, like_escape};
@@ -26,7 +27,8 @@ const COLUMNS: &str = "id, task_name, addresser, COALESCE(subject, '') AS subjec
     track_click::int AS track_click, start_time, create_time, update_time,
     COALESCE(remark, '') AS remark, active::int AS active, add_type::int AS add_type,
     sends_count, delivered_count, bounced_count, deferred_count, stats_update_time, group_id,
-    COALESCE(tag_ids, '') AS tag_ids, COALESCE(tag_logic, '') AS tag_logic";
+    COALESCE(tag_ids, '') AS tag_ids, COALESCE(tag_logic, '') AS tag_logic,
+    reply_to, more_senders";
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Task>> {
     Ok(
@@ -300,6 +302,9 @@ pub struct NewTask<'a> {
     pub start_time: i32,
     pub remark: &'a str,
     pub tag_logic: &'a str,
+    pub reply_to: &'a str,
+    pub more_senders: &'a [String],
+    pub files: &'a [Attachment],
     /// The IP warmup whose limits apply, if any.
     pub warmup_id: Option<i32>,
     pub audience: Audience<'a>,
@@ -318,9 +323,9 @@ pub async fn create(
         "INSERT INTO email_tasks (task_name, addresser, subject, full_name, recipient_count,
              task_process, pause, template_id, is_record, unsubscribe, threads, track_open,
              track_click, start_time, create_time, update_time, active, remark, add_type,
-             group_id, tag_ids, tag_logic, emails_per_hour)
+             group_id, tag_ids, tag_logic, emails_per_hour, reply_to, more_senders)
          VALUES ($1, $2, $3, $4, 0, 0, 0, $5, $6, $7, $8, $9, $10, $11, $12, $12, 1, $13, 0,
-                 $14, $15, $16, $17)
+                 $14, $15, $16, $17, $18, $19)
          RETURNING id",
     )
     .bind(format!("task_{}", t.now))
@@ -340,8 +345,11 @@ pub async fn create(
     .bind(format_tag_ids(t.audience.tag_ids))
     .bind(t.tag_logic)
     .bind(t.emails_per_hour)
+    .bind(t.reply_to)
+    .bind(t.more_senders)
     .fetch_one(&mut *tx)
     .await?;
+    crate::campaign_files::replace(&mut tx, id, t.files).await?;
     if let Some(warmup_id) = t.warmup_id {
         associate_warmup(&mut tx, id, warmup_id).await?;
     }
@@ -368,6 +376,9 @@ pub struct TaskChanges {
     pub start_time: Option<i32>,
     pub tag_ids: Option<Vec<i32>>,
     pub tag_logic: Option<String>,
+    pub reply_to: Option<String>,
+    pub more_senders: Option<Vec<String>>,
+    pub files: Option<Vec<Attachment>>,
     /// The IP warmup to follow; 0 ends the campaign's warmup.
     pub warmup_id: Option<i32>,
 }
@@ -410,7 +421,8 @@ pub async fn update(
             template_id = COALESCE($6, template_id), unsubscribe = COALESCE($7, unsubscribe),
             threads = COALESCE($8, threads), start_time = COALESCE($9, start_time),
             tag_ids = COALESCE($10, tag_ids), tag_logic = COALESCE($11, tag_logic),
-            emails_per_hour = COALESCE($13, emails_per_hour), update_time = $12
+            emails_per_hour = COALESCE($13, emails_per_hour), reply_to = COALESCE($14, reply_to),
+            more_senders = COALESCE($15, more_senders), update_time = $12
           WHERE id = $1",
     )
     .bind(task.id)
@@ -426,8 +438,13 @@ pub async fn update(
     .bind(&c.tag_logic)
     .bind(now)
     .bind(c.emails_per_hour)
+    .bind(&c.reply_to)
+    .bind(&c.more_senders)
     .execute(&mut *tx)
     .await?;
+    if let Some(files) = &c.files {
+        crate::campaign_files::replace(&mut tx, task.id, files).await?;
+    }
 
     let new_tags = c.tag_ids.clone().unwrap_or_else(|| task.tag_ids());
     let new_logic = c

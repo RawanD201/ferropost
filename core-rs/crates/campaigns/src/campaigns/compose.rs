@@ -8,9 +8,12 @@
 //! click-tracked: an unsubscribe is not a click, and the link must work
 //! without tracking.
 
+use std::sync::Arc;
+
 use ferropost_domain::campaigns::{
     Task, one_click_url, restore_unknown_tags, unsubscribe_page_url,
 };
+use ferropost_domain::send_api::Attachment;
 use ferropost_sender::smtp::{Outgoing, message_id};
 use ferropost_sender::spintax;
 use ferropost_sender::template::{RenderData, Subscriber, TaskInfo, render};
@@ -22,6 +25,9 @@ pub type ContactData = (serde_json::Value, i32, i32);
 
 pub struct Composer<'a> {
     pub task: &'a Task,
+    /// The mailbox this mail is from.
+    pub sender: &'a str,
+    pub attachments: &'a Arc<[Attachment]>,
     /// The template prepared for the campaign (unsubscribe link added).
     pub content: &'a str,
     /// Public URL for links, from the sender's domain.
@@ -31,11 +37,11 @@ pub struct Composer<'a> {
     pub now: i64,
 }
 
-fn task_info(t: &Task) -> TaskInfo {
+fn task_info(t: &Task, sender: &str) -> TaskInfo {
     TaskInfo {
         id: t.id.into(),
         task_name: t.task_name.clone(),
-        addresser: t.addresser.clone(),
+        addresser: sender.to_owned(),
         subject: t.subject.clone(),
         full_name: t.full_name.clone(),
         recipient_count: t.recipient_count.into(),
@@ -101,6 +107,11 @@ pub fn list_unsubscribe(base_url: &str, jwt: &str) -> Vec<(String, String)> {
     ]
 }
 
+/// `Reply-To`, unless replies go to the sender.
+pub fn reply_header(reply_to: &str) -> Option<(String, String)> {
+    (!reply_to.is_empty()).then(|| ("Reply-To".to_owned(), reply_to.to_owned()))
+}
+
 impl Composer<'_> {
     pub fn compose(
         &self,
@@ -132,7 +143,7 @@ impl Composer<'_> {
         });
         let data = RenderData {
             subscriber: Some(subscriber),
-            task: Some(task_info(t)),
+            task: Some(task_info(t, self.sender)),
             unsubscribe_url: jwt
                 .as_deref()
                 .map(|jwt| unsubscribe_page_url(self.base_url, jwt, recipient, t.group_id))
@@ -142,7 +153,7 @@ impl Composer<'_> {
         let html = personalise(self.content, &data, rng);
         let subject = personalise(&t.subject, &data, rng);
 
-        let id = message_id(&t.addresser);
+        let id = message_id(self.sender);
         let tracker = Tracker::new(
             self.base_url,
             t.id.into(),
@@ -158,19 +169,20 @@ impl Composer<'_> {
             t.track_open == 1,
         );
 
-        let headers = match &jwt {
+        let mut headers = match &jwt {
             Some(jwt) if t.group_id > 0 => list_unsubscribe(self.base_url, jwt),
             _ => Vec::new(),
         };
+        headers.extend(reply_header(&t.reply_to));
         Outgoing {
-            from_email: t.addresser.clone(),
+            from_email: self.sender.to_owned(),
             from_name: Some(t.full_name.clone()),
             to: vec![recipient.to_owned()],
             subject,
             html,
             headers,
             message_id: id,
-            attachments: std::sync::Arc::default(),
+            attachments: self.attachments.clone(),
         }
     }
 }

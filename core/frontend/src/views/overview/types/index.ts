@@ -76,6 +76,8 @@ export type OpenRateData = {
 interface RateItem {
 	label: string
 	value: number
+	/** Mails behind the rate */
+	count?: number
 	unit: string
 }
 

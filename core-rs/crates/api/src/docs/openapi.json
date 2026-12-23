@@ -5595,6 +5595,40 @@
          },
          "tag_logic": {
           "type": "string"
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "Where replies go; empty: to the sender."
+         },
+         "more_senders": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Mailboxes that send in turn with `addresser`."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "At most 10 files, 5 MB together. Changing a campaign keeps the files named by their `id`."
          }
         }
        }
@@ -5889,6 +5923,33 @@
          },
          "template_id": {
           "type": "integer"
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "As the campaign's."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "As the campaign's."
          }
         }
        }
@@ -5930,6 +5991,33 @@
          },
          "template_id": {
           "type": "integer"
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "As the campaign's."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "As the campaign's."
          }
         }
        }
@@ -6086,6 +6174,40 @@
          },
          "tag_logic": {
           "type": "string"
+         },
+         "reply_to": {
+          "type": "string",
+          "description": "Where replies go; empty: to the sender."
+         },
+         "more_senders": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Mailboxes that send in turn with `addresser`."
+         },
+         "attachments": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "filename": {
+             "type": "string"
+            },
+            "content": {
+             "type": "string",
+             "description": "The file in base64."
+            },
+            "content_type": {
+             "type": "string",
+             "description": "Found from the file name when left out."
+            }
+           }
+          },
+          "description": "At most 10 files, 5 MB together. Changing a campaign keeps the files named by their `id`."
          }
         }
        }

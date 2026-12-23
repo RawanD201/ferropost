@@ -26,7 +26,7 @@ const columns = ref<DataTableColumns<MailProvider>>([
 	{
 		key: 'mail_provider',
 		title: t('overview.provider.mailProvider'),
-		minWidth: 96,
+		minWidth: 130,
 		render: row => providerName(row.mail_provider) || otherName(row.mail_provider),
 	},
 	{

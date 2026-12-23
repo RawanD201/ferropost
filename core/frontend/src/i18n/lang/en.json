@@ -362,7 +362,11 @@
 					"recipientsRequired": "Choose a contact group",
 					"sendTimeRequired": "Choose a date and time",
 					"testEmailRequired": "Enter an address for the test mail",
-					"templateRequired": "Choose a template"
+					"templateRequired": "Choose a template",
+					"replyToInvalid": "Enter a valid address",
+					"filesCount": "At most 10 files",
+					"filesSize": "The files are larger than 5 MB together",
+					"filesEmpty": "One of the files is empty"
 				},
 				"discard": {
 					"title": "Discard changes",
@@ -392,7 +396,17 @@
 				"hourlyNone": "No limit",
 				"hourlyCustom": "Emails per hour",
 				"hourlyDuration": "The whole group takes about {time}",
-				"spamCheck": "Check spam score"
+				"spamCheck": "Check spam score",
+				"moreSenders": "More senders",
+				"moreSendersPlaceholder": "Optional: mailboxes that send in turn",
+				"moreSendersTip": "{count} mailboxes share the mail evenly",
+				"replyTo": "Replies go to",
+				"replyToPlaceholder": "The sender",
+				"files": "Attachments",
+				"addFiles": "Add files",
+				"removeFile": "Remove {name}",
+				"filesTip": "Up to 10 files, 5 MB together. A link in the mail reaches more inboxes than a file.",
+				"filesTraffic": "{size} to send over all contacts"
 			},
 			"createGroup": {
 				"title": "Add group",

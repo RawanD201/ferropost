@@ -379,5 +379,8 @@
     "6cd4e1346f5db6df24ed3192f5a20c93": "The connected Cloudflare account does not hold the domain {}",
     "87f2b269b471b4f66884d0adfe43e077": "Choose a filter first",
     "106609eb24abe682636f6925caa35aca": "Nothing was deleted: the filter now finds {} contacts. Look at the list again",
-    "f76ef417e9aa31fd099da01240dbac75": "The spam filter did not answer. Try again in a moment"
+    "f76ef417e9aa31fd099da01240dbac75": "The spam filter did not answer. Try again in a moment",
+    "da3226b8c6ca02d2202960497a891733": "The files of a campaign must not be larger than 5 MB together",
+    "cbb96b1c3d0d6d6221b2a8dc988607de": "An attached file no longer exists. Attach it again",
+    "0912dd7c451e90ad480e9e2c0eb6351a": "{} is not a mailbox this server can send from"
 }

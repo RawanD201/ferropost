@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { useChartTheme } from '@/hooks/useChartTheme'
-import { getAxisLabel } from '../utils'
+import { getAxisLabel, getRateAxisTop } from '../utils'
 
 const { chartName, dateType, chartData } = defineProps({
 	chartName: {
@@ -27,6 +27,7 @@ const chart = useChartTheme()
 
 const chartOptions = computed(() => {
 	const theme = chart.value
+	const top = getRateAxisTop(chartData.map(([, rate]) => rate))
 	return {
 		textStyle: theme.textStyle,
 		grid: { ...theme.grid, top: 12 },
@@ -45,8 +46,8 @@ const chartOptions = computed(() => {
 		yAxis: {
 			...theme.valueAxis,
 			axisLabel: { ...theme.valueAxis.axisLabel, formatter: '{value}%' },
-			max: 100,
-			interval: 25,
+			max: top,
+			interval: top / 4,
 		},
 		series: [
 			{

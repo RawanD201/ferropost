@@ -6,6 +6,7 @@
 pub mod abnormal;
 pub mod accounts;
 pub mod audit;
+pub mod campaign_files;
 pub mod campaigns;
 pub mod certs;
 pub mod contacts;

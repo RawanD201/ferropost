@@ -12,6 +12,7 @@
 				:key="key"
 				:title="item.label"
 				:value="item.value"
+				:count="item.count"
 				:unit="item.unit">
 			</metric-card>
 		</div>
@@ -118,6 +119,10 @@ const updateRateData = (dashboard: MailOverview['dashboard']) => {
 			rateData[key].value = value
 		}
 	})
+	rateData.delivery_rate.count = dashboard.delivered
+	rateData.open_rate.count = dashboard.opened
+	rateData.click_rate.count = dashboard.clicked
+	rateData.bounce_rate.count = dashboard.bounced
 }
 
 async function fetchOverviewData() {

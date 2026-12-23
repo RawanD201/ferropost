@@ -3,6 +3,7 @@
 		<div class="title">{{ title }}</div>
 		<div class="value" :class="{ warning }">
 			{{ value }}<span v-if="unit" class="unit">{{ unit }}</span>
+			<span v-if="count !== undefined" class="count">{{ formatCount(count) }}</span>
 			<i v-if="clickable" class="i-lucide-arrow-up-right arrow"></i>
 		</div>
 	</component>
@@ -18,6 +19,11 @@ defineProps({
 		type: Number,
 		default: 0,
 	},
+	/** How many mails the rate stands for */
+	count: {
+		type: Number,
+		default: undefined,
+	},
 	unit: {
 		type: String,
 		default: '',
@@ -31,6 +37,8 @@ defineProps({
 		default: false,
 	},
 })
+
+const formatCount = (count: number) => count.toLocaleString()
 </script>
 
 <style lang="scss" scoped>
@@ -82,6 +90,14 @@ defineProps({
 .unit {
 	margin-left: 3px;
 	font-size: 16px;
+	color: var(--color-text-3);
+}
+
+.count {
+	margin-left: auto;
+	font-size: 14px;
+	font-weight: 400;
+	letter-spacing: 0;
 	color: var(--color-text-3);
 }
 

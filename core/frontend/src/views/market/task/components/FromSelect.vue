@@ -36,7 +36,8 @@ const domain = defineModel<string | null>('domain')
 
 const domainOptions = ref<SelectOption[]>([])
 
-const mailboxList = ref<MailBox[]>([])
+/** Mailboxes of all domains, for the page too: a second request would cancel this one */
+const mailboxList = defineModel<MailBox[]>('mailboxes', { default: () => [] })
 
 const senderOptions = computed(() => {
 	return mailboxList.value

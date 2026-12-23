@@ -44,6 +44,20 @@ export interface Task {
 	tag_ids: number[]
 	tag_logic: string
 	tags: Array<{ id: number; name: string }>
+	/** Where replies go; empty: to the sender */
+	reply_to: string
+	/** Mailboxes that send in turn with `addresser` */
+	more_senders: string[]
+	attachments: TaskFile[]
+}
+
+/** A file every mail carries: one the server has (`id`) or a new one */
+export interface TaskFile {
+	id?: number
+	filename: string
+	size: number
+	/** In base64 */
+	content?: string
 }
 
 export interface Group {

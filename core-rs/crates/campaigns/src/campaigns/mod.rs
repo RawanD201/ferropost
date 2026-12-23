@@ -25,6 +25,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{CIRCUIT_BREAKER, Task, prepare_content, status};
+use ferropost_domain::send_api::Attachment;
 use ferropost_domain::warmup::warmup_group;
 use ferropost_sender::smtp::{SmtpConfig, SubmitError, Submitter, decode_mailbox_password};
 use ferropost_store::PgPool;
@@ -291,18 +292,54 @@ impl Held {
     }
 }
 
-/// A pooled connection for the campaign's sender, logging in as its
-/// mailbox; `None` when the mailbox does not exist.
-async fn mailer_for(state: &AppState, task: &Task) -> Result<Option<Submitter>> {
+/// The campaign's mailboxes, which send in turn.
+struct Senders {
+    concurrency: usize,
+    list: Vec<Sender>,
+}
+
+#[derive(Clone)]
+struct Sender {
+    address: String,
+    mailer: Submitter,
+}
+
+impl Senders {
+    fn serve(&self, task: &Task) -> bool {
+        self.concurrency == task.concurrency()
+            && self.list.iter().map(|s| &s.address).eq(task.senders())
+    }
+}
+
+/// Connections for all senders, or the first that has no mailbox.
+async fn senders_for(state: &AppState, task: &Task) -> Result<Result<Senders, String>> {
+    let mut list = Vec::new();
+    for address in task.senders() {
+        let Some(mailer) = mailer_for(state, task, address).await? else {
+            return Ok(Err(address.to_owned()));
+        };
+        list.push(Sender {
+            address: address.to_owned(),
+            mailer,
+        });
+    }
+    Ok(Ok(Senders {
+        concurrency: task.concurrency(),
+        list,
+    }))
+}
+
+/// A pooled connection for a sender, logging in as its mailbox; `None` when
+/// the mailbox does not exist.
+async fn mailer_for(state: &AppState, task: &Task, address: &str) -> Result<Option<Submitter>> {
     let pg = &state.store.pg;
-    let Some(encoded) = ferropost_store::mailboxes::encoded_password(pg, &task.addresser).await?
-    else {
+    let Some(encoded) = ferropost_store::mailboxes::encoded_password(pg, address).await? else {
         return Ok(None);
     };
     let config = SmtpConfig {
         host: state.config.smtp_host.clone(),
         port: state.config.smtp_port,
-        username: task.addresser.clone(),
+        username: address.to_owned(),
         password: decode_mailbox_password(&encoded)?,
     };
     Ok(Some(Submitter::new(config, task.concurrency())?))
@@ -320,7 +357,9 @@ async fn run(
     shutdown: &watch::Receiver<bool>,
 ) -> Result<()> {
     let pg = &state.store.pg;
-    let mut mailer: Option<(String, usize, Submitter)> = None;
+    let mut senders: Option<Senders> = None;
+    // Read once: a campaign cannot be edited while it is being sent.
+    let mut attachments: Option<Arc<[Attachment]>> = None;
     let mut pace = Pace::default();
     let mut resumed = false;
     let mut health = Health::default();
@@ -349,14 +388,27 @@ async fn run(
             return halt(pg, task_id, "its template no longer exists").await;
         };
         let concurrency = task.concurrency();
-        let current = match mailer.take() {
-            Some((sender, size, m)) if sender == task.addresser && size == concurrency => m,
-            _ => match mailer_for(state, &task).await? {
-                Some(m) => m,
-                None => return halt(pg, task_id, "the sender has no mailbox, or one imported without a password the server can use").await,
+        let current = match senders.take().filter(|s| s.serve(&task)) {
+            Some(same) => same,
+            None => match senders_for(state, &task).await? {
+                Ok(new) => new,
+                Err(address) => {
+                    let why = format!(
+                        "{address} has no mailbox, or one imported without a password the server can use"
+                    );
+                    return halt(pg, task_id, &why).await;
+                }
             },
         };
-        mailer = Some((task.addresser.clone(), concurrency, current.clone()));
+        let from = current.list.clone();
+        senders = Some(current);
+        let files = match &attachments {
+            Some(files) => files.clone(),
+            None => {
+                let files = ferropost_store::campaign_files::load(pg, task_id).await?;
+                attachments.insert(files.into()).clone()
+            }
+        };
         pace.interval = task.send_interval();
         if !resumed && pace.interval > LONG_INTERVAL {
             // Pausing or restarting must not send one more at once.
@@ -379,10 +431,10 @@ async fn run(
                 () = tokio::time::sleep(DOWN_RETRY) => {}
                 _ = stop.changed() => return Ok(()),
             }
-            if let Err(SubmitError::Unreachable(err)) = current.check().await {
+            if let Err(SubmitError::Unreachable(err)) = from[0].mailer.check().await {
                 tracing::warn!(task_id, error = %format!("{err:#}"), "the mail server does not answer");
                 health.down = Some(since);
-                mailer = None;
+                senders = None;
             } else {
                 health.down = None;
             }
@@ -480,16 +532,11 @@ async fn run(
         }
 
         let content = prepare_content(&template.content, task.unsubscribe == 1);
-        let base_url = crate::base_url::for_sender(state, &task.addresser).await;
+        let mut base_urls = Vec::new();
+        for sender in &from {
+            base_urls.push(crate::base_url::for_sender(state, &sender.address).await);
+        }
         let keys = state.token_keys().await?;
-        let composer = Composer {
-            task: &task,
-            content: &content,
-            base_url: &base_url,
-            keys: &keys,
-            tracking_key: &state.tracking_key,
-            now,
-        };
         let contacts = store::contacts_for(pg, &emails, task.group_id).await?;
 
         let mut batch = batch.into_iter();
@@ -544,9 +591,20 @@ async fn run(
             }
             pace.wait().await;
 
+            let turn = Task::sender_of(id, from.len());
+            let composer = Composer {
+                task: &task,
+                sender: &from[turn].address,
+                attachments: &files,
+                content: &content,
+                base_url: &base_urls[turn],
+                keys: &keys,
+                tracking_key: &state.tracking_key,
+                now,
+            };
             let message = composer.compose(&email, contacts.get(&email), &mut rng);
             let attempt = health.attempts.get(&id).copied().unwrap_or(0) + 1;
-            let (mailer, pg) = (current.clone(), pg.clone());
+            let (mailer, pg) = (from[turn].mailer.clone(), pg.clone());
             in_flight.spawn(async move {
                 let result = mailer.submit(&message).await;
                 let at = chrono::Utc::now().timestamp();

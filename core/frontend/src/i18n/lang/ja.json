@@ -362,7 +362,11 @@
 					"recipientsRequired": "連絡先グループを選択してください",
 					"sendTimeRequired": "日時を選択してください",
 					"testEmailRequired": "テストメールの宛先を入力してください",
-					"templateRequired": "テンプレートを選択してください"
+					"templateRequired": "テンプレートを選択してください",
+					"replyToInvalid": "有効なアドレスを入力してください",
+					"filesCount": "ファイルは 10 個までです",
+					"filesSize": "ファイルの合計が 5 MB を超えています",
+					"filesEmpty": "空のファイルがあります"
 				},
 				"discard": {
 					"title": "変更を破棄",
@@ -392,7 +396,17 @@
 				"hourlyNone": "制限なし",
 				"hourlyCustom": "1時間あたりの通数",
 				"hourlyDuration": "グループ全体への送信に約{time}かかります",
-				"spamCheck": "迷惑メールスコアを確認"
+				"spamCheck": "迷惑メールスコアを確認",
+				"moreSenders": "その他の差出人",
+				"moreSendersPlaceholder": "任意：交代で送信するメールボックス",
+				"moreSendersTip": "{count} 個のメールボックスで均等に送信します",
+				"replyTo": "返信先",
+				"replyToPlaceholder": "差出人",
+				"files": "添付ファイル",
+				"addFiles": "ファイルを追加",
+				"removeFile": "{name} を削除",
+				"filesTip": "10 個、合計 5 MB まで。ファイルよりメール内のリンクの方が受信トレイに届きやすくなります。",
+				"filesTraffic": "全連絡先への送信量は合計 {size}"
 			},
 			"createGroup": {
 				"title": "グループを追加",

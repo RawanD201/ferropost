@@ -19,3 +19,9 @@ export const getChartTime = (type: string, x: number, start: number): string => 
 export const getAxisLabel = (type: string, name: string): string => {
 	return type === 'hourly' ? name.slice(-5) : name
 }
+
+/** Top of a percentage axis: small rates fill the chart instead of hugging its floor */
+export const getRateAxisTop = (rates: number[]): number => {
+	const highest = Math.max(0, ...rates)
+	return [4, 8, 20, 40].find(top => highest <= top) ?? 100
+}

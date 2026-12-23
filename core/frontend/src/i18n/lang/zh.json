@@ -362,7 +362,11 @@
 					"recipientsRequired": "请选择联系人分组",
 					"sendTimeRequired": "请选择日期和时间",
 					"testEmailRequired": "请输入测试邮箱",
-					"templateRequired": "请选择模板"
+					"templateRequired": "请选择模板",
+					"replyToInvalid": "请输入有效的地址",
+					"filesCount": "最多 10 个文件",
+					"filesSize": "文件合计超过 5 MB",
+					"filesEmpty": "其中一个文件是空的"
 				},
 				"discard": {
 					"title": "放弃更改",
@@ -392,7 +396,17 @@
 				"hourlyNone": "不限制",
 				"hourlyCustom": "每小时邮件数",
 				"hourlyDuration": "发送给整个群组约需 {time}",
-				"spamCheck": "检查垃圾邮件评分"
+				"spamCheck": "检查垃圾邮件评分",
+				"moreSenders": "更多发件人",
+				"moreSendersPlaceholder": "可选：轮流发送的邮箱",
+				"moreSendersTip": "{count} 个邮箱平均分担发送",
+				"replyTo": "回复地址",
+				"replyToPlaceholder": "发件人",
+				"files": "附件",
+				"addFiles": "添加文件",
+				"removeFile": "移除 {name}",
+				"filesTip": "最多 10 个文件，合计 5 MB。邮件中的链接比附件更容易进入收件箱。",
+				"filesTraffic": "向所有联系人共发送 {size}"
 			},
 			"createGroup": {
 				"title": "添加分组",

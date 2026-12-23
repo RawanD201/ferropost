@@ -10,13 +10,36 @@
 					<section class="group">
 						<h2 class="group-title">{{ $t('market.task.edit.sections.message') }}</h2>
 						<n-form-item :label="$t('market.task.edit.from')">
-							<from-select v-model:value="form.addresser" v-model:name="form.full_name">
+							<from-select
+								v-model:value="form.addresser"
+								v-model:name="form.full_name"
+								v-model:mailboxes="mailboxes">
 							</from-select>
 						</n-form-item>
 						<n-form-item :label="$t('market.task.edit.displayName')" path="full_name">
 							<n-input
 								v-model:value="form.full_name"
 								:placeholder="$t('market.task.edit.displayNamePlaceholder')">
+							</n-input>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.moreSenders')">
+							<div class="w-full">
+								<more-senders
+									v-model:value="form.more_senders"
+									:sender="form.addresser"
+									:mailboxes="mailboxes">
+								</more-senders>
+								<div v-if="form.more_senders.length" class="text-desc mt-4px">
+									{{
+										$t('market.task.edit.moreSendersTip', { count: form.more_senders.length + 1 })
+									}}
+								</div>
+							</div>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.replyTo')" path="reply_to">
+							<n-input
+								v-model:value="form.reply_to"
+								:placeholder="$t('market.task.edit.replyToPlaceholder')">
 							</n-input>
 						</n-form-item>
 						<n-form-item :label="$t('market.task.edit.subject')" path="subject">
@@ -27,8 +50,7 @@
 						</n-form-item>
 						<n-form-item
 							:label="$t('market.task.edit.template')"
-							path="template_id"
-							:show-feedback="false">
+							path="template_id">
 							<template-select
 								v-model:value="form.template_id"
 								v-model:content="templateContent"
@@ -38,6 +60,9 @@
 							<n-button text type="primary" class="ml-12px" @click="handleGoTemplate">
 								{{ t('common.actions.create') }}
 							</n-button>
+						</n-form-item>
+						<n-form-item :label="$t('market.task.edit.files')" :show-feedback="false">
+							<task-files v-model:value="form.attachments" :recipients="recipientsCount" />
 						</n-form-item>
 					</section>
 
@@ -215,8 +240,10 @@ import {
 	updateTask,
 } from '@/api/modules/market/task'
 import { useModal } from '@/hooks/modal/useModal'
-import { Task } from './interface'
+import { fileParams } from './files'
+import { Task, TaskFile } from './interface'
 import { Template } from '../template/interface'
+import type { MailBox } from '@/views/mailbox/interface'
 
 import PageHead from '../components/PageHead.vue'
 import OptionSwitch from '../components/OptionSwitch.vue'
@@ -224,6 +251,8 @@ import FromSelect from './components/FromSelect.vue'
 import GroupSelect from './components/GroupSelect.vue'
 import TagSelect from './components/TagSelect.vue'
 import TemplateSelect from './components/TemplateSelect.vue'
+import MoreSenders from './components/MoreSenders.vue'
+import TaskFiles from './components/TaskFiles.vue'
 import SpamScore from './components/SpamScore.vue'
 
 const { t } = useI18n()
@@ -256,6 +285,9 @@ const form = reactive({
 	tag_logic: 'OR',
 	track_click: 1,
 	track_open: 1,
+	reply_to: '',
+	more_senders: [] as string[],
+	attachments: [] as TaskFile[],
 })
 
 const logicOptions = ['OR', 'AND', 'NOT'].map(value => ({
@@ -269,6 +301,15 @@ const rules: FormRules = {
 		validator: () => {
 			if (form.full_name === '') {
 				return new Error(t('market.task.edit.validation.displayNameRequired'))
+			}
+			return true
+		},
+	},
+	reply_to: {
+		trigger: 'blur',
+		validator: () => {
+			if (form.reply_to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.reply_to.trim())) {
+				return new Error(t('market.task.edit.validation.replyToInvalid'))
 			}
 			return true
 		},
@@ -309,6 +350,8 @@ const rules: FormRules = {
 		},
 	},
 }
+
+const mailboxes = ref<MailBox[]>([])
 
 const groupName = ref<string>('')
 
@@ -355,6 +398,12 @@ const handleUpdateSend = () => {
 	}
 }
 
+/** What a mail carries besides its template */
+const getExtras = () => ({
+	reply_to: form.reply_to.trim(),
+	attachments: fileParams(form.attachments),
+})
+
 /** Whether there is a mail to test yet */
 const hasMail = () => {
 	if (!form.subject) {
@@ -376,6 +425,7 @@ const handleSpamCheck = async () => {
 		addresser: form.addresser || '',
 		subject: form.subject,
 		template_id: form.template_id || 0,
+		...getExtras(),
 	})
 	spamScoreModalApi.setState({ result })
 	spamScoreModalApi.open()
@@ -393,6 +443,7 @@ const handleSendTest = async () => {
 		subject: form.subject,
 		recipient: testEmail.value,
 		template_id: form.template_id || 0,
+		...getExtras(),
 	})
 }
 
@@ -470,6 +521,8 @@ const getParams = () => {
 		remark: form.remark,
 		tag_ids: form.tag_ids,
 		tag_logic: form.tag_logic,
+		more_senders: form.more_senders.filter(name => name !== form.addresser),
+		...getExtras(),
 	}
 }
 
@@ -535,6 +588,9 @@ const initForm = async () => {
 		form.tag_ids = res.tag_ids || []
 		form.track_open = res.track_open
 		form.track_click = res.track_click
+		form.reply_to = res.reply_to
+		form.more_senders = res.more_senders
+		form.attachments = res.attachments
 		// Keep the planned time; a copy starts without one
 		if (isEdit.value && res.start_time * 1000 > Date.now()) {
 			sendTimeType.value = 1

@@ -140,6 +140,13 @@ async fn gate(
         return Some(denied.into_response());
     }
 
+    // People with a mailbox type the bare address: they want the webmail,
+    // which is public. The console stays hidden.
+    if path == "/" {
+        let webmail = format!("{base}/roundcube/");
+        return Some((StatusCode::FOUND, [(LOCATION, webmail)]).into_response());
+    }
+
     Some(StatusCode::NOT_FOUND.into_response())
 }
 

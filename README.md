@@ -47,6 +47,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Webhooks that tell your other systems about opens, clicks, bounces, incoming mail and more ([guide](docs/WEBHOOKS.md))
 - A list of who received, opened, clicked or bounced each campaign, with CSV export
 - An hourly sending limit per campaign, spread evenly over the hour
+- Campaigns sent from several mailboxes in turn, with their own reply address and attachments
 - IP warmup that limits how much a new sending address sends
 
 **Contacts**
@@ -155,7 +156,7 @@ The data is kept in the folder you cloned, so do not delete it after the install
 
    Two more records are optional (`autoconfig` and `_autodiscover._tcp`). With them, mail apps set themselves up from the address and password.
 
-4. **Create a mailbox** under *Mailboxes*. For webmail, open `/roundcube` on the console's address.
+4. **Create a mailbox** under *Mailboxes*. For webmail, open the server's address without the console's secret path, or `/roundcube`.
 5. **Send a test mail** from the webmail to an address at another provider, and reply to it. Check that both arrive.
 6. **Start small.** Add contacts who agreed to get your mail and a template, then create a campaign. Send its test mail first. A new IP address has no reputation, so turn on *IP warmup* in the campaign before you send to large groups.
 

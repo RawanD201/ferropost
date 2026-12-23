@@ -8,6 +8,7 @@ use axum::routing::post;
 use ferropost_domain::audit::LogType;
 use ferropost_domain::campaigns::{add_unsubscribe_button, unsubscribe_page_url};
 use ferropost_domain::contacts::is_valid_email;
+use ferropost_domain::send_api::Attachment;
 use ferropost_domain::spam_score::{SpamScore, summarise};
 use ferropost_sender::smtp::{
     Mailer, Outgoing, SmtpConfig, build, decode_mailbox_password, message_id,
@@ -16,9 +17,10 @@ use ferropost_sender::template::{RenderData, Subscriber};
 use ferropost_sender::tokens::{UnsubscribeClaims, issue_unsubscribe};
 use serde::{Deserialize, Serialize};
 
+use super::campaign_content::{self as content, FileBody};
 use crate::audit::Audit;
 use crate::body::ApiBody;
-use crate::campaigns::compose::personalise;
+use crate::campaigns::compose::{personalise, reply_header};
 use crate::de::{opt_i64, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
@@ -41,6 +43,27 @@ struct TestBody {
     recipient: Option<String>,
     #[serde(default, deserialize_with = "opt_i64")]
     template_id: Option<i64>,
+    /// As the campaign's.
+    #[serde(default, deserialize_with = "opt_string")]
+    reply_to: Option<String>,
+    /// As the campaign's.
+    #[serde(default, skip_serializing)]
+    attachments: Option<Vec<FileBody>>,
+}
+
+/// The reply address and files a request names.
+async fn extras(state: &AppState, lang: &str, body: &TestBody) -> Result<Extras, ApiError> {
+    Ok(Extras {
+        reply_to: content::reply_to(&body.reply_to)?.unwrap_or_default(),
+        files: content::files(state, lang, &body.attachments)
+            .await?
+            .unwrap_or_default(),
+    })
+}
+
+struct Extras {
+    reply_to: String,
+    files: Vec<Attachment>,
 }
 
 /// Renders the template and subject for one address: `(subject, html)`.
@@ -90,7 +113,13 @@ async fn render(
     Ok((rendered_subject, html))
 }
 
-fn outgoing(addresser: &str, recipient: &str, subject: String, html: String) -> Outgoing {
+fn outgoing(
+    addresser: &str,
+    recipient: &str,
+    subject: String,
+    html: String,
+    extras: Extras,
+) -> Outgoing {
     Outgoing {
         message_id: message_id(addresser),
         from_email: addresser.to_owned(),
@@ -98,8 +127,8 @@ fn outgoing(addresser: &str, recipient: &str, subject: String, html: String) -> 
         to: vec![recipient.to_owned()],
         subject,
         html,
-        headers: Vec::new(),
-        attachments: std::sync::Arc::default(),
+        headers: reply_header(&extras.reply_to).into_iter().collect(),
+        attachments: extras.files.into(),
     }
 }
 
@@ -118,6 +147,7 @@ async fn send_test(
             "The recipient value `{recipient}` is not a valid email address"
         )));
     }
+    let extras = extras(&state, &lang, &body).await?;
     let pg = &state.store.pg;
     let sender_failed = |why: String| {
         ApiError::Rejected(
@@ -149,6 +179,7 @@ async fn send_test(
             recipient,
             rendered_subject.clone(),
             html,
+            extras,
         ))
         .await
         .map_err(|e| {
@@ -186,8 +217,9 @@ async fn spam_check(
             "The addresser value `{addresser}` is not a valid email address"
         )));
     }
+    let extras = extras(&state, &lang, &body).await?;
     let (subject, html) = render(&state, &lang, template_id, subject, NOBODY).await?;
-    let mail = build(&outgoing(addresser, NOBODY, subject, html))?.formatted();
+    let mail = build(&outgoing(addresser, NOBODY, subject, html, extras))?.formatted();
     let checked = crate::rspamd::check(&state, mail, addresser, NOBODY)
         .await
         .map_err(|e| {

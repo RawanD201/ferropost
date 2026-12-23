@@ -150,7 +150,11 @@ async fn end_to_end() {
         r.body,
         json!({"success": false, "code": 404, "msg": "access denied", "data": null})
     );
-    for path in ["/", "/index.html", "//index.html", "//etc/hostname"] {
+    // The bare address leads to the webmail, and says nothing of the console.
+    let r = call(&gated, "/", &[], false).await;
+    assert_eq!(r.status, StatusCode::FOUND);
+    assert_eq!(r.headers["location"], "/roundcube/");
+    for path in ["/index.html", "//index.html", "//etc/hostname"] {
         let r = call(&gated, path, &[], false).await;
         assert_eq!(r.status, StatusCode::NOT_FOUND, "{path}");
     }

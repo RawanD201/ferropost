@@ -70,6 +70,9 @@ describe('market/task API', () => {
       remark: 'test',
       tag_ids: [],
       tag_logic: 'and',
+      reply_to: '',
+      more_senders: [],
+      attachments: [],
     }
     addTask(params)
     expect(mockPost).toHaveBeenCalledWith('/batch_mail/task/create', params, expect.objectContaining({
@@ -96,6 +99,9 @@ describe('market/task API', () => {
       remark: '',
       tag_ids: [1],
       tag_logic: 'or',
+      reply_to: '',
+      more_senders: [],
+      attachments: [],
     }
     updateTask(params)
     expect(mockPost).toHaveBeenCalledWith('/batch_mail/task/update', params, expect.any(Object))
@@ -122,6 +128,8 @@ describe('market/task API', () => {
       subject: 'Test',
       recipient: 'user@test.com',
       template_id: 1,
+      reply_to: '',
+      attachments: [],
     }
     sendTestEmail(params)
     expect(mockPost).toHaveBeenCalledWith('/batch_mail/task/send_test', params, expect.any(Object))

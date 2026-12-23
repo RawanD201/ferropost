@@ -28,6 +28,13 @@ pub mod recipient {
 /// Highest hourly limit a campaign takes.
 pub const MAX_EMAILS_PER_HOUR: i64 = 1_000_000;
 
+/// Most mailboxes that send a campaign in turn with its addresser.
+pub const MAX_MORE_SENDERS: usize = 100;
+
+/// Most the files of a campaign may hold together, in bytes: every
+/// recipient's mail carries them.
+pub const MAX_CAMPAIGN_FILES: usize = 5 << 20;
+
 /// Consecutive submission failures that pause a campaign.
 pub const CIRCUIT_BREAKER: u32 = 10;
 
@@ -66,9 +73,27 @@ pub struct Task {
     /// JSON array (`[1,2]`), or empty.
     pub tag_ids: String,
     pub tag_logic: String,
+    /// Where replies go; empty: to the sender.
+    pub reply_to: String,
+    /// Mailboxes that send in turn with `addresser`.
+    pub more_senders: Vec<String>,
 }
 
 impl Task {
+    /// Every mailbox the campaign is sent from.
+    pub fn senders(&self) -> Vec<&str> {
+        std::iter::once(&self.addresser)
+            .chain(&self.more_senders)
+            .map(String::as_str)
+            .collect()
+    }
+
+    /// Which of `count` senders writes to a recipient: always the same one,
+    /// also when the mail is tried again.
+    pub fn sender_of(recipient_id: i32, count: usize) -> usize {
+        recipient_id.unsigned_abs() as usize % count.max(1)
+    }
+
     pub fn tag_ids(&self) -> Vec<i32> {
         parse_tag_ids(&self.tag_ids)
     }

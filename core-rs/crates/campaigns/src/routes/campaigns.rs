@@ -23,6 +23,7 @@ use ferropost_store::campaigns::{
 };
 use serde::{Deserialize, Serialize};
 
+use super::campaign_content::{self as content, FileBody};
 use super::now;
 use crate::audit::Audit;
 use crate::body::ApiBody;
@@ -329,6 +330,8 @@ struct TaskInfo {
     tag_ids: Vec<i32>,
     tag_logic: String,
     use_tag_filter: i32,
+    reply_to: String,
+    more_senders: Vec<String>,
 }
 
 impl From<Task> for TaskInfo {
@@ -364,6 +367,8 @@ impl From<Task> for TaskInfo {
             group_id: t.group_id,
             tag_logic: t.tag_logic,
             use_tag_filter: 0,
+            reply_to: t.reply_to,
+            more_senders: t.more_senders,
         }
     }
 }
@@ -380,6 +385,15 @@ struct FoundTask {
     task: TaskInfo,
     /// 1 when the campaign keeps to the warmup limits of the server's IP.
     warmup: i32,
+    attachments: Vec<AttachedFile>,
+}
+
+/// A file every mail of the campaign carries.
+#[derive(Serialize)]
+struct AttachedFile {
+    id: i64,
+    filename: String,
+    size: i64,
 }
 
 async fn find(
@@ -390,11 +404,20 @@ async fn find(
     let id = validate::id("id", q.id)?;
     let task = load(&state, &lang, id).await?;
     let warmup = store::warmup_campaigns(&state.store.pg, &[id]).await?;
+    let files = ferropost_store::campaign_files::list(&state.store.pg, id).await?;
     Ok(ApiResponse::ok(
         state.i18n.tr(&lang, "Success", &[]),
         FoundTask {
             task: task.into(),
             warmup: i32::from(!warmup.is_empty()),
+            attachments: files
+                .into_iter()
+                .map(|f| AttachedFile {
+                    id: f.id,
+                    filename: f.filename,
+                    size: f.size,
+                })
+                .collect(),
         },
     ))
 }
@@ -436,6 +459,16 @@ struct CreateBody {
     tag_ids: Option<Vec<i64>>,
     #[serde(default, deserialize_with = "opt_string")]
     tag_logic: Option<String>,
+    /// Where replies go; empty: to the sender.
+    #[serde(default)]
+    reply_to: Option<String>,
+    /// Mailboxes that send in turn with `addresser`.
+    #[serde(default)]
+    more_senders: Option<Vec<String>>,
+    /// At most 10 files, 5 MB together. Changing a campaign keeps the files
+    /// named by their `id`.
+    #[serde(default, skip_serializing)]
+    attachments: Option<Vec<FileBody>>,
 }
 
 const FLAG: &[i64] = &[0, 1];
@@ -545,6 +578,14 @@ async fn create(
         )));
     }
 
+    let reply_to = content::reply_to(&body.reply_to)?.unwrap_or_default();
+    let more_senders = content::more_senders(&state, &lang, addresser, &body.more_senders)
+        .await?
+        .unwrap_or_default();
+    let files = content::files(&state, &lang, &body.attachments)
+        .await?
+        .unwrap_or_default();
+
     let warmup_id = match warmup {
         1 => Some(server_warmup(&state, &lang).await?),
         _ => None,
@@ -565,6 +606,9 @@ async fn create(
             start_time: int_field("start_time", start_time)?,
             remark: body.remark.as_deref().unwrap_or_default(),
             tag_logic: &tag_logic,
+            reply_to: &reply_to,
+            more_senders: &more_senders,
+            files: &files,
             warmup_id,
             audience: Audience {
                 group_id,
@@ -619,6 +663,16 @@ struct UpdateBody {
     tag_ids: Option<Vec<i64>>,
     #[serde(default, deserialize_with = "opt_string")]
     tag_logic: Option<String>,
+    /// Where replies go; empty: to the sender.
+    #[serde(default)]
+    reply_to: Option<String>,
+    /// Mailboxes that send in turn with `addresser`.
+    #[serde(default)]
+    more_senders: Option<Vec<String>>,
+    /// At most 10 files, 5 MB together. Changing a campaign keeps the files
+    /// named by their `id`.
+    #[serde(default, skip_serializing)]
+    attachments: Option<Vec<FileBody>>,
 }
 
 async fn update(
@@ -672,6 +726,15 @@ async fn update(
             .transpose()?,
         tag_ids: body.tag_ids.as_deref().map(tag_ids).transpose()?,
         tag_logic: non_empty(&body.tag_logic),
+        reply_to: content::reply_to(&body.reply_to)?,
+        more_senders: content::more_senders(
+            &state,
+            &lang,
+            body.addresser.as_deref().unwrap_or(&task.addresser),
+            &body.more_senders,
+        )
+        .await?,
+        files: content::files(&state, &lang, &body.attachments).await?,
         warmup_id: None,
     };
     let nothing = changes.addresser.is_none()
@@ -685,6 +748,9 @@ async fn update(
         && changes.start_time.is_none()
         && changes.tag_ids.is_none()
         && changes.tag_logic.is_none()
+        && changes.reply_to.is_none()
+        && changes.more_senders.is_none()
+        && changes.files.is_none()
         && body.warmup.is_none();
     if nothing {
         return Err(ApiError::Rejected(state.i18n.tr(

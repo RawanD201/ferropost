@@ -120,8 +120,7 @@ impl Dashboard {
     }
 }
 
-/// One row of the per-provider table. Unlike on the dashboard, open and
-/// click rates are over all sends here.
+/// One row of the per-provider table, with the rates of the dashboard.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProviderRow {
     pub mail_provider: String,
@@ -147,8 +146,8 @@ impl ProviderRow {
             bounced: c.bounced,
             delivery_rate: rate(c.delivered, c.sends),
             bounce_rate: rate(c.bounced, c.sends),
-            open_rate: rate(c.opened, c.sends),
-            click_rate: rate(c.clicked, c.sends),
+            open_rate: rate(c.opened, c.delivered),
+            click_rate: rate(c.clicked, c.delivered),
         }
     }
 }
@@ -263,7 +262,7 @@ pub fn charts(bucket: Bucket, series: &[(i64, Counts)], totals: Counts) -> Chart
         },
         bounce_rate_chart: rate_chart("bounce_rate", |c| rate(c.bounced, c.sends)),
         open_rate_chart: rate_chart("open_rate", |c| rate(c.opened, c.delivered)),
-        click_rate_chart: rate_chart("click_rate", |c| rate(c.clicked, c.opened)),
+        click_rate_chart: rate_chart("click_rate", |c| rate(c.clicked, c.delivered)),
     }
 }
 
@@ -307,7 +306,7 @@ mod tests {
             serde_json::json!({"x": 1_700_000_000, "bounce_rate": 25.0})
         );
         assert_eq!(json["open_rate_chart"]["data"][0]["open_rate"], 50.0);
-        assert_eq!(json["click_rate_chart"]["data"][0]["click_rate"], 100.0);
+        assert_eq!(json["click_rate_chart"]["data"][0]["click_rate"], 50.0);
         assert_eq!(
             json["send_mail_chart"]["data"][0],
             serde_json::json!({"x": 1_700_000_000, "sends": 4, "delivered": 2, "failed": 2})
@@ -330,6 +329,6 @@ mod tests {
             (20.0, 20.0, 3)
         );
         let p = ProviderRow::new("google".into(), c);
-        assert_eq!((p.open_rate, p.click_rate), (10.0, 10.0));
+        assert_eq!((p.open_rate, p.click_rate), (20.0, 20.0));
     }
 }
