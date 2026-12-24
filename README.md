@@ -92,7 +92,8 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 | System | Tested on Debian 13, Ubuntu 24.04 and Rocky Linux 9. The installer has steps for other Debian and RHEL relatives, which are not tested. |
 | Processor | 64-bit x86 (amd64). Images for arm64 are published but not tested. |
 | Access | root, and `git` to download the code. The installer adds Docker and Docker Compose v2 if they are missing. |
-| Memory and disk | No minimum has been measured. If no published image matches your checkout, the server builds the images itself: this needs about 3 GB of free memory or swap and a few GB of free disk. Mail and logs need space on top. |
+| Memory and CPU | 2 GB of memory and 1 CPU core at least; 4 GB and 2 cores recommended. A fresh install uses about 0.8 GB with the system, a large campaign 1.2 GB. If no published image matches your checkout, the server builds the images itself: this needs about 3 GB of free memory or swap. |
+| Disk | About 4 GB for the system and the images. Mail comes on top, and logs: about 0.5 GB for every 100,000 mails sent in the last 7 days. |
 | Domain | A domain whose DNS records you can edit, and a server with a public IP address whose reverse DNS (PTR) you can set. |
 
 These ports must be free and reachable from the internet:

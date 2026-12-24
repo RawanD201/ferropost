@@ -204,6 +204,9 @@ pub struct Audience<'a> {
 /// whether the address bounced repeatedly (`abnormal_recipient`). Addresses
 /// compare without case: `Bob@x.com` and `bob@x.com` get one mail, and none
 /// when either is blocked or has unsubscribed from the group.
+///
+/// Reads the group once: joined with itself, the database compared everyone
+/// with everyone while it had no statistics yet, right after an import.
 async fn audience(
     tx: &mut Transaction<'_, Postgres>,
     a: &Audience<'_>,
@@ -217,15 +220,15 @@ async fn audience(
         crate::groups::tag_filter_sql(a.tag_logic)
     };
     Ok(sqlx::query_as(&format!(
-        "SELECT email, blocked FROM (
-             SELECT DISTINCT ON (lower(c.email)) c.id, c.email,
-                    EXISTS (SELECT 1 FROM abnormal_recipient ar
-                             WHERE lower(ar.recipient) = lower(c.email) AND ar.count >= 3) AS blocked
-               FROM bm_contacts c
-              WHERE c.group_id = $1 AND c.active = 1 AND c.status = 1 AND {tag_filter}
-                AND NOT EXISTS (SELECT 1 FROM bm_contacts u
-                                 WHERE u.group_id = $1 AND lower(u.email) = lower(c.email)
-                                   AND u.active = 0)
+        "SELECT email,
+                EXISTS (SELECT 1 FROM abnormal_recipient ar
+                         WHERE lower(ar.recipient) = lower(one.email) AND ar.count >= 3) AS blocked
+           FROM (
+             SELECT DISTINCT ON (lower(c.email)) c.id, c.email
+               FROM (SELECT id, email, active, status,
+                            bool_or(active = 0) OVER (PARTITION BY lower(email)) AS has_left
+                       FROM bm_contacts WHERE group_id = $1) c
+              WHERE c.active = 1 AND c.status = 1 AND NOT c.has_left AND {tag_filter}
               ORDER BY lower(c.email), c.id) one
           ORDER BY id"
     ))
