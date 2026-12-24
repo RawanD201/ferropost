@@ -9,12 +9,13 @@
 # Only classic instructions are used, so the image builds with BuildKit and
 # with Docker's classic builder (Compose falls back to it without buildx).
 
-ARG NODE_IMAGE=node:26-slim
-ARG RUST_IMAGE=rust:1.100-alpine
-ARG RUNTIME_IMAGE=alpine:3.25
+# The tests on GitHub read the versions of Node.js, pnpm and Rust from here
+# (.github/actions). Written out in FROM, so that Dependabot finds them.
+
+FROM alpine:3.25 AS runtime
 
 # --- The web console ------------------------------------------------------------------------
-FROM ${NODE_IMAGE} AS console
+FROM node:26-slim AS console
 ARG PNPM_VERSION=12.28.0
 # pnpm's install script only puts its native binary in place of the launcher
 # (saving a Node.js start per call); the launcher runs that same binary.
@@ -30,12 +31,12 @@ RUN pnpm build && grep -rqF '"/mailbox"' dist/static/js && grep -rqF 'un-icon' d
 # --- The crates' manifests -----------------------------------------------------------------
 # Only every crate's Cargo.toml, whatever crates there are: the dependency
 # layer below is reused until one of them changes.
-FROM ${RUNTIME_IMAGE} AS manifests
+FROM runtime AS manifests
 COPY core-rs/crates /crates
 RUN find /crates -type f ! -name Cargo.toml -delete && find /crates -type d -empty -delete
 
 # --- The Rust core --------------------------------------------------------------------------
-FROM ${RUST_IMAGE} AS core
+FROM rust:1.100-alpine AS core
 RUN apk add --no-cache musl-dev
 WORKDIR /src/core-rs
 # Dependencies first, compiled against empty crates: this layer is reused
@@ -56,7 +57,7 @@ RUN find crates -name '*.rs' -exec touch {} + \
     && rm -rf target
 
 # --- The image ------------------------------------------------------------------------------
-FROM ${RUNTIME_IMAGE}
+FROM runtime
 
 LABEL org.opencontainers.image.title="Ferropost core" \
       org.opencontainers.image.description="Ferropost's web console, API and background jobs" \

@@ -39,7 +39,7 @@ jobs:
       images: ${{ steps.keys.outputs.images }}
       core: ${{ steps.keys.outputs.core }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Compute the tags and see which are published
@@ -87,7 +87,7 @@ jobs:
       NAME: ${{ matrix.image.name }}
       IMAGE: ghcr.io/rawand201/ferropost/${{ matrix.image.name }}:${{ matrix.image.key }}-${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build

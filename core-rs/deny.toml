@@ -1,0 +1,12 @@
+# What `cargo deny check advisories sources` accepts (.github/workflows/packages.yml).
+
+[advisories]
+yanked = "deny"
+# Every exception has its reason, the date it was added and the issue that ends it.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "2026-12-24, #56: chrono gets no more releases; no weakness is known" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

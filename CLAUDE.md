@@ -13,6 +13,7 @@ All work is planned on GitHub as **Milestone → Epic → Issue**.
 - The plan is never complete. Work found later becomes a new issue, epic or milestone at once, not a note in the code or a chat.
 - Take milestones in their order and `high priority` first. For `needs decision`, ask the owner and write the answer in the issue before starting. `needs server` waits for the public test server.
 - If an issue turns out to be wrong, correct it before going on. When everything under "Done when" is checked, tick it and close the issue through the commit (`Fixes #12`). Close an epic when its goal is reached.
+- Dependabot's pull requests (`.github/dependabot.yml`) need no issue. An update that needs changes in the code does.
 - Weaknesses go into a private report (`SECURITY.md`), never into an issue, a commit message or a comment before the fix is out.
 
 ```bash
@@ -71,7 +72,7 @@ docs/                   # Guides (webhooks, reverse proxy) and pictures
 - **Backend:** Rust (edition 2024), axum, sqlx, fred, PostgreSQL, Redis
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
-- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd; `checks.yml` and `tests.yml` check pull requests) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
+- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd; `checks.yml` and `tests.yml` check pull requests, `packages.yml` compares the packages with the lists of known weaknesses) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
 
 ## Organization Rules
 
@@ -113,4 +114,6 @@ cd core-rs && cargo test
 - A new API area needs its module in `MODULES` in `core-rs/crates/domain/src/rbac.rs`.
 - Keep the `{success, code, msg, data}` envelope (errors on HTTP 200): the console reads the body only.
 - A background job starts behind `config.runs_job("<job>")`; all jobs run by default.
+- Versions of Node.js, pnpm and Rust are set only in `Dockerfiles/core/Dockerfile`; workflows read them through `.github/actions/`. Actions are pinned to a commit.
+- An exception for a package goes into `core-rs/deny.toml` or `core/frontend/pnpm-workspace.yaml` with reason, date and issue.
 - Tests must never reach the Docker daemon, Let's Encrypt or a real mail server (see `crates/api/tests/common`).

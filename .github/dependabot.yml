@@ -1,0 +1,75 @@
+# Updates of the packages, every week. Small steps of one kind come together;
+# a new major version comes alone, because it may need changes in the code.
+# Versions younger than a week wait: a bad one is mostly taken back by then.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /core-rs
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    cooldown:
+      default-days: 7
+    groups:
+      rust:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /core/frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    cooldown:
+      default-days: 7
+    groups:
+      console:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint works with versions below 6.1 only
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+
+  # The versions in the core's file are also what the tests use.
+  - package-ecosystem: docker
+    directories: ["/Dockerfiles/*"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    cooldown:
+      default-days: 7
+    groups:
+      images:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    cooldown:
+      default-days: 7
+    groups:
+      services:
+        update-types: [minor, patch]
+    ignore:
+      # The data of an older major version has to be converted first
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+      # Our own images, made from this repository
+      - dependency-name: "ferropost/*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

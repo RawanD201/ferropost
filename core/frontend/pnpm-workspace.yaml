@@ -21,9 +21,9 @@ overrides:
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
 
 # What `pnpm audit` may leave out, with the reason.
-auditConfig:
-  ignoreGhsas:
-    # i18next inside @wangeditor/editor, which has no newer version: needs
-    # translations from an attacker, and the editor loads only its own. Goes
-    # with the editor (issue #114).
+audit:
+  ignore:
+    # 2026-12-24, #114: i18next inside @wangeditor/editor, which has no newer
+    # version. It needs translations from an attacker, and the editor loads only
+    # its own.
     - GHSA-6jcc-5g8w-32mx

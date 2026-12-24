@@ -1,0 +1,17 @@
+name: Node.js and pnpm
+description: Installs the versions the core image builds the console with
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        file=Dockerfiles/core/Dockerfile
+        image=$(sed -n 's/^FROM \(.*\) AS console$/\1/p' "$file")
+        pnpm=$(sed -n 's/^ARG PNPM_VERSION=//p' "$file")
+        test -n "$image" && test -n "$pnpm"
+        docker create --name node "$image"
+        docker cp node:/usr/local "$RUNNER_TEMP/node"
+        export PATH="$RUNNER_TEMP/node/bin:$PATH"
+        echo "$RUNNER_TEMP/node/bin" >> "$GITHUB_PATH"
+        npm install --global --ignore-scripts --prefix "$RUNNER_TEMP/node" "pnpm@$pnpm"
