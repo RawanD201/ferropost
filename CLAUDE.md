@@ -116,4 +116,5 @@ cd core-rs && cargo test
 - A background job starts behind `config.runs_job("<job>")`; all jobs run by default.
 - Versions of Node.js, pnpm and Rust are set only in `Dockerfiles/core/Dockerfile`; workflows read them through `.github/actions/`. Actions are pinned to a commit.
 - An exception for a package goes into `core-rs/deny.toml` or `core/frontend/pnpm-workspace.yaml` with reason, date and issue.
+- An image holds only what runs in it. `.github/scan-image.sh` stops one with a serious weakness that has a fix; exceptions go into `.trivyignore`.
 - Tests must never reach the Docker daemon, Let's Encrypt or a real mail server (see `crates/api/tests/common`).

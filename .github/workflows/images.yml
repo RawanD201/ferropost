@@ -1,7 +1,8 @@
 # Publishes the images servers download (images.sh): the core and the mail
 # services, for amd64 and arm64, each tagged with a hash of the sources it is
 # made from. The core is only published when the Rust and console tests
-# (tests.yml) pass.
+# (tests.yml) pass, and no image with a serious weakness that has a fix
+# (scan-image.sh).
 # Every week all are rebuilt under the same tags, for Debian's and Alpine's
 # security updates.
 name: Images
@@ -97,6 +98,8 @@ jobs:
           docker build --pull -f "Dockerfiles/$NAME/Dockerfile" -t "$IMAGE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" "$context"
+      - name: Look for known weaknesses
+        run: bash .github/scan-image.sh "$IMAGE"
       - name: Push
         env:
           TOKEN: ${{ github.token }}

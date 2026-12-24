@@ -11,20 +11,20 @@ COPY rspamd.sh /rspamd.sh
 COPY stop-supervisor.sh /stop-supervisor.sh
 COPY rotate_log.sh /rotate_log.sh
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+ADD https://rspamd.com/apt-stable/gpg.key /usr/share/keyrings/rspamd.asc
+
+# "upgrade": the base image can be older than Debian's security updates.
+# Only what runs here is installed; GitHub publishes no image with a serious
+# weakness that has a fix (.github/scan-image.sh).
+# procps: pkill, for the log rotation
+RUN chmod 644 /usr/share/keyrings/rspamd.asc \
+	&& apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
 	ca-certificates \
 	cron \
-	curl \
-	bind9-dnsutils \
-	gnupg \
-	lua-cjson \
-	netcat-traditional \
 	procps \
-	redis-tools \
 	supervisor \
 	tzdata \
-	&& curl -fsSL https://rspamd.com/apt-stable/gpg.key | gpg --dearmor -o /usr/share/keyrings/rspamd.gpg \
-	&& echo "deb [signed-by=/usr/share/keyrings/rspamd.gpg] https://rspamd.com/apt-stable/ trixie main" > /etc/apt/sources.list.d/rspamd.list \
+	&& echo "deb [signed-by=/usr/share/keyrings/rspamd.asc] https://rspamd.com/apt-stable/ trixie main" > /etc/apt/sources.list.d/rspamd.list \
 	&& apt-get update \
 	&& apt-get install -y --no-install-recommends "rspamd=${RSPAMD_VERSION}.*" \
 	&& rm -rf /var/lib/apt/lists/* /tmp/* \

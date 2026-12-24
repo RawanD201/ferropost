@@ -15,27 +15,21 @@ COPY postfix.sh /postfix.sh
 COPY stop-supervisor.sh /stop-supervisor.sh
 COPY rotate_log.sh /rotate_log.sh
 
-# Add groups and users install Postfix
+# "upgrade": the base image can be older than Debian's security updates.
+# Only what runs here is installed; GitHub publishes no image with a serious
+# weakness that has a fix (.github/scan-image.sh).
+# libsasl2-modules: signing in to relays
 RUN groupadd -g 102 postfix \
   && groupadd -g 103 postdrop \
   && useradd -g postfix -u 101 -d /var/spool/postfix -s /usr/sbin/nologin postfix \
-  && apt-get update && apt-get install -y --no-install-recommends --allow-downgrades --allow-remove-essential --allow-change-held-packages \
+  && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
 	ca-certificates \
-	curl \
-	dirmngr \
-	bind9-dnsutils \
-	gnupg \
 	libsasl2-modules \
-	postgresql-client \
 	postfix \
 	postfix-pgsql \
 	postfix-pcre \
-	sasl2-bin \
-	sudo \
 	supervisor \
 	rsyslog \
-	telnet \
-	net-tools \
 	tzdata \
 	cron \
 	&& rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \

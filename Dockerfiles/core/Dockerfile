@@ -67,15 +67,14 @@ LABEL org.opencontainers.image.title="Ferropost core" \
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
-RUN apk add --no-cache \
+# "upgrade": the base image can be older than Alpine's security updates
+RUN apk upgrade --no-cache && apk add --no-cache \
     bash \
     ca-certificates \
     curl \
     supervisor \
     rsyslog \
     tzdata \
-    busybox-extras \
-    postgresql-client \
     fail2ban \
     iptables \
     ipset \

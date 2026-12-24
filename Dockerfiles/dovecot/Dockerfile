@@ -10,8 +10,11 @@ COPY stop-supervisor.sh /stop-supervisor.sh
 COPY dovecot.sh /dovecot.sh
 COPY rotate_log.sh /rotate_log.sh
 
-# install dovecot
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# "upgrade": the base image can be older than Debian's security updates.
+# Only what runs here is installed; GitHub publishes no image with a serious
+# weakness that has a fix (.github/scan-image.sh).
+# curl: spam training and automatic replies
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
 	dovecot-core \
 	dovecot-pop3d \
 	dovecot-imapd \
