@@ -105,7 +105,6 @@ services:
         - ./conf/dovecot/rsyslog.conf:/etc/rsyslog.conf
         - ./logs/dovecot:/var/log/mail
         - ./ssl:/etc/ssl/mail
-        - ./ssl-self-signed:/etc/ssl/ssl-self-signed
         - ./vmail-data:/var/vmail
         - ./rspamd-data:/var/lib/rspamd
         - ./postgresql-socket:/var/run/postgresql
@@ -225,7 +224,6 @@ services:
         - pgsql
       volumes:
         - ./ssl:/etc/ssl/mail
-        - ./ssl-self-signed:/etc/ssl/ssl-self-signed
         - ./conf/core/fail2ban/filter.d:/etc/fail2ban/filter.d
         - ./conf/core/fail2ban/jail.d:/etc/fail2ban/jail.d
         - ./logs/fail2ban:/var/log/fail2ban

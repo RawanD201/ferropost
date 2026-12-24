@@ -1132,7 +1132,7 @@ SQL
 # What a backup holds besides the database. Not the mail Postfix has still to
 # send: putting it back would send it twice.
 BACKUP_FILES=(.env ferropost.conf DBPASS_file.pl docker-compose.yml)
-BACKUP_FOLDERS=(conf ssl ssl-self-signed core-data rspamd-data redis-data webmail-data vmail-data)
+BACKUP_FOLDERS=(conf ssl core-data rspamd-data redis-data webmail-data vmail-data)
 
 # The project's commit this checkout is made from, without local commits.
 Upstream_Commit() {

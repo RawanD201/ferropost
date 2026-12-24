@@ -311,7 +311,7 @@ Show_Rollback(){
 
 # Passwords and private keys are for root only (older installs left them
 # readable by everyone). The containers read them as root. Git keeps a copy of
-# the self-signed key, so its folder is closed too.
+# the self-signed key that was in ssl-self-signed, so its folder is closed too.
 Protect_Secrets(){
     local file
     for file in .env ferropost.conf billionmail.conf DBPASS_file.pl env_[0-9]* backup/env_* backup/*.conf_* ssl-self-signed/key.pem; do
@@ -521,6 +521,8 @@ Update_Ferropost(){
     Rename_Install
     # Dovecot 2.3's copy of the database password.
     rm -f conf/dovecot/conf.d/dovecot-sql.conf.ext
+    # Its files left with the merge, nothing uses it any more.
+    rmdir ssl-self-signed 2> /dev/null
 
     echo -e "Starting Ferropost, please wait..."
     ${DOCKER_COMPOSE} up -d

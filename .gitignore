@@ -39,8 +39,6 @@ docker-compose.yml.before-fix.*
 conf/rspamd/local.d/dkim_signing.conf
 conf/rspamd/local.d/redis.conf
 conf/rspamd/local.d/worker-controller.inc
-ssl-self-signed/cert.pem
-ssl-self-signed/key.pem
 core-rs/target/
 
 # Claude Code: the shared settings are part of the repository

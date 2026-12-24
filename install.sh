@@ -974,22 +974,16 @@ EOF
 }
 
 
+# The console's and the mail services' certificate, until there is a real one.
 Make_Certificate(){
-    SSL_path=ssl-self-signed
-    if [ ! -d "ssl-self-signed" ]; then
-        mkdir ssl-self-signed
-    fi
-    # openssl keeps the mode of a file that exists, and the checkout has one
-    touch ${SSL_path}/key.pem
-    chmod 600 ${SSL_path}/key.pem
-    # Without it the server would keep the public key pair of the repository
+    # Without it Dovecot would wait for one
     Command_Exists openssl || Red_Error "ERROR: openssl is missing, install it and run this script again."
-    openssl genrsa -out ${SSL_path}/key.pem 2048
-    openssl req -x509 -new -nodes -key ${SSL_path}/key.pem -sha256 -days 3650 -out ${SSL_path}/cert.pem \
-    -subj "/C=US/ST=State/L=City/O=${FERROPOST_HOSTNAME}/OU=${FERROPOST_HOSTNAME}/CN=*.${FERROPOST_HOSTNAME}" -nodes
     mkdir -p ssl
-    cp -d -n ${SSL_path}/* ssl/
-    chmod 600 ssl/key.pem
+    # openssl keeps the mode of a file that exists
+    touch ssl/key.pem && chmod 600 ssl/key.pem
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout ssl/key.pem -out ssl/cert.pem -sha256 -days 3650 \
+        -subj "/C=US/ST=State/L=City/O=${FERROPOST_HOSTNAME}/OU=${FERROPOST_HOSTNAME}/CN=*.${FERROPOST_HOSTNAME}" ||
+        Red_Error "ERROR: The certificate could not be made, see the message above."
 }
 
 
@@ -1000,7 +994,7 @@ Ferropost(){
         Find_Console_Ports
         Write_Settings
     fi
-    if [ -z "${KEPT_ENV}" ] || [ ! -s "ssl/cert.pem" ] || [ ! -s "ssl/key.pem" ]; then
+    if [ ! -s "ssl/cert.pem" ] || [ ! -s "ssl/key.pem" ]; then
         Make_Certificate
     fi
 

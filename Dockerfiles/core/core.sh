@@ -12,11 +12,6 @@ if [ -f "${ENV_FILE}" ]; then
     Add_Random ADMIN_PASSWORD 16
 fi
 
-# The self-signed certificate and the DH parameters, where there are none
-if [ ! -f "/etc/ssl/mail/dh.pem" ]; then
-    cp -d -n /etc/ssl/ssl-self-signed/* /etc/ssl/mail/
-fi
-
 # Remove defaults-debian.conf
 if [ -f "/etc/fail2ban/jail.d/defaults-debian.conf" ]; then
     rm -f /etc/fail2ban/jail.d/defaults-debian.conf

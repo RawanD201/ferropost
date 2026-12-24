@@ -4,9 +4,12 @@
 id vmail || useradd -r -u 150 -g mail -d /var/vmail -s /sbin/nologin -c "Virtual Mail User" vmail
 chown -R vmail:mail /var/vmail
 
-if [ ! -f "/etc/ssl/mail/dh.pem" ] || [ ! -f "/etc/ssl/mail/cert.pem" ] || [ ! -f "/etc/ssl/mail/key.pem" ]; then
-    cp -d -n /etc/ssl/ssl-self-signed/* /etc/ssl/mail/
-fi
+# Dovecot does not start without a certificate. Where install.sh's is gone, the
+# core makes one as soon as it runs.
+until [ -s /etc/ssl/mail/cert.pem ] && [ -s /etc/ssl/mail/key.pem ]; do
+    echo "Waiting for the core to make ssl/cert.pem and ssl/key.pem"
+    sleep 2
+done
 
 # cron does not pass the container's environment on: the time zone and the days
 # to keep logs go into the line. One of an older start is replaced.
