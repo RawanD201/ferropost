@@ -42,7 +42,7 @@ services:
     redis:
       logging: *logging
       security_opt: *security
-      image: redis:8.2.13-alpine
+      image: redis:8.12.2-alpine
       hostname: redis
       entrypoint: ["/bin/sh","/redis-conf.sh"]
       volumes:
