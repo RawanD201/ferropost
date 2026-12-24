@@ -59,6 +59,10 @@ updates:
       # The data of an older major version has to be converted first
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
+      # The version before cannot read the data any more, so update.sh could
+      # not go back
+      - dependency-name: redis
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # Our own images, made from this repository
       - dependency-name: "ferropost/*"
 

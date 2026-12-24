@@ -1,0 +1,21 @@
+# What the scan for keys (.github/workflows/checks.yml) found in the history and
+# is no secret, one line each: commit:file:rule:line, as gitleaks prints it.
+# A real key does not go here: it is replaced where it is used, then removed.
+
+# Made-up values in tests
+6e0aad37d31281ae27fea3521aad417851cd2e53:core-rs/crates/domain/src/two_step.rs:generic-api-key:113
+27b72125be827581e7ae545d1300d215b0fd2344:core-rs/crates/sender/src/tokens.rs:jwt:176
+cae09c2fbdf59edcd06f97e68b533342b2f31f89:core-rs/crates/askai/src/askai/suppliers.rs:generic-api-key:429
+04ac06a544a8937e36a1cc7e4cc92e84d3c6c93f:core-rs/crates/api/tests/askai_chat.rs:generic-api-key:97
+1e96ce59141f5739b3bca87b323f9b477615361d:core-rs/crates/api/tests/askai_projects.rs:generic-api-key:101
+df7e35caffeb7fb31aec25164ea929e7a7bf785b:core-rs/crates/sender/src/tokens.rs:jwt:177
+
+# The first commit: names in minified scripts, and a sample certificate's key,
+# which install.sh replaced on every server
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:bm.sh:generic-api-key:420
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:core/internal/service/acme/acme.go:generic-api-key:118
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:core/public/dist/static/js/index.bc6e5fe9.js:private-key:1
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:ssl-self-signed/key.pem:private-key:1
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:install.sh:generic-api-key:1215
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:core/public/dist/static/plugin/monaco/language/typescript/tsWorker.js:generic-api-key:320
+4b46269d186fe458491b04ccc3a19a6668ee7dc0:core/public/dist/static/plugin/monaco/editor/editor.main.js:generic-api-key:631
