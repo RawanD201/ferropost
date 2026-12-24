@@ -80,7 +80,7 @@ flate2 = "1"
 tar = "0.4"
 tracing-appender = "0.2"
 url = "2"
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 uuid = { version = "1", features = ["v7"] }
 
 [workspace.lints.rust]
