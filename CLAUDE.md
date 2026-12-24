@@ -2,6 +2,33 @@
 
 Open-source email marketing platform & mail server (AGPL-3.0; credits in `NOTICE`). Handles bulk sending, campaigns, contact management, warmup, and analytics. The core is Rust (`core-rs/`). `update.sh` converts installs that still use BillionMail's names.
 
+## Planning
+
+All work is planned on GitHub as **Milestone → Epic → Issue**.
+
+- **Never start a new task without an open issue that covers it.** If there is none, create it first. This holds for people, the main agent and every sub-agent, and for problems found on the way.
+- **Milestone:** a state the project reaches. **Epic:** an issue with the label `epic` and a goal; it belongs to one milestone. **Issue:** work that can be finished and checked on its own; it is a sub-issue of one epic and has the epic's milestone. Nothing is without its link.
+- An issue says why, what to do, and when it is done. It names files and numbers, so that somebody new can start with it.
+- Larger plans are made in three rounds: scan the project and set milestones; look again, deeper, and split them into epics; review each epic and split it into issues.
+- The plan is never complete. Work found later becomes a new issue, epic or milestone at once, not a note in the code or a chat.
+- Take milestones in their order and `high priority` first. For `needs decision`, ask the owner and write the answer in the issue before starting. `needs server` waits for the public test server.
+- If an issue turns out to be wrong, correct it before going on. When everything under "Done when" is checked, tick it and close the issue through the commit (`Fixes #12`). Close an epic when its goal is reached.
+- Weaknesses go into a private report (`SECURITY.md`), never into an issue, a commit message or a comment before the fix is out.
+
+```bash
+gh issue list --milestone "Core refactoring" --label "high priority"
+gh issue create --title "…" --body-file issue.md --label core --milestone "<the epic's>" --parent <epic>
+gh issue create --title "…" --body-file epic.md --label epic --milestone "<milestone>"
+```
+
+## Agents
+
+- These rules hold for every agent. General and custom sub-agents load this file themselves; Explore and Plan get it from the hook in `.claude/settings.json`. Agents in `.claude/agents/` never set `omitClaudeMd`.
+- Whoever starts a sub-agent names the issue it works on and the files it may change. Two agents never change the same file at the same time.
+- A sub-agent does nothing outside its issue. It reports other work it finds, and the main agent creates the issues, so that none exists twice.
+- The `web-fetch` agent cannot get this file. It reads public pages only: give it no private details.
+- Keep this file up to date in the same commit that changes how work is done. Milestones, epics and issues must not contradict it. It stays under 9,500 characters, because hooks cut at 10,000.
+
 ## Project Structure
 
 ```
@@ -15,8 +42,8 @@ core/
 │   ├── hooks/          # Composables
 │   ├── utils/          # Utilities (base, data, time, storage)
 │   ├── features/       # Feature-specific components (EmailEditor)
-│   └── i18n/           # Internationalization (en, zh, ja)
-├── languages/          # Translations
+│   └── i18n/           # Console texts (en, zh, ja, de, tr, pt, vi)
+├── languages/          # Server texts, same seven languages
 ├── public/html/        # Public subscribe and unsubscribe pages
 ├── template/           # Email templates
 └── manifest/           # Console version
@@ -35,6 +62,8 @@ core-rs/                # The core (see core-rs/README.md)
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
 Dockerfiles/            # Container definitions
+docs/                   # Guides (webhooks, reverse proxy) and pictures
+.claude/                # Shared Claude Code settings: the hook that gives sub-agents this file
 ```
 
 ## Stack
@@ -51,6 +80,7 @@ Dockerfiles/            # Container definitions
 - After changing routes or their fields: `python3 core-rs/api-docs.py`
 - Frontend views → `core/frontend/src/views/`, one dir per feature; follow the "Design" section of `core/frontend/README.md` (colours only from `styles/variables.scss`, Lucide icons, shared `bt-*` components)
 - Tests → next to source files (Rust unit tests, `*.test.ts`); API tests in `core-rs/crates/api/tests/`, one per file
+- A new text goes into all seven languages: `core/frontend/src/i18n/lang/`, `core/languages/*/server.json`, and `core/public/html/page-texts.js` for the public pages
 - Single responsibility per file, descriptive names
 
 ## Code Quality
@@ -84,10 +114,3 @@ cd core-rs && cargo test
 - Keep the `{success, code, msg, data}` envelope (errors on HTTP 200): the console reads the body only.
 - A background job starts behind `config.runs_job("<job>")`; all jobs run by default.
 - Tests must never reach the Docker daemon, Let's Encrypt or a real mail server (see `crates/api/tests/common`).
-
-## Commands
-
-- `/test` - Run full test suite
-- `/fix` - Lint + typecheck + auto-fix with parallel agents
-- `/commit` - Quality checks + AI commit + push
-- `/update-app` - Update deps + fix deprecations

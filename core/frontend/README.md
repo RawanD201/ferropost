@@ -68,4 +68,5 @@ brand mark. Keep to these rules in every page.
   panels side by side stacks them in a media query. Only the drag-and-drop
   editor needs a computer.
 - **Words** are plain and in sentence case, and a button says what it does ("Add
-  domain"). Every text is translated in `src/i18n/lang` (en, zh, ja).
+  domain"). Every text is in all
+  seven files of `src/i18n/lang`.

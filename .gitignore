@@ -43,8 +43,11 @@ ssl-self-signed/cert.pem
 ssl-self-signed/key.pem
 core-rs/target/
 
-# Claude Code
-.claude/
+# Claude Code: the shared settings are part of the repository
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/agents/
 core/.claude/
 core/frontend/.claude/
 
