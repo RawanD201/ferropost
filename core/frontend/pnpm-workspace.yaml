@@ -10,3 +10,20 @@ allowBuilds:
   esbuild: false
   ssh2: false
   vue-demi: false
+
+# Versions with their weaknesses fixed, where the package in between still asks
+# for an older one.
+overrides:
+  # The build also puts it in the place of Monaco's own copy (rsbuild.config.ts).
+  dompurify: $dompurify
+  # Only for @vue/test-utils
+  js-beautify>glob: ^14.0.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
+
+# What `pnpm audit` may leave out, with the reason.
+auditConfig:
+  ignoreGhsas:
+    # i18next inside @wangeditor/editor, which has no newer version: needs
+    # translations from an attacker, and the editor loads only its own. Goes
+    # with the editor (issue #114).
+    - GHSA-6jcc-5g8w-32mx

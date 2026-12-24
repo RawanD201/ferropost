@@ -5,7 +5,6 @@
 </template>
 
 <script lang="ts" setup>
-import monacoLoader from '@monaco-editor/loader'
 import type { editor } from 'monaco-editor'
 import { useThemeStore } from '@/store'
 
@@ -43,12 +42,6 @@ const themeStore = useThemeStore()
 
 const editorTheme = computed(() => theme || (themeStore.theme === 'dark' ? 'vs-dark' : 'vs'))
 
-monacoLoader.config({
-	paths: {
-		vs: `${location.origin}/static/plugin/monaco`,
-	},
-})
-
 const initEditor = async () => {
 	if (!containerRef.value || editorInstance) {
 		return
@@ -57,7 +50,9 @@ const initEditor = async () => {
 	try {
 		loading.value = true
 
-		const monaco = await monacoLoader.init()
+		const monaco = await import('./monaco')
+		// The page may have been left while the editor was loading
+		if (!containerRef.value) return
 		const instance = monaco.editor.create(containerRef.value, {
 			value: code.value,
 			language,

@@ -519,6 +519,9 @@
 				"nameRequired": "Enter a name for the template",
 				"title": "New template"
 			},
+			"edit": {
+				"title": "Edit template"
+			},
 			"preview": {
 				"title": "Preview"
 			},

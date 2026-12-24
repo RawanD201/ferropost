@@ -519,6 +519,9 @@
 				"nameRequired": "Nhập tên mẫu",
 				"title": "Mẫu mới"
 			},
+			"edit": {
+				"title": "Sửa mẫu"
+			},
 			"preview": {
 				"title": "Xem trước"
 			},

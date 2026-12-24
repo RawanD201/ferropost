@@ -519,6 +519,9 @@
 				"nameRequired": "请输入模板名称",
 				"title": "新建模板"
 			},
+			"edit": {
+				"title": "编辑模板"
+			},
 			"preview": {
 				"title": "预览"
 			},

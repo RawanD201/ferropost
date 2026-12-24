@@ -519,6 +519,9 @@
 				"nameRequired": "Şablon için bir ad girin",
 				"title": "Yeni şablon"
 			},
+			"edit": {
+				"title": "Şablonu düzenle"
+			},
 			"preview": {
 				"title": "Önizleme"
 			},

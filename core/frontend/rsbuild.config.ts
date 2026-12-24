@@ -1,6 +1,7 @@
 import AutoImport from 'unplugin-auto-import/rspack'
 import Components from 'unplugin-vue-components/rspack'
-import { defineConfig } from '@rsbuild/core'
+import { createRequire } from 'node:module'
+import { defineConfig, rspack } from '@rsbuild/core'
 import { pluginBabel } from '@rsbuild/plugin-babel'
 import { pluginVue } from '@rsbuild/plugin-vue'
 import { pluginVueJsx } from '@rsbuild/plugin-vue-jsx'
@@ -12,6 +13,11 @@ import { getEnv } from './build/utils'
 
 // The core that `pnpm dev` talks to; set SERVER_ADDRESS in .env.local
 const serverAddress = getEnv('SERVER_ADDRESS') || 'https://127.0.0.1'
+
+// Monaco holds a copy of DOMPurify, which a newer package would not replace:
+// the build puts the package in its place. Fails when Monaco moves the file.
+const { resolve } = createRequire(import.meta.url)
+const monacosDompurify = resolve('monaco-editor/base/browser/dompurify/dompurify.js')
 
 export default defineConfig({
 	plugins: [
@@ -33,6 +39,11 @@ export default defineConfig({
 	tools: {
 		rspack: {
 			plugins: [
+				new rspack.NormalModuleReplacementPlugin(/[\\/]dompurify\.js$/, result => {
+					if (result.createData?.resource === monacosDompurify) {
+						result.createData.resource = resolve('dompurify')
+					}
+				}),
 				AutoImport({
 					dts: 'types/auto-import.d.ts',
 					imports: ['vue', 'vue-router', 'vue-i18n'],

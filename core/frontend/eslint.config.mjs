@@ -12,7 +12,7 @@ const autoImport = JSON.parse(readFileSync('./.eslintrc-auto-import.json', 'utf8
 export default [
 	// Ignore vendored/generated files
 	{
-		ignores: ['public/static/**', 'coverage/**', 'dist/**'],
+		ignores: ['coverage/**', 'dist/**'],
 	},
 	// Basic JavaScript rules
 	{

@@ -30,29 +30,24 @@ core-rs/Cargo.lock.
 
 1. In this repository
 
-   Monaco Editor (core/frontend/public/static/plugin/monaco)      MIT
+   Media type table (conf/webmail/mime.types)                     public domain
+
+2. In the web console (built into the core image)
+
+   Monaco Editor                                                  MIT
      Copyright (c) 2016 - present Microsoft Corporation
      https://github.com/microsoft/monaco-editor
      It contains:
-       TypeScript                                                 Apache-2.0
-         Copyright (c) Microsoft Corporation. All rights reserved.
-       DOMPurify                                      Apache-2.0 or MPL-2.0
-         (c) Cure53 and other contributors
        Node.js path library                                       MIT
          Copyright Joyent, Inc. and other Node contributors.
        marked                                                     MIT
          Copyright (c) 2018+, MarkedJS
          Copyright (c) 2011-2018, Christopher Jeffrey
-       WHATWG DOM text, in TypeScript's type definitions          CC-BY-4.0
-         Copyright (c) 2018 WHATWG (Apple, Google, Mozilla, Microsoft)
        HTML 5.1 W3C Working Draft material
          Copyright (c) 2015 W3C (MIT, ERCIM, Keio, Beihang)
-     The project's ThirdPartyNotices.txt has the complete notices.
-
-   Media type table (conf/webmail/mime.types)                     public domain
-
-2. In the web console (built into the core image)
-
+     The package's ThirdPartyNotices.txt has the complete notices.
+   DOMPurify                                          Apache-2.0 or MPL-2.0
+     (c) Cure53 and other contributors
    IBM Plex Sans and IBM Plex Mono (fonts)                        OFL-1.1
      Copyright 2017, 2019 IBM Corp. All rights reserved.
    Lucide (icons)                                                 ISC
@@ -98,7 +93,6 @@ core-rs/Cargo.lock.
      Prism                  Copyright (c) 2012 Lea Verou
      vue3-dnd, dnd-core, react-dnd-html5-backend   Copyright (c) 2015 Dan Abramov
      Redux                  Copyright (c) 2015-present Dan Abramov
-     monaco-loader, state-local   Copyright (c) 2020, 2021 Suren Atoyan
      normalize.css          Copyright (c) Nicolas Gallagher, Jonathan Neal
 
 3. In the ferropost program (Rust crates, linked into the core image)

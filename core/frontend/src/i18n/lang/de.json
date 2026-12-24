@@ -519,6 +519,9 @@
 				"nameRequired": "Geben Sie einen Namen für die Vorlage ein",
 				"title": "Neue Vorlage"
 			},
+			"edit": {
+				"title": "Vorlage bearbeiten"
+			},
 			"preview": {
 				"title": "Vorschau"
 			},

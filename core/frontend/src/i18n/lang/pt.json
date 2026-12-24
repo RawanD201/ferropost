@@ -519,6 +519,9 @@
 				"nameRequired": "Digite um nome para o modelo",
 				"title": "Novo modelo"
 			},
+			"edit": {
+				"title": "Editar modelo"
+			},
 			"preview": {
 				"title": "Visualizar"
 			},
