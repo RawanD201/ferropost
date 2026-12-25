@@ -63,7 +63,7 @@ core-rs/                # The core (see core-rs/README.md)
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
 Dockerfiles/            # Container definitions
-docs/                   # Guides (webhooks, reverse proxy) and pictures
+docs/                   # Guides (webhooks, reverse proxy), the threat model, pictures
 .claude/                # Shared Claude Code settings: the hook that gives sub-agents this file
 ```
 
@@ -117,4 +117,5 @@ cd core-rs && cargo test
 - Versions of Node.js, pnpm and Rust are set only in `Dockerfiles/core/Dockerfile`; workflows read them through `.github/actions/`. Actions are pinned to a commit.
 - An exception for a package goes into `core-rs/deny.toml` or `core/frontend/pnpm-workspace.yaml` with reason, date and issue.
 - An image holds only what runs in it. `.github/scan-image.sh` stops one with a serious weakness that has a fix; exceptions go into `.trivyignore`. The images from Docker Hub are scanned every week (`packages.yml`).
+- A new entry from outside, role or limit goes into `docs/THREAT_MODEL.md`.
 - Tests must never reach the Docker daemon, Let's Encrypt or a real mail server (see `crates/api/tests/common`).
