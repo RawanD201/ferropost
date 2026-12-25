@@ -1,0 +1,38 @@
+name: Epic
+description: A goal that several tasks reach together (for people who work on Ferropost)
+labels:
+  - epic
+
+body:
+  - type: input
+    id: milestone
+    attributes:
+      label: Milestone
+      description: The milestone this belongs to. Set it on the issue too after sending.
+      placeholder: Tests and checks
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The state that is reached at the end, in one or two sentences.
+    validations:
+      required: true
+
+  - type: textarea
+    id: found
+    attributes:
+      label: What the review found
+      description: How it is today, with files and numbers.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      value: All issues below are closed and the goal is reached. Work found on the way becomes a new issue under this epic.
+    validations:
+      required: true

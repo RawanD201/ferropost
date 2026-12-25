@@ -1,8 +1,5 @@
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository#creating-issue-forms
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema
-name: Bugs
-description: Report a bug to help us improve
-title: "Bug title"
+name: Bug
+description: Something does not work as it should
 labels:
   - bug
 
@@ -10,7 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping us improve! 🙏 Please answer these questions and provide as much information as possible about your problem.
+        Leave out passwords, keys and addresses of real people. A weakness in security belongs in a
+        [private report](https://github.com/RawanD201/ferropost/security/advisories/new).
 
   # 1. Environment Information (Structured)
   - type: dropdown

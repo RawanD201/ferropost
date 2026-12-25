@@ -1,0 +1,47 @@
+# Keeps the plan complete (see "Planning" in CLAUDE.md): every pull request
+# names an open issue, and every week we look for issues without their epic or
+# milestone. Reads only.
+name: Plan
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  # Also when only the text changes
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: plan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Updates by Dependabot need no issue.
+  issue-number:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the text name an open issue?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: python3 .github/pull-request-issue.py
+
+  links:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Has every issue its epic and milestone?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/plan-links.py

@@ -1,8 +1,5 @@
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository#creating-issue-forms
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema
-name: Questions
-description: I want to ask a question
-title: "Question title"
+name: Question
+description: Ask how something works
 labels:
   - question
 
@@ -10,12 +7,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please read the document carefully.
+        The [README](https://github.com/RawanD201/ferropost#readme) and the guides in
+        [docs](https://github.com/RawanD201/ferropost/tree/main/docs) may have the answer already.
 
   - type: textarea
     id: ask
     attributes:
-      label: "What do you want to ask?"
-      description: "Please describe the details of your questions."
+      label: What do you want to know?
+      description: Say what you tried. Leave out passwords, keys and addresses of real people.
     validations:
       required: true

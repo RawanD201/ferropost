@@ -13,6 +13,7 @@ All work is planned on GitHub as **Milestone → Epic → Issue**.
 - The plan is never complete. Work found later becomes a new issue, epic or milestone at once, not a note in the code or a chat.
 - Take milestones in their order and `high priority` first. For `needs decision`, ask the owner and write the answer in the issue before starting. `needs server` waits for the public test server.
 - If an issue turns out to be wrong, correct it before going on. When everything under "Done when" is checked, tick it and close the issue through the commit (`Fixes #12`). Close an epic when its goal is reached.
+- `.github/workflows/plan.yml` stops a pull request that names no open issue and looks every week for issues without their epic or milestone.
 - Dependabot's pull requests (`.github/dependabot.yml`) need no issue. An update that needs changes in the code does.
 - Weaknesses go into a private report (`SECURITY.md`), never into an issue, a commit message or a comment before the fix is out.
 

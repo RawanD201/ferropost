@@ -1,0 +1,43 @@
+name: Task
+description: Planned work that can be finished and checked on its own (for people who work on Ferropost)
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The rules are under "Planning" in [CLAUDE.md](https://github.com/RawanD201/ferropost/blob/main/CLAUDE.md).
+        After sending, set the epic as the parent and take over its milestone.
+
+  - type: input
+    id: epic
+    attributes:
+      label: Epic
+      description: The number of the epic this belongs to.
+      placeholder: "#13"
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What is wrong or missing today, with files and numbers.
+    validations:
+      required: true
+
+  - type: textarea
+    id: todo
+    attributes:
+      label: To do
+      value: "- "
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What somebody can check at the end.
+      value: "- [ ] "
+    validations:
+      required: true

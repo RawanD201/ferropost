@@ -1,44 +1,28 @@
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository#creating-issue-forms
-# https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema
 name: Enhancement
-description: Suggest an idea for this project
-title: "A good idea"
+description: Suggest something Ferropost should do or do better
 labels:
-  - Enhancement
+  - enhancement
 
 body:
-  - type: markdown
+  - type: textarea
+    id: problem
     attributes:
-      value: |
-        Thanks for helping us improve! 🙏 Please answer these questions and provide as much information as possible about your problem. 
-
-  - type: dropdown
-    id: is-problem
-    attributes:
-      label: Is your feature request related to a problem?
-      options:
-        - Option Yes
-        - Option No
+      label: What is the problem?
+      description: What you want to do, and what stands in the way today.
     validations:
       required: true
 
   - type: textarea
-    id: description-solution
+    id: solution
     attributes:
-      label: "Describe the solution you'd like"
+      label: What should Ferropost do?
     validations:
       required: true
 
   - type: textarea
-    id: description-considered
+    id: alternatives
     attributes:
-      label: "Describe alternatives you've considered"
-    validations:
-      required: true
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Additional"
+      label: Other ways
+      description: How you help yourself today, or how other programs do it.
     validations:
       required: false

@@ -1,8 +1,13 @@
-<!-- Send pull requests to main. For a larger change, open an issue first. -->
+<!-- Send pull requests to main. Every change needs an open issue: open one first if there is none. -->
+
+### Issue
+
+<!-- Write the number after the #. "Fixes" closes the issue; write "Part of" when work is left. -->
+Fixes #
 
 ### Purpose
 
-<!-- What changes and why. "Fixes #123" closes the issue. -->
+<!-- What changes and why. -->
 
 ### How it was tested
 
