@@ -271,28 +271,9 @@ flowchart LR
 
 ## Development
 
-**Core** (Rust 1.98 or newer):
+[CONTRIBUTING.md](CONTRIBUTING.md) says what you need, how to run the checks and the tests of the core and the console, and how to send a change. The core's crates, routes and rules are described in [core-rs/README.md](core-rs/README.md), the console and its design in [core/frontend/README.md](core/frontend/README.md).
 
-```bash
-cd core-rs
-cargo fmt --check && cargo clippy --all-targets
-cargo test
-```
-
-The end-to-end tests need PostgreSQL and Redis and are skipped without them: see [Develop and test](core-rs/README.md#develop-and-test).
-
-**Console** (the image is built with Node.js 26 and pnpm 12.28):
-
-```bash
-cd core/frontend
-pnpm install
-pnpm dev
-pnpm lint && pnpm typecheck && pnpm test
-```
-
-`pnpm dev` sends API requests to `https://127.0.0.1`. For another server, set `SERVER_ADDRESS=https://host:port` in `core/frontend/.env.local`.
-
-**Images**, from the repository's root:
+To build the images yourself, from the repository's root:
 
 ```bash
 docker compose build core                 # or postfix, dovecot, rspamd
@@ -301,12 +282,7 @@ FERROPOST_BUILD=1 bash images.sh get      # build all four
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome.
-
-- Report bugs and suggest changes in the [issues](https://github.com/RawanD201/ferropost/issues). For a larger change, open an issue before you start.
-- Send pull requests to `main`. Run the checks above first, and add tests next to the code you change.
-- After changing API routes or their fields, run `python3 core-rs/api-docs.py`.
-- Follow the [design rules](core/frontend/README.md#design) for the console and the [steps for a new route](core-rs/README.md#adding-a-route) for the API.
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
