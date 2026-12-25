@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Start Redis
-        run: docker run -d -p 127.0.0.1:56379:6379 redis:8.2-alpine --requirepass test
+        run: docker run -d -p 127.0.0.1:56379:6379 redis:8.12-alpine --requirepass test
       - uses: ./.github/actions/rust
       - name: API docs up to date
         run: python3 core-rs/api-docs.py --check

@@ -243,6 +243,36 @@ Dump_Database(){
     ls -1 backup/database-*.dump | sort -r | tail -n +4 | xargs -r rm -f --
 }
 
+# Redis writes its data in the form of its own version, which an older one
+# cannot read. When the update brings another version, the data as the old one
+# left it stays in backup/, named after the commit to go back to.
+Keep_Redis_Data(){
+    local container file old new
+    old=$(git show "${OLD_COMMIT}:docker-compose.yml" 2>/dev/null | sed -n 's/^ *image: *redis://p')
+    new=$(sed -n 's/^ *image: *redis://p' docker-compose.yml)
+    if [ -z "${old}" ] || [ "${old}" = "${new}" ]; then
+        return
+    fi
+    file="backup/redis-${OLD_COMMIT:0:12}.rdb"
+    # After an update that failed, the data may be the new version's already
+    if [ -z "${UNFINISHED}" ] || [ ! -f "${file}" ]; then
+        container=$(${DOCKER_COMPOSE} ps -q redis 2>/dev/null | head -n 1)
+        if [ -n "${container}" ]; then
+            REDISCLI_AUTH="${REDISPASS}" docker exec -e REDISCLI_AUTH "${container}" redis-cli SAVE > /dev/null ||
+                echo -e "\033[33mRedis does not answer: keeping the data it saved last.\033[0m"
+        fi
+        [ -f redis-data/dump.rdb ] || return
+        mkdir -p backup
+        chmod 700 backup
+        if ! (umask 077; cp redis-data/dump.rdb "${file}"); then
+            rm -f "${file}"
+            Red_Error "ERROR: The data of Redis could not be saved, see the message above (is the disk full?). The running containers were left as they are, run the update again later."
+        fi
+        ls -1 backup/redis-*.rdb | grep -vxF "${file}" | xargs -r rm -f --
+    fi
+    REDIS_COPY="${file}"
+}
+
 # Whether a service's container has been running for 30 seconds: one that
 # fails at its start is restarted over and over.
 Runs_Steadily(){
@@ -300,7 +330,13 @@ Show_Rollback(){
         for name in ${REPLACED}; do
             echo "  docker tag ferropost/${name}:previous ferropost/${name}:local"
         done
+        if [ -n "${REDIS_COPY}" ]; then
+            echo "  ${DOCKER_COMPOSE} stop redis && cp ${REDIS_COPY} redis-data/dump.rdb"
+        fi
         echo "  ${DOCKER_COMPOSE} up -d --force-recreate && rm -f ${ROLLBACK_FILE}"
+        if [ -n "${REDIS_COPY}" ]; then
+            echo "The older Redis cannot read the data of the newer one, so it gets back its own. What the spam filter learned since the update is lost with that."
+        fi
     fi
     if [ -n "${DUMP}" ]; then
         echo "The older version works with the database as it is now. Its state before the update is in"
@@ -492,7 +528,10 @@ Update_Ferropost(){
     # cut short cannot lose them. When the update before this one failed, what
     # worked last is from before that one: it wrote down what to go back to.
     REPLACED=""
+    UNFINISHED=""
+    REDIS_COPY=""
     if [ -s "${ROLLBACK_FILE}" ]; then
+        UNFINISHED=1
         read -r OLD_COMMIT REPLACED < "${ROLLBACK_FILE}"
     fi
     for name in "${!OLD_IMAGES[@]}"; do
@@ -513,6 +552,7 @@ Update_Ferropost(){
 
     ${DOCKER_COMPOSE} config -q || Red_Error "ERROR: docker-compose.yml or .env is not valid, see the message above. The running containers were left as they are."
     Dump_Database
+    Keep_Redis_Data
     (umask 077; mkdir -p backup; echo "${OLD_COMMIT} ${REPLACED}" > "${ROLLBACK_FILE}")
 
     echo -e "Stop Ferropost, please wait..."

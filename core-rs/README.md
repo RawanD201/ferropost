@@ -153,7 +153,7 @@ cargo test                                        # unit tests, no services need
 # End-to-end tests against real Postgres/Redis (schema is recreated):
 docker run -d --rm --name bmrs-test-pg -e POSTGRES_PASSWORD=test -e POSTGRES_USER=ferropost \
   -e POSTGRES_DB=ferropost -p 127.0.0.1:55432:5432 postgres:17-alpine
-docker run -d --rm --name bmrs-test-redis -p 127.0.0.1:56379:6379 redis:8.2-alpine --requirepass test
+docker run -d --rm --name bmrs-test-redis -p 127.0.0.1:56379:6379 redis:8.12-alpine --requirepass test
 FERROPOST_TEST_DATABASE_URL=postgres://ferropost:test@127.0.0.1:55432/ferropost \
 FERROPOST_TEST_REDIS_URL=redis://:test@127.0.0.1:56379/1 cargo test --tests
 ```
