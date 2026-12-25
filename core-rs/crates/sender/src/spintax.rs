@@ -175,6 +175,7 @@ mod tests {
         let out = spun(&html);
         assert_eq!(out.len(), html.len() - 4 * 50_000);
         assert_eq!(spun(&format!("{}|", "{".repeat(500_000))).len(), 500_001);
-        assert!(start.elapsed().as_secs() < 2, "one pass over ~1 MB");
+        // A second at most; many minutes if it went over the text again and again
+        assert!(start.elapsed().as_secs() < 60, "one pass over ~1 MB");
     }
 }

@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
@@ -66,7 +67,17 @@ impl Harness {
         let root = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir_all(root.path().join("core")).expect("core dir");
         let config = config(&root.path().join("core"), &db, &redis, &[]);
-        let store = Store::connect(&config).await.expect("connect");
+        let mut store = Store::connect(&config).await.expect("connect");
+        // The core gives up on a connection after 5 seconds. A busy computer
+        // may need longer for the first ones.
+        store.pg = store
+            .pg
+            .options()
+            .clone()
+            .acquire_timeout(Duration::from_secs(60))
+            .connect_with((*store.pg.connect_options()).clone())
+            .await
+            .expect("patient pool");
         reset_schema(&store).await;
         Some(Self {
             store,

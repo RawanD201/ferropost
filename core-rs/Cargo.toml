@@ -101,6 +101,17 @@ opt-level = 3
 [profile.dev.package.rsa]
 opt-level = 3
 
+# Every new database connection hashes the password 4096 times. Unoptimised
+# that takes longer than the pool waits when many tests share a processor.
+[profile.dev.package.hmac]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.sqlx-postgres]
+opt-level = 3
+
 # The image is compiled on the mail server itself (Dockerfiles/core), so the
 # release profile keeps Cargo's defaults (no LTO, 16 codegen units). With two
 # jobs, compiling ferropost-api and linking took 5.5 minutes and 2.4 GB in the

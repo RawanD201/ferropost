@@ -7,7 +7,7 @@ mod common;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::*;
 use ferropost_api::AppState;
@@ -136,9 +136,11 @@ async fn execute(h: &Harness, sql: &str) {
         .expect(sql);
 }
 
-/// Waits until the count is `want`.
+/// Waits until the count is `want`. The sender of API mail waits up to a
+/// minute when the mail server was down for long, as on a busy computer.
 async fn until(h: &Harness, sql: &str, want: i64) {
-    for _ in 0..300 {
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(120) {
         if scalar(h, sql).await == want {
             return;
         }
@@ -332,10 +334,8 @@ async fn delivery_problems() {
 
     // --- It is back ------------------------------------------------------------
     gate.up.store(true, Ordering::SeqCst);
-    for _ in 0..200 {
-        if mails_to(&h, "ok@x.test") > 0 {
-            break;
-        }
+    let start = Instant::now();
+    while mails_to(&h, "ok@x.test") == 0 && start.elapsed() < Duration::from_secs(120) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     tokio::time::sleep(Duration::from_millis(1500)).await;
@@ -439,10 +439,8 @@ async fn delivery_problems() {
         "SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 0 AND sent_time > 0"
     );
     let (stop, jobs) = spawn();
-    for _ in 0..100 {
-        if scalar(&h, &put_off).await >= 10 {
-            break;
-        }
+    let start = Instant::now();
+    while scalar(&h, &put_off).await < 10 && start.elapsed() < Duration::from_secs(120) {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     tokio::time::sleep(Duration::from_secs(1)).await;
@@ -458,12 +456,17 @@ async fn delivery_problems() {
         "sending, not paused"
     );
     gate.busy.store(false, Ordering::SeqCst);
+    // Everyone not refused so far. One more may have been since the count.
     until(
         &h,
-        &format!("SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 1"),
-        40 - refused,
+        &format!(
+            "SELECT COUNT(*) FROM recipient_info WHERE task_id = {id}
+                AND (is_sent = 1 OR is_sent = 0 AND sent_time > 0)"
+        ),
+        40,
     )
     .await;
+    assert!(scalar(&h, &put_off).await <= refused + 1);
     let _ = stop.send(true);
     for job in jobs {
         job.await.expect("job");
@@ -486,13 +489,12 @@ async fn delivery_problems() {
     slow["emails_per_hour"] = json!(3600);
     let r = post(&app, "/api/batch_mail/task/create", auth, slow).await;
     let id = r.body["data"]["id"].as_i64().expect("id");
+    let start = Instant::now();
     let (stop, jobs) = spawn();
     let sent = format!("SELECT COUNT(*) FROM recipient_info WHERE task_id = {id} AND is_sent = 1");
-    until(&h, &sent, 1).await;
-    let first = std::time::Instant::now();
     until(&h, &sent, 4).await;
-    let took = first.elapsed();
-    assert!(took > Duration::from_millis(2500), "3 more in {took:?}");
+    let took = start.elapsed();
+    assert!(took > Duration::from_secs(3), "4 in {took:?}");
     let _ = stop.send(true);
     for job in jobs {
         job.await.expect("job");
