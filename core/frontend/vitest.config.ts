@@ -66,7 +66,7 @@ export default defineConfig({
 			exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/test/**'],
 			reporter: ['text-summary', 'json-summary'],
 			// What is reached. Raise them with new tests, never lower them.
-			thresholds: { lines: 41, statements: 40.1, functions: 36.5, branches: 32.7 },
+			thresholds: { lines: 53.9, statements: 52.6, functions: 47.2, branches: 42.2 },
 		},
 	},
 })

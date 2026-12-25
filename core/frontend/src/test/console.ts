@@ -181,16 +181,16 @@ const field = (label: string) =>
 		el => el.querySelector('.n-form-item-label')?.textContent?.replace('*', '').trim() === label
 	)
 
-/** Sets a radio button or a switch; `within` is the label of the field it is in */
+/** Sets a radio button, a box or a switch; `within` is the label of the field it is in */
 export const tick = async (label: string, within?: string) => {
 	const scope = within ? field(within) : document.body
-	const radio = [...(scope?.querySelectorAll('.n-radio, .n-radio-button') ?? [])].find(el =>
-		el.textContent?.trim().startsWith(label)
-	)
+	const choices = [...(scope?.querySelectorAll('.n-radio, .n-radio-button, .n-checkbox') ?? [])]
+	const choice = choices.findLast(el => el.textContent?.trim().startsWith(label))
 	const control =
-		radio?.querySelector<HTMLElement>('input') ??
-		scope?.querySelector<HTMLElement>(`[role=switch][aria-label="${label}"]`)
-	if (!control) throw new Error(`Nothing to set named "${label}"`)
+		choice?.querySelector<HTMLElement>('input') ??
+		choice ??
+		scope?.querySelector(`[role=switch][aria-label="${label}"]`)
+	if (!(control instanceof HTMLElement)) throw new Error(`Nothing to set named "${label}"`)
 	control.click()
 	await settle()
 }
