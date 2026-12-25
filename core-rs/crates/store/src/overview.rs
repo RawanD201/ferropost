@@ -5,6 +5,8 @@ use ferropost_domain::overview::{Bucket, Counts};
 use serde::Serialize;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 /// Which sent mail to count.
 #[derive(Debug, Clone, Default)]
 pub struct Scope {
@@ -52,10 +54,12 @@ pub async fn by_provider(pg: &PgPool, scope: &Scope) -> Result<Vec<(String, Coun
         #[sqlx(flatten)]
         counts: Counts,
     }
-    let sql = format!(
-        "{SCOPED} SELECT mail_provider, {COUNTS} FROM m GROUP BY mail_provider ORDER BY sends DESC, mail_provider"
+    let sql = sql!(
+        "{SCOPED} SELECT mail_provider, {COUNTS} FROM m GROUP BY mail_provider ORDER BY sends DESC, mail_provider",
+        SCOPED,
+        COUNTS
     );
-    let rows = sqlx::query_as::<_, Row>(&sql)
+    let rows = sqlx::query_as::<_, Row>(sql)
         .bind(scope.start)
         .bind(scope.end)
         .bind(scope.campaign_id)
@@ -100,17 +104,20 @@ pub async fn series(
     }
     let local = "(to_timestamp(log_time_millis / 1000.0) AT TIME ZONE $5)";
     let sql = match bucket {
-        Bucket::Hour => format!(
+        Bucket::Hour => sql!(
             "{SCOPED}, g AS (SELECT extract(hour FROM {local})::int AS h, {COUNTS} FROM m GROUP BY 1)
              SELECT h::bigint AS x, COALESCE(g.sends, 0) AS sends, COALESCE(g.delivered, 0) AS delivered,
                     COALESCE(g.bounced, 0) AS bounced, COALESCE(g.opened, 0) AS opened,
                     COALESCE(g.clicked, 0) AS clicked
                FROM generate_series(0, 23) AS h LEFT JOIN g USING (h)
-              ORDER BY h"
+              ORDER BY h",
+            SCOPED,
+            COUNTS,
+            local
         ),
         Bucket::Day | Bucket::Month => {
             let unit = bucket.sql_unit();
-            format!(
+            sql!(
                 "{SCOPED},
                  b AS (SELECT generate_series(
                            date_trunc('{unit}', to_timestamp($1) AT TIME ZONE $5),
@@ -122,11 +129,15 @@ pub async fn series(
                         COALESCE(g.bounced, 0) AS bounced, COALESCE(g.opened, 0) AS opened,
                         COALESCE(g.clicked, 0) AS clicked
                    FROM b LEFT JOIN g USING (bucket)
-                  ORDER BY b.bucket"
+                  ORDER BY b.bucket",
+                SCOPED,
+                COUNTS,
+                local,
+                unit
             )
         }
     };
-    let rows = sqlx::query_as::<_, Row>(&sql)
+    let rows = sqlx::query_as::<_, Row>(sql)
         .bind(scope.start)
         .bind(scope.end)
         .bind(scope.campaign_id)
@@ -160,7 +171,7 @@ const MAX_FAILED: i64 = 10_000;
 /// Mail in scope whose status is not `sent`, newest first (at most
 /// `MAX_FAILED`), with details of the latest deferral when there was one.
 pub async fn failed(pg: &PgPool, scope: &Scope) -> Result<Vec<FailedDelivery>> {
-    let sql = format!(
+    let sql = sql!(
         "{SCOPED}
          SELECT m.postfix_message_id, m.sender, m.recipient, m.status,
                 COALESCE(d.dsn, m.dsn) AS dsn, COALESCE(d.relay, m.relay) AS relay,
@@ -173,9 +184,11 @@ pub async fn failed(pg: &PgPool, scope: &Scope) -> Result<Vec<FailedDelivery>> {
                  WHERE postfix_message_id = m.postfix_message_id ORDER BY id DESC LIMIT 1
            ) d ON true
           WHERE m.status <> 'sent'
-          ORDER BY m.log_time_millis DESC LIMIT {MAX_FAILED}"
+          ORDER BY m.log_time_millis DESC LIMIT {MAX_FAILED}",
+        SCOPED,
+        MAX_FAILED
     );
-    Ok(sqlx::query_as::<_, FailedDelivery>(&sql)
+    Ok(sqlx::query_as::<_, FailedDelivery>(sql)
         .bind(scope.start)
         .bind(scope.end)
         .bind(scope.campaign_id)

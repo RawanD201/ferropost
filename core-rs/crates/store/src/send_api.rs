@@ -15,6 +15,7 @@ use ferropost_domain::tracking::API_CAMPAIGN_FLOOR;
 use sqlx::PgPool;
 
 use crate::like_contains;
+use crate::sql::sql;
 
 /// A row of `api_templates`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, sqlx::FromRow)]
@@ -44,8 +45,9 @@ const COLUMNS: &str = "id, api_key, api_name, template_id, group_id, subject, ad
     COALESCE(last_key_update_time, 0) AS last_key_update_time";
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<ApiKey>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM api_templates WHERE id = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM api_templates WHERE id = $1",
+        COLUMNS
     ))
     .bind(id)
     .fetch_optional(pg)
@@ -54,8 +56,9 @@ pub async fn get(pg: &PgPool, id: i32) -> Result<Option<ApiKey>> {
 
 /// An active API by its key.
 pub async fn by_key(pg: &PgPool, key: &str) -> Result<Option<ApiKey>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM api_templates WHERE api_key = $1 AND active = 1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM api_templates WHERE api_key = $1 AND active = 1",
+        COLUMNS
     ))
     .bind(key)
     .fetch_optional(pg)
@@ -83,15 +86,18 @@ pub async fn list(
 ) -> Result<(i64, Vec<ApiKey>)> {
     let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR api_name LIKE $1) AND ($2::int IS NULL OR active = $2)";
-    let total: i64 = sqlx::query_scalar(&format!(
-        "SELECT COUNT(*) FROM api_templates WHERE {filter}"
+    let total: i64 = sqlx::query_scalar(sql!(
+        "SELECT COUNT(*) FROM api_templates WHERE {filter}",
+        filter
     ))
     .bind(&pattern)
     .bind(active)
     .fetch_one(pg)
     .await?;
-    let list = sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM api_templates WHERE {filter} ORDER BY id DESC LIMIT $3 OFFSET $4"
+    let list = sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM api_templates WHERE {filter} ORDER BY id DESC LIMIT $3 OFFSET $4",
+        COLUMNS,
+        filter
     ))
     .bind(&pattern)
     .bind(active)
@@ -133,9 +139,14 @@ pub async fn stats(
     start: i64,
     end: i64,
 ) -> Result<HashMap<i32, ApiStats>> {
-    let window = "($2::bigint <= 0 OR {t}.log_time_millis > $2 * 1000 - 1)
-                  AND ($3::bigint <= 0 OR {t}.log_time_millis < $3 * 1000 + 1)";
-    let sent: Vec<(i32, i64, i64, i64)> = sqlx::query_as(&format!(
+    let window = |table: &'static str| {
+        sql!(
+            "($2::bigint <= 0 OR {table}.log_time_millis > $2 * 1000 - 1)
+             AND ($3::bigint <= 0 OR {table}.log_time_millis < $3 * 1000 + 1)",
+            table
+        )
+    };
+    let sent: Vec<(i32, i64, i64, i64)> = sqlx::query_as(sql!(
         "SELECT aml.api_id, COUNT(*),
                 COUNT(*) FILTER (WHERE sm.status = 'sent' AND sm.dsn LIKE '2.%'),
                 COUNT(*) FILTER (WHERE sm.status = 'bounced')
@@ -143,9 +154,9 @@ pub async fn stats(
            LEFT JOIN mailstat_message_ids mi ON mi.message_id = aml.message_id
            LEFT JOIN mailstat_send_mails sm ON sm.postfix_message_id = mi.postfix_message_id
           WHERE aml.api_id = ANY($1) AND aml.status = 2
-            AND {}
+            AND {window}
           GROUP BY aml.api_id",
-        window.replace("{t}", "sm")
+        window = window("sm")
     ))
     .bind(ids)
     .bind(start)
@@ -153,17 +164,19 @@ pub async fn stats(
     .fetch_all(pg)
     .await?;
     let campaigns: Vec<i64> = ids.iter().map(|&id| campaign_id(id)).collect();
-    let events = |table: &str| {
-        format!(
+    let events = |table: &'static str| {
+        sql!(
             "SELECT (campaign_id - {API_CAMPAIGN_FLOOR})::int, COUNT(DISTINCT postfix_message_id)
-               FROM {table} t WHERE campaign_id = ANY($1) AND {}
+               FROM {table} t WHERE campaign_id = ANY($1) AND {window}
               GROUP BY campaign_id",
-            window.replace("{t}", "t")
+            API_CAMPAIGN_FLOOR,
+            table,
+            window = window("t")
         )
     };
     let mut counts = Vec::new();
     for table in ["mailstat_opened", "mailstat_clicked"] {
-        let rows: Vec<(i32, i64)> = sqlx::query_as(&events(table))
+        let rows: Vec<(i32, i64)> = sqlx::query_as(events(table))
             .bind(&campaigns)
             .bind(start)
             .bind(end)
@@ -319,8 +332,9 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<ApiKey>> {
         .bind(id)
         .execute(&mut *tx)
         .await?;
-    let deleted = sqlx::query_as(&format!(
-        "DELETE FROM api_templates WHERE id = $1 RETURNING {COLUMNS}"
+    let deleted = sqlx::query_as(sql!(
+        "DELETE FROM api_templates WHERE id = $1 RETURNING {COLUMNS}",
+        COLUMNS
     ))
     .bind(id)
     .fetch_optional(&mut *tx)

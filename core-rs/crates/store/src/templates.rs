@@ -5,6 +5,7 @@ use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_domain::templates::EmailTemplate;
 use sqlx::PgPool;
 
+use crate::sql::sql;
 use crate::{Write, like_contains};
 
 // `temp_name` and `chat_id` are nullable in the schema.
@@ -39,8 +40,11 @@ pub async fn create(pg: &PgPool, t: &NewTemplate<'_>) -> Result<Option<i32>> {
 }
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<EmailTemplate>> {
-    let sql = format!("SELECT {COLUMNS} FROM email_templates WHERE id = $1");
-    Ok(sqlx::query_as::<_, EmailTemplate>(&sql)
+    let sql = sql!(
+        "SELECT {COLUMNS} FROM email_templates WHERE id = $1",
+        COLUMNS
+    );
+    Ok(sqlx::query_as::<_, EmailTemplate>(sql)
         .bind(id)
         .fetch_optional(pg)
         .await?)
@@ -48,8 +52,11 @@ pub async fn get(pg: &PgPool, id: i32) -> Result<Option<EmailTemplate>> {
 
 /// Deletes a template and returns what was deleted.
 pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<EmailTemplate>> {
-    let sql = format!("DELETE FROM email_templates WHERE id = $1 RETURNING {COLUMNS}");
-    Ok(sqlx::query_as::<_, EmailTemplate>(&sql)
+    let sql = sql!(
+        "DELETE FROM email_templates WHERE id = $1 RETURNING {COLUMNS}",
+        COLUMNS
+    );
+    Ok(sqlx::query_as::<_, EmailTemplate>(sql)
         .bind(id)
         .fetch_optional(pg)
         .await?)
@@ -98,16 +105,18 @@ pub async fn list(
     const FILTER: &str = "WHERE ($1::text IS NULL OR temp_name LIKE $1 ESCAPE '\\')
                             AND ($2::smallint IS NULL OR add_type = $2)";
 
-    let count_sql = format!("SELECT COUNT(*) FROM email_templates {FILTER}");
-    let count = sqlx::query_scalar::<_, i64>(&count_sql)
+    let count_sql = sql!("SELECT COUNT(*) FROM email_templates {FILTER}", FILTER);
+    let count = sqlx::query_scalar::<_, i64>(count_sql)
         .bind(&pattern)
         .bind(add_type)
         .fetch_one(pg);
-    let list_sql = format!(
+    let list_sql = sql!(
         "SELECT {COLUMNS} FROM email_templates {FILTER}
-          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4"
+          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4",
+        COLUMNS,
+        FILTER
     );
-    let list = sqlx::query_as::<_, EmailTemplate>(&list_sql)
+    let list = sqlx::query_as::<_, EmailTemplate>(list_sql)
         .bind(&pattern)
         .bind(add_type)
         .bind(page.limit)
@@ -119,8 +128,11 @@ pub async fn list(
 }
 
 pub async fn all(pg: &PgPool) -> Result<Vec<EmailTemplate>> {
-    let sql = format!("SELECT {COLUMNS} FROM email_templates ORDER BY create_time DESC, id DESC");
-    Ok(sqlx::query_as::<_, EmailTemplate>(&sql)
+    let sql = sql!(
+        "SELECT {COLUMNS} FROM email_templates ORDER BY create_time DESC, id DESC",
+        COLUMNS
+    );
+    Ok(sqlx::query_as::<_, EmailTemplate>(sql)
         .fetch_all(pg)
         .await?)
 }

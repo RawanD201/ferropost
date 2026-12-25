@@ -48,7 +48,7 @@ async fn overview_dashboard() {
             ('P3', '4.2.0', 'first'), ('P3', '4.4.1', 'latest')"
             .to_owned(),
     ] {
-        sqlx::query(&sql).execute(&h.store.pg).await.expect("seed");
+        sqlx::query(own_sql(sql)).execute(&h.store.pg).await.expect("seed");
     }
     let get = |query: String| {
         let (app, admin) = (app.clone(), admin.clone());

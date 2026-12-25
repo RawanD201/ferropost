@@ -11,14 +11,14 @@ use serde_json::{Value, json};
 const SECRET: &str = "Sup3rSecret!";
 
 async fn scalar_text(h: &Harness, sql: &str) -> String {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)
 }
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)

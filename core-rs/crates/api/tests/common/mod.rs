@@ -28,6 +28,11 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+/// SQL a test puts together from its own texts and numbers.
+pub fn own_sql(text: impl Into<String>) -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(text.into())
+}
+
 pub const SECRET_DB: &str = "dbpass";
 pub const SECRET_REDIS: &str = "redispass";
 pub const CLIENT: &str = "203.0.113.9:40000";
@@ -315,7 +320,10 @@ pub async fn sync_sequences(store: &Store) {
             "SELECT setval(pg_get_serial_sequence('{table}', '{column}'),
                            COALESCE((SELECT MAX({column}) FROM {table}), 0) + 1, false)"
         );
-        sqlx::query(&sql).execute(&store.pg).await.expect("setval");
+        sqlx::query(own_sql(sql))
+            .execute(&store.pg)
+            .await
+            .expect("setval");
     }
 }
 

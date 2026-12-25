@@ -4,6 +4,8 @@ use anyhow::Result;
 use serde::Serialize;
 use sqlx::{PgConnection, PgPool};
 
+use crate::sql::sql;
+
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct Account {
     pub id: i32,
@@ -26,16 +28,20 @@ const SELECT: &str = "SELECT a.account_id AS id, a.username, a.status = 1 AS act
    FROM account a";
 
 pub async fn list(pg: &PgPool) -> Result<Vec<Account>> {
-    Ok(sqlx::query_as(&format!("{SELECT} ORDER BY a.account_id"))
-        .fetch_all(pg)
-        .await?)
+    Ok(
+        sqlx::query_as(sql!("{SELECT} ORDER BY a.account_id", SELECT))
+            .fetch_all(pg)
+            .await?,
+    )
 }
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Account>> {
-    Ok(sqlx::query_as(&format!("{SELECT} WHERE a.account_id = $1"))
-        .bind(id)
-        .fetch_optional(pg)
-        .await?)
+    Ok(
+        sqlx::query_as(sql!("{SELECT} WHERE a.account_id = $1", SELECT))
+            .bind(id)
+            .fetch_optional(pg)
+            .await?,
+    )
 }
 
 /// Makes `role` the account's only role.

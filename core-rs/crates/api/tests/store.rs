@@ -6,14 +6,14 @@ use common::*;
 use ferropost_store::{abnormal, domains, mailboxes, options, subscriptions};
 
 async fn count(pg: &sqlx::PgPool, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(pg)
         .await
         .unwrap_or_else(|err| panic!("{sql}: {err}"))
 }
 
 async fn run(pg: &sqlx::PgPool, sql: &str) {
-    sqlx::raw_sql(sql)
+    sqlx::raw_sql(own_sql(sql))
         .execute(pg)
         .await
         .unwrap_or_else(|err| panic!("{sql}: {err}"));

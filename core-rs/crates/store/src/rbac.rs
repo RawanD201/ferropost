@@ -5,6 +5,8 @@ use anyhow::Result;
 use ferropost_domain::rbac::RouteInfo;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 /// Names of the roles assigned to an account.
 pub async fn account_role_names(pg: &PgPool, account_id: i64) -> Result<Vec<String>> {
     let names = sqlx::query_scalar::<_, String>(
@@ -58,8 +60,9 @@ const LOGIN_COLUMNS: &str = "account_id::bigint AS account_id, username, passwor
     status::int AS status, COALESCE(language, 'en') AS language";
 
 pub async fn account_by_username(pg: &PgPool, username: &str) -> Result<Option<LoginAccount>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {LOGIN_COLUMNS} FROM account WHERE username = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {LOGIN_COLUMNS} FROM account WHERE username = $1",
+        LOGIN_COLUMNS
     ))
     .bind(username)
     .fetch_optional(pg)
@@ -67,8 +70,9 @@ pub async fn account_by_username(pg: &PgPool, username: &str) -> Result<Option<L
 }
 
 pub async fn account_by_id(pg: &PgPool, account_id: i64) -> Result<Option<LoginAccount>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {LOGIN_COLUMNS} FROM account WHERE account_id = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {LOGIN_COLUMNS} FROM account WHERE account_id = $1",
+        LOGIN_COLUMNS
     ))
     .bind(account_id as i32)
     .fetch_optional(pg)

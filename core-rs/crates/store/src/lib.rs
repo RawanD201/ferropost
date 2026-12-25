@@ -25,6 +25,7 @@ pub mod rbac;
 pub mod relay;
 pub mod send_api;
 pub mod ses;
+mod sql;
 pub mod subscriptions;
 pub mod tags;
 pub mod templates;

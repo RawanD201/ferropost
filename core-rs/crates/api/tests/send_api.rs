@@ -18,7 +18,7 @@ async fn api_post(app: &axum::Router, uri: &str, key: &str, body: Value) -> Repl
 }
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)
@@ -477,7 +477,7 @@ async fn send_api() {
             1_000_000_000 + shop_id
         ),
     ] {
-        sqlx::query(&sql).execute(pg).await.expect("stats");
+        sqlx::query(own_sql(sql)).execute(pg).await.expect("stats");
     }
     let r = call(
         &app,

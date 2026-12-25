@@ -38,7 +38,7 @@ hyper-util = { version = "0.1", features = ["tokio", "server-auto", "server-grac
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
 
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "derive", "macros", "migrate"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "derive", "macros", "migrate"] }
 fred = { version = "10", default-features = false, features = ["i-keys", "i-scripts", "i-std"] }
 moka = { version = "0.12", features = ["future"] }
 

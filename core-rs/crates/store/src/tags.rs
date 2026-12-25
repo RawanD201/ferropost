@@ -5,6 +5,7 @@ use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_domain::tags::Tag;
 use sqlx::PgPool;
 
+use crate::sql::sql;
 use crate::{Write, like_contains};
 
 #[derive(Debug, Clone, Default)]
@@ -28,15 +29,18 @@ const FILTER: &str = "
 pub async fn list(pg: &PgPool, filter: &TagFilter, page: PageRequest) -> Result<Page<Tag>> {
     let pattern = filter.keyword.as_deref().map(like_contains);
 
-    let count_sql = format!("SELECT COUNT(*) FROM bm_tags t {FILTER}");
-    let count = sqlx::query_scalar::<_, i64>(&count_sql)
+    let count_sql = sql!("SELECT COUNT(*) FROM bm_tags t {FILTER}", FILTER);
+    let count = sqlx::query_scalar::<_, i64>(count_sql)
         .bind(&pattern)
         .bind(filter.group_id)
         .fetch_one(pg);
 
-    let list_sql =
-        format!("{SELECT_TAGS} {FILTER} ORDER BY t.create_time DESC, t.id DESC LIMIT $3 OFFSET $4");
-    let list = sqlx::query_as::<_, Tag>(&list_sql)
+    let list_sql = sql!(
+        "{SELECT_TAGS} {FILTER} ORDER BY t.create_time DESC, t.id DESC LIMIT $3 OFFSET $4",
+        SELECT_TAGS,
+        FILTER
+    );
+    let list = sqlx::query_as::<_, Tag>(list_sql)
         .bind(&pattern)
         .bind(filter.group_id)
         .bind(page.limit)
@@ -48,8 +52,11 @@ pub async fn list(pg: &PgPool, filter: &TagFilter, page: PageRequest) -> Result<
 }
 
 pub async fn all(pg: &PgPool) -> Result<Vec<Tag>> {
-    let sql = format!("{SELECT_TAGS} ORDER BY t.create_time DESC, t.id DESC");
-    Ok(sqlx::query_as::<_, Tag>(&sql).fetch_all(pg).await?)
+    let sql = sql!(
+        "{SELECT_TAGS} ORDER BY t.create_time DESC, t.id DESC",
+        SELECT_TAGS
+    );
+    Ok(sqlx::query_as::<_, Tag>(sql).fetch_all(pg).await?)
 }
 
 /// Minimal tag identity used by write endpoints.

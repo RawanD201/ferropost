@@ -15,6 +15,7 @@ use ferropost_domain::paging::{Page, PageRequest};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
 use crate::like_contains;
+use crate::sql::sql;
 
 /// People taken further at once.
 const BATCH: i64 = 500;
@@ -72,9 +73,11 @@ pub async fn list(pg: &PgPool, keyword: &str, page: PageRequest) -> Result<Page<
             .bind(like_contains(keyword))
             .fetch_one(pg)
             .await?;
-    let list = sqlx::query_as(&format!(
+    let list = sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM {TABLES} WHERE $1 = '' OR a.name ILIKE $2
-          ORDER BY a.id DESC LIMIT $3 OFFSET $4"
+          ORDER BY a.id DESC LIMIT $3 OFFSET $4",
+        COLUMNS,
+        TABLES
     ))
     .bind(keyword)
     .bind(like_contains(keyword))
@@ -86,12 +89,14 @@ pub async fn list(pg: &PgPool, keyword: &str, page: PageRequest) -> Result<Page<
 }
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Automation>> {
-    Ok(
-        sqlx::query_as(&format!("SELECT {COLUMNS} FROM {TABLES} WHERE a.id = $1"))
-            .bind(id)
-            .fetch_optional(pg)
-            .await?,
-    )
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM {TABLES} WHERE a.id = $1",
+        COLUMNS,
+        TABLES
+    ))
+    .bind(id)
+    .fetch_optional(pg)
+    .await?)
 }
 
 /// A step with the results of its mail.
@@ -182,8 +187,9 @@ pub async fn people(
 ) -> Result<Page<Person>> {
     const FILTER: &str =
         "automation_id = $1 AND ($2 = '' OR state = $2) AND ($3 = '' OR email ILIKE $4)";
-    let total = sqlx::query_scalar(&format!(
-        "SELECT COUNT(*) FROM automation_people WHERE {FILTER}"
+    let total = sqlx::query_scalar(sql!(
+        "SELECT COUNT(*) FROM automation_people WHERE {FILTER}",
+        FILTER
     ))
     .bind(id)
     .bind(state)
@@ -191,9 +197,10 @@ pub async fn people(
     .bind(like_contains(keyword))
     .fetch_one(pg)
     .await?;
-    let list = sqlx::query_as(&format!(
+    let list = sqlx::query_as(sql!(
         "SELECT email, state, COALESCE(after_step, 0) AS after_step, due_at, start_time, end_time
-           FROM automation_people WHERE {FILTER} ORDER BY id DESC LIMIT $5 OFFSET $6"
+           FROM automation_people WHERE {FILTER} ORDER BY id DESC LIMIT $5 OFFSET $6",
+        FILTER
     ))
     .bind(id)
     .bind(state)

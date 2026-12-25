@@ -123,14 +123,17 @@ fn mails_to(h: &Harness, to: &str) -> usize {
 }
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)
 }
 
 async fn execute(h: &Harness, sql: &str) {
-    sqlx::query(sql).execute(&h.store.pg).await.expect(sql);
+    sqlx::query(own_sql(sql))
+        .execute(&h.store.pg)
+        .await
+        .expect(sql);
 }
 
 /// Waits until the count is `want`.

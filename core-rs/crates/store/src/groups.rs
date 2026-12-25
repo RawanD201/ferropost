@@ -5,6 +5,7 @@ use ferropost_domain::groups::{ContactGroup, GroupBrief, GroupListItem, TagLogic
 use ferropost_domain::paging::{Page, PageRequest};
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
+use crate::sql::sql;
 use crate::{Write, like_contains};
 
 /// Most text columns are nullable in the schema.
@@ -64,13 +65,11 @@ pub async fn create(
     double_optin: i16,
     now: i32,
 ) -> Result<Option<i32>> {
-    let sql = format!(
-        "INSERT INTO bm_contact_groups (name, description, create_time, update_time, token, double_optin)
+    let sql = sql!("INSERT INTO bm_contact_groups (name, description, create_time, update_time, token, double_optin)
          VALUES ($1, $2, $3, $3, {NEW_TOKEN}, $4)
          ON CONFLICT (name) DO NOTHING
-         RETURNING id"
-    );
-    Ok(sqlx::query_scalar::<_, i32>(&sql)
+         RETURNING id", NEW_TOKEN);
+    Ok(sqlx::query_scalar::<_, i32>(sql)
         .bind(name)
         .bind(description)
         .bind(now)
@@ -143,8 +142,9 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<String>> {
 
 /// Gives a subscribe token to groups created before tokens existed.
 pub async fn backfill_tokens(pg: &PgPool) -> Result<()> {
-    sqlx::query(&format!(
-        "UPDATE bm_contact_groups SET token = {NEW_TOKEN} WHERE token = ''"
+    sqlx::query(sql!(
+        "UPDATE bm_contact_groups SET token = {NEW_TOKEN} WHERE token = ''",
+        NEW_TOKEN
     ))
     .execute(pg)
     .await?;
@@ -161,11 +161,14 @@ pub async fn list(
     page: PageRequest,
 ) -> Result<Page<GroupListItem>> {
     let pattern = keyword.map(like_contains);
-    let count_sql = format!("SELECT COUNT(*) FROM bm_contact_groups g WHERE {KEYWORD_FILTER}");
-    let count = sqlx::query_scalar::<_, i64>(&count_sql)
+    let count_sql = sql!(
+        "SELECT COUNT(*) FROM bm_contact_groups g WHERE {KEYWORD_FILTER}",
+        KEYWORD_FILTER
+    );
+    let count = sqlx::query_scalar::<_, i64>(count_sql)
         .bind(&pattern)
         .fetch_one(pg);
-    let list_sql = format!(
+    let list_sql = sql!(
         "SELECT {GROUP_COLUMNS},
                 COALESCE(s.active, 0) + COALESCE(s.inactive, 0) AS total_count,
                 COALESCE(s.active, 0) AS active_count,
@@ -180,9 +183,11 @@ pub async fn list(
            ) s ON s.group_id = g.id
           WHERE {KEYWORD_FILTER}
           ORDER BY g.create_time DESC, g.id DESC
-          LIMIT $2 OFFSET $3"
+          LIMIT $2 OFFSET $3",
+        GROUP_COLUMNS,
+        KEYWORD_FILTER
     );
-    let list = sqlx::query_as::<_, GroupListItem>(&list_sql)
+    let list = sqlx::query_as::<_, GroupListItem>(list_sql)
         .bind(&pattern)
         .bind(page.limit)
         .bind(page.offset)
@@ -192,21 +197,22 @@ pub async fn list(
 }
 
 pub async fn all(pg: &PgPool, keyword: Option<&str>) -> Result<Vec<GroupBrief>> {
-    let sql = format!(
-        "SELECT g.id, g.name, COALESCE(g.description, '') AS description, g.create_time, g.update_time
+    let sql = sql!("SELECT g.id, g.name, COALESCE(g.description, '') AS description, g.create_time, g.update_time
            FROM bm_contact_groups g
           WHERE {KEYWORD_FILTER}
-          ORDER BY g.create_time DESC, g.id DESC"
-    );
-    Ok(sqlx::query_as::<_, GroupBrief>(&sql)
+          ORDER BY g.create_time DESC, g.id DESC", KEYWORD_FILTER);
+    Ok(sqlx::query_as::<_, GroupBrief>(sql)
         .bind(keyword.map(like_contains))
         .fetch_all(pg)
         .await?)
 }
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<ContactGroup>> {
-    let sql = format!("SELECT {GROUP_COLUMNS} FROM bm_contact_groups g WHERE g.id = $1");
-    Ok(sqlx::query_as::<_, ContactGroup>(&sql)
+    let sql = sql!(
+        "SELECT {GROUP_COLUMNS} FROM bm_contact_groups g WHERE g.id = $1",
+        GROUP_COLUMNS
+    );
+    Ok(sqlx::query_as::<_, ContactGroup>(sql)
         .bind(id)
         .fetch_optional(pg)
         .await?)
@@ -248,11 +254,12 @@ pub async fn tag_contact_count(
     logic: TagLogic,
 ) -> Result<i64> {
     let tag_filter = tag_filter_sql(logic);
-    let sql = format!(
+    let sql = sql!(
         "SELECT COUNT(*) FROM bm_contacts c
-          WHERE c.group_id = $1 AND c.active = 1 AND c.status = 1 AND {tag_filter}"
+          WHERE c.group_id = $1 AND c.active = 1 AND c.status = 1 AND {tag_filter}",
+        tag_filter
     );
-    Ok(sqlx::query_scalar::<_, i64>(&sql)
+    Ok(sqlx::query_scalar::<_, i64>(sql)
         .bind(group_id)
         .bind(tag_ids)
         .fetch_one(pg)

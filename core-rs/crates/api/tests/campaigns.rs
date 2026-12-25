@@ -86,7 +86,7 @@ async fn task(app: &axum::Router, auth: &str, id: i64) -> Value {
 }
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)
@@ -641,10 +641,10 @@ async fn campaigns() {
         } else {
             ", 'https://x.test/'"
         };
-        sqlx::query(&format!(
+        sqlx::query(own_sql(format!(
             "INSERT INTO mailstat_{table} (campaign_id, log_time_millis, recipient, message_id,
                  postfix_message_id{url}) VALUES ($1, $2, 'a@x.test', $3, 'P1'{value})"
-        ))
+        )))
         .bind(first as i32)
         .bind(at)
         .bind(&ann.message_id)

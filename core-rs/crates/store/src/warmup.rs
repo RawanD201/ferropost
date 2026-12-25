@@ -15,6 +15,7 @@ use fred::prelude::{KeysInterface, LuaInterface};
 use fred::types::{Expiration, ExpireOptions};
 use sqlx::PgPool;
 
+use crate::sql::sql;
 use crate::{RedisClient, like_escape};
 
 const IP_COLUMNS: &str = "id, sender_ip, period, score, last_evaluate_time, progress, re_warmups,
@@ -25,17 +26,19 @@ const PROVIDER_COLUMNS: &str =
 
 /// Every IP in warmup, oldest first.
 pub async fn ips(pg: &PgPool) -> Result<Vec<IpWarmup>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT DISTINCT ON (sender_ip) {IP_COLUMNS} FROM bm_sender_ip_warmup
-          ORDER BY sender_ip, id"
+          ORDER BY sender_ip, id",
+        IP_COLUMNS
     ))
     .fetch_all(pg)
     .await?)
 }
 
 pub async fn ip_by_id(pg: &PgPool, id: i32) -> Result<Option<IpWarmup>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {IP_COLUMNS} FROM bm_sender_ip_warmup WHERE id = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {IP_COLUMNS} FROM bm_sender_ip_warmup WHERE id = $1",
+        IP_COLUMNS
     ))
     .bind(id)
     .fetch_optional(pg)
@@ -49,20 +52,22 @@ pub async fn ip_or_start(pg: &PgPool, ip: &str, now: i64) -> Result<IpWarmup> {
         .bind(ip)
         .execute(&mut *tx)
         .await?;
-    let select = format!(
-        "SELECT {IP_COLUMNS} FROM bm_sender_ip_warmup WHERE sender_ip = $1 ORDER BY id LIMIT 1"
+    let select = sql!(
+        "SELECT {IP_COLUMNS} FROM bm_sender_ip_warmup WHERE sender_ip = $1 ORDER BY id LIMIT 1",
+        IP_COLUMNS
     );
-    if let Some(rec) = sqlx::query_as(&select)
+    if let Some(rec) = sqlx::query_as(select)
         .bind(ip)
         .fetch_optional(&mut *tx)
         .await?
     {
         return Ok(rec);
     }
-    let rec = sqlx::query_as(&format!(
+    let rec = sqlx::query_as(sql!(
         "INSERT INTO bm_sender_ip_warmup (sender_ip, period, score, last_evaluate_time, progress,
              re_warmups, begin_time, end_time, create_time, update_time)
-         VALUES ($1, $2, $3, $4, 0, 0, $4, $5, $4, $4) RETURNING {IP_COLUMNS}"
+         VALUES ($1, $2, $3, $4, 0, 0, $4, $5, $4, $4) RETURNING {IP_COLUMNS}",
+        IP_COLUMNS
     ))
     .bind(ip)
     .bind(DEFAULT_PERIOD_DAYS)
@@ -89,11 +94,12 @@ pub async fn provider_or_init(
         .bind(provider)
         .execute(&mut *tx)
         .await?;
-    let select = format!(
+    let select = sql!(
         "SELECT {PROVIDER_COLUMNS} FROM bm_sender_ip_mail_provider
-          WHERE sender_ip = $1 AND mail_provider = $2 ORDER BY id LIMIT 1"
+          WHERE sender_ip = $1 AND mail_provider = $2 ORDER BY id LIMIT 1",
+        PROVIDER_COLUMNS
     );
-    if let Some(rec) = sqlx::query_as(&select)
+    if let Some(rec) = sqlx::query_as(select)
         .bind(ip)
         .bind(provider)
         .fetch_optional(&mut *tx)
@@ -101,10 +107,11 @@ pub async fn provider_or_init(
     {
         return Ok(rec);
     }
-    let rec = sqlx::query_as(&format!(
+    let rec = sqlx::query_as(sql!(
         "INSERT INTO bm_sender_ip_mail_provider
              (sender_ip, mail_provider, score, last_evaluate_time, create_time, update_time)
-         VALUES ($1, $2, $3, $4, $4, $4) RETURNING {PROVIDER_COLUMNS}"
+         VALUES ($1, $2, $3, $4, $4, $4) RETURNING {PROVIDER_COLUMNS}",
+        PROVIDER_COLUMNS
     ))
     .bind(ip)
     .bind(provider)

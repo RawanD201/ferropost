@@ -41,7 +41,7 @@ async fn contacts() {
         ),
         "INSERT INTO bm_contact_tags (contact_id, tag_id, create_time) VALUES (10, 1, 5)".to_owned(),
     ] {
-        sqlx::query(&sql).execute(&h.store.pg).await.expect("seed");
+        sqlx::query(own_sql(sql)).execute(&h.store.pg).await.expect("seed");
     }
     sync_sequences(&h.store).await;
 

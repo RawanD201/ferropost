@@ -3,6 +3,8 @@
 use anyhow::Result;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 #[derive(Debug, Clone, Default, sqlx::FromRow)]
 pub struct Issued {
     pub cert_id: i32,
@@ -20,9 +22,7 @@ const COLUMNS: &str = "cert_id, subject, status, certificate, private_key,
 
 /// The latest record for a host, failed ones included.
 pub async fn latest(pg: &PgPool, subject: &str) -> Result<Option<Issued>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM letsencrypts WHERE subject = $1 ORDER BY endtime DESC, cert_id DESC LIMIT 1"
-    ))
+    Ok(sqlx::query_as(sql!("SELECT {COLUMNS} FROM letsencrypts WHERE subject = $1 ORDER BY endtime DESC, cert_id DESC LIMIT 1", COLUMNS))
     .bind(subject)
     .fetch_optional(pg)
     .await?)
@@ -30,10 +30,11 @@ pub async fn latest(pg: &PgPool, subject: &str) -> Result<Option<Issued>> {
 
 /// The valid certificate covering `host` that expires last.
 pub async fn valid_for(pg: &PgPool, host: &str, now: i64) -> Result<Option<Issued>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM letsencrypts
           WHERE status = 1 AND endtime > $2 AND (subject = $1 OR dns LIKE '%' || $3 || '%')
-          ORDER BY endtime DESC LIMIT 1"
+          ORDER BY endtime DESC LIMIT 1",
+        COLUMNS
     ))
     .bind(host)
     .bind(now)

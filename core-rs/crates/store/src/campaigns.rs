@@ -14,6 +14,7 @@ use ferropost_domain::paging::PageRequest;
 use ferropost_domain::send_api::Attachment;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 
+use crate::sql::sql;
 use crate::{like_contains, like_escape};
 
 /// `recipient_info.is_sent` of a recipient left out at the last moment:
@@ -31,12 +32,13 @@ const COLUMNS: &str = "id, task_name, addresser, COALESCE(subject, '') AS subjec
     reply_to, more_senders";
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Task>> {
-    Ok(
-        sqlx::query_as(&format!("SELECT {COLUMNS} FROM email_tasks WHERE id = $1"))
-            .bind(id)
-            .fetch_optional(pg)
-            .await?,
-    )
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM email_tasks WHERE id = $1",
+        COLUMNS
+    ))
+    .bind(id)
+    .fetch_optional(pg)
+    .await?)
 }
 
 /// A page of campaigns, newest first, without the mails of automatic
@@ -51,15 +53,19 @@ pub async fn list(
     let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR task_name LIKE $1 OR subject LIKE $1)
         AND ($2::int IS NULL OR task_process = $2) AND add_type <> 2";
-    let total: i64 =
-        sqlx::query_scalar(&format!("SELECT COUNT(*) FROM email_tasks WHERE {filter}"))
-            .bind(&pattern)
-            .bind(status)
-            .fetch_one(pg)
-            .await?;
-    let tasks = sqlx::query_as(&format!(
+    let total: i64 = sqlx::query_scalar(sql!(
+        "SELECT COUNT(*) FROM email_tasks WHERE {filter}",
+        filter
+    ))
+    .bind(&pattern)
+    .bind(status)
+    .fetch_one(pg)
+    .await?;
+    let tasks = sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM email_tasks WHERE {filter}
-          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4"
+          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4",
+        COLUMNS,
+        filter
     ))
     .bind(&pattern)
     .bind(status)
@@ -219,7 +225,7 @@ async fn audience(
     } else {
         crate::groups::tag_filter_sql(a.tag_logic)
     };
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT email,
                 EXISTS (SELECT 1 FROM abnormal_recipient ar
                          WHERE lower(ar.recipient) = lower(one.email) AND ar.count >= 3) AS blocked
@@ -230,7 +236,8 @@ async fn audience(
                        FROM bm_contacts WHERE group_id = $1) c
               WHERE c.active = 1 AND c.status = 1 AND NOT c.has_left AND {tag_filter}
               ORDER BY lower(c.email), c.id) one
-          ORDER BY id"
+          ORDER BY id",
+        tag_filter
     ))
     .bind(a.group_id)
     .bind(&tags)
@@ -594,14 +601,16 @@ pub async fn delivery_log(
     page: i64,
     page_size: i64,
 ) -> Result<(i64, Vec<DeliveryLog>)> {
-    let filter = format!(
+    let filter = sql!(
         "ri.task_id = $1 AND sm.log_time_millis > $2 * 1000 - 1 AND sm.log_time_millis < $3 * 1000 + 1
-         AND ($4::text IS NULL OR sm.recipient LIKE $4) AND {}",
-        outcome_filter(f.outcome)
+         AND ($4::text IS NULL OR sm.recipient LIKE $4) AND {outcome}",
+        outcome = outcome_filter(f.outcome)
     );
     let domain = f.domain.map(|d| format!("%@{}", like_escape(d)));
-    let total: i64 = sqlx::query_scalar(&format!(
-        "SELECT COUNT(*) FROM {CAMPAIGN_DELIVERIES} WHERE {filter}"
+    let total: i64 = sqlx::query_scalar(sql!(
+        "SELECT COUNT(*) FROM {CAMPAIGN_DELIVERIES} WHERE {filter}",
+        CAMPAIGN_DELIVERIES,
+        filter
     ))
     .bind(f.task_id)
     .bind(f.start)
@@ -609,12 +618,14 @@ pub async fn delivery_log(
     .bind(&domain)
     .fetch_one(pg)
     .await?;
-    let list = sqlx::query_as(&format!(
+    let list = sqlx::query_as(sql!(
         "SELECT sm.postfix_message_id, sm.status, sm.recipient, sm.mail_provider,
                 sm.delay::float8 AS delay, sm.delays, sm.dsn, sm.relay, sm.description,
                 (sm.log_time_millis / 1000)::bigint AS log_time
            FROM {CAMPAIGN_DELIVERIES} WHERE {filter}
-          ORDER BY sm.log_time_millis DESC LIMIT $5 OFFSET $6"
+          ORDER BY sm.log_time_millis DESC LIMIT $5 OFFSET $6",
+        CAMPAIGN_DELIVERIES,
+        filter
     ))
     .bind(f.task_id)
     .bind(f.start)
@@ -679,7 +690,7 @@ pub async fn recipient_results(
     keyword: &str,
     page: PageRequest,
 ) -> Result<(i64, Vec<RecipientResult>)> {
-    let results = format!(
+    let results = sql!(
         "WITH delivery AS (
              SELECT DISTINCT ON (ri.id) ri.id, sm.status, sm.dsn, sm.description
                FROM {CAMPAIGN_DELIVERIES} WHERE ri.task_id = $1
@@ -709,20 +720,26 @@ pub async fn recipient_results(
                LEFT JOIN opened o ON o.recipient = ri.recipient
                LEFT JOIN clicked c ON c.recipient = ri.recipient
               WHERE ri.task_id = $1 AND ($2 = '' OR ri.recipient ILIKE $3))",
+        CAMPAIGN_DELIVERIES,
+        SKIPPED,
         failed = recipient::FAILED,
         sent = recipient::SENT,
     );
     let filter = result_filter(result);
-    let total: i64 = sqlx::query_scalar(&format!(
-        "{results} SELECT COUNT(*) FROM results WHERE {filter}"
+    let total: i64 = sqlx::query_scalar(sql!(
+        "{results} SELECT COUNT(*) FROM results WHERE {filter}",
+        results,
+        filter
     ))
     .bind(task_id)
     .bind(keyword)
     .bind(like_contains(keyword))
     .fetch_one(pg)
     .await?;
-    let list = sqlx::query_as(&format!(
-        "{results} SELECT * FROM results WHERE {filter} ORDER BY recipient LIMIT $4 OFFSET $5"
+    let list = sqlx::query_as(sql!(
+        "{results} SELECT * FROM results WHERE {filter} ORDER BY recipient LIMIT $4 OFFSET $5",
+        results,
+        filter
     ))
     .bind(task_id)
     .bind(keyword)
@@ -740,12 +757,13 @@ pub async fn deliveries_by_domain(
     task_id: i32,
     outcome: i64,
 ) -> Result<Vec<(String, i64)>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT split_part(ri.recipient, '@', 2) AS domain, COUNT(*) AS count
            FROM {CAMPAIGN_DELIVERIES}
-          WHERE ri.task_id = $1 AND {} AND split_part(ri.recipient, '@', 2) <> ''
+          WHERE ri.task_id = $1 AND {outcome} AND split_part(ri.recipient, '@', 2) <> ''
           GROUP BY 1 ORDER BY count DESC, domain",
-        outcome_filter(outcome)
+        CAMPAIGN_DELIVERIES,
+        outcome = outcome_filter(outcome)
     ))
     .bind(task_id)
     .fetch_all(pg)

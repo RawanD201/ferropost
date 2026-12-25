@@ -15,7 +15,7 @@ async fn contact_extras() {
     let app = h.app(&[]);
     let admin = bearer(&token(1, "access_token", "admin-extras"));
     let now = clock::now();
-    sqlx::query(&format!(
+    sqlx::query(own_sql(format!(
         "INSERT INTO bm_contacts (id, email, group_id, active, status, attribs, create_time, last_active_at) VALUES
             (10, 'a@x.com', 1, 1, 1, '{{\"n\": \"A\"}}', {}, {}),
             (11, 'a@x.com', 2, 0, 1, '{{}}', {}, 0),
@@ -24,7 +24,7 @@ async fn contact_extras() {
         now - 3_600,
         now - 40 * 86_400,
         now - 40 * 86_400
-    ))
+    )))
     .execute(&h.store.pg)
     .await
     .expect("seed");

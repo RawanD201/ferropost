@@ -7,6 +7,8 @@ use ferropost_domain::maillog::{Delivery, Event};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 
+use crate::sql::{Sql, sql};
+
 /// Where the next unread line of `mail.log` starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Cursor {
@@ -204,10 +206,12 @@ async fn upsert_deliveries(
         return Ok(());
     }
     let rows: Vec<&(i64, &Delivery)> = rows.values().collect();
-    let newer = |column: &str| {
-        format!(
+    let newer = |column: &'static str| {
+        sql!(
             "{column} = CASE WHEN EXCLUDED.log_time_millis > {table}.log_time_millis
-                             THEN EXCLUDED.{column} ELSE {table}.{column} END"
+                             THEN EXCLUDED.{column} ELSE {table}.{column} END",
+            column,
+            table
         )
     };
     // A message to several people has one row: its status and the person it
@@ -225,20 +229,17 @@ async fn upsert_deliveries(
     if with_provider {
         columns.push("mail_provider");
     }
-    let updates: Vec<String> = columns.into_iter().map(newer).collect();
-    let updates = updates.join(", ");
+    let updates = Sql::join(columns.into_iter().map(newer), ", ");
     let (provider_col, provider_val) = if with_provider {
         (", mail_provider", ", unnest($10::text[])")
     } else {
         ("", "")
     };
-    let sql = format!(
-        "INSERT INTO {table} (postfix_message_id, log_time_millis, status, recipient, delay, delays, dsn, relay, description{provider_col})
+    let sql = sql!("INSERT INTO {table} (postfix_message_id, log_time_millis, status, recipient, delay, delays, dsn, relay, description{provider_col})
          SELECT unnest($1::text[]), unnest($2::bigint[]), unnest($3::text[]), unnest($4::text[]),
                 unnest($5::real[]), unnest($6::text[]), unnest($7::text[]), unnest($8::text[]), unnest($9::text[]){provider_val}
-         ON CONFLICT (postfix_message_id) DO UPDATE SET {updates}"
-    );
-    let mut query = sqlx::query(&sql)
+         ON CONFLICT (postfix_message_id) DO UPDATE SET {updates}", table, provider_col, provider_val, updates);
+    let mut query = sqlx::query(sql)
         .bind(
             rows.iter()
                 .map(|(_, d)| d.queue_id.as_str())
@@ -364,9 +365,10 @@ pub async fn delete_before(
     before_millis: i64,
     limit: i64,
 ) -> Result<u64> {
-    let done = sqlx::query(&format!(
+    let done = sqlx::query(sql!(
         "DELETE FROM {table} WHERE ctid = ANY(ARRAY(
-            SELECT ctid FROM {table} WHERE log_time_millis < $1 LIMIT $2))"
+            SELECT ctid FROM {table} WHERE log_time_millis < $1 LIMIT $2))",
+        table
     ))
     .bind(before_millis)
     .bind(limit)

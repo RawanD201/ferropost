@@ -6,6 +6,7 @@ use ferropost_domain::paging::{Page, PageRequest};
 use sqlx::{PgConnection, PgPool, Postgres};
 
 use crate::like_contains;
+use crate::sql::sql;
 
 /// One statement per import, whatever its size: columns are sent as arrays
 /// and expanded with `unnest`.
@@ -108,8 +109,9 @@ pub async fn list_by_address(
     const WHERE: &str = "WHERE ($1::int IS NULL OR group_id = $1)
                            AND ($2::text IS NULL OR email LIKE $2 ESCAPE '\\')
                            AND ($3::int IS NULL OR active = $3)";
-    let total = sqlx::query_scalar::<_, i64>(&format!(
-        "SELECT COUNT(DISTINCT email) FROM bm_contacts {WHERE}"
+    let total = sqlx::query_scalar::<_, i64>(sql!(
+        "SELECT COUNT(DISTINCT email) FROM bm_contacts {WHERE}",
+        WHERE
     ))
     .bind(filter.group_id)
     .bind(&pattern)
@@ -123,7 +125,7 @@ pub async fn list_by_address(
         });
     }
 
-    let sql = format!(
+    let sql = sql!(
         "WITH newest AS (
              SELECT DISTINCT ON (email) id FROM bm_contacts {WHERE}
               ORDER BY email, create_time DESC, id DESC
@@ -133,9 +135,11 @@ pub async fn list_by_address(
            JOIN newest n ON n.id = c.id
            LEFT JOIN bm_contact_groups cg ON cg.id = c.group_id
           ORDER BY c.create_time DESC, c.id DESC
-          LIMIT $4 OFFSET $5"
+          LIMIT $4 OFFSET $5",
+        WHERE,
+        CONTACT_COLUMNS
     );
-    let mut list = sqlx::query_as::<_, Contact>(&sql)
+    let mut list = sqlx::query_as::<_, Contact>(sql)
         .bind(filter.group_id)
         .bind(&pattern)
         .bind(filter.active)
@@ -214,16 +218,18 @@ pub async fn list_rows(
         Some((since, active)) => (Some(since), Some(active)),
         None => (None, None),
     };
-    let total =
-        sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM bm_contacts c {ROW_FILTER}"))
-            .bind(filter.group_id)
-            .bind(&pattern)
-            .bind(filter.active)
-            .bind(&filter.tag_ids)
-            .bind(since)
-            .bind(active_since)
-            .fetch_one(pg)
-            .await?;
+    let total = sqlx::query_scalar::<_, i64>(sql!(
+        "SELECT COUNT(*) FROM bm_contacts c {ROW_FILTER}",
+        ROW_FILTER
+    ))
+    .bind(filter.group_id)
+    .bind(&pattern)
+    .bind(filter.active)
+    .bind(&filter.tag_ids)
+    .bind(since)
+    .bind(active_since)
+    .fetch_one(pg)
+    .await?;
 
     let column = if filter.sort_by_last_active {
         "c.last_active_at"
@@ -231,15 +237,19 @@ pub async fn list_rows(
         "c.create_time"
     };
     let direction = if filter.ascending { "ASC" } else { "DESC" };
-    let sql = format!(
+    let sql = sql!(
         "SELECT {CONTACT_COLUMNS}
            FROM bm_contacts c
            LEFT JOIN bm_contact_groups cg ON cg.id = c.group_id
          {ROW_FILTER}
           ORDER BY {column} {direction} NULLS LAST, c.id DESC
-          LIMIT $7 OFFSET $8"
+          LIMIT $7 OFFSET $8",
+        CONTACT_COLUMNS,
+        ROW_FILTER,
+        column,
+        direction
     );
-    let mut list = sqlx::query_as::<_, Contact>(&sql)
+    let mut list = sqlx::query_as::<_, Contact>(sql)
         .bind(filter.group_id)
         .bind(&pattern)
         .bind(filter.active)
@@ -421,8 +431,9 @@ pub async fn delete_filtered(
 ) -> Result<Result<i64, i64>> {
     let pattern = filter.keyword.as_deref().map(like_contains);
     let mut tx = pg.begin().await?;
-    let ids: Vec<i32> = sqlx::query_scalar(&format!(
-        "SELECT c.id FROM bm_contacts c {ROW_FILTER} FOR UPDATE"
+    let ids: Vec<i32> = sqlx::query_scalar(sql!(
+        "SELECT c.id FROM bm_contacts c {ROW_FILTER} FOR UPDATE",
+        ROW_FILTER
     ))
     .bind(filter.group_id)
     .bind(&pattern)
@@ -437,7 +448,7 @@ pub async fn delete_filtered(
         return Ok(Err(found));
     }
     for table in ["bm_contact_tags WHERE contact_id", "bm_contacts WHERE id"] {
-        sqlx::query(&format!("DELETE FROM {table} = ANY($1)"))
+        sqlx::query(sql!("DELETE FROM {table} = ANY($1)", table))
             .bind(&ids)
             .execute(&mut *tx)
             .await?;
@@ -615,8 +626,7 @@ pub async fn trend(
     } else {
         "c.create_time"
     };
-    let sql = format!(
-        "SELECT to_char(to_timestamp({field}) AT TIME ZONE 'UTC', '{format}') AS label,
+    let sql = sql!("SELECT to_char(to_timestamp({field}) AT TIME ZONE 'UTC', '{format}') AS label,
                 COUNT(DISTINCT c.id)
            FROM bm_contacts c
           WHERE ($1::int IS NULL OR c.group_id = $1)
@@ -628,10 +638,8 @@ pub async fn trend(
                  OR (NOT $5 AND (c.last_active_at IS NULL OR c.last_active_at < $4)))
             AND ($4::bigint IS NOT NULL OR c.create_time BETWEEN $6 AND $7)
           GROUP BY label
-          ORDER BY label",
-        format = window.granularity.sql_format(),
-    );
-    Ok(sqlx::query_as::<_, (String, i64)>(&sql)
+          ORDER BY label", field, format = window.granularity.sql_format());
+    Ok(sqlx::query_as::<_, (String, i64)>(sql)
         .bind(filter.group_id)
         .bind(filter.active)
         .bind(&filter.tag_ids)

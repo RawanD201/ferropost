@@ -4,6 +4,8 @@ use anyhow::Result;
 use ferropost_domain::mail::mx_hostname_fallback;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 /// The mail host set for a domain, or for a mail host itself. The domain of
 /// that name counts first: it may also be the mail host of others.
 async fn configured_host(pg: &PgPool, name: &str) -> Result<Option<String>> {
@@ -109,9 +111,10 @@ pub async fn list(
     .bind(&pattern)
     .fetch_one(pg)
     .await?;
-    let rows = sqlx::query_as(&format!(
+    let rows = sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM domain WHERE ($1::text IS NULL OR domain ILIKE $1)
-         ORDER BY create_time DESC, domain LIMIT $2 OFFSET $3"
+         ORDER BY create_time DESC, domain LIMIT $2 OFFSET $3",
+        COLUMNS
     ))
     .bind(&pattern)
     .bind(limit)
@@ -123,8 +126,9 @@ pub async fn list(
 
 /// Every domain, oldest first.
 pub async fn all(pg: &PgPool) -> Result<Vec<DomainRow>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM domain ORDER BY create_time, domain"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM domain ORDER BY create_time, domain",
+        COLUMNS
     ))
     .fetch_all(pg)
     .await?)
@@ -132,9 +136,10 @@ pub async fn all(pg: &PgPool) -> Result<Vec<DomainRow>> {
 
 /// A domain by name, in any case.
 pub async fn get(pg: &PgPool, domain: &str) -> Result<Option<DomainRow>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM domain WHERE lower(domain) = lower($1)
-         ORDER BY domain = $1 DESC LIMIT 1"
+         ORDER BY domain = $1 DESC LIMIT 1",
+        COLUMNS
     ))
     .bind(domain)
     .fetch_optional(pg)
@@ -254,7 +259,7 @@ pub async fn delete(pg: &PgPool, domain: &str) -> Result<Option<Removed>> {
     if gone == 0 {
         return Ok(None);
     }
-    let mut count = async |sql: &str| -> Result<u64> {
+    let mut count = async |sql: &'static str| -> Result<u64> {
         Ok(sqlx::query(sql)
             .bind(domain)
             .execute(&mut *tx)

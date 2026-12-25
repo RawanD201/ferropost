@@ -10,6 +10,8 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
 
+use crate::sql::sql;
+
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct Webhook {
     pub id: i32,
@@ -41,21 +43,20 @@ pub struct Listed {
 }
 
 pub async fn list(pg: &PgPool) -> Result<Vec<Listed>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS}, (SELECT COUNT(*) FROM webhook_events e WHERE e.webhook_id = w.id) AS waiting
-           FROM webhooks w ORDER BY id"
-    ))
+    Ok(sqlx::query_as(sql!("SELECT {COLUMNS}, (SELECT COUNT(*) FROM webhook_events e WHERE e.webhook_id = w.id) AS waiting
+           FROM webhooks w ORDER BY id", COLUMNS))
     .fetch_all(pg)
     .await?)
 }
 
 pub async fn get(pg: &PgPool, id: i32) -> Result<Option<Webhook>> {
-    Ok(
-        sqlx::query_as(&format!("SELECT {COLUMNS} FROM webhooks WHERE id = $1"))
-            .bind(id)
-            .fetch_optional(pg)
-            .await?,
-    )
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM webhooks WHERE id = $1",
+        COLUMNS
+    ))
+    .bind(id)
+    .fetch_optional(pg)
+    .await?)
 }
 
 /// What the console sets.
@@ -206,9 +207,10 @@ pub(crate) async fn emit_deliveries(
 
 /// Webhooks with events to deliver now.
 pub async fn due(pg: &PgPool, now: i64) -> Result<Vec<Webhook>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM webhooks w WHERE active AND next_try <= $1
-            AND EXISTS (SELECT 1 FROM webhook_events e WHERE e.webhook_id = w.id) ORDER BY id"
+            AND EXISTS (SELECT 1 FROM webhook_events e WHERE e.webhook_id = w.id) ORDER BY id",
+        COLUMNS
     ))
     .bind(now)
     .fetch_all(pg)

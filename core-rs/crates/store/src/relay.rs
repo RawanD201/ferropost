@@ -6,6 +6,8 @@ use anyhow::Result;
 use serde::Serialize;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 /// A relay row; `auth_password` is encrypted.
 #[derive(Debug, Clone, Default, Serialize, sqlx::FromRow)]
 pub struct RelayRow {
@@ -41,12 +43,13 @@ pub async fn list(
     rtype: Option<&str>,
 ) -> Result<Vec<RelayRow>> {
     let pattern = keyword.map(crate::like_contains);
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM bm_relay_config
           WHERE ($1::text IS NULL OR remark ILIKE $1 OR relay_host ILIKE $1
                  OR auth_user ILIKE $1 OR smtp_name ILIKE $1)
             AND ($2::text IS NULL OR rtype = $2)
-          ORDER BY create_time DESC, id DESC"
+          ORDER BY create_time DESC, id DESC",
+        COLUMNS
     ))
     .bind(pattern)
     .bind(rtype)
@@ -55,8 +58,9 @@ pub async fn list(
 }
 
 pub async fn get(pg: &PgPool, id: i64) -> Result<Option<RelayRow>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM bm_relay_config WHERE id = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM bm_relay_config WHERE id = $1",
+        COLUMNS
     ))
     .bind(id)
     .fetch_optional(pg)
@@ -64,8 +68,9 @@ pub async fn get(pg: &PgPool, id: i64) -> Result<Option<RelayRow>> {
 }
 
 pub async fn active(pg: &PgPool) -> Result<Vec<RelayRow>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM bm_relay_config WHERE active = 1 ORDER BY id"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM bm_relay_config WHERE active = 1 ORDER BY id",
+        COLUMNS
     ))
     .fetch_all(pg)
     .await?)
@@ -79,11 +84,12 @@ pub async fn find_login(
     port: &str,
     user: &str,
 ) -> Result<Option<RelayRow>> {
-    Ok(sqlx::query_as(&format!(
+    Ok(sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM bm_relay_config
           WHERE lower(relay_host) = lower($1) AND relay_port = $2 AND auth_user = $3
             AND auth_password <> ''
-          ORDER BY update_time DESC LIMIT 1"
+          ORDER BY update_time DESC LIMIT 1",
+        COLUMNS
     ))
     .bind(host)
     .bind(port)

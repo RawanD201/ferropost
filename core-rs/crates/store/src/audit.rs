@@ -3,6 +3,8 @@
 use anyhow::Result;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 #[derive(Debug, Clone)]
 pub struct NewEntry<'a> {
     pub user_id: i64,
@@ -54,8 +56,8 @@ pub async fn list(
 ) -> Result<ferropost_domain::paging::Page<ferropost_domain::audit::LogEntry>> {
     let pattern = filter.keyword.as_deref().map(crate::like_contains);
 
-    let count_sql = format!("SELECT COUNT(*) FROM bm_operation_logs l {FILTER}");
-    let count = sqlx::query_scalar::<_, i64>(&count_sql)
+    let count_sql = sql!("SELECT COUNT(*) FROM bm_operation_logs l {FILTER}", FILTER);
+    let count = sqlx::query_scalar::<_, i64>(count_sql)
         .bind(&pattern)
         .bind(&filter.log_type)
         .bind(filter.start_time)
@@ -63,16 +65,17 @@ pub async fn list(
         .fetch_one(pg);
 
     // The username comes from a join.
-    let list_sql = format!(
+    let list_sql = sql!(
         "SELECT l.id, l.user_id, l.type, l.log, l.ip, l.info, l.addtime::bigint AS addtime,
                 COALESCE(a.username, 'unknown') AS username
            FROM bm_operation_logs l
            LEFT JOIN account a ON a.account_id = l.user_id
          {FILTER}
           ORDER BY l.id DESC
-          LIMIT $5 OFFSET $6"
+          LIMIT $5 OFFSET $6",
+        FILTER
     );
-    let list = sqlx::query_as::<_, ferropost_domain::audit::LogEntry>(&list_sql)
+    let list = sqlx::query_as::<_, ferropost_domain::audit::LogEntry>(list_sql)
         .bind(&pattern)
         .bind(&filter.log_type)
         .bind(filter.start_time)

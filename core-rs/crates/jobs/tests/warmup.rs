@@ -82,7 +82,7 @@ async fn provider(pg: &PgPool, ip: &str, group: &str) -> (i32, i32) {
     .expect("provider")
 }
 
-async fn count(pg: &PgPool, sql: &str) -> i64 {
+async fn count(pg: &PgPool, sql: &'static str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pg).await.expect(sql)
 }
 

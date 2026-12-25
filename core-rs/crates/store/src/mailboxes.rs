@@ -5,6 +5,7 @@ use ferropost_domain::mailboxes::Mailbox;
 use ferropost_domain::paging::PageRequest;
 use sqlx::{PgConnection, PgPool};
 
+use crate::sql::sql;
 use crate::{Write, like_contains};
 
 const COLUMNS: &str = "username, password, password_encode, full_name, is_admin::int AS is_admin,
@@ -111,8 +112,9 @@ pub async fn insert_many(pg: &PgPool, mailboxes: &[NewMailbox<'_>]) -> Result<Ve
 }
 
 pub async fn get(pg: &PgPool, username: &str) -> Result<Option<Mailbox>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM mailbox WHERE username = $1"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM mailbox WHERE username = $1",
+        COLUMNS
     ))
     .bind(username)
     .fetch_optional(pg)
@@ -129,14 +131,17 @@ pub async fn list(
 ) -> Result<(i64, Vec<Mailbox>)> {
     let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR domain = $1) AND ($2::text IS NULL OR username LIKE $2)";
-    let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM mailbox WHERE {filter}"))
-        .bind(domain)
-        .bind(&pattern)
-        .fetch_one(pg)
-        .await?;
-    let list = sqlx::query_as(&format!(
+    let total: i64 =
+        sqlx::query_scalar(sql!("SELECT COUNT(*) FROM mailbox WHERE {filter}", filter))
+            .bind(domain)
+            .bind(&pattern)
+            .fetch_one(pg)
+            .await?;
+    let list = sqlx::query_as(sql!(
         "SELECT {COLUMNS} FROM mailbox WHERE {filter}
-          ORDER BY create_time DESC, username LIMIT $3 OFFSET $4"
+          ORDER BY create_time DESC, username LIMIT $3 OFFSET $4",
+        COLUMNS,
+        filter
     ))
     .bind(domain)
     .bind(&pattern)
@@ -148,8 +153,9 @@ pub async fn list(
 }
 
 pub async fn all(pg: &PgPool, domain: Option<&str>) -> Result<Vec<Mailbox>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM mailbox WHERE ($1::text IS NULL OR domain = $1) ORDER BY username"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM mailbox WHERE ($1::text IS NULL OR domain = $1) ORDER BY username",
+        COLUMNS
     ))
     .bind(domain)
     .fetch_all(pg)
@@ -185,8 +191,9 @@ pub async fn update(
     now: i32,
 ) -> Result<Option<(Mailbox, Mailbox)>> {
     let mut tx = pg.begin().await?;
-    let before: Option<Mailbox> = sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM mailbox WHERE username = $1 FOR UPDATE"
+    let before: Option<Mailbox> = sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM mailbox WHERE username = $1 FOR UPDATE",
+        COLUMNS
     ))
     .bind(username)
     .fetch_optional(&mut *tx)
@@ -195,12 +202,13 @@ pub async fn update(
         return Ok(None);
     };
     let (hash, encoded) = c.credentials.clone().unzip();
-    let after = sqlx::query_as(&format!(
+    let after = sqlx::query_as(sql!(
         "UPDATE mailbox SET full_name = COALESCE($2, full_name), password = COALESCE($3, password),
             password_encode = COALESCE($4, password_encode), is_admin = COALESCE($5, is_admin),
             quota = COALESCE($6, quota), active = COALESCE($7, active),
             quota_active = COALESCE($8, quota_active), update_time = $9
-          WHERE username = $1 RETURNING {COLUMNS}"
+          WHERE username = $1 RETURNING {COLUMNS}",
+        COLUMNS
     ))
     .bind(username)
     .bind(&c.full_name)

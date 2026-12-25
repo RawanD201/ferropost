@@ -487,9 +487,9 @@ async fn domains() {
         ("bm_relay_domain_mapping", "ltrim(sender_domain, '@')"),
         ("bm_domain_smtp_transport", "ltrim(domain, '@')"),
     ] {
-        let left: i64 = sqlx::query_scalar(&format!(
+        let left: i64 = sqlx::query_scalar(own_sql(format!(
             "SELECT count(*) FROM {table} WHERE {column} = 'ex.test'"
-        ))
+        )))
         .fetch_one(pg)
         .await
         .expect("count");

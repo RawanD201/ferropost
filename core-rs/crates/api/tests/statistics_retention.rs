@@ -17,9 +17,9 @@ async fn statistics_retention() {
     let now = clock::now_millis();
     for table in STATISTICS {
         for (n, days) in [800, 790, 780, 740, 100, 0].into_iter().enumerate() {
-            sqlx::query(&format!(
+            sqlx::query(own_sql(format!(
                 "INSERT INTO {table} (postfix_message_id, log_time_millis) VALUES ($1, $2)"
-            ))
+            )))
             .bind(format!("q{n}"))
             .bind(now - days * DAY)
             .execute(pg)
@@ -35,7 +35,7 @@ async fn statistics_retention() {
     .await
     .expect("recipient");
     let left = |table: &'static str| async move {
-        sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}"))
+        sqlx::query_scalar::<_, i64>(own_sql(format!("SELECT COUNT(*) FROM {table}")))
             .fetch_one(pg)
             .await
             .expect("count")

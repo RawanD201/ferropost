@@ -46,7 +46,7 @@ async fn tracking_links() {
     let count = |table: &'static str| {
         let pg = h.store.pg.clone();
         async move {
-            sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table}"))
+            sqlx::query_scalar::<_, i64>(own_sql(format!("SELECT COUNT(*) FROM {table}")))
                 .fetch_one(&pg)
                 .await
                 .expect("count")

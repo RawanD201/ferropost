@@ -7,6 +7,7 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::like_contains;
+use crate::sql::sql;
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct BccRule {
@@ -37,14 +38,16 @@ pub async fn bcc_list(
     let filter = "($1::text IS NULL OR type = $1) AND ($2::text IS NULL OR domain = $2)
                   AND ($3::text IS NULL OR address ILIKE $3 OR goto ILIKE $3)";
     let pattern = keyword.map(like_contains);
-    let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM bm_bcc WHERE {filter}"))
+    let total: i64 = sqlx::query_scalar(sql!("SELECT COUNT(*) FROM bm_bcc WHERE {filter}", filter))
         .bind(kind)
         .bind(domain)
         .bind(&pattern)
         .fetch_one(pg)
         .await?;
-    let list = sqlx::query_as(&format!(
-        "SELECT {BCC_COLUMNS} FROM bm_bcc WHERE {filter} ORDER BY id DESC LIMIT $4 OFFSET $5"
+    let list = sqlx::query_as(sql!(
+        "SELECT {BCC_COLUMNS} FROM bm_bcc WHERE {filter} ORDER BY id DESC LIMIT $4 OFFSET $5",
+        BCC_COLUMNS,
+        filter
     ))
     .bind(kind)
     .bind(domain)
@@ -57,12 +60,13 @@ pub async fn bcc_list(
 }
 
 pub async fn bcc_get(pg: &PgPool, id: i32) -> Result<Option<BccRule>> {
-    Ok(
-        sqlx::query_as(&format!("SELECT {BCC_COLUMNS} FROM bm_bcc WHERE id = $1"))
-            .bind(id)
-            .fetch_optional(pg)
-            .await?,
-    )
+    Ok(sqlx::query_as(sql!(
+        "SELECT {BCC_COLUMNS} FROM bm_bcc WHERE id = $1",
+        BCC_COLUMNS
+    ))
+    .bind(id)
+    .fetch_optional(pg)
+    .await?)
 }
 
 /// Another active rule for the same type and address (Postfix keeps one
@@ -162,14 +166,16 @@ pub async fn forward_list(
     let filter = "($1::text IS NULL OR domain = $1)
                   AND ($2::text IS NULL OR address ILIKE $2 OR goto ILIKE $2)";
     let pattern = keyword.map(like_contains);
-    let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM alias WHERE {filter}"))
+    let total: i64 = sqlx::query_scalar(sql!("SELECT COUNT(*) FROM alias WHERE {filter}", filter))
         .bind(domain)
         .bind(&pattern)
         .fetch_one(pg)
         .await?;
-    let list = sqlx::query_as(&format!(
+    let list = sqlx::query_as(sql!(
         "SELECT {FORWARD_COLUMNS} FROM alias WHERE {filter}
-          ORDER BY create_time DESC, address LIMIT $3 OFFSET $4"
+          ORDER BY create_time DESC, address LIMIT $3 OFFSET $4",
+        FORWARD_COLUMNS,
+        filter
     ))
     .bind(domain)
     .bind(&pattern)
@@ -181,8 +187,9 @@ pub async fn forward_list(
 }
 
 pub async fn forward_get(pg: &PgPool, address: &str) -> Result<Option<Forward>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {FORWARD_COLUMNS} FROM alias WHERE lower(address) = lower($1)"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {FORWARD_COLUMNS} FROM alias WHERE lower(address) = lower($1)",
+        FORWARD_COLUMNS
     ))
     .bind(address)
     .fetch_optional(pg)

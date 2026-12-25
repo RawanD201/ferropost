@@ -4,6 +4,8 @@ use anyhow::Result;
 use serde::Serialize;
 use sqlx::PgPool;
 
+use crate::sql::sql;
+
 #[derive(Debug, Clone, Default, Serialize, sqlx::FromRow)]
 pub struct DedicatedIpRow {
     pub id: i32,
@@ -25,8 +27,9 @@ const COLUMNS: &str = "id, domain, outbound_ip, network_name, subnet, postfix_ip
     update_time::bigint AS update_time, status";
 
 pub async fn active(pg: &PgPool) -> Result<Vec<DedicatedIpRow>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM bm_multi_ip_domain WHERE active = 1 ORDER BY id"
+    Ok(sqlx::query_as(sql!(
+        "SELECT {COLUMNS} FROM bm_multi_ip_domain WHERE active = 1 ORDER BY id",
+        COLUMNS
     ))
     .fetch_all(pg)
     .await?)
@@ -34,9 +37,7 @@ pub async fn active(pg: &PgPool) -> Result<Vec<DedicatedIpRow>> {
 
 /// The active configuration of a domain.
 pub async fn for_domain(pg: &PgPool, domain: &str) -> Result<Option<DedicatedIpRow>> {
-    Ok(sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM bm_multi_ip_domain WHERE active = 1 AND domain = $1 ORDER BY id LIMIT 1"
-    ))
+    Ok(sqlx::query_as(sql!("SELECT {COLUMNS} FROM bm_multi_ip_domain WHERE active = 1 AND domain = $1 ORDER BY id LIMIT 1", COLUMNS))
     .bind(domain)
     .fetch_optional(pg)
     .await?)

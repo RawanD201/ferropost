@@ -44,7 +44,10 @@ impl Series<'_> {
     }
 
     async fn sql(&self, sql: &str) {
-        sqlx::raw_sql(sql).execute(self.pg).await.expect(sql);
+        sqlx::raw_sql(own_sql(sql))
+            .execute(self.pg)
+            .await
+            .expect(sql);
     }
 
     /// Lets the series go on as if it were `now`.

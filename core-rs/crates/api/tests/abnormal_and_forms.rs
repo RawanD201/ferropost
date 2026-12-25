@@ -10,7 +10,7 @@ use ferropost_domain::clock;
 use serde_json::json;
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(own_sql(sql))
         .fetch_one(&h.store.pg)
         .await
         .expect(sql)

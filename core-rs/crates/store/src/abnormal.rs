@@ -6,6 +6,7 @@ use ferropost_domain::paging::PageRequest;
 use sqlx::PgPool;
 
 use crate::like_contains;
+use crate::sql::sql;
 
 /// A row of `abnormal_recipient`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, sqlx::FromRow)]
@@ -49,17 +50,19 @@ pub async fn list(
 ) -> Result<(i64, Vec<AbnormalRecipient>)> {
     let pattern = keyword.map(like_contains);
     let filter = "($1::text IS NULL OR recipient LIKE $1) AND ($2::int IS NULL OR add_type = $2)";
-    let total: i64 = sqlx::query_scalar(&format!(
-        "SELECT COUNT(*) FROM abnormal_recipient WHERE {filter}"
+    let total: i64 = sqlx::query_scalar(sql!(
+        "SELECT COUNT(*) FROM abnormal_recipient WHERE {filter}",
+        filter
     ))
     .bind(&pattern)
     .bind(add_type)
     .fetch_one(pg)
     .await?;
-    let list = sqlx::query_as(&format!(
+    let list = sqlx::query_as(sql!(
         "SELECT id, recipient, create_time, description, count, add_type::int AS add_type
            FROM abnormal_recipient WHERE {filter}
-          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4"
+          ORDER BY create_time DESC, id DESC LIMIT $3 OFFSET $4",
+        filter
     ))
     .bind(&pattern)
     .bind(add_type)
