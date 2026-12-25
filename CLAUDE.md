@@ -64,7 +64,7 @@ core-rs/                # The core (see core-rs/README.md)
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
 Dockerfiles/            # Container definitions
-docs/                   # Guides (webhooks, reverse proxy), the threat model, pictures
+docs/                   # Guides for users, the threat model, pictures; docs/core/ holds the core's rules, routes, jobs and settings
 .claude/                # Shared Claude Code settings: the hook that gives sub-agents this file
 ```
 
@@ -80,6 +80,7 @@ docs/                   # Guides (webhooks, reverse proxy), the threat model, pi
 - Routes → `src/routes/` of a route crate (`audience`, `campaigns`, `mailserver`, `askai`; settings and sign-in in `api`), merged in `crates/api/src/routes/mod.rs`
 - Pure rules → `crates/domain`, queries → `crates/store` (a text put together with its `sql!`, never `format!`), the time and the forms of dates → `ferropost_domain::clock` only
 - After changing routes or their fields: `python3 core-rs/api-docs.py`
+- A change in behaviour changes its rule in `docs/core/` in the same commit
 - Frontend views → `core/frontend/src/views/`, one dir per feature; follow the "Design" section of `core/frontend/README.md` (colours only from `styles/variables.scss`, Lucide icons, shared `bt-*` components)
 - Tests → next to source files (Rust unit tests, `*.test.ts`); API tests in `core-rs/crates/api/tests/`, one per file
 - A new text goes into all seven languages: `core/frontend/src/i18n/lang/`, `core/languages/*/server.json`, and `core/public/html/page-texts.js` for the public pages
@@ -105,7 +106,7 @@ Fix ALL errors before continuing.
 # Frontend
 cd core/frontend && pnpm test
 
-# Rust (unit; e2e needs FERROPOST_TEST_DATABASE_URL/FERROPOST_TEST_REDIS_URL, see core-rs/README.md)
+# Rust (unit; e2e needs FERROPOST_TEST_DATABASE_URL/FERROPOST_TEST_REDIS_URL, see CONTRIBUTING.md)
 cd core-rs && cargo test
 ```
 

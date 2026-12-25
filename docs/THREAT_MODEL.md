@@ -1,6 +1,6 @@
 # Threat Model
 
-What Ferropost protects, from whom, and what it leaves out on purpose. It is for people who review the code or change it. How to report a weakness is in [SECURITY.md](../SECURITY.md); the detailed rules are in [How it behaves](../core-rs/README.md#how-it-behaves).
+What Ferropost protects, from whom, and what it leaves out on purpose. It is for people who review the code or change it. How to report a weakness is in [SECURITY.md](../SECURITY.md); the detailed rules are in [How it behaves](core/BEHAVIOUR.md).
 
 ## What Is Worth Protecting
 

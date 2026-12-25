@@ -188,7 +188,7 @@ Use the `ferropost` commands below to change the login, the sign-in path, the co
 
 - **Dovecot:** put your own settings in `conf/dovecot/conf.d/local.conf`. It is read last, and updates leave it alone.
 - **Reverse proxy:** see [docs/REVERSE_PROXY.md](docs/REVERSE_PROXY.md).
-- **Variables of the core:** see [core-rs/README.md](core-rs/README.md#configuration).
+- **Variables of the core:** see [docs/core/SETTINGS.md](docs/core/SETTINGS.md).
 
 ## Administration
 
@@ -269,11 +269,11 @@ flowchart LR
 | `core/languages/`, `core/template/`, `core/public/html/` | Translations, email templates and public pages |
 | `conf/`, `Dockerfiles/` | Configuration and images of the services |
 
-[core-rs/README.md](core-rs/README.md) describes the crates, routes, jobs and rules in detail.
+[core-rs/README.md](core-rs/README.md) describes the crates and leads to the pages about routes, jobs and rules.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says what you need, how to run the checks and the tests of the core and the console, and how to send a change. The core's crates, routes and rules are described in [core-rs/README.md](core-rs/README.md), the console and its design in [core/frontend/README.md](core/frontend/README.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) says what you need, how to run the checks and the tests of the core and the console, and how to send a change. Start with [core-rs/README.md](core-rs/README.md) for the core. The console and its design are described in [core/frontend/README.md](core/frontend/README.md).
 
 To build the images yourself, from the repository's root:
 
