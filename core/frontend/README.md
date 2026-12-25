@@ -66,6 +66,8 @@ about a minute after the builds. The tests are in `e2e/`:
 
 - `pages.test.ts` opens every page of the router. A new page goes into
   `pages.ts` with a text that is on it only when it works.
+- `phone.test.ts` opens them on a screen 390 pixels wide. Nothing may reach over
+  its edge, except inside something that scrolls sideways, such as a table.
 - The others follow whole tasks, such as a campaign from the form to the
   unsubscribe link in the mail that arrived.
 - A test also fails on an error in the browser, a request that is refused, or
