@@ -1,17 +1,29 @@
 # Laid over docker-compose.yml by run.py: the same services in a network
 # without a way out, no ports on this machine, no Docker for the core, and two
-# servers of other people.
+# servers of other people. Written out for each service: older versions of
+# Compose do not see `!reset` behind a YAML alias.
 services:
-  pgsql: &closed
+  pgsql:
     ports: !reset []
     restart: "no"
-  redis: *closed
-  rspamd: *closed
-  dovecot: *closed
-  postfix: *closed
-  webmail: *closed
+  redis:
+    ports: !reset []
+    restart: "no"
+  rspamd:
+    ports: !reset []
+    restart: "no"
+  dovecot:
+    ports: !reset []
+    restart: "no"
+  postfix:
+    ports: !reset []
+    restart: "no"
+  webmail:
+    ports: !reset []
+    restart: "no"
   core:
-    <<: *closed
+    ports: !reset []
+    restart: "no"
     volumes:
       - /dev/null:/var/run/docker.sock:ro
     environment:
