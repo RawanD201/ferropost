@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use ferropost_domain::clock;
 use ferropost_domain::send_api::Attachment;
 use lettre::message::header::{HeaderName, HeaderValue};
 use lettre::message::{Attachment as Part, Mailbox, MultiPart};
@@ -43,7 +44,7 @@ pub fn message_id(from_email: &str) -> String {
     rand::rng().fill_bytes(&mut random);
     let hex: String = random.iter().map(|b| format!("{b:02x}")).collect();
     let domain = from_email.split_once('@').map_or("ferropost", |(_, d)| d);
-    format!("<{}.{hex}@{domain}>", chrono::Utc::now().timestamp_millis())
+    format!("<{}.{hex}@{domain}>", clock::now_millis())
 }
 
 /// Builds the MIME message.

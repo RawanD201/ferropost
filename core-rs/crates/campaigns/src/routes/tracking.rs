@@ -7,6 +7,7 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, LOCATION};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use ferropost_domain::clock;
 use ferropost_domain::tracking::{EventKind, Origin, PIXEL_PNG, TokenError, decode};
 
 use crate::state::AppState;
@@ -22,7 +23,7 @@ async fn track(State(state): State<AppState>, Path(token): Path<String>) -> Resp
         Err(TokenError::Invalid) => return text("Invalid -2"),
     };
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = clock::now_millis();
     let trusted = origin == Origin::Signed;
     let known = match ferropost_store::tracking::record(&state.store.pg, &event, trusted, now).await
     {

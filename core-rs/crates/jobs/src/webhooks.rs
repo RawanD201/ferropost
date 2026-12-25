@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::{Result, bail};
+use ferropost_domain::clock;
 use ferropost_domain::webhooks::{TEST, signature};
 use ferropost_store::campaigns::SenderLock;
 use ferropost_store::webhooks::{self as store, Waiting, Webhook};
@@ -41,7 +42,7 @@ async fn post(client: &reqwest::Client, webhook: &Webhook, events: &[Waiting]) -
         .map(|e| json!({"id": e.id, "event": e.event, "time": e.create_time, "data": e.data}))
         .collect();
     let body = json!({ "events": events }).to_string();
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let answer = client
         .post(&webhook.url)
         .header("Content-Type", "application/json")
@@ -70,7 +71,7 @@ pub async fn test(webhook: &Webhook) -> Result<()> {
         id: 0,
         event: TEST.to_owned(),
         data: json!({"message": "This is a test from Ferropost"}),
-        create_time: chrono::Utc::now().timestamp(),
+        create_time: clock::now(),
     };
     post(&client()?, webhook, &[event]).await
 }
@@ -83,7 +84,7 @@ async fn deliver(pg: &PgPool, client: &reqwest::Client, webhook: &Webhook) -> Re
             break;
         }
         let result = post(client, webhook, &events).await;
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         if let Err(err) = result {
             tracing::debug!(webhook = webhook.id, error = %format!("{err:#}"), "webhook failed");
             return store::failed(pg, webhook, &err.to_string(), now).await;
@@ -131,7 +132,7 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
                 }
             }
         }
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         if tidied.is_none_or(|at| at.elapsed() > EXPIRE_EVERY) {
             tidied = Some(tokio::time::Instant::now());
             match store::expire(&pg, now).await {

@@ -12,6 +12,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::mail_services::{domain_of, forward_addresses, forward_targets};
 use ferropost_domain::paging::Page;
 use ferropost_store::mail_services::{self as store, Forward};
@@ -121,7 +122,7 @@ async fn add(
     }
     let goto = targets(&state, &lang, body.goto.as_deref().unwrap_or_default())?;
     let active = switch(body.active)?.unwrap_or(1);
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let taken = store::forward_insert(pg, &addresses, &goto, active, now).await?;
     if !taken.is_empty() {
         let message = state.i18n.tr(&lang, "forward address already exists", &[]);
@@ -166,7 +167,7 @@ async fn edit(
         &current.address,
         goto.as_deref(),
         switch(body.active)?,
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     )
     .await?;
     audit

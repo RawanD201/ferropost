@@ -17,6 +17,7 @@ use std::time::Duration;
 use anyhow::Result;
 use async_imap::error::Error as ImapError;
 use async_imap::types::{Fetch, Flag, NameAttribute};
+use ferropost_domain::clock;
 use ferropost_domain::mail_copy::{
     Marks, Problem, Purpose, State, file_id, folder_name, target_folder,
 };
@@ -103,7 +104,7 @@ fn copies() -> std::sync::MutexGuard<'static, HashMap<String, AbortHandle>> {
 }
 
 fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    clock::now()
 }
 
 /// Starts a copy in the background; `false` when one runs already.

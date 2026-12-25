@@ -12,6 +12,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::routing::get;
 use common::*;
+use ferropost_domain::clock;
 use serde_json::{Value, json};
 
 async fn config(app: &Router, auth: &str) -> Value {
@@ -472,7 +473,7 @@ async fn settings() {
     assert_eq!(r.body["data"]["expires"], 0, "{}", r.body);
     let r = regenerate(json!({"days": 30})).await;
     let ends = r.body["data"]["expires"].as_i64().expect("expires");
-    let month = chrono::Utc::now().timestamp() + 30 * 86_400;
+    let month = clock::now() + 30 * 86_400;
     assert!((month - 60..=month).contains(&ends), "{ends}");
     let r = regenerate(json!({})).await;
     let ends = r.body["data"]["expires"].as_i64().expect("expires");

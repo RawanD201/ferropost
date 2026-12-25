@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use axum::Router;
 use common::*;
+use ferropost_domain::clock;
 use ferropost_store::PgPool;
 use ferropost_store::automations::advance;
 use serde_json::{Value, json};
@@ -212,7 +213,7 @@ async fn automatic_series() {
     }
 
     // --- The first mail, then branches ---------------------------------------
-    let start = chrono::Utc::now().timestamp() + 5;
+    let start = clock::now() + 5;
     s.go(start).await;
     s.sent().await;
     assert_eq!(subjects(&h, "opens@x.test"), ["Welcome"]);
@@ -340,7 +341,7 @@ async fn automatic_series() {
          SELECT id, 70 FROM bm_contacts WHERE email = 'early@x.test'",
     )
     .await;
-    s.go(chrono::Utc::now().timestamp() + 5).await;
+    s.go(clock::now() + 5).await;
     s.sent().await;
     assert_eq!(subjects(&h, "early@x.test"), ["For buyers"]);
     assert_eq!(subjects(&h, "opens@x.test").len(), 4);
@@ -351,7 +352,7 @@ async fn automatic_series() {
          INSERT INTO bm_contacts (email, group_id, active, status) VALUES ('late@x.test', 50, 1, 1);",
     )
     .await;
-    s.go(chrono::Utc::now().timestamp() + 5).await;
+    s.go(clock::now() + 5).await;
     let mut t = s.find(id).await;
     for _ in 0..150 {
         if t["active"] == false {

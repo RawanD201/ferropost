@@ -6,6 +6,7 @@ mod common;
 use axum::Router;
 use base64::Engine;
 use common::*;
+use ferropost_domain::clock;
 use ferropost_domain::ses::SnsMessage;
 use ferropost_store::ses as store;
 use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
@@ -80,8 +81,9 @@ async fn reports_of_amazon_ses() {
         ("IP_WHITELIST_ENABLE", "true"),
     ]);
     let amazon = Amazon::new();
-    let now = chrono::Utc::now();
-    let mail = |id: &str| json!({"messageId": id, "timestamp": now.to_rfc3339()});
+    let now = clock::now();
+    let mail =
+        |id: &str| json!({"messageId": id, "timestamp": clock::utc(now, clock::Form::RFC3339)});
     let bounce = |id: &str, kind: &str, to: &str| {
         json!({"notificationType": "Bounce", "mail": mail(id), "bounce": {
             "bounceType": kind, "bounceSubType": "General",
@@ -148,7 +150,7 @@ async fn reports_of_amazon_ses() {
              VALUES ($1, $2, 'sent', $3, $4)",
         )
         .bind(queue)
-        .bind(now.timestamp_millis())
+        .bind(now * 1000)
         .bind(to)
         .bind(format!("250 Ok {ses}"))
         .execute(pg)
@@ -190,10 +192,7 @@ async fn reports_of_amazon_ses() {
     );
     logged("Q3", "angry@x.test", "s3").await;
     for found in [1, 0] {
-        assert_eq!(
-            store::apply(pg, now.timestamp()).await.expect("apply"),
-            found
-        );
+        assert_eq!(store::apply(pg, now).await.expect("apply"), found);
     }
     let complaints: Vec<String> =
         sqlx::query_scalar("SELECT postfix_message_id FROM mailstat_complaints")
@@ -219,8 +218,8 @@ async fn reports_of_amazon_ses() {
         (&last["bounces"], &last["complaints"]),
         (&json!(2), &json!(2))
     );
-    assert!(last["last_time"].as_i64() >= Some(now.timestamp()));
-    let after = now.timestamp() + (store::KEEP_DAYS + 1) * 86400;
+    assert!(last["last_time"].as_i64() >= Some(now));
+    let after = now + (store::KEEP_DAYS + 1) * 86400;
     store::apply(pg, after).await.expect("tidy");
     assert_eq!(status().await["bounces"], 0);
 }

@@ -4,6 +4,7 @@
 mod common;
 
 use common::*;
+use ferropost_domain::clock;
 use fred::prelude::KeysInterface;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{Value, json};
@@ -321,7 +322,7 @@ async fn sign_in_flows() {
 
     // --- aaPanel SSO ---------------------------------------------------------------
     let sso = h.app(&[("AAPANEL_SSO_SECRET", "sso-secret"), ("SafePath", "entry")]);
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let headers = sso_headers("sso-secret", now, "n-1", "admin");
     let refs: Vec<(&str, &str)> = headers
         .iter()

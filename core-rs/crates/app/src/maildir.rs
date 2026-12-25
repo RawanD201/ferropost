@@ -5,6 +5,7 @@ use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use ferropost_domain::clock;
 use ferropost_domain::mailboxes::{new_maildirsize, used_bytes, with_quota};
 
 use crate::state::AppState;
@@ -70,7 +71,7 @@ pub fn set_aside(dir: &Path) -> io::Result<Option<PathBuf>> {
     let name = format!(
         "{}#deleted-{}",
         name.to_string_lossy(),
-        chrono::Utc::now().format("%Y%m%d%H%M%S")
+        clock::utc(clock::now(), clock::Form::DIGITS)
     );
     let mut to = dir.with_file_name(&name);
     let mut n = 1;

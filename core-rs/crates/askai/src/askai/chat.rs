@@ -23,6 +23,7 @@ use axum::response::Response;
 use ferropost_domain::askai::{
     ChatInfo, ChatMessage, ChatUsage, TempChat, extract_html, is_item_id, reference_block,
 };
+use ferropost_domain::clock;
 use md5::{Digest, Md5};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -266,7 +267,7 @@ pub fn system_prompt(state: &AppState, domain: &str) -> String {
     let mut added = format!(
         "Current time: {}\n\nThe following is reference information, segmented in the format \
          of<xxx-START>...<xxx-END>, which you can use as needed:\n\n",
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        clock::local(clock::now(), clock::Form::TIME)
     );
     if ferropost_domain::domains::is_domain_name(domain) {
         if let Ok(c) = projects::company(state, domain) {

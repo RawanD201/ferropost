@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
+use ferropost_domain::clock;
 use ferropost_domain::multi_ip::{self as rules, DedicatedIp};
 use ferropost_store::multi_ip::{self as store, DedicatedIpRow};
 use tokio::sync::watch;
@@ -258,7 +259,7 @@ pub async fn add_config(state: &AppState, domain: &str, outbound_ip: Ipv4Addr) -
             "No available subnet, maximum number of multi-IP domain configurations supported by the system has been reached",
         )?;
     let ip = outbound_ip.to_string();
-    let stamp = chrono::Local::now().format("%Y%m%d%H%M%S").to_string();
+    let stamp = clock::local(clock::now(), clock::Form::DIGITS);
     let (smtp_server_name, network_name, aliases) = rules::names(domain, &ip, &stamp);
     store::add(
         pg,
@@ -271,7 +272,7 @@ pub async fn add_config(state: &AppState, domain: &str, outbound_ip: Ipv4Addr) -
             aliases: &aliases,
             smtp_server_name: &smtp_server_name,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     )
     .await?;
     Ok(())

@@ -3,6 +3,7 @@
 mod common;
 
 use common::*;
+use ferropost_domain::clock;
 use ferropost_jobs::statistics_retention::tidy;
 use ferropost_store::maillog::{STATISTICS, set_retention_days};
 
@@ -13,7 +14,7 @@ async fn statistics_retention() {
     };
     let pg = &h.store.pg;
     const DAY: i64 = 86_400_000;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = clock::now_millis();
     for table in STATISTICS {
         for (n, days) in [800, 790, 780, 740, 100, 0].into_iter().enumerate() {
             sqlx::query(&format!(

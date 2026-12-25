@@ -10,6 +10,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::mail_services::{bcc_address, domain_of};
 use ferropost_domain::paging::Page;
@@ -170,7 +171,7 @@ async fn add(
             domain: &domain,
             active,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     )
     .await?;
     sync(&state, &lang, "add success").await?;
@@ -227,7 +228,7 @@ async fn edit(
             domain: &domain,
             active,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     )
     .await?;
     sync(&state, &lang, "modify success").await?;

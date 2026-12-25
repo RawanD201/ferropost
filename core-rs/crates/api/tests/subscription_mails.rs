@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use ferropost_sender::tokens::{TokenKeys, UnsubscribeClaims, issue_unsubscribe};
 use serde_json::json;
 
@@ -138,7 +139,7 @@ async fn mails_in_the_readers_language() {
             task_id: 0,
             group_id: 2,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     );
     post(
         &app,

@@ -7,6 +7,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::contacts::{
     Contact, Granularity, TrendPoint, active_window_start, fill_trend, parse_attributes,
     trend_window,
@@ -109,8 +110,9 @@ impl RowFilter {
         )?;
         let last_active = match (last_active, self.time_interval) {
             (-1, _) | (_, None) => None,
-            (status, Some(days)) => active_window_start(chrono::Utc::now().timestamp(), days)
-                .map(|since| (since, status == 1)),
+            (status, Some(days)) => {
+                active_window_start(clock::now(), days).map(|since| (since, status == 1))
+            }
         };
         Ok(ContactFilter {
             group_id: validate::optional_id("group_id", self.group_id)?,
@@ -573,7 +575,7 @@ async fn trend(
     let last_active =
         validate::optional_one_of("last_active_status", q.last_active_status, &[0, 1, -1], -1)?;
     let interval = q.time_interval.unwrap_or(0);
-    let now_ts = chrono::Utc::now().timestamp();
+    let now_ts = clock::now();
     let window = trend_window(now_ts, interval);
 
     let filter = TrendFilter {

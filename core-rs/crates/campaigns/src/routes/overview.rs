@@ -4,6 +4,7 @@
 use axum::Router;
 use axum::extract::State;
 use axum::routing::get;
+use ferropost_domain::clock;
 use ferropost_domain::mail::is_safe_hostname;
 use ferropost_domain::overview::{
     Bucket, Charts, Counts, Dashboard, ProviderRow, charts, clamp_window,
@@ -46,7 +47,7 @@ pub(crate) fn scope(q: OverviewQuery) -> Result<Scope, ApiError> {
                 "The end_time field is required".to_owned(),
             ));
         }
-        Some(0) => chrono::Utc::now().timestamp(),
+        Some(0) => clock::now(),
         Some(end) => end,
     };
     if end < start {

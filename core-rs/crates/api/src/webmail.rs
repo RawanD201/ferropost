@@ -16,6 +16,7 @@ use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::{Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use ferropost_domain::clock;
 use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
@@ -155,7 +156,7 @@ fn parameters(state: &AppState, req: &Request) -> Vec<(String, String)> {
         ("SERVER_PORT", port.to_string()),
         ("SERVER_PROTOCOL", "HTTP/1.1".to_owned()),
         ("HTTPS", if tls { "on" } else { "off" }.to_owned()),
-        ("REQUEST_TIME", chrono::Utc::now().timestamp().to_string()),
+        ("REQUEST_TIME", clock::now().to_string()),
         ("GATEWAY_INTERFACE", "CGI/1.1".to_owned()),
         ("SERVER_SOFTWARE", "ferropost".to_owned()),
     ]
@@ -310,7 +311,7 @@ async fn php(state: &AppState, req: Request) -> Response {
     let upload = if start.len() > SMALL_BODY {
         // The password may be in the part not read here: an attempt of its
         // own, not the same as every other that starts like this.
-        password = chrono::Utc::now().timestamp_micros().to_string();
+        password = clock::now_micros().to_string();
         match tokio::time::timeout(READ, UPLOADS.acquire()).await {
             Ok(Ok(permit)) => Some(permit),
             _ => return StatusCode::SERVICE_UNAVAILABLE.into_response(),

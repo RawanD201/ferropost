@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use anyhow::Result;
+use ferropost_domain::clock;
 use ferropost_domain::warmup::{
     self, IP_EVALUATION_INTERVAL, IpWarmup, PROVIDER_EVALUATION_INTERVAL, PROVIDER_GROUPS,
 };
@@ -17,7 +18,7 @@ const EVERY: Duration = Duration::from_secs(3600);
 /// evaluation interval has passed, so an extra pass at start-up is harmless.
 pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
     loop {
-        if let Err(err) = pass(&pg, chrono::Utc::now().timestamp()).await {
+        if let Err(err) = pass(&pg, clock::now()).await {
             tracing::warn!(error = %format!("{err:#}"), "warmup pass failed");
         }
         tokio::select! {

@@ -12,6 +12,7 @@ use std::time::Duration;
 use common::*;
 use ferropost_api::AppState;
 use ferropost_api::access_log::AccessLog;
+use ferropost_domain::clock;
 use ferropost_store::campaigns::{self as store, TaskChanges, UpdateRefused};
 use serde_json::json;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -165,7 +166,7 @@ async fn delivery_problems() {
     let admin = bearer(&token(1, "access_token", "admin-delivery"));
     let auth = admin.as_str();
     let (_, encoded) = ferropost_sender::smtp::mailbox_credentials("pw").expect("credentials");
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
 
     for sql in [
         "INSERT INTO domain (domain, create_time, active) VALUES ('example.test', 100, 1)",

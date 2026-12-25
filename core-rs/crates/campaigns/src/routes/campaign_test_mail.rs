@@ -7,6 +7,7 @@ use axum::extract::State;
 use axum::routing::post;
 use ferropost_domain::audit::LogType;
 use ferropost_domain::campaigns::{add_unsubscribe_button, unsubscribe_page_url};
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::send_api::Attachment;
 use ferropost_domain::spam_score::{SpamScore, summarise};
@@ -94,7 +95,7 @@ async fn render(
             task_id: 0,
             group_id: 0,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     );
     let subscriber = match ferropost_store::subscriptions::first_contact(pg, recipient).await? {
         Some((attribs, active, status)) => {

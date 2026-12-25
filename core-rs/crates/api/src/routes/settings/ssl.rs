@@ -12,6 +12,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::post;
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -45,7 +46,7 @@ pub(super) fn summary(state: &AppState) -> Value {
     if !key_path.is_file() {
         return empty;
     }
-    let Ok(info) = crate::certs::info(&pem, chrono::Utc::now().timestamp()) else {
+    let Ok(info) = crate::certs::info(&pem, clock::now()) else {
         return empty;
     };
     let mut value = serde_json::to_value(&info).unwrap_or(empty);
@@ -97,10 +98,9 @@ async fn set(
         ));
     }
 
-    let info =
-        crate::certs::info(cert.as_bytes(), chrono::Utc::now().timestamp()).map_err(|e| {
-            ApiError::Validation(tr("Invalid certificate data: {}", &[&format!("{e:#}")]))
-        })?;
+    let info = crate::certs::info(cert.as_bytes(), clock::now()).map_err(|e| {
+        ApiError::Validation(tr("Invalid certificate data: {}", &[&format!("{e:#}")]))
+    })?;
     let key = if key.is_empty() {
         std::fs::read_to_string(&key_path).map_err(|_| {
             ApiError::Validation(tr(

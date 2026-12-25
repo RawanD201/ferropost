@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use ferropost_sender::tokens::{
     SubscribeClaims, TokenKeys, UnsubscribeClaims, issue_subscribe, issue_unsubscribe,
 };
@@ -30,7 +31,7 @@ fn unsubscribe_token(secret: &str, email: &str, task_id: i64, group_id: i64) -> 
             task_id,
             group_id,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     )
 }
 
@@ -264,7 +265,7 @@ async fn subscribe_and_unsubscribe_flows() {
             email: "eve@x.test".into(),
             group_token: "tok-leads".into(),
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     );
     let r = call(
         &app,
@@ -435,7 +436,7 @@ async fn subscribe_and_unsubscribe_flows() {
             email: "dave@x.test".into(),
             group_token: "tok-leads".into(),
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     );
     let r = call(
         &app,

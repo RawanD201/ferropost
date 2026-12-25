@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use ferropost_domain::clock;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
@@ -25,7 +26,7 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
         loop {
             // At once, while there is more to do.
             loop {
-                let now = chrono::Utc::now().timestamp();
+                let now = clock::now();
                 match ferropost_store::automations::advance(&pg, now).await {
                     Ok(0) => break,
                     Ok(people) => tracing::debug!(people, "automatic series went on"),

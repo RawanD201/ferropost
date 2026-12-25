@@ -9,6 +9,7 @@
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
+use ferropost_domain::clock;
 use ferropost_domain::relay::{self as rules, Login, Relay};
 use ferropost_store::relay::{self as store, RelayRow};
 use futures_util::StreamExt;
@@ -148,7 +149,7 @@ pub async fn sync(state: &AppState) -> Result<()> {
         }
         std::fs::create_dir_all(dir.join("conf"))?;
         std::fs::create_dir_all(dir.join("sql"))?;
-        let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+        let now = clock::local(clock::now(), clock::Form::TIME);
         let mut changed = false;
 
         changed |= write_if_changed(&conf(state, "conf/sasl_passwd"), &sasl, Some(0o600))?;
@@ -243,7 +244,7 @@ async fn first_sync(state: &AppState) -> Result<()> {
             &marker,
             format!(
                 "First sync completed at {}",
-                chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+                clock::local(clock::now(), clock::Form::TIME)
             ),
         )?;
     }

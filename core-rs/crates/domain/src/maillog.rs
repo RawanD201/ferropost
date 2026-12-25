@@ -12,7 +12,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use chrono::{DateTime, Local, NaiveDate, TimeZone};
+use crate::clock;
 use regex::Regex;
 
 /// A delivery attempt (`smtp`, `local`, `virtual`, ... or `lmtp`).
@@ -221,9 +221,7 @@ fn clean(s: &str) -> String {
 pub fn line_time_millis(line: &str, now: i64) -> Option<i64> {
     let first = line.split_whitespace().next()?;
     if first.len() >= 4 && first.as_bytes()[..4].iter().all(u8::is_ascii_digit) {
-        return DateTime::parse_from_rfc3339(first)
-            .ok()
-            .map(|t| t.timestamp_millis());
+        return clock::read_rfc3339_millis(first);
     }
 
     let mut parts = line.split_whitespace();
@@ -242,24 +240,13 @@ pub fn line_time_millis(line: &str, now: i64) -> Option<i64> {
         "Dec" => 12,
         _ => return None,
     };
-    let day: u32 = parts.next()?.parse().ok()?;
-    let mut hms = parts.next()?.split(':').map(|p| p.parse::<u32>().ok());
+    let day: i8 = parts.next()?.parse().ok()?;
+    let mut hms = parts.next()?.split(':').map(|p| p.parse::<i8>().ok());
     let (h, m, s) = (hms.next()??, hms.next()??, hms.next()??);
     parts.next()?; // host: syslog lines always have one
 
-    let year_of_now = Local
-        .timestamp_opt(now, 0)
-        .single()?
-        .format("%Y")
-        .to_string()
-        .parse::<i32>()
-        .ok()?;
-    let at = |year: i32| {
-        NaiveDate::from_ymd_opt(year, month, day)?
-            .and_hms_opt(h, m, s)
-            .and_then(|t| Local.from_local_datetime(&t).earliest())
-            .map(|t| t.timestamp_millis())
-    };
+    let year_of_now = clock::local_day(now)?.year();
+    let at = |year: i16| clock::from_local((year, month, day), (h, m, s));
     let guess = at(year_of_now)?;
     if guess > (now + 86_400) * 1000 {
         at(year_of_now - 1)

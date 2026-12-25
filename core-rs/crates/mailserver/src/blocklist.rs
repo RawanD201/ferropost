@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use ferropost_domain::blocklist::{self as rules, Answer, CheckResult, Listing, Verdict, ZONES};
+use ferropost_domain::clock;
 use ferropost_domain::settings::AlertSettings;
 use futures_util::StreamExt;
 use tokio::io::AsyncWriteExt;
@@ -34,7 +35,7 @@ fn data_dir(state: &AppState) -> PathBuf {
 }
 
 fn now_text() -> String {
-    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    clock::local(clock::now(), clock::Form::TIME)
 }
 
 /// The address to check for a mail host: its first IPv4 address, or the
@@ -75,7 +76,7 @@ pub async fn check_on(
     let mut result = CheckResult {
         domain: host.to_owned(),
         ip: ip.to_string(),
-        time: chrono::Utc::now().timestamp(),
+        time: clock::now(),
         tested: lists.len() as i64,
         ..CheckResult::default()
     };
@@ -97,7 +98,7 @@ pub async fn check_on(
                 result.black_list.push(Listing {
                     blacklist: zone.clone(),
                     response,
-                    time: chrono::Utc::now().timestamp(),
+                    time: clock::now(),
                 });
             }
         }
@@ -120,7 +121,7 @@ pub async fn check_on(
             &mut conn,
             ferropost_domain::webhooks::BLOCKLISTED,
             &data,
-            chrono::Utc::now().timestamp(),
+            clock::now(),
         )
         .await?;
         drop(conn);
@@ -324,7 +325,7 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
     vec![tokio::spawn(async move {
         loop {
             let pg = &state.store.pg;
-            let now = chrono::Utc::now().timestamp();
+            let now = clock::now();
             let last = ferropost_store::options::get(pg, LAST_SCAN_OPTION)
                 .await
                 .ok()
@@ -337,7 +338,7 @@ pub fn spawn(state: &AppState, mut shutdown: watch::Receiver<bool>) -> Vec<JoinH
                 () = tokio::time::sleep(Duration::from_secs(due_in as u64)) => {}
                 _ = shutdown.changed() => return,
             }
-            let started = chrono::Utc::now().timestamp();
+            let started = clock::now();
             if let Err(err) =
                 ferropost_store::options::set(pg, LAST_SCAN_OPTION, &started.to_string()).await
             {

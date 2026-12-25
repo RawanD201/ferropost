@@ -132,7 +132,7 @@ mod tests {
     }
 
     fn now() -> i64 {
-        chrono::Utc::now().timestamp()
+        ferropost_domain::clock::now()
     }
 
     fn claims() -> UnsubscribeClaims {

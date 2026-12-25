@@ -3,6 +3,7 @@
 mod common;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::json;
 
 async fn rows(h: &Harness) -> Vec<(i32, String, i32, i32, i32)> {
@@ -27,7 +28,7 @@ async fn contacts() {
     };
     let code_msg = |r: &Reply| (r.body["code"].clone(), r.body["msg"].clone());
 
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     for sql in [
         format!(
             "INSERT INTO bm_contacts (id, email, group_id, active, status, attribs, create_time, last_active_at) VALUES

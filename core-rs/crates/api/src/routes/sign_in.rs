@@ -22,6 +22,7 @@ use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_store::rbac::{self, LoginAccount};
 use ferropost_store::tokens;
 use hmac::{Hmac, KeyInit, Mac};
@@ -308,7 +309,7 @@ async fn logout(
     let claims = state.jwt.verify(token).ok_or_else(invalid)?;
     let redis = &state.store.redis;
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
-        tokens::revoke(redis, jti, exp - chrono::Utc::now().timestamp())
+        tokens::revoke(redis, jti, exp - clock::now())
             .await
             .map_err(redis_down)?;
     }
@@ -363,7 +364,7 @@ async fn refresh(
         .ok_or_else(invalid)?;
     // One use per refresh token, also when requests come at once.
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
-        let left = (exp - chrono::Utc::now().timestamp()).max(1);
+        let left = (exp - clock::now()).max(1);
         let redis = &state.store.redis;
         let first =
             ferropost_store::ratelimit::first_in_window(redis, &format!("refresh:{jti}"), left)
@@ -455,7 +456,7 @@ async fn aapanel_sso(
     let ts: i64 = timestamp
         .parse()
         .map_err(|_| reject("invalid aaPanel SSO timestamp"))?;
-    if chrono::Utc::now().timestamp().abs_diff(ts) > SSO_SKEW_SECS.unsigned_abs() {
+    if clock::now().abs_diff(ts) > SSO_SKEW_SECS.unsigned_abs() {
         return Err(reject("aaPanel SSO request expired"));
     }
     let given = signature.to_ascii_lowercase();

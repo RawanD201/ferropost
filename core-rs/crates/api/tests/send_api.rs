@@ -7,6 +7,7 @@ mod common;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::{Value, json};
 
 const HOST: &str = "https://news.example.test";
@@ -463,7 +464,7 @@ async fn send_api() {
     assert!(mail_to(&h, "gone@x.test").is_empty());
 
     // --- Stats -------------------------------------------------------------------
-    let now = chrono::Utc::now().timestamp() * 1000;
+    let now = clock::now() * 1000;
     for sql in [
         format!(
             "INSERT INTO mailstat_message_ids (postfix_message_id, log_time_millis, message_id) VALUES ('P1', {now}, '{stored}')"
@@ -518,7 +519,7 @@ async fn send_api() {
             task_id: shop_id,
             group_id: 0,
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     );
     let r = post(
         &app,
@@ -569,7 +570,7 @@ async fn send_api() {
         "UPDATE api_templates SET expire_time = 60, last_key_update_time = $2 WHERE id = $1",
     )
     .bind(shop_id as i32)
-    .bind((chrono::Utc::now().timestamp() - 120) as i32)
+    .bind((clock::now() - 120) as i32)
     .execute(pg)
     .await
     .expect("expire");

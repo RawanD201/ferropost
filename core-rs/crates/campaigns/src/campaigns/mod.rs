@@ -25,6 +25,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{CIRCUIT_BREAKER, Task, prepare_content, status};
+use ferropost_domain::clock;
 use ferropost_domain::send_api::Attachment;
 use ferropost_domain::warmup::warmup_group;
 use ferropost_sender::smtp::{SmtpConfig, SubmitError, Submitter, decode_mailbox_password};
@@ -51,7 +52,7 @@ const DOWN_RETRY: Duration = Duration::from_secs(5);
 const DOWN_LIMIT: Duration = Duration::from_secs(15 * 60);
 
 fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    clock::now()
 }
 
 /// Starts the sender and the stats refresh when this process owns
@@ -615,7 +616,7 @@ async fn run(
             let (mailer, pg) = (from[turn].mailer.clone(), pg.clone());
             in_flight.spawn(async move {
                 let result = mailer.submit(&message).await;
-                let at = chrono::Utc::now().timestamp();
+                let at = clock::now();
                 if let Err(err) = &result {
                     tracing::debug!(recipient = %email, error = %format!("{:#}", err.error()), "submission failed");
                 }

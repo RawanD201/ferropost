@@ -7,6 +7,7 @@ use axum::http::header::LOCATION;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Router};
+use ferropost_domain::clock;
 use ferropost_domain::contacts::{is_valid_email, limit_attributes};
 use ferropost_domain::groups::ContactGroup;
 use ferropost_sender::tokens::{
@@ -334,7 +335,7 @@ async fn subscribe_token(
             email: email.to_owned(),
             group_token: group_token.to_owned(),
         },
-        chrono::Utc::now().timestamp(),
+        clock::now(),
     ))
 }
 

@@ -4,6 +4,7 @@ mod common;
 
 use axum::http::header;
 use common::*;
+use ferropost_domain::clock;
 use serde_json::{Value, json};
 
 #[tokio::test]
@@ -13,7 +14,7 @@ async fn contact_extras() {
     };
     let app = h.app(&[]);
     let admin = bearer(&token(1, "access_token", "admin-extras"));
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     sqlx::query(&format!(
         "INSERT INTO bm_contacts (id, email, group_id, active, status, attribs, create_time, last_active_at) VALUES
             (10, 'a@x.com', 1, 1, 1, '{{\"n\": \"A\"}}', {}, {}),

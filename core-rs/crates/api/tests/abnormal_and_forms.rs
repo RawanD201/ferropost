@@ -6,6 +6,7 @@ mod common;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::json;
 
 async fn scalar(h: &Harness, sql: &str) -> i64 {
@@ -24,7 +25,7 @@ async fn abnormal_recipients_languages_and_form() {
     let app = h.app(&[]);
     let admin = bearer(&token(1, "access_token", "admin-abnormal"));
     let auth = admin.as_str();
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
 
     // --- Abnormal recipients --------------------------------------------------
     sqlx::query("INSERT INTO abnormal_recipient (recipient, count, description, add_type) VALUES ('seen@x.test', 1, 'once', 2)")

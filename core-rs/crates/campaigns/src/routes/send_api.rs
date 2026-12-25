@@ -18,6 +18,7 @@ use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::overview::rate;
 use ferropost_domain::paging::Page;
@@ -438,7 +439,7 @@ async fn authorize(
                 && key_valid(
                     api.expire_time.into(),
                     api.last_key_update_time.into(),
-                    chrono::Utc::now().timestamp(),
+                    clock::now(),
                 ) =>
         {
             api

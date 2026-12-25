@@ -20,6 +20,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
+use ferropost_domain::clock;
 use ferropost_domain::tls as rules;
 use ferropost_store::certs::{self as store, NewCert};
 use serde::Serialize;
@@ -57,14 +58,12 @@ pub struct CertSummary {
 }
 
 fn date(ts: i64) -> String {
-    chrono::DateTime::from_timestamp(ts, 0)
-        .map(|t| t.format("%Y-%m-%d").to_string())
-        .unwrap_or_default()
+    clock::utc(ts, clock::Form::DAY)
 }
 
 /// The summary of a PEM chain, or `None` when it cannot be read.
 pub fn summary(chain: &str) -> Option<CertSummary> {
-    let info = crate::certs::info(chain.as_bytes(), chrono::Utc::now().timestamp()).ok()?;
+    let info = crate::certs::info(chain.as_bytes(), clock::now()).ok()?;
     Some(CertSummary {
         subject: info.subject_common_name,
         issuer: info.issuer_common_name,
@@ -93,7 +92,7 @@ pub async fn current(state: &AppState, host: &str) -> Result<Option<CertSummary>
     {
         return Ok(Some(found));
     }
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     Ok(store::valid_for(&state.store.pg, host, now)
         .await?
         .and_then(|issued| summary(&issued.certificate)))
@@ -167,7 +166,7 @@ pub async fn reset_console(state: &AppState) -> Result<()> {
 /// one was uploaded there and is not in its last week. `previous` is what
 /// the mail host of the same name used until now.
 async fn console_replaceable(state: &AppState, previous: Option<&str>) -> bool {
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let Ok(chain) = tokio::fs::read_to_string(state.config.ssl_dir.join("cert.pem")).await else {
         return true;
     };
@@ -269,7 +268,7 @@ async fn obtain_and_store(
     email: &str,
 ) -> Result<store::Issued> {
     let pg = &state.store.pg;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if let Some(limit) = rate_limited(store::latest(pg, host).await?.as_ref(), now) {
         bail!("Rate limited, please wait and try later. Last error: {limit}");
     }
@@ -326,7 +325,7 @@ pub async fn obtain_for_domain(
     email: &str,
 ) -> Result<()> {
     let host = ferropost_store::domains::format_mx(&state.store.pg, domain).await?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if let Some(stored) = store::latest(&state.store.pg, &host).await?
         && stored.status == 1
         && let Some(info) = summary(&stored.certificate)
@@ -363,7 +362,7 @@ pub async fn obtain_if_due(
     let host = ferropost_store::domains::format_mx(&state.store.pg, domain).await?;
     if installed(state, &host)
         && let Some(info) = current(state, &host).await?
-        && !due(state, &host, &info, chrono::Utc::now().timestamp()).await
+        && !due(state, &host, &info, clock::now()).await
     {
         return Ok(());
     }
@@ -378,7 +377,7 @@ pub async fn obtain_for_console(state: &AppState, account_id: i64, email: &str) 
         .get("FERROPOST_HOSTNAME")
         .filter(|h| h != "mail.example.com")
         .ok_or_else(|| anyhow!("FERROPOST_HOSTNAME environment variable is not set"))?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if let Some(stored) = store::valid_for(&state.store.pg, &host, now).await?
         && let Some(info) = summary(&stored.certificate)
         && !rules::needs_renewal(info.starts_at, info.endtime, true, now)
@@ -424,7 +423,7 @@ async fn due(state: &AppState, host: &str, info: &CertSummary, now: i64) -> bool
 /// Renews what is due and obtains missing mail host certificates.
 pub async fn renew_all(state: &AppState) -> Result<()> {
     let (account_id, email) = admin(state).await?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let pg = &state.store.pg;
 
     // The console certificate: judged now, as renewing a mail host of the

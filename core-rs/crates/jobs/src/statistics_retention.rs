@@ -9,6 +9,7 @@
 
 use std::time::Duration;
 
+use ferropost_domain::clock;
 use sqlx::PgPool;
 use tokio::sync::watch;
 
@@ -49,7 +50,7 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
         }
         wait = EVERY;
         tokio::select! {
-            done = tidy(&pg, chrono::Utc::now().timestamp_millis(), BATCH) => match done {
+            done = tidy(&pg, clock::now_millis(), BATCH) => match done {
                 Ok(0) => {}
                 Ok(rows) => tracing::info!(rows, "old statistics deleted"),
                 Err(err) => tracing::warn!(error = %format!("{err:#}"), "old statistics not deleted"),

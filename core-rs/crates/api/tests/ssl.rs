@@ -9,6 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::json;
 
 fn read(path: &Path) -> String {
@@ -20,15 +21,15 @@ fn cert(host: &str) -> (String, String) {
 }
 
 fn cert_ending(host: &str, days: i64) -> (String, String) {
-    use chrono::Datelike;
-    let end = chrono::Utc::now() + chrono::Duration::days(days);
+    let end = clock::now() / 86_400 + days;
     let mut params = rcgen::CertificateParams::new(vec![host.to_owned()]).expect("params");
     params.distinguished_name = rcgen::DistinguishedName::new();
     params
         .distinguished_name
         .push(rcgen::DnType::CommonName, host);
     params.not_before = rcgen::date_time_ymd(2025, 1, 1);
-    params.not_after = rcgen::date_time_ymd(end.year(), end.month() as u8, end.day() as u8);
+    params.not_after =
+        rcgen::date_time_ymd(1970, 1, 1) + std::time::Duration::from_secs(end as u64 * 86_400);
     let key = rcgen::KeyPair::generate().expect("key");
     let cert = params.self_signed(&key).expect("cert");
     (cert.pem(), key.serialize_pem())
@@ -235,7 +236,7 @@ async fn ssl() {
     )
     .bind(&obtained)
     .bind(&obtained_key)
-    .bind((chrono::Utc::now().timestamp() + 20 * 86_400) as i32)
+    .bind((clock::now() + 20 * 86_400) as i32)
     .execute(pg)
     .await
     .expect("obtained");

@@ -7,7 +7,7 @@ use axum::extract::State;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use chrono::TimeZone;
+use ferropost_domain::clock;
 use ferropost_domain::overview::rate;
 use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_store::campaigns::{self as store, LogFilter};
@@ -66,7 +66,7 @@ async fn overview(
     let start = q.start_time.unwrap_or(0);
     let mut end = q.end_time.unwrap_or(0);
     if start > 0 && end < 0 {
-        end = chrono::Utc::now().timestamp();
+        end = clock::now();
     }
     let (sends, delivered, bounced, opened, clicked) =
         store::sending_summary(&state.store.pg, start, end).await?;
@@ -131,7 +131,7 @@ async fn send_count(
         }
     };
     load(&state, &lang, id).await?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let start = q.start_time.filter(|t| *t > 0).unwrap_or(now - 86_400);
     let end = q.end_time.filter(|t| *t > 0).unwrap_or(now);
     let minutes = store::sends_per_minute(&state.store.pg, id, start, end).await?;
@@ -224,7 +224,7 @@ async fn logs(
 ) -> Result<ApiResponse<Page<store::DeliveryLog>>, ApiError> {
     let id = validate::id("task_id", q.task_id)?;
     let task = load(&state, &lang, id).await?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let start = if task.start_time > 0 {
         i64::from(task.start_time)
     } else {
@@ -332,9 +332,10 @@ async fn export_recipients(
 
 /// `YYYY-MM-DD HH:MM:SS` in the server's time zone, empty for 0.
 fn written_time(at: i64) -> String {
-    match chrono::Local.timestamp_opt(at, 0).single() {
-        Some(t) if at > 0 => t.format("%Y-%m-%d %H:%M:%S").to_string(),
-        _ => String::new(),
+    if at > 0 {
+        clock::local(at, clock::Form::TIME)
+    } else {
+        String::new()
     }
 }
 

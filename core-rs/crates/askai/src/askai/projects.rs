@@ -14,6 +14,7 @@ use ferropost_domain::askai::{
     CompanyProfile, FooterConfig, ImageInfo, KnowledgeInfo, ProjectConfig, PromptConfig,
     SitemapNode, StyleConfig, is_item_id,
 };
+use ferropost_domain::clock;
 use ferropost_domain::domains::is_domain_name;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -32,7 +33,7 @@ pub const PROMPT: &str = "prompt_config.json";
 pub const IMAGES: &str = "images.json";
 
 pub fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    clock::now()
 }
 
 /// `conf/askai`.

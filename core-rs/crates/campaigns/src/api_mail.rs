@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use ferropost_domain::campaigns::{prepare_content, unsubscribe_page_url};
+use ferropost_domain::clock;
 use ferropost_domain::send_api::{Content, campaign_id};
 use ferropost_domain::templates::EmailTemplate;
 use ferropost_sender::smtp::{
@@ -118,7 +119,7 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
         if *shutdown.borrow() {
             break;
         }
-        match store::claim(&pg, BATCH, chrono::Utc::now().timestamp()).await {
+        match store::claim(&pg, BATCH, clock::now()).await {
             Ok(batch) if !batch.is_empty() => {
                 let mut in_flight = JoinSet::new();
                 let mut contents: Vec<i64> = batch.iter().filter_map(|r| r.content_id).collect();
@@ -274,7 +275,7 @@ async fn send_batch(
         if *shutdown.borrow() {
             break; // the next start releases the rest
         }
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         let failure = match (apis.get(&row.api_id), mailers.get(&row.addresser)) {
             (None | Some(None), _) => Some("Failed to get API template".to_owned()),
             (Some(Some(ApiContext { template: None, .. })), _) => {
@@ -345,7 +346,7 @@ async fn submit(
 ) -> Outcome {
     let id = row.id;
     let result = mailer.submit(message).await;
-    let at = chrono::Utc::now().timestamp();
+    let at = clock::now();
     let error = result
         .as_ref()
         .err()

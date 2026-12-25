@@ -4,13 +4,14 @@
 mod common;
 
 use common::*;
+use ferropost_domain::clock;
 use ferropost_domain::two_step as rules;
 use serde_json::{Value, json};
 
 const PASSWORD: &str = "Corr3ct-horse";
 
 fn code(secret: &str, later: i64) -> String {
-    rules::code(secret, chrono::Utc::now().timestamp() + later).expect("code")
+    rules::code(secret, clock::now() + later).expect("code")
 }
 
 async fn first_step(app: &axum::Router) -> String {

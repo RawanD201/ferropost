@@ -77,7 +77,7 @@ docs/                   # Guides (webhooks, reverse proxy) and pictures
 ## Organization Rules
 
 - Routes → `src/routes/` of a route crate (`audience`, `campaigns`, `mailserver`, `askai`; settings and sign-in in `api`), merged in `crates/api/src/routes/mod.rs`
-- Pure rules → `crates/domain`, queries → `crates/store`
+- Pure rules → `crates/domain`, queries → `crates/store`, the time and the forms of dates → `ferropost_domain::clock` only
 - After changing routes or their fields: `python3 core-rs/api-docs.py`
 - Frontend views → `core/frontend/src/views/`, one dir per feature; follow the "Design" section of `core/frontend/README.md` (colours only from `styles/variables.scss`, Lucide icons, shared `bt-*` components)
 - Tests → next to source files (Rust unit tests, `*.test.ts`); API tests in `core-rs/crates/api/tests/`, one per file

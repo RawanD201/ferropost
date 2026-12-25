@@ -10,6 +10,7 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use ferropost_domain::clock;
 use ferropost_domain::mail_services::{KEEP_BACKUPS, MAX_CONFIG_BYTES, Service};
 use serde::Serialize;
 
@@ -136,7 +137,7 @@ where
             .map_err(SaveError::Failed)?;
     }
     if previous.is_some() {
-        let stamp = chrono::Local::now().format("%Y%m%d%H%M%S");
+        let stamp = clock::local(clock::now(), clock::Form::DIGITS);
         let backup = PathBuf::from(format!("{}.bak.{stamp}", path.display()));
         std::fs::copy(path, &backup)
             .with_context(|| format!("back up {}", path.display()))

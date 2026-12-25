@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::{Value, json};
 
 const FIRST: &str = "one@example.test";
@@ -94,7 +95,7 @@ async fn campaign_senders() {
     let auth = bearer(&token(1, "access_token", "admin-senders"));
     let auth = auth.as_str();
 
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let body = |patch: Value| {
         let mut body = json!({
             "addresser": FIRST, "subject": "News", "full_name": "Acme", "template_id": 1,

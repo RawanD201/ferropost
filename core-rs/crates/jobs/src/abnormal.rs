@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use anyhow::Result;
+use ferropost_domain::clock;
 use ferropost_store::abnormal::{self, source};
 use sqlx::PgPool;
 use tokio::sync::watch;
@@ -20,7 +21,7 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
             () = tokio::time::sleep(EVERY) => {}
             _ = shutdown.changed() => return,
         }
-        if let Err(err) = pass(&pg, chrono::Utc::now().timestamp()).await {
+        if let Err(err) = pass(&pg, clock::now()).await {
             tracing::warn!(error = %format!("{err:#}"), "bounce statistics pass failed");
         }
     }

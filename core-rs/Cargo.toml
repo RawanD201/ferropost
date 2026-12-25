@@ -29,7 +29,8 @@ serde_json = "1"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# Used by crates/domain/src/clock.rs only; all other files ask there.
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 
 axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "query", "form", "tokio", "matched-path"] }
 hyper = { version = "1", features = ["http1", "http2", "server", "client"] }

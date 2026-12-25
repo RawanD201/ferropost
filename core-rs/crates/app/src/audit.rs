@@ -10,8 +10,8 @@ use std::path::PathBuf;
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
-use chrono::Local;
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use serde::Serialize;
 use tokio::io::AsyncWriteExt;
 
@@ -82,7 +82,7 @@ impl Audit {
             log,
             ip: &ip,
             info: &info,
-            addtime: chrono::Utc::now().timestamp(),
+            addtime: clock::now(),
         };
         if let Err(err) = ferropost_store::audit::insert(&self.state.store.pg, &entry).await {
             tracing::warn!(error = %format!("{err:#}"), "operation log not written");
@@ -90,18 +90,18 @@ impl Audit {
     }
 
     async fn snapshot(&self, log_type: LogType, value: &serde_json::Value) -> Option<String> {
-        let now = Local::now();
+        let now = clock::now();
         let dir: PathBuf = self
             .state
             .config
             .root
             .join("../logs/core/operation_log")
-            .join(now.format("%Y-%m-%d").to_string());
+            .join(clock::local(now, clock::Form::DAY));
         let name = format!(
             "{}_{}_{}_{}.json",
             log_type.as_str(),
             self.user_id,
-            now.format("%Y%m%d_%H%M%S"),
+            clock::local(now, clock::Form::DAY_AND_DIGITS),
             random_suffix()
         );
         let path = dir.join(name);

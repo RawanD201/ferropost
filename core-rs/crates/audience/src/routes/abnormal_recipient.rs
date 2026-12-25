@@ -10,6 +10,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::paging::Page;
 use ferropost_store::abnormal::{self as store, AbnormalRecipient, source};
@@ -295,7 +296,7 @@ impl ScanLog {
 }
 
 fn stamp() -> String {
-    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    clock::local(clock::now(), clock::Form::TIME)
 }
 
 async fn scan_group(state: AppState, group_id: i32, name: String, emails: Vec<String>, oper: i64) {

@@ -34,5 +34,5 @@ pub use state::AppState;
 
 /// Current Unix time for the schema's `INTEGER` timestamp columns.
 pub fn now() -> i32 {
-    i32::try_from(chrono::Utc::now().timestamp()).unwrap_or(i32::MAX)
+    i32::try_from(ferropost_domain::clock::now()).unwrap_or(i32::MAX)
 }

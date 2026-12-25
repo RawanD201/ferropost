@@ -16,6 +16,7 @@ use axum::http::header::{AUTHORIZATION, COOKIE};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
+use ferropost_domain::clock;
 use ferropost_domain::rbac::ADMIN_ROLE;
 use ferropost_domain::spam_score::Checked;
 use hmac::{Hmac, KeyInit, Mac};
@@ -156,7 +157,7 @@ pub fn for_new_tokens(
     if !roles.iter().any(|r| r == ADMIN_ROLE) {
         return None;
     }
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     issue(
         &state.config.jwt_secret,
         account,
@@ -204,7 +205,7 @@ pub async fn check(
 
 /// Whether the request carries a live admin session.
 async fn allowed(state: &AppState, headers: &HeaderMap) -> bool {
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let Some(pass) =
         cookie(headers, COOKIE_NAME).and_then(|v| verify(&state.config.jwt_secret, v, now))
     else {

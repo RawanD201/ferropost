@@ -12,7 +12,6 @@ anyhow.workspace = true
 async-imap.workspace = true
 axum.workspace = true
 base64.workspace = true
-chrono.workspace = true
 ferropost-app.workspace = true
 ferropost-domain.workspace = true
 ferropost-sender.workspace = true

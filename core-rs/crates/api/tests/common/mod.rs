@@ -20,6 +20,7 @@ use axum::response::Response;
 use ferropost_api::access_log::AccessLog;
 use ferropost_api::{AppState, ConnInfo};
 use ferropost_common::{Config, EnvFile};
+use ferropost_domain::clock;
 use ferropost_store::Store;
 use fred::prelude::ClientLike;
 use http_body_util::BodyExt;
@@ -319,7 +320,7 @@ pub async fn sync_sequences(store: &Store) {
 }
 
 pub fn token(account_id: i64, subject: &str, jti: &str) -> String {
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &json!({

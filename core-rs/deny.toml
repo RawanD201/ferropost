@@ -4,7 +4,7 @@
 yanked = "deny"
 # Every exception has its reason, the date it was added and the issue that ends it.
 ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "2026-12-24, #56: chrono gets no more releases; no weakness is known" },
+    { id = "RUSTSEC-2026-0543", reason = "2026-12-25, #56: only async-imap 0.12, its newest version, uses chrono, to read the date of a message" },
 ]
 
 [sources]

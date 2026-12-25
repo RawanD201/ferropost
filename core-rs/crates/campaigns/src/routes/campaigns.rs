@@ -14,6 +14,7 @@ use ferropost_domain::audit::LogType;
 use ferropost_domain::campaigns::{
     MAX_EMAILS_PER_HOUR, Task, emails_per_minute, list_progress, status,
 };
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::groups::TagLogic;
 use ferropost_domain::paging::Page;
@@ -225,7 +226,7 @@ async fn list(
         && let Some(ip) = crate::edge::server_public_ip(&state).await
     {
         let ip = ip.to_string();
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         let mut limits = Vec::new();
         for group in PROVIDER_GROUPS {
             limits.push(ferropost_store::warmup::limits(pg, &ip, group, now).await?);
@@ -522,12 +523,8 @@ pub(super) async fn server_warmup(state: &AppState, lang: &str) -> Result<i32, A
             &[],
         )));
     };
-    let rec = ferropost_store::warmup::ip_or_start(
-        &state.store.pg,
-        &ip.to_string(),
-        chrono::Utc::now().timestamp(),
-    )
-    .await?;
+    let rec = ferropost_store::warmup::ip_or_start(&state.store.pg, &ip.to_string(), clock::now())
+        .await?;
     Ok(rec.id)
 }
 

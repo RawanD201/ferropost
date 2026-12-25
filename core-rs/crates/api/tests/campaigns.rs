@@ -7,6 +7,7 @@ mod common;
 use std::time::Duration;
 
 use common::*;
+use ferropost_domain::clock;
 use serde_json::{Value, json};
 
 const HOST: &str = "https://news.example.test";
@@ -98,7 +99,7 @@ async fn campaigns() {
     };
     let pg = &h.store.pg;
     let (hash, encoded) = ferropost_sender::smtp::mailbox_credentials("pw").expect("credentials");
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     for sql in [
         "INSERT INTO domain (domain, create_time, active) VALUES ('example.test', 100, 1)",
         "INSERT INTO bm_options (name, value) VALUES

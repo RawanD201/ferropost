@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use axum::body::Body;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::Response;
-use chrono::{Local, TimeZone};
+use ferropost_domain::clock;
 use ferropost_store::contacts::ExportRow;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,11 +50,7 @@ fn created(ts: i32) -> String {
     if ts == 0 {
         return String::new();
     }
-    Local
-        .timestamp_opt(i64::from(ts), 0)
-        .single()
-        .map(|t| t.format("%Y-%m-%d %H:%M:%S").to_string())
-        .unwrap_or_default()
+    clock::local(ts.into(), clock::Form::TIME)
 }
 
 fn fields(row: &ExportRow) -> [String; 4] {
@@ -157,7 +153,7 @@ pub fn entry_name(group: &str, extension: &str, taken: &[(String, Vec<u8>)]) -> 
 pub fn download_name(extension: &str) -> String {
     format!(
         "contacts_export_{}.{extension}",
-        Local::now().format("%Y%m%d%H%M%S")
+        clock::local(clock::now(), clock::Form::DIGITS)
     )
 }
 

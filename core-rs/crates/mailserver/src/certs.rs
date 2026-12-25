@@ -4,6 +4,7 @@
 //! otherwise the console would serve a certificate the server cannot use.
 
 use anyhow::{Context, Result, anyhow, bail};
+use ferropost_domain::clock;
 use rustls::sign::CertifiedKey;
 use rustls_pki_types::pem::PemObject;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer};
@@ -113,9 +114,7 @@ pub fn check_pair(cert_pem: &[u8], key_pem: &[u8]) -> Result<()> {
 }
 
 fn rfc3339(ts: i64) -> String {
-    chrono::DateTime::from_timestamp(ts, 0)
-        .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
-        .unwrap_or_default()
+    clock::utc(ts, clock::Form::RFC3339)
 }
 
 /// The last CN.
@@ -249,7 +248,7 @@ mod tests {
     #[test]
     fn reads_names_and_dates() {
         let (cert, key) = generate("mail.example.com", false);
-        let info = info(cert.as_bytes(), chrono::Utc::now().timestamp()).expect("info");
+        let info = info(cert.as_bytes(), clock::now()).expect("info");
         assert_eq!(
             info.subject, "CN=mail.example.com,O=Acme\\, Inc.,C=US",
             "fixed attribute order, commas escaped"

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
+use ferropost_domain::clock;
 use ferropost_domain::maillog::{Event, Ignored, parse_line};
 use ferropost_store::maillog::Cursor;
 use sqlx::PgPool;
@@ -163,7 +164,7 @@ fn read_events(path: &Path, main_cf: &Path, cursor: Cursor, finished: bool) -> R
     buf.truncate(consumed);
 
     let ignored = Ignored::from_main_cf(&std::fs::read_to_string(main_cf).unwrap_or_default());
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let events = String::from_utf8_lossy(&buf)
         .lines()
         .filter_map(|line| parse_line(line, &ignored, now))

@@ -13,6 +13,7 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Extension, Router};
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::json;
@@ -89,7 +90,7 @@ async fn form(State(state): State<AppState>) -> Result<Response, ApiError> {
     let groups = ferropost_store::groups::public(&state.store.pg).await?;
     let data = json!({
         "Groups": groups.iter().map(|(id, name)| json!({"Id": id, "Name": escape(name)})).collect::<Vec<_>>(),
-        "CSRFToken": issue_token(&state, chrono::Utc::now().timestamp()),
+        "CSRFToken": issue_token(&state, clock::now()),
     });
     page(&state, "subscription_form.html", &data)
 }
@@ -144,7 +145,7 @@ async fn submit(
             .map(|(_, v)| v.trim().to_owned())
             .unwrap_or_default()
     };
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let token = field("token");
     let email = field("email").to_ascii_lowercase();
     if !token_valid(&state, &token, now) || !is_valid_email(&email) {

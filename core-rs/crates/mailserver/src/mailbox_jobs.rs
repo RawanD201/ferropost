@@ -8,6 +8,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
+use ferropost_domain::clock;
 use ferropost_domain::mailboxes::{new_maildirsize, quota_alert, quota_alert_mail};
 use ferropost_store::mailboxes as store;
 use tokio::sync::watch;
@@ -50,7 +51,7 @@ pub fn spawn(state: &AppState, shutdown: watch::Receiver<bool>) -> Vec<JoinHandl
             "cleanup",
             |s| {
                 Box::pin(async move {
-                    let now = chrono::Utc::now().timestamp();
+                    let now = clock::now();
                     clean_folders(&s, now).await.map(|_| ())
                 })
             },
@@ -86,7 +87,7 @@ async fn every(
 }
 
 async fn start_up(state: AppState) {
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if let Err(err) = ferropost_store::mail_copies::interrupt_all(&state.store.pg, now).await {
         tracing::warn!(error = %format!("{err:#}"), "interrupted mail copies not marked");
     }
@@ -275,7 +276,7 @@ pub async fn init_quota_files(state: &AppState) -> Result<()> {
         &marker,
         format!(
             "First sync completed at {}",
-            chrono::Utc::now().format("%Y-%m-%d %H:%M:%S")
+            clock::utc(clock::now(), clock::Form::TIME)
         ),
     )?;
     tracing::info!("quota files initialised");

@@ -10,6 +10,7 @@ use std::time::Duration;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use common::*;
+use ferropost_domain::clock;
 use ferropost_domain::maillog::{Delivery, Event};
 use ferropost_domain::tracking::{API_CAMPAIGN_FLOOR, EventKind, TrackingEvent};
 use ferropost_domain::webhooks::{EVENTS, KEEP, signature};
@@ -97,7 +98,7 @@ async fn webhooks() {
     let admin = bearer(&token(1, "access_token", "admin-hooks"));
     let auth = admin.as_str();
     let (receiver, url) = Receiver::start().await;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
 
     // --- Managing ------------------------------------------------------------
     for (body, msg) in [

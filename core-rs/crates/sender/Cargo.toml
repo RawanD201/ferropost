@@ -10,7 +10,6 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 base64.workspace = true
-chrono.workspace = true
 ferropost-domain.workspace = true
 gtmpl = "0.7"
 gtmpl_value = "0.5"

@@ -12,7 +12,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use chrono::{DateTime, Local, NaiveDate, TimeZone};
+use ferropost_domain::clock;
 use tokio::sync::watch;
 
 /// Job name, as `FERROPOST_RUST_JOBS` takes it.
@@ -38,7 +38,7 @@ fn kind(name: &str) -> Option<&'static str> {
         Some("access")
     } else if name.starts_with("error-") {
         Some("error")
-    } else if NaiveDate::parse_from_str(name.trim_end_matches(".log"), "%Y-%m-%d").is_ok() {
+    } else if clock::read_day(name.trim_end_matches(".log")).is_some() {
         Some("date")
     } else {
         None
@@ -136,13 +136,13 @@ fn standard_logs(dir: &Path, today: SystemTime, done: &mut Tidied) {
 }
 
 /// Packs operation-log days older than `before`.
-fn operation_logs(dir: &Path, before: NaiveDate, done: &mut Tidied) {
+fn operation_logs(dir: &Path, before: clock::Day, done: &mut Tidied) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let Ok(day) = NaiveDate::parse_from_str(&name, "%Y-%m-%d") else {
+        let Some(day) = clock::read_day(&name) else {
             continue;
         };
         if day >= before || !entry.path().is_dir() {
@@ -166,21 +166,15 @@ fn operation_logs(dir: &Path, before: NaiveDate, done: &mut Tidied) {
 }
 
 /// One pass over `logs/core` as it is at `now`.
-pub fn tidy(core_logs: &Path, now: DateTime<Local>) -> Tidied {
+pub fn tidy(core_logs: &Path, now: i64) -> Tidied {
     let mut done = Tidied::default();
-    let midnight = now
-        .date_naive()
-        .and_hms_opt(0, 0, 0)
-        .and_then(|t| Local.from_local_datetime(&t).earliest())
-        .map_or(SystemTime::UNIX_EPOCH, SystemTime::from);
+    let midnight = clock::local_midnight(now).unwrap_or(SystemTime::UNIX_EPOCH);
     for dir in [core_logs.to_path_buf(), core_logs.join("out")] {
         standard_logs(&dir, midnight, &mut done);
     }
-    let month_ago = now
-        .date_naive()
-        .checked_sub_months(chrono::Months::new(1))
-        .unwrap_or_else(|| now.date_naive());
-    operation_logs(&core_logs.join("operation_log"), month_ago, &mut done);
+    if let Some(month_ago) = clock::local_day(now).and_then(clock::month_before) {
+        operation_logs(&core_logs.join("operation_log"), month_ago, &mut done);
+    }
     done
 }
 
@@ -193,7 +187,7 @@ pub async fn run(core_logs: PathBuf, mut shutdown: watch::Receiver<bool>) {
         }
         wait = EVERY;
         let dir = core_logs.clone();
-        match tokio::task::spawn_blocking(move || tidy(&dir, Local::now())).await {
+        match tokio::task::spawn_blocking(move || tidy(&dir, clock::now())).await {
             Ok(done) if done != Tidied::default() => tracing::info!(
                 compressed = done.compressed,
                 removed = done.removed,
@@ -237,10 +231,10 @@ mod tests {
         let ops = logs.join("operation_log");
         std::fs::create_dir_all(ops.join("2020-01-01")).expect("old day");
         std::fs::write(ops.join("2020-01-01/1.log"), "op\n").expect("write");
-        let recent = Local::now().date_naive().format("%Y-%m-%d").to_string();
+        let recent = clock::local(clock::now(), clock::Form::DAY);
         std::fs::create_dir_all(ops.join(&recent)).expect("today");
 
-        let done = tidy(logs, Local::now());
+        let done = tidy(logs, clock::now());
         assert_eq!(done.removed, 4, "34 access logs: the oldest 4 go");
         assert_eq!(
             done.compressed,
@@ -264,7 +258,7 @@ mod tests {
         .expect("gunzip");
         assert_eq!(text, "old\n");
         assert_eq!(
-            tidy(logs, Local::now()),
+            tidy(logs, clock::now()),
             Tidied::default(),
             "nothing left to do"
         );
@@ -272,7 +266,7 @@ mod tests {
         // Compressed logs count too, or they would pile up forever.
         let next = logs.join("access-tomorrow.log");
         std::fs::write(&next, "new\n").expect("write");
-        assert_eq!(tidy(logs, Local::now()).removed, 1);
+        assert_eq!(tidy(logs, clock::now()).removed, 1);
         assert!(!logs.join("access-20260004.log.gz").exists(), "the oldest");
         assert!(logs.join("access-20260005.log.gz").exists() && next.exists());
         for private in ["out/2026-01-01.log.gz", "operation_log/2020-01-01.tar.gz"] {

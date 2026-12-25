@@ -11,6 +11,7 @@ pub mod webhooks;
 use std::time::Duration;
 
 use ferropost_common::Config;
+use ferropost_domain::clock;
 use ferropost_store::Store;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -82,12 +83,10 @@ async fn aggregate(pg: sqlx::PgPool, mut shutdown: watch::Receiver<bool>) {
             () = tokio::time::sleep(AGGREGATE_EVERY) => {}
             _ = shutdown.changed() => return,
         }
-        if let Err(err) = ferropost_store::ses::apply(&pg, chrono::Utc::now().timestamp()).await {
+        if let Err(err) = ferropost_store::ses::apply(&pg, clock::now()).await {
             tracing::warn!(error = %format!("{err:#}"), "reports of Amazon SES not applied");
         }
-        match ferropost_store::maillog::aggregate_local(&pg, chrono::Utc::now().timestamp_millis())
-            .await
-        {
+        match ferropost_store::maillog::aggregate_local(&pg, clock::now_millis()).await {
             Ok(0) => {}
             Ok(added) => tracing::debug!(added, "local deliveries aggregated"),
             Err(err) => tracing::warn!(error = %format!("{err:#}"), "maillog aggregation failed"),

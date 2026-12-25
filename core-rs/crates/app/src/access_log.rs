@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode, Version};
-use chrono::{DateTime, Local};
+use ferropost_domain::clock;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc;
 
@@ -52,9 +52,9 @@ impl AccessLog {
 
     pub fn record(&self, entry: &AccessEntry, status: StatusCode, elapsed: Duration) {
         let Some(tx) = &self.tx else { return };
-        let now = Local::now();
+        let now = clock::now_millis();
         let line = Line {
-            file_date: now.format("%Y%m%d").to_string(),
+            file_date: clock::local_millis(now, clock::Form::DAY_DIGITS),
             text: format_line(now, entry, status, elapsed),
         };
         if tx.try_send(line).is_err() {
@@ -65,14 +65,14 @@ impl AccessLog {
 
 /// `<time> <status> "<method> <scheme> <host> <uri> <proto>" <secs>, <ip>, "<referer>", "<ua>"`
 pub fn format_line(
-    now: DateTime<Local>,
+    now_millis: i64,
     e: &AccessEntry,
     status: StatusCode,
     elapsed: Duration,
 ) -> String {
     format!(
         "{} {} \"{} {} {} {} {}\" {:.3}, {}, \"{}\", \"{}\"\n",
-        now.format("%Y-%m-%d %H:%M:%S%.3f"),
+        clock::local_millis(now_millis, clock::Form::TIME_MILLIS),
         status.as_u16(),
         e.method,
         e.scheme,
@@ -195,7 +195,6 @@ async fn write_lines(dir: PathBuf, mut rx: mpsc::Receiver<Line>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
     fn entry(user_agent: &str) -> AccessEntry {
         AccessEntry {
@@ -210,11 +209,8 @@ mod tests {
         }
     }
 
-    fn now() -> DateTime<Local> {
-        Local
-            .with_ymd_and_hms(2026, 11, 15, 10, 0, 0)
-            .single()
-            .expect("time")
+    fn now() -> i64 {
+        clock::from_local((2026, 11, 15), (10, 0, 0)).expect("time")
     }
 
     #[test]
@@ -249,9 +245,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let log = AccessLog::start(dir.path().to_path_buf());
         log.record(&entry("ua"), StatusCode::NOT_FOUND, Duration::ZERO);
-        let path = dir
-            .path()
-            .join(format!("access-{}.log", Local::now().format("%Y%m%d")));
+        let path = dir.path().join(format!(
+            "access-{}.log",
+            clock::local(clock::now(), clock::Form::DAY_DIGITS)
+        ));
         for _ in 0..50 {
             if tokio::fs::metadata(&path).await.is_ok_and(|m| m.len() > 0) {
                 break;

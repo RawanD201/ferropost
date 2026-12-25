@@ -13,6 +13,7 @@ use axum::http::header::{COOKIE, HOST, LOCATION, REFERER, SET_COOKIE, USER_AGENT
 use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use ferropost_domain::clock;
 use ferropost_domain::web;
 use hmac::{Hmac, KeyInit, Mac};
 use ipnet::IpNet;
@@ -301,7 +302,7 @@ pub fn derive_entrance_key(secret: &str) -> [u8; 32] {
 }
 
 fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    clock::now()
 }
 
 fn entrance_mac(key: &[u8; 32], safe_path: &str, expires: i64) -> HmacSha256 {

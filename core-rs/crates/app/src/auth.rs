@@ -8,6 +8,7 @@ use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
 use axum::middleware::Next;
 use axum::response::Response;
+use ferropost_domain::clock;
 use ferropost_domain::rbac::ADMIN_ROLE;
 use hmac::{Hmac, KeyInit, Mac};
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
@@ -138,7 +139,7 @@ impl JwtVerifier {
     /// A new API token for `account_id`, valid for `days` (0: no expiry) or
     /// until the next one is issued.
     pub fn issue_api_token(&self, account_id: i64, username: &str, days: u32) -> String {
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         let mut claims = serde_json::json!({
             "accountId": account_id,
             "username": username,
@@ -176,7 +177,7 @@ impl JwtVerifier {
         roles: &[String],
         sid: &str,
     ) -> TokenPair {
-        let now = chrono::Utc::now().timestamp();
+        let now = clock::now();
         let sign = |sub: &'static str, ttl: i64, roles: Option<&[String]>| {
             let claims = Issued {
                 account_id,
@@ -327,13 +328,7 @@ pub async fn require_auth(
             .extensions()
             .get::<crate::conn::ConnInfo>()
             .is_some_and(|c| c.tls);
-        crate::rspamd::renewal(
-            &state,
-            req.headers(),
-            &claims,
-            tls,
-            chrono::Utc::now().timestamp(),
-        )
+        crate::rspamd::renewal(&state, req.headers(), &claims, tls, clock::now())
     } else {
         None
     };
@@ -398,7 +393,7 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn now() -> i64 {
-        chrono::Utc::now().timestamp()
+        clock::now()
     }
 
     #[test]

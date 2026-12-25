@@ -16,6 +16,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Router};
 use base64::Engine;
 use ferropost_domain::audit::LogType;
+use ferropost_domain::clock;
 use ferropost_domain::two_step as rules;
 use ferropost_store::rbac::{self, LoginAccount};
 use ferropost_store::{tokens, two_step as store};
@@ -93,7 +94,7 @@ async fn code_right(state: &AppState, account_id: i64, code: &str) -> Result<boo
         return Ok(false);
     };
     let code = rules::cleaned(code);
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if let Some(step) = rules::matching_step(&row.secret, &code, now, row.last_step) {
         return Ok(store::use_step(pg, account_id, step).await?);
     }
@@ -322,7 +323,7 @@ async fn setup(
     confirm_password(&state, &lang, &attempts, &account, body.password).await?;
     attempts.passed().await?;
     let secret = rules::base32(&rand::random::<[u8; rules::SECRET_BYTES]>());
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     if !store::begin(&state.store.pg, account.account_id, &secret, now).await? {
         return Err(ApiError::Conflict(state.i18n.tr(
             &lang,
@@ -376,7 +377,7 @@ async fn enable(
         .filter(|t| !t.enabled)
         .ok_or_else(wrong)?;
     let code = rules::cleaned(&body.code.unwrap_or_default());
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let step = rules::matching_step(&row.secret, &code, now, row.last_step).ok_or_else(wrong)?;
     let recovery_codes: Vec<String> = (0..rules::RECOVERY_CODES)
         .map(|_| rules::recovery_code(&rand::random()))

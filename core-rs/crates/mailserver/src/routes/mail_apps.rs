@@ -12,6 +12,7 @@ use axum::http::StatusCode;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE, LOCATION};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use ferropost_domain::clock;
 use ferropost_domain::contacts::is_valid_email;
 use ferropost_domain::mail_apps::{self as rules, Servers};
 use serde::Deserialize;
@@ -144,7 +145,7 @@ async fn outlook(State(state): State<AppState>, body: Bytes) -> Result<Response,
         (Some(address), Some((domain, host))) => {
             rules::outlook(&servers(&state, domain, host), address)
         }
-        _ => rules::outlook_refusal(&chrono::Utc::now().format("%H:%M:%S").to_string()),
+        _ => rules::outlook_refusal(&clock::utc(clock::now(), clock::Form::CLOCK)),
     };
     Ok(([(CONTENT_TYPE, XML)], answer).into_response())
 }

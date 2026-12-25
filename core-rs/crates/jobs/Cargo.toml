@@ -9,7 +9,6 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-chrono.workspace = true
 flate2.workspace = true
 ferropost-common.workspace = true
 ferropost-domain.workspace = true

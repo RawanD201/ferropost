@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use axum::Router;
 use axum::extract::State;
 use axum::routing::get;
-use chrono::NaiveDate;
 use ferropost_common::tail::newest_lines;
 use ferropost_domain::audit::{LogEntry, LogType};
+use ferropost_domain::clock;
 use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_store::audit::LogFilter;
 use serde::Deserialize;
@@ -58,7 +58,7 @@ async fn list(
     let start_time = q.start_time.filter(|t| *t > 0);
     let mut end_time = q.end_time.filter(|t| *t > 0);
     if start_time.is_some() && end_time.is_none() {
-        end_time = Some(chrono::Utc::now().timestamp());
+        end_time = Some(clock::now());
     }
     let filter = LogFilter {
         keyword: q.keyword,
@@ -133,10 +133,7 @@ async fn output_list(
         )
     };
 
-    let (Ok(start), Ok(end)) = (
-        NaiveDate::parse_from_str(start, "%Y-%m-%d"),
-        NaiveDate::parse_from_str(end, "%Y-%m-%d"),
-    ) else {
+    let (Some(start), Some(end)) = (clock::read_day(start), clock::read_day(end)) else {
         return Err(not_found());
     };
     if end < start {
@@ -188,16 +185,16 @@ fn output_dir(state: &AppState) -> PathBuf {
 /// `YYYY-MM-DD.log` files in `dir` accepted by `keep`, newest first.
 /// Listing the directory (rather than probing each day) keeps wide date
 /// ranges cheap.
-fn log_files(dir: &Path, keep: impl Fn(NaiveDate) -> bool) -> Vec<PathBuf> {
+fn log_files(dir: &Path, keep: impl Fn(clock::Day) -> bool) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut files: Vec<(NaiveDate, PathBuf)> = entries
+    let mut files: Vec<(clock::Day, PathBuf)> = entries
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|e| {
             let name = e.file_name().into_string().ok()?;
-            let date = NaiveDate::parse_from_str(name.strip_suffix(".log")?, "%Y-%m-%d").ok()?;
+            let date = clock::read_day(name.strip_suffix(".log")?)?;
             keep(date).then(|| (date, e.path()))
         })
         .collect();
@@ -231,7 +228,7 @@ mod tests {
             names(log_files(dir.path(), |_| true)),
             ["2026-11-15.log", "2026-11-14.log", "2026-11-13.log"]
         );
-        let from = NaiveDate::from_ymd_opt(2026, 11, 14).expect("date");
+        let from = clock::read_day("2026-11-14").expect("date");
         assert_eq!(
             names(log_files(dir.path(), |d| d >= from)),
             ["2026-11-15.log", "2026-11-14.log"]

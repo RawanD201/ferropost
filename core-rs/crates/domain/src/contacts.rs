@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
 
+use crate::clock;
 use regex::Regex;
 
 /// Parses a pasted list of addresses: split on new lines, commas and
@@ -383,21 +384,21 @@ pub struct Contact {
     pub tags: Vec<ContactTag>,
 }
 
+/// Seconds.
+const DAY: i64 = 86_400;
+
 /// Start of a "last active" window offered by the console (`days` is 7,
 /// 30, 90, 180 or 365), as Unix time. Months are calendar months, clamped
 /// at month end (Mar 31 − 1 month is the last day of February).
 pub fn active_window_start(now: i64, days: i64) -> Option<i64> {
-    use chrono::{DateTime, Months, TimeDelta};
-    let now = DateTime::from_timestamp(now, 0)?;
-    let start = match days {
-        7 => now.checked_sub_signed(TimeDelta::days(7)),
-        30 => now.checked_sub_months(Months::new(1)),
-        90 => now.checked_sub_months(Months::new(3)),
-        180 => now.checked_sub_months(Months::new(6)),
-        365 => now.checked_sub_months(Months::new(12)),
+    match days {
+        7 => Some(now - 7 * DAY),
+        30 => clock::months_before(now, 1),
+        90 => clock::months_before(now, 3),
+        180 => clock::months_before(now, 6),
+        365 => clock::months_before(now, 12),
         _ => None,
-    }?;
-    Some(start.timestamp())
+    }
 }
 
 /// Bucket size of the subscriber trend chart.
@@ -438,24 +439,18 @@ pub struct TrendWindow {
 /// days; anything else → monthly buckets over the last 11 months plus this
 /// one.
 pub fn trend_window(now: i64, interval: i64) -> TrendWindow {
-    use chrono::{DateTime, Months, TimeDelta};
-    let now_dt = DateTime::from_timestamp(now, 0).unwrap_or_default();
-    let day_start = |t: i64| t - t.rem_euclid(86_400);
-    let end = day_start(now) + 86_399;
+    let day_start = |t: i64| t - t.rem_euclid(DAY);
     let (granularity, start) = match interval {
-        7 | 30 | 90 | 180 => (
-            Granularity::Daily,
-            now_dt.checked_sub_signed(TimeDelta::days(interval)),
-        ),
+        7 | 30 | 90 | 180 => (Granularity::Daily, now - interval * DAY),
         _ => (
             Granularity::Monthly,
-            now_dt.checked_sub_months(Months::new(11)),
+            clock::months_before(now, 11).unwrap_or(now),
         ),
     };
     TrendWindow {
         granularity,
-        start: day_start(start.map_or(now, |s| s.timestamp())),
-        end,
+        start: day_start(start),
+        end: day_start(now) + DAY - 1,
     }
 }
 
@@ -469,52 +464,23 @@ pub struct TrendPoint {
 /// Months are walked by calendar month, so February is not skipped when the
 /// window starts on the 29th to 31st.
 pub fn fill_trend(window: &TrendWindow, counts: &[(String, i64)]) -> Vec<TrendPoint> {
-    use chrono::{DateTime, Datelike, Months, NaiveDate, TimeDelta};
-    let count_of = |label: &str| {
-        counts
-            .iter()
-            .find(|(l, _)| l == label)
-            .map_or(0, |(_, c)| *c)
+    let labels: Vec<String> = match window.granularity {
+        Granularity::Daily => (window.start..=window.end)
+            .step_by(DAY as usize)
+            .map(|day| clock::utc(day, clock::Form::DAY))
+            .collect(),
+        Granularity::Monthly => clock::months_between(window.start, window.end),
     };
-    let (Some(start), Some(end)) = (
-        DateTime::from_timestamp(window.start, 0).map(|d| d.date_naive()),
-        DateTime::from_timestamp(window.end, 0).map(|d| d.date_naive()),
-    ) else {
-        return Vec::new();
-    };
-
-    let mut points = Vec::new();
-    match window.granularity {
-        Granularity::Daily => {
-            let mut day = start;
-            while day <= end {
-                let label = day.format("%Y-%m-%d").to_string();
-                points.push(TrendPoint {
-                    count: count_of(&label),
-                    date: label,
-                });
-                day += TimeDelta::days(1);
-            }
-        }
-        Granularity::Monthly => {
-            let first = |d: NaiveDate| NaiveDate::from_ymd_opt(d.year(), d.month(), 1);
-            let (Some(mut month), Some(last)) = (first(start), first(end)) else {
-                return points;
-            };
-            while month <= last {
-                let label = month.format("%Y-%m").to_string();
-                points.push(TrendPoint {
-                    count: count_of(&label),
-                    date: label,
-                });
-                let Some(next) = month.checked_add_months(Months::new(1)) else {
-                    break;
-                };
-                month = next;
-            }
-        }
-    }
-    points
+    labels
+        .into_iter()
+        .map(|date| TrendPoint {
+            count: counts
+                .iter()
+                .find(|(label, _)| *label == date)
+                .map_or(0, |(_, count)| *count),
+            date,
+        })
+        .collect()
 }
 
 #[cfg(test)]

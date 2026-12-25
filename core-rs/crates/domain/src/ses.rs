@@ -4,6 +4,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::clock;
 use crate::contacts::is_valid_email;
 
 /// A message of an SNS topic, as posted to an HTTPS subscriber.
@@ -148,8 +149,8 @@ pub fn report(message: &str) -> Option<Report> {
         .collect::<Vec<_>>();
     let sent_millis = value["mail"]["timestamp"]
         .as_str()
-        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-        .map_or(0, |t| t.timestamp_millis());
+        .and_then(clock::read_rfc3339_millis)
+        .unwrap_or(0);
     (!recipients.is_empty()).then(|| Report {
         kind,
         ses_id: text(&value["mail"]["messageId"]),

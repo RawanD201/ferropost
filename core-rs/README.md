@@ -22,7 +22,7 @@ entrance (SafePath), and writes the fail2ban access log.
 
 | Crate | Purpose |
 |---|---|
-| `crates/domain` | Types and pure rules (RBAC path mapping, paging, web paths, mail naming). No IO. |
+| `crates/domain` | Types and pure rules (RBAC path mapping, paging, web paths, mail naming), and `clock`: the time now and every form of a date. No IO. |
 | `crates/common` | `Config`, the shared `.env` reader, i18n (`../core/languages`). |
 | `crates/store` | Postgres (sqlx) and Redis (fred) queries, and the schema migrations. |
 | `crates/app` | The HTTP layer every route crate shares: app state, edge, JWT auth, RBAC, response envelope, request parsing, audit log, the proxy to rspamd, access to Docker, Postfix, maildirs and DNS. |
