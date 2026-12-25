@@ -228,6 +228,63 @@ async fn suppliers() {
     let models = data(&app, auth, "models", json!({"supplierName": "OpenAI"})).await;
     assert_eq!(models[1]["capability"], json!(["llm", "vision"]));
     assert_eq!(models[1]["max_tokens"], 4096);
+    data(
+        &app,
+        auth,
+        "set_model_capability",
+        json!({"supplierName": "OpenAI", "modelId": "gpt-mini", "capability": ["Tools"]}),
+    )
+    .await;
+    data(
+        &app,
+        auth,
+        "set_model_status",
+        json!({"supplierName": "OpenAI", "modelId": "gpt-test", "status": false}),
+    )
+    .await;
+    let models = data(&app, auth, "models", json!({"supplierName": "OpenAI"})).await;
+    assert_eq!(models[1]["capability"], json!(["tools"]));
+    assert_eq!(
+        (&models[0]["status"], &models[1]["status"]),
+        (&json!(false), &json!(true)),
+        "only this model is off"
+    );
+    for (path, body, code) in [
+        (
+            "set_model_capability",
+            json!({"supplierName": "OpenAI", "modelId": "gpt-mini", "capability": ["No capability"]}),
+            412,
+        ),
+        (
+            "set_model_capability",
+            json!({"supplierName": "OpenAI", "modelId": "gpt-none", "capability": ["llm"]}),
+            404,
+        ),
+        (
+            "set_model_status",
+            json!({"supplierName": "OpenAI", "modelId": "gpt-test"}),
+            412,
+        ),
+        (
+            "set_model_status",
+            json!({"supplierName": "OpenAI", "modelId": "gpt-none", "status": true}),
+            404,
+        ),
+        (
+            "set_model_status",
+            json!({"supplierName": "../OpenAI", "modelId": "gpt-test", "status": true}),
+            412,
+        ),
+    ] {
+        let r = post(
+            &app,
+            &format!("/api/askai/supplier/{path}"),
+            auth,
+            body.clone(),
+        )
+        .await;
+        assert_eq!(r.body["code"], code, "{path} {body}: {}", r.body);
+    }
 
     let r = post(
         &app,

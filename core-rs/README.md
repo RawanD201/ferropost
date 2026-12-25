@@ -84,5 +84,6 @@ migration must never change.
 4. Work that repeats is a job: a `spawn` guarded by `config.runs_job`.
 5. Add unit tests for the rules and an integration test file in
    `crates/api/tests/` (shared harness in `tests/common/`, one test per
-   file), and run `python3 core-rs/api-docs.py`.
+   file), and run `python3 core-rs/api-docs.py`. Its check on GitHub also
+   fails when no test calls a route.
 

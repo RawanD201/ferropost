@@ -695,6 +695,65 @@ async fn campaigns() {
     )
     .await;
     assert_eq!(r.body["code"], 412, "{}", r.body);
+
+    // The same list as a file. The reason is the other server's text.
+    sqlx::query(
+        "UPDATE mailstat_send_mails SET description = '=1+1, \"Empfänger\"'
+          WHERE postfix_message_id = 'P2'",
+    )
+    .execute(pg)
+    .await
+    .expect("reason");
+    let export = format!("/api/batch_mail/tracking/export_recipients?task_id={first}");
+    let r = call(&app, &export, &[("authorization", auth)], false).await;
+    assert_eq!(
+        r.headers["content-disposition"],
+        format!("attachment; filename=campaign_{first}_all.csv").as_str()
+    );
+    let csv = r.body.as_str().expect("a file, not JSON").to_owned();
+    let mut lines = csv.lines();
+    assert_eq!(
+        lines.next(),
+        Some("email,result,sent,opened,opens,clicked,clicks,reason")
+    );
+    let ann_line = lines.next().unwrap_or_default();
+    assert!(ann_line.starts_with("a@x.test,delivered,20"), "{csv}");
+    assert!(ann_line.ends_with(",1,"), "{csv}");
+    let bob_line = lines.next().unwrap_or_default();
+    assert!(
+        bob_line.starts_with("b@x.test,bounced,20")
+            && bob_line.ends_with(",,0,,0,\"'=1+1, \"\"Empfänger\"\"\""),
+        "{csv}"
+    );
+    assert_eq!(lines.next(), None);
+    let filtered = format!("{export}&result=bounced&keyword=B@");
+    let r = call(&app, &filtered, &[("authorization", auth)], false).await;
+    assert_eq!(
+        r.body.as_str().map(|csv| csv.lines().count()),
+        Some(2),
+        "{}",
+        r.body
+    );
+    for (uri, code) in [
+        (format!("{export}&result=odd"), 412),
+        ("/api/batch_mail/tracking/export_recipients".to_owned(), 412),
+        (
+            "/api/batch_mail/tracking/export_recipients?task_id=9999".to_owned(),
+            404,
+        ),
+    ] {
+        let r = call(&app, &uri, &[("authorization", auth)], false).await;
+        assert_eq!(r.body["code"], code, "{uri}: {}", r.body);
+    }
+    // Addresses are personal data: not for everyone who can sign in.
+    let other = bearer(&token(2, "access_token", "viewer-export"));
+    for headers in [vec![], vec![("authorization", other.as_str())]] {
+        let r = call(&app, &export, &headers, false).await;
+        assert!(r.body.is_object(), "{}", r.body);
+        assert_ne!(r.body["code"], 0);
+        assert!(!r.body.to_string().contains("x.test"));
+    }
+
     let r = call(
         &app,
         &format!("/api/batch_mail/tracking/mail_provider?task_id={first}&status=-1"),

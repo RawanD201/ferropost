@@ -2,7 +2,8 @@
 """Writes crates/api/src/docs/openapi.json from the routes' source.
 
     python3 core-rs/api-docs.py           write it
-    python3 core-rs/api-docs.py --check   fail if it is out of date (CI)
+    python3 core-rs/api-docs.py --check   fail if it is out of date, or if no
+                                          API test calls a route (CI)
 
 Reads every `.route("/api/...", method(handler))`, the handler's doc comment
 and the struct it takes as query (`ApiQuery`, `Query`) or body (`ApiBody`,
@@ -229,11 +230,31 @@ def operation(text, handler, method, known):
     return entry
 
 
+def untested(urls):
+    """The routes that no file in crates/api/tests names: in full, or as
+    `/api/tags/{` and `"name` where a helper puts the address together."""
+    tests = [path.read_text() for path in (ROOT / "crates/api/tests").glob("*.rs")]
+    missing = []
+    for url in urls:
+        # What comes before `{token}` and the like
+        fixed = url.split("{")[0]
+        full = re.compile(re.escape(fixed) + (r"" if fixed != url else r"(?![\w/-])"))
+        folder, _, name = fixed.rpartition("/")
+        if not any(full.search(test) or name and folder + "/{" in test and f'"{name}' in test
+                   for test in tests):
+            missing.append(url)
+    return missing
+
+
 if __name__ == "__main__":
-    text = json.dumps(generate(), indent=1, ensure_ascii=False) + "\n"
+    docs = generate()
+    text = json.dumps(docs, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != text:
             sys.exit("openapi.json is out of date: run python3 core-rs/api-docs.py")
+        missing = untested(docs["paths"])
+        if missing:
+            sys.exit("no test in crates/api/tests calls:\n  " + "\n  ".join(missing))
     else:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(text)

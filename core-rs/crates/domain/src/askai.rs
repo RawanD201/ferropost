@@ -380,7 +380,7 @@ pub fn project_urls(domain: &str, urls: &[String]) -> Result<Vec<String>, String
         if url.is_empty() {
             continue;
         }
-        let url = if url.to_ascii_lowercase().starts_with("http") {
+        let url = if url.contains("://") {
             url.to_owned()
         } else {
             format!("http://{url}")
@@ -461,6 +461,11 @@ mod project_tests {
             .expect("urls"),
             ["http://ex.test/about", "https://ex.test"]
         );
+        assert_eq!(
+            project_urls("ex.test", &["httpbin.test".to_owned()]).expect("urls"),
+            ["http://httpbin.test"]
+        );
+        assert!(project_urls("ex.test", &["ftp://ex.test".to_owned()]).is_err());
         let four: Vec<String> = (0..4).map(|i| format!("https://{i}.test")).collect();
         assert_eq!(
             project_urls("ex.test", &four),

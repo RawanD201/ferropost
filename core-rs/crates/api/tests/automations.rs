@@ -373,6 +373,42 @@ async fn automatic_series() {
         "news@example.test is not a mailbox this server can send from"
     );
 
+    // --- The list, newest first ----------------------------------------------
+    for (query, total, want) in [
+        ("", 2, vec!["Buyers", "Welcome"]),
+        ("?keyword=buy", 1, vec!["Buyers"]),
+        ("?keyword=%25", 0, vec![]),
+        ("?page=2&page_size=1", 2, vec!["Welcome"]),
+    ] {
+        let path = format!("/api/automation/list{query}");
+        let r = call(&app, &path, &[("authorization", &auth)], false).await;
+        let names: Vec<_> = r.body["data"]["list"]
+            .as_array()
+            .expect("list")
+            .iter()
+            .filter_map(|t| t["name"].as_str())
+            .collect();
+        assert_eq!(names, want, "{query}: {}", r.body);
+        assert_eq!(r.body["data"]["total"], total, "{query}");
+    }
+    let r = call(
+        &app,
+        "/api/automation/list?keyword=buy",
+        &[("authorization", &auth)],
+        false,
+    )
+    .await;
+    let t = &r.body["data"]["list"][0];
+    assert_eq!(
+        (
+            &t["starts_on"],
+            &t["tag_id"],
+            &t["step_count"],
+            &t["active"]
+        ),
+        (&json!("tagged"), &json!(70), &json!(1), &json!(true))
+    );
+
     // --- The end -----------------------------------------------------------
     let r = post(
         &app,

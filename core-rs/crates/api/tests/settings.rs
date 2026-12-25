@@ -743,6 +743,18 @@ async fn settings() {
     );
     let r = post(&app, "/api/docker_api/restart", auth, json!({})).await;
     assert_eq!(r.body["msg"], "container_id is required");
+    for (query, msg) in [
+        ("", "container_id is required"),
+        ("?container_id=0123456789ab", "Docker is disabled"),
+    ] {
+        let path = format!("/api/docker_api/state{query}");
+        let r = call(&app, &path, &[("authorization", auth)], false).await;
+        assert!(
+            r.body["msg"].as_str().is_some_and(|m| m.contains(msg)),
+            "{query}: {}",
+            r.body
+        );
+    }
     let r = call(
         &app,
         "/api/docker_api/list",
@@ -751,14 +763,16 @@ async fn settings() {
     )
     .await;
     assert_eq!(r.body["code"], 403, "admins only");
-    let r = call(
-        &app,
-        "/api/file/read?file_path=/etc/passwd",
-        &[("authorization", auth)],
-        false,
-    )
-    .await;
-    assert_eq!(r.body["code"], 501);
+    for path in ["/api/file/read", "/api/file/download"] {
+        let r = call(
+            &app,
+            &format!("{path}?file_path=/etc/passwd"),
+            &[("authorization", auth)],
+            false,
+        )
+        .await;
+        assert_eq!(r.body["code"], 501, "{path}");
+    }
 
     // --- The safe entrance applies at once -------------------------------------------
     assert_eq!(

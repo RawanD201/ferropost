@@ -426,6 +426,36 @@ async fn mail_services() {
     )
     .await;
     assert_eq!(r["msg"], "delete postfix queue mails success");
+    // One wrong ID, and Postfix is not asked for the others either.
+    for (ids, msg) in [
+        (json!(["ALL"]), "invalid queue ID: ALL"),
+        (json!(["4AB12C", "-f"]), "invalid queue ID: -f"),
+        (
+            json!(["4AB12C; reboot"]),
+            "invalid queue ID: 4AB12C; reboot",
+        ),
+        (json!([]), "queue_ids required"),
+        (
+            json!(["4AB12C", "4AB12C"]),
+            "flush postfix queue mails by id success",
+        ),
+    ] {
+        let r = send_json(
+            &app,
+            auth,
+            "/api/postfix_queue/flush_by_id",
+            json!({"queue_ids": ids}),
+        )
+        .await;
+        assert_eq!(r["msg"], msg);
+    }
+    let logged: Vec<String> = sqlx::query_scalar(
+        "SELECT log FROM bm_operation_logs WHERE log LIKE 'Flush postfix queue mail [%'",
+    )
+    .fetch_all(pg)
+    .await
+    .expect("log");
+    assert_eq!(logged, ["Flush postfix queue mail [4AB12C] successfully"]);
     let r = send_json(
         &app,
         auth,
@@ -436,6 +466,23 @@ async fn mail_services() {
     assert_eq!(r["msg"], "no deferred mail found for sender domain");
     let r = send_json(&app, auth, "/api/postfix_queue/flush", json!({})).await;
     assert_eq!(r["msg"], "flush all postfix queue success");
+    // Deletes everybody's waiting mail: for admins, and written down.
+    let viewer = bearer(&token(2, "access_token", "viewer-mail-services"));
+    let r = send_json(&app, &viewer, "/api/postfix_queue/delete", json!({})).await;
+    assert_eq!(r["code"], 403, "{r}");
+    let deleted = "SELECT COUNT(*) FROM bm_operation_logs
+                    WHERE log = 'Delete all deferred queue mail successfully'";
+    for (want, msg) in [(0_i64, ""), (1, "delete all deferred queue mail success")] {
+        if !msg.is_empty() {
+            let r = send_json(&app, auth, "/api/postfix_queue/delete", json!({})).await;
+            assert_eq!(r["msg"], msg);
+        }
+        let logged: i64 = sqlx::query_scalar(deleted)
+            .fetch_one(pg)
+            .await
+            .expect("log");
+        assert_eq!(logged, want);
+    }
 
     let r = get(&app, auth, "/api/postfix_queue/get_config").await;
     assert_eq!(
