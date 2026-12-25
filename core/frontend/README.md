@@ -37,6 +37,24 @@ Preview the production build locally:
 pnpm preview
 ```
 
+## Tests
+
+A test stands next to the file it tests. To test a page, open the real console
+with `src/test/console.ts` and use it as a person would; only the server's
+answers are made up:
+
+```ts
+const requests = serve({ 'POST /login': refuse(400, 'Invalid username or password') })
+await openConsole('/login')
+await type('Username', 'admin')
+await press('Sign in')
+expect(shown()).toContain('Invalid username or password')
+```
+
+A request without an answer fails, and `requests` holds what was sent. End each
+test with `afterEach(closeConsole)`. `views/login/index.test.ts` is a good
+example.
+
 ## Design
 
 The console looks like a sorting office: an iron-dark sidebar, pale sheets with

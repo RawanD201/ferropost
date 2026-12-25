@@ -83,7 +83,12 @@ watch(show, () => Object.assign(form, empty))
 
 const handleSave = async () => {
 	if (!canSave.value) return
-	await changeOwnPassword({ password: form.current, new_password: form.next })
+	try {
+		await changeOwnPassword({ password: form.current, new_password: form.next })
+	} catch {
+		// The request showed why; the form stays open for another try
+		return
+	}
 	show.value = false
 	userStore.resetLoginInfo()
 	router.push('/login')

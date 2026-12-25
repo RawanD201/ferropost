@@ -8,7 +8,7 @@ import loadingBar from '@/config/loadingBar'
 // Route white list
 const whitePathList = ['/login']
 
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async to => {
 	loadingBar.start()
 
 	clearPendingRequests()
@@ -24,41 +24,25 @@ router.beforeEach(async (to, from, next) => {
 	await setLanguage(globalStore.lang)
 
 	// A path without a page
-	if (!to.matched.length) {
-		next()
-		return
-	}
+	if (!to.matched.length) return true
 
 	const userStore = useUserStore()
+	const isPublic = whitePathList.includes(to.path)
 
-	// User is logged in
-	if (userStore.isLogin) {
-		// If the visited route is in the white list, jump to the home page
-		if (whitePathList.includes(to.path)) {
-			next('/')
-			return
-		}
-		if (!userStore.account) {
-			// Without an answer the page still opens; the server refuses what it must
-			await userStore.loadAccount().catch(() => {})
-			// The session had ended
-			if (!userStore.isLogin) {
-				next('/login')
-				return
-			}
-		}
-		const pages = userStore.account?.pages || ['/']
-		if (canOpen(pages, to.path)) {
-			next()
-		} else {
-			next(nearestPage(pages, to.path))
-		}
-	} else if (whitePathList.includes(to.path)) {
-		// If the visited route is in the white list, go directly
-		next()
-	} else {
-		next('/login')
+	if (!userStore.isLogin) return isPublic || '/login'
+
+	// Signed in already: there is nothing to do on the sign-in page
+	if (isPublic) return '/'
+
+	if (!userStore.account) {
+		// Without an answer the page still opens; the server refuses what it must
+		await userStore.loadAccount().catch(() => {})
+		// The session had ended
+		if (!userStore.isLogin) return '/login'
 	}
+
+	const pages = userStore.account?.pages || ['/']
+	return canOpen(pages, to.path) || nearestPage(pages, to.path)
 })
 
 router.afterEach(() => {

@@ -1,33 +1,65 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import vueJsx from '@vitejs/plugin-vue-jsx'
 import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { resolve } from 'path'
 
+const here = import.meta.dirname
+
 export default defineConfig({
-  plugins: [
-    vue(),
-    AutoImport({
-      imports: ['vue', 'vue-router', 'vue-i18n'],
-    }),
-  ],
-  define: {
-    'import.meta.env.API_URL_PREFIX': JSON.stringify('/api'),
-  },
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-      '@images': resolve(__dirname, 'src/assets/images'),
-    },
-  },
-  test: {
-    globals: true,
-    environment: 'happy-dom',
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    setupFiles: [resolve(__dirname, 'src/test-setup.ts')],
-    coverage: {
-      provider: 'v8',
-      include: ['src/**/*.{ts,tsx,vue}'],
-      exclude: ['src/**/*.d.ts', 'src/**/*.test.ts'],
-    },
-  },
+	plugins: [
+		{
+			name: 'route-modules',
+			enforce: 'pre',
+			// The router collects its pages with a function only the bundler has
+			transform: (code, id) =>
+				id.endsWith('/src/router/router.ts')
+					? code.replace(
+							"import.meta.webpackContext('./modules',",
+							`((files, { regExp }) =>
+								Object.assign(path => files[path.replace('./', './modules/')], {
+									keys: () =>
+										Object.keys(files)
+											.map(path => path.replace('./modules/', './'))
+											.filter(path => regExp.test(path)),
+								}))(import.meta.glob(['./modules/*.ts', '!./modules/*.test.ts'], { eager: true }),`
+						)
+					: undefined,
+		},
+		vue(),
+		vueJsx(),
+		AutoImport({
+			dts: false,
+			imports: ['vue', 'vue-router', 'vue-i18n'],
+		}),
+		Components({
+			dts: false,
+			dirs: ['src/components/**/*'],
+			extensions: ['vue', 'tsx'],
+			resolvers: [NaiveUiResolver()],
+		}),
+	],
+	define: {
+		'import.meta.env.API_URL_PREFIX': JSON.stringify('/api'),
+	},
+	resolve: {
+		alias: {
+			'@': resolve(here, 'src'),
+			'@images': resolve(here, 'src/assets/images'),
+		},
+	},
+	test: {
+		globals: true,
+		environment: 'happy-dom',
+		include: ['src/**/*.{test,spec}.{ts,tsx}'],
+		css: { include: [/styles\/variables\.scss$/] },
+		setupFiles: [resolve(here, 'src/test/setup.ts')],
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.{ts,tsx,vue}'],
+			exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/test/**'],
+		},
+	},
 })

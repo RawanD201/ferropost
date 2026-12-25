@@ -1,6 +1,6 @@
 import { createVNode, render } from 'vue'
 import { render as renderContent } from 'naive-ui/es/_utils'
-import { app } from '@/index'
+import { getAppContext } from '@/config/appContext'
 import type { ConfirmOptions } from './interface'
 
 import Modal from '@/components/ui/bt-modal/index.vue'
@@ -49,7 +49,7 @@ export function confirm(options: ConfirmOptions) {
 		}
 	)
 
-	configNode.appContext = app._context
+	configNode.appContext = getAppContext()
 
 	// Render to Modal
 	render(configNode, container)
