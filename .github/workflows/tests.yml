@@ -1,5 +1,5 @@
-# The Rust and console tests. Run by checks.yml for pull requests, and by
-# images.yml before it publishes the core.
+# The Rust, console and browser tests. Run by checks.yml for pull requests, and
+# by images.yml before it publishes the core.
 name: Tests
 
 on:
@@ -66,3 +66,32 @@ jobs:
           jq -r '"### Covered by the console'"'"'s tests\n\n| | covered | of |\n|---|---|---|",
             (.total | to_entries[] | select(.key != "branchesTrue") | "| \(.key) | \(.value.pct) % | \(.value.total) |")' \
             coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+  # The console in Chrome, with the core and sample data (core/frontend/e2e).
+  browser:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    defaults:
+      run:
+        working-directory: core/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - uses: ./.github/actions/node
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        run: pnpm test:e2e
+      # Pictures of the pages, and what happened before (pnpm exec playwright show-trace)
+      - name: Keep what failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests
+          path: core/frontend/e2e/results
+          if-no-files-found: ignore
+          retention-days: 14
