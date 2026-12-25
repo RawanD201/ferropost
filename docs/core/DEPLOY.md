@@ -16,15 +16,15 @@ of its own code. With local changes to those files, or with
 weekly under the same tags, for security updates in the base images; run it
 by hand with `force` to do so at once.
 
-`Dockerfiles/core/Dockerfile` has three stages:
+`Dockerfiles/core/Dockerfile` has four stages:
 
 - **console:** `pnpm install --frozen-lockfile` and `pnpm build` (Node 26,
   pnpm 12.28.0). Dependencies' install scripts stay off; the list is in
   `core/frontend/pnpm-workspace.yaml`, as pnpm stops an install on scripts
   nobody decided on.
-- **core:** a static musl `ferropost` (`cargo build --release --locked`). The
-  dependencies are compiled first against empty crates, in their own layer,
-  so a code change recompiles only the workspace.
+- **dependencies:** the packages the core uses, compiled against empty crates,
+  so that a code change recompiles only the workspace.
+- **core:** a static musl `ferropost` (`cargo build --release --locked`).
 - **runtime:** Alpine with supervisord running `ferropost`, fail2ban and
   crond.
 
@@ -50,6 +50,8 @@ folder has to be added to `BACKUP_FOLDERS` there.
 `checks.yml` checks formatting, clippy, the scripts and `docker-compose.yml`
 on pull requests and pushes to `main`. `tests.yml` runs the Rust and console
 tests, for pull requests and before `images.yml` publishes the core.
+The core's packages, compiled, stay in the registry as `core-packages`, one tag
+for each set of versions, so that only the core itself is compiled for a push.
 `mail.yml` runs real mail through the images and `conf/` (`tests/mail/`), for
 pull requests that change one of them and before `images.yml` publishes an
 image.

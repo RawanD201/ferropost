@@ -13,7 +13,7 @@ runs:
       env:
         COMPONENTS: ${{ inputs.components }}
       run: |
-        version=$(sed -n 's/^FROM rust:\(.*\)-alpine AS core$/\1/p' Dockerfiles/core/Dockerfile)
+        version=$(sed -n 's/^FROM rust:\(.*\)-alpine AS dependencies$/\1/p' Dockerfiles/core/Dockerfile)
         test -n "$version"
         rustup toolchain install "$version" --profile minimal ${COMPONENTS:+--component "$COMPONENTS"}
         rustup default "$version"

@@ -100,25 +100,43 @@ jobs:
       packages: write
     env:
       NAME: ${{ matrix.image.name }}
+      ARCH: ${{ matrix.arch }}
       IMAGE: ghcr.io/rawand201/ferropost/${{ matrix.image.name }}:${{ matrix.image.key }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # The core's packages take five minutes to compile and rarely change. The
+      # layers with them stay in the registry, one tag for each set of versions.
+      # Written again every week, for new base images.
+      - name: Compile the packages, or find them compiled
+        if: matrix.image.name == 'core'
+        env:
+          FORCE: ${{ inputs.force || github.event_name == 'schedule' }}
+        run: |
+          key=$(git ls-tree -r HEAD -- Dockerfiles/core/Dockerfile core-rs | grep -E '\s(.*/)?(Dockerfile|Cargo\.(toml|lock))$' | sha256sum | cut -c1-32)
+          cache="type=registry,ref=$REGISTRY/core-packages:$key-$ARCH"
+          docker buildx create --driver docker-container --use
+          if [ "$FORCE" = true ] || ! docker buildx imagetools inspect "$REGISTRY/core-packages:$key-$ARCH" > /dev/null 2>&1; then
+            docker buildx build --pull -f Dockerfiles/core/Dockerfile --target dependencies \
+              --cache-to "$cache,mode=max,compression=zstd" .
+          fi
+          echo "CACHE=$cache" >> "$GITHUB_ENV"
       - name: Build
         run: |
           context="Dockerfiles/$NAME"
           if [ "$NAME" = core ]; then context=.; fi
-          docker build --pull -f "Dockerfiles/$NAME/Dockerfile" -t "$IMAGE" \
+          docker buildx build --pull --load -f "Dockerfiles/$NAME/Dockerfile" -t "$IMAGE" ${CACHE:+--cache-from "$CACHE"} \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" "$context"
       - name: Look for known weaknesses
         run: bash .github/scan-image.sh "$IMAGE"
       - name: Push
-        env:
-          TOKEN: ${{ github.token }}
         run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # The registry sometimes refuses a push that works a moment later.
           for try in 1 2 3 4 5 6; do
             docker push "$IMAGE" && exit 0

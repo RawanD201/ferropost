@@ -36,18 +36,20 @@ COPY core-rs/crates /crates
 RUN find /crates -type f ! -name Cargo.toml -delete && find /crates -type d -empty -delete
 
 # --- The Rust core --------------------------------------------------------------------------
-FROM rust:1.100-alpine AS core
+# Dependencies first, compiled against empty crates: this stage is reused
+# until Cargo.lock or a manifest changes, so a code change compiles only
+# Ferropost's own crates. images.yml keeps it between its runs.
+FROM rust:1.100-alpine AS dependencies
 RUN apk add --no-cache musl-dev
 WORKDIR /src/core-rs
-# Dependencies first, compiled against empty crates: this layer is reused
-# until Cargo.lock or a manifest changes, so a code change compiles only
-# Ferropost's own crates.
 COPY core-rs/Cargo.toml core-rs/Cargo.lock ./
 COPY --from=manifests /crates crates
 RUN for crate in crates/*/; do mkdir -p "${crate}src" && touch "${crate}src/lib.rs"; done \
     && echo 'fn main() {}' > crates/server/src/main.rs \
     && cargo build --release --locked --bin ferropost \
     && rm -rf crates/*/src
+
+FROM dependencies AS core
 COPY core-rs/crates crates
 # The copied files can be older than the empty crates built above; touch
 # them so that cargo compiles the real ones.
