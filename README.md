@@ -42,7 +42,7 @@ Ferropost sends newsletters, campaigns and transactional mail from your own doma
 - Campaigns sent now or at a set time, with pause, resume, speed control and test mails
 - A spam score for each mail before you send it, with what added points
 - Templates from a drag-and-drop editor, your own HTML, or a chat with an AI model (needs your own provider account)
-- Send API for transactional mail, with a key per application; a call can use a template or bring its own subject and HTML, and attach files
+- Send API for transactional mail, with a key per application; a call can use a template or bring its own subject and HTML, and attach files ([guide](docs/SEND_API.md))
 - Open, click and bounce statistics per campaign and per mailbox provider
 - Webhooks that tell your other systems about opens, clicks, bounces, incoming mail and more ([guide](docs/WEBHOOKS.md))
 - A list of who received, opened, clicked or bounced each campaign, with CSV export
