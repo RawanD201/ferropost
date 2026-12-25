@@ -1,7 +1,8 @@
-# Compares the Rust and console packages with the public lists of known
-# weaknesses: every week, because a package can become a problem without any
-# change here, and when a lock file changes. Exceptions, each with its reason
-# and date: core-rs/deny.toml and core/frontend/pnpm-workspace.yaml.
+# Compares the Rust and console packages, and the images we take from Docker
+# Hub, with the public lists of known weaknesses: every week, because each can
+# become a problem without any change here, and when one of them changes.
+# Exceptions, each with its reason and date: core-rs/deny.toml,
+# core/frontend/pnpm-workspace.yaml and .trivyignore.
 name: Packages
 
 on:
@@ -15,6 +16,9 @@ on:
       - core/frontend/pnpm-lock.yaml
       - core/frontend/pnpm-workspace.yaml
       - .github/workflows/packages.yml
+      - .github/scan-image.sh
+      - .trivyignore
+      - docker-compose.yml
   push:
     branches: [main]
     paths: *files
@@ -60,3 +64,25 @@ jobs:
       - uses: ./.github/actions/node
       - name: Compare with the list of known weaknesses
         run: pnpm audit
+
+  # Those made here are looked at before they are published (images.yml)
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare with the list of known weaknesses
+        run: |
+          failed=0
+          mapfile -t images < <(sed -n 's/^ *image: *//p' docker-compose.yml | grep -v '^ferropost/')
+          for image in "${images[@]}"; do
+            # The newest image of the same line: 17.12-alpine is in 17-alpine
+            case $image in
+              postgres:* | redis:*) newest=$(sed -E 's/\.[0-9]+-/-/' <<< "$image") ;;
+              roundcube/*) newest=$(sed -E 's/\.[0-9]+-/.x-/' <<< "$image") ;;
+              *) echo "Which image is the newest of $image? Add it here." >&2; exit 1 ;;
+            esac
+            bash .github/scan-image.sh "$image" "$newest" || failed=1
+          done
+          exit $failed
