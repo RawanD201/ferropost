@@ -10,7 +10,7 @@
 //!   zone, network, database credentials) are refused, since writing them
 //!   here would apply none of them.
 //! - Changing the admin login applies it to the account at once, and only
-//!   an admin may change it.
+//!   an admin who signed in may change it, not an API token.
 //! - Nothing here restarts the core.
 
 mod access;
@@ -248,8 +248,8 @@ fn checked(
                 .tr(lang, "Parameter validation failed: {}", &[&e]),
         )
     })?;
-    if matches!(key.env, "ADMIN_USERNAME" | "ADMIN_PASSWORD") && !user.is_admin() {
-        return Err(ApiError::Forbidden);
+    if matches!(key.env, "ADMIN_USERNAME" | "ADMIN_PASSWORD") {
+        user.signed_in_admin()?;
     }
     Ok(value)
 }

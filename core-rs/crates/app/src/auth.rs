@@ -224,6 +224,17 @@ impl CurrentUser {
     pub fn is_admin(&self) -> bool {
         self.roles.iter().any(|r| r == ADMIN_ROLE)
     }
+
+    /// Refuses everyone but an administrator who signed in. An API token may
+    /// not change logins or tokens: whoever got hold of it could keep access
+    /// after it was replaced.
+    pub fn signed_in_admin(&self) -> Result<(), ApiError> {
+        if self.is_admin() && !self.api_token {
+            Ok(())
+        } else {
+            Err(ApiError::Forbidden)
+        }
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for CurrentUser {

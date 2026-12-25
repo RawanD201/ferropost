@@ -44,14 +44,6 @@ pub fn signed_in_routes() -> Router<AppState> {
         .route("/api/account/password", post(change_password))
 }
 
-fn administrator(user: &CurrentUser) -> Result<(), ApiError> {
-    if user.is_admin() && !user.api_token {
-        Ok(())
-    } else {
-        Err(ApiError::Forbidden)
-    }
-}
-
 /// The account whose login `.env` holds.
 async fn main_account(state: &AppState) -> Result<Option<i64>, ApiError> {
     let username = state.config.env.get("ADMIN_USERNAME").unwrap_or_default();
@@ -164,7 +156,7 @@ async fn list(
     Lang(lang): Lang,
     user: CurrentUser,
 ) -> Result<ApiResponse<Vec<Listed>>, ApiError> {
-    administrator(&user)?;
+    user.signed_in_admin()?;
     let main = main_account(&state).await?;
     let accounts = store::list(&state.store.pg).await?;
     let list = accounts
@@ -201,7 +193,7 @@ async fn create(
     audit: Audit,
     ApiBody(body): ApiBody<CreateBody>,
 ) -> Result<ApiResponse<()>, ApiError> {
-    administrator(&user)?;
+    user.signed_in_admin()?;
     let invalid = |msg: &str| ApiError::Validation(state.i18n.tr(&lang, msg, &[]));
     let username = rules::normalize("ADMIN_USERNAME", &body.username.unwrap_or_default())
         .map_err(|_| invalid("The username needs 4 to 32 letters, numbers or underscores"))?;
@@ -235,7 +227,7 @@ async fn changeable(
     user: &CurrentUser,
     id: i32,
 ) -> Result<Account, ApiError> {
-    administrator(user)?;
+    user.signed_in_admin()?;
     let account = store::get(&state.store.pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(lang, "The user does not exist", &[])))?;

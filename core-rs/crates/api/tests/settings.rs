@@ -481,6 +481,21 @@ async fn settings() {
     let c = config(&app, auth).await;
     assert_eq!(c["api_doc_swagger"]["api_token_expires"], ends);
 
+    // The token cannot change logins or renew itself: it would outlive itself.
+    let current = c["api_doc_swagger"]["api_token"].as_str().expect("token");
+    for (path, body) in [
+        ("regenerate_api_token", json!({"days": 0})),
+        (
+            "set_system_config_key",
+            json!({"key": "admin_password", "value": "New-pass1"}),
+        ),
+        ("set_system_config", json!({"admin_username": "intruder"})),
+    ] {
+        let path = format!("/api/settings/{path}");
+        let r = post(&app, &path, &bearer(current), body).await;
+        assert_eq!(r.body["code"], 403, "{path}: {}", r.body);
+    }
+
     // How long statistics are kept.
     assert_eq!(c["statistics_days"], 730);
     for (days, code) in [

@@ -152,9 +152,7 @@ async fn regenerate_token(
     audit: Audit,
     ApiBody(body): ApiBody<TokenBody>,
 ) -> Result<ApiResponse<Value>, ApiError> {
-    if !user.is_admin() {
-        return Err(ApiError::Forbidden);
-    }
+    user.signed_in_admin()?;
     let days = match body.days {
         None => crate::auth::API_TOKEN_DAYS,
         Some(days) => u32::try_from(days)

@@ -294,7 +294,8 @@ so mail is never lost or sent twice.
   logins cannot get around the lock of five. An unknown username takes as long to reject as a wrong
   password. A captcha works once.
 - **API token:** only the token issued last works, for a year unless another
-  period is chosen. Only admins regenerate it. Tokens from before that have no
+  period is chosen. Only an admin who signed in makes a new one or changes the
+  admin's login; a token can do neither. Tokens from before that have no
   end; the console says so. It opens no rspamd interface: that needs a login
   session.
 - **rspamd interface:** needs an admin's signed cookie bound to the login
