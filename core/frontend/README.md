@@ -55,6 +55,9 @@ A request without an answer fails, and `requests` holds what was sent. End each
 test with `afterEach(closeConsole)`. `views/login/index.test.ts` is a good
 example.
 
+`pnpm test:coverage` shows how much the tests cover. GitHub refuses less than
+the numbers in `vitest.config.ts`; raise them when you add tests.
+
 ## Design
 
 The console looks like a sorting office: an iron-dark sidebar, pale sheets with

@@ -57,5 +57,12 @@ jobs:
         run: pnpm run lint
       - name: Types
         run: pnpm run typecheck
+      # Fails, too, when they cover less than before (vitest.config.ts).
       - name: Test
-        run: pnpm test
+        run: pnpm test:coverage
+      - name: Show how much the tests cover
+        if: ${{ !cancelled() }}
+        run: |
+          jq -r '"### Covered by the console'"'"'s tests\n\n| | covered | of |\n|---|---|---|",
+            (.total | to_entries[] | select(.key != "branchesTrue") | "| \(.key) | \(.value.pct) % | \(.value.total) |")' \
+            coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"

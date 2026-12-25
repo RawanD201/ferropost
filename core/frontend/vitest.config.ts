@@ -53,6 +53,8 @@ export default defineConfig({
 	test: {
 		globals: true,
 		environment: 'happy-dom',
+		// The first test of a page loads all of it, which takes a busy computer a while
+		testTimeout: 30_000,
 		include: ['src/**/*.{test,spec}.{ts,tsx}'],
 		css: { include: [/styles\/variables\.scss$/] },
 		setupFiles: [resolve(here, 'src/test/setup.ts')],
@@ -60,6 +62,9 @@ export default defineConfig({
 			provider: 'v8',
 			include: ['src/**/*.{ts,tsx,vue}'],
 			exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/test/**'],
+			reporter: ['text-summary', 'json-summary'],
+			// What is reached. Raise them with new tests, never lower them.
+			thresholds: { lines: 17, statements: 16.9, functions: 16.7, branches: 13.7 },
 		},
 	},
 })

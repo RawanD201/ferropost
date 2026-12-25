@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
 import en from './lang/en.json'
 
 type Tree = { [key: string]: string | Tree }
 
-const sources = import.meta.glob<string>('../**/*.{vue,ts,tsx}', {
-	eager: true,
-	query: '?raw',
-	import: 'default',
-})
+// From the disk: files loaded through Vite count as covered by the tests
+const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
+	.filter(file => /\.(vue|tsx?)$/.test(file) && !file.includes('.test.'))
+	.map(file => ({ file, source: readFileSync(`src/${file}`, 'utf8') }))
 
 const find = (key: string) =>
 	key
@@ -31,8 +31,7 @@ const usedKeys = (source: string) => {
 
 describe('texts the console asks for', () => {
 	it('all exist', () => {
-		const files = Object.entries(sources).filter(([file]) => !file.includes('.test.'))
-		const keys = files.flatMap(([file, source]) => usedKeys(source).map(key => ({ file, key })))
+		const keys = sources.flatMap(({ file, source }) => usedKeys(source).map(key => ({ file, key })))
 		expect(keys.length).toBeGreaterThan(1000)
 		expect(keys.filter(({ key }) => typeof find(key) !== 'string')).toEqual([])
 	})
