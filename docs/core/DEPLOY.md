@@ -50,6 +50,9 @@ folder has to be added to `BACKUP_FOLDERS` there.
 `checks.yml` checks formatting, clippy, the scripts and `docker-compose.yml`
 on pull requests and pushes to `main`. `tests.yml` runs the Rust and console
 tests, for pull requests and before `images.yml` publishes the core.
+`mail.yml` runs real mail through the images and `conf/` (`tests/mail/`), for
+pull requests that change one of them and before `images.yml` publishes an
+image.
 
 An older core starts on a database a newer one migrated (`migrate` leaves
 migrations it does not know alone). That is safe while migrations only add

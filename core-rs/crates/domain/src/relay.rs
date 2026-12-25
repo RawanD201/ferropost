@@ -304,9 +304,15 @@ sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_for
     )
 }
 
+/// The line of `main.cf` that gives forwarded mail its return address.
+const FORWARD_LINE: &str = "sender_dependent_default_transport_maps = proxy:pgsql:/etc/postfix/sql/pgsql_forward_transport_maps.cf";
+const MIGRATED: &str = "# Migrated: replaced by automated config block";
+
 /// `main.cf` with the relay maps switched on or off. A block an older
-/// version wrote is replaced.
+/// version wrote is replaced, and [`FORWARD_LINE`] is switched on again where
+/// one took it for a line added by hand.
 pub fn apply_main(content: &str, enabled: bool) -> String {
+    let content = &content.replace(&format!("# {FORWARD_LINE} {MIGRATED}"), FORWARD_LINE);
     let found = match (content.find(MAIN_BEGIN), content.find(MAIN_END)) {
         (Some(b), Some(e)) if b < e => Some((b, e)),
         _ => None,
@@ -338,6 +344,7 @@ pub fn apply_main(content: &str, enabled: bool) -> String {
 /// One-off migration of older installs: comments out
 /// `sender_dependent_default_transport_maps` lines added by hand outside
 /// the managed block, then drops the block so the sync writes it afresh.
+/// The line `main.cf` comes with stays.
 pub fn migrate_main(content: &str) -> String {
     let block = match (content.find(MAIN_BEGIN), content.find(MAIN_END)) {
         (Some(b), Some(e)) if b < e => Some((b, e + MAIN_END.len())),
@@ -349,7 +356,8 @@ pub fn migrate_main(content: &str) -> String {
         let inside = block.is_some_and(|(b, e)| offset >= b && offset <= e);
         let body = line.trim_end_matches(['\n', '\r']);
         let trimmed = body.trim_start();
-        let manual = trimmed.starts_with("sender_dependent_default_transport_maps")
+        let manual = trimmed.trim_end() != FORWARD_LINE
+            && trimmed.starts_with("sender_dependent_default_transport_maps")
             && trimmed.split_once('=').is_some_and(|(k, v)| {
                 k.trim() == "sender_dependent_default_transport_maps"
                     && ["hash:", "pgsql:", "proxy:", "tcp:"]
@@ -357,10 +365,7 @@ pub fn migrate_main(content: &str) -> String {
                         .any(|t| v.trim_start().starts_with(t))
             });
         if manual && !inside {
-            out.push_str(&format!(
-                "# {body} # Migrated: replaced by automated config block{}",
-                &line[body.len()..]
-            ));
+            out.push_str(&format!("# {body} {MIGRATED}{}", &line[body.len()..]));
         } else {
             out.push_str(line);
         }
@@ -831,6 +836,21 @@ mod tests {
             migrate_main(&content),
             "a = 1\n# sender_dependent_default_transport_maps = hash:/etc/postfix/old # Migrated: replaced by automated config block\n#sender_dependent_default_transport_maps = tcp:x\nb = 2\n"
         );
+    }
+
+    /// The `main.cf` of this version, as a new server has it.
+    #[test]
+    fn forwarded_mail_keeps_its_line() {
+        let shipped = include_str!("../../../../conf/postfix/main.cf");
+        let line = format!("\n{FORWARD_LINE}\n");
+        assert!(shipped.contains(&line));
+        assert_eq!(migrate_main(shipped), shipped);
+        assert_eq!(apply_main(shipped, false), shipped);
+        // As the first start of an older version left it.
+        let turned_off = shipped.replace(FORWARD_LINE, &format!("# {FORWARD_LINE} {MIGRATED}"));
+        assert_ne!(turned_off, shipped);
+        assert_eq!(apply_main(&turned_off, false), shipped);
+        assert!(apply_main(&turned_off, true).contains(&line));
     }
 
     #[test]

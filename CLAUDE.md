@@ -63,6 +63,7 @@ core-rs/                # The core (see core-rs/README.md)
 ├── crates/jobs/        # Background jobs that need no app state
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
+tests/mail/             # Trials: real mail through the images and conf/
 Dockerfiles/            # Container definitions
 docs/                   # Guides for users, the threat model, pictures; docs/core/ holds the core's rules, routes, jobs and settings
 .claude/                # Shared Claude Code settings: the hook that gives sub-agents this file
@@ -73,7 +74,7 @@ docs/                   # Guides for users, the threat model, pictures; docs/cor
 - **Backend:** Rust (edition 2024), axum, sqlx, fred, PostgreSQL, Redis
 - **Frontend:** Vue 3, TypeScript, Pinia, Naive UI, Vitest, pnpm
 - **Mail:** Postfix, Dovecot, Rspamd
-- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd; `checks.yml` and `tests.yml` check pull requests, `packages.yml` compares the packages with the lists of known weaknesses) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
+- **Deploy:** Docker Compose; `images.sh` downloads the images GitHub published for the checkout's exact sources (`.github/workflows/images.yml`: core, postfix, dovecot, rspamd; `checks.yml`, `tests.yml` and `mail.yml` check pull requests, `packages.yml` compares the packages with the lists of known weaknesses) or builds them (`Dockerfiles/<name>/Dockerfile`; the core's context is the repository root with the allowlist in `.dockerignore`). A new file or folder the core image copies goes in `.dockerignore` and in `Sources` in `images.sh`
 
 ## Organization Rules
 
@@ -105,6 +106,9 @@ Fix ALL errors before continuing.
 ```bash
 # Frontend
 cd core/frontend && pnpm test
+
+# Mail services, after a change in conf/, docker-compose.yml or a mail image
+python3 tests/mail/run.py
 
 # Rust (unit; e2e needs FERROPOST_TEST_DATABASE_URL/FERROPOST_TEST_REDIS_URL, see CONTRIBUTING.md)
 cd core-rs && cargo test

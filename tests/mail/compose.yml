@@ -1,0 +1,50 @@
+# Laid over docker-compose.yml by run.py: the same services in a network
+# without a way out, no ports on this machine, no Docker for the core, and two
+# servers of other people.
+services:
+  pgsql: &closed
+    ports: !reset []
+    restart: "no"
+  redis: *closed
+  rspamd: *closed
+  dovecot: *closed
+  postfix: *closed
+  webmail: *closed
+  core:
+    <<: *closed
+    volumes:
+      - /dev/null:/var/run/docker.sock:ro
+    environment:
+      - FERROPOST_DOCKER=none
+      - FERROPOST_ACME_DIRECTORY=http://127.0.0.1:9/
+      - FERROPOST_SERVER_IP=192.0.2.1
+
+  # Receives what the server sends, and shows it to the trials.
+  other:
+    image: python:3.15-alpine
+    command: ["python", "-u", "/other_server.py"]
+    volumes:
+      - ${TRIAL_FILES}/other_server.py:/other_server.py:ro
+    networks:
+      ferropost-network:
+        aliases:
+          - other.test
+
+  # Where people had their mail before.
+  old:
+    image: ferropost/dovecot:local
+    pull_policy: never
+    entrypoint: ["sh", "-c", "useradd -r -u 150 -g mail vmail; install -d -o vmail -g mail /mail && exec dovecot -F"]
+    volumes:
+      - ${TRIAL_FILES}/old_server.conf:/etc/dovecot/dovecot.conf:ro
+      - ./ssl:/tls:ro
+    networks:
+      ferropost-network:
+        aliases:
+          - old.test
+
+networks:
+  ferropost-network:
+    internal: true
+    driver_opts: !reset {}
+    ipam: !reset {}

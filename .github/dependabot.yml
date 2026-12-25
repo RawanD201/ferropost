@@ -45,7 +45,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker-compose
-    directory: /
+    directories: ["/", "/tests/mail"]
     schedule:
       interval: weekly
       day: monday

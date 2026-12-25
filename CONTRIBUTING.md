@@ -60,6 +60,18 @@ pnpm test
 
 Follow the [design rules](core/frontend/README.md#design). Every new text goes into all seven languages; a test fails when one is missing.
 
+## The mail services
+
+After a change in `conf/`, `docker-compose.yml` or a mail image, run real mail through all of them. It takes about a minute, needs Linux and Docker, and nothing can leave its network:
+
+```bash
+cd ferropost
+bash images.sh get
+python3 tests/mail/run.py
+```
+
+One file only: `python3 tests/mail/run.py test_forwarding`. With `--keep` the servers stay up, to look around in them. A new trial goes into the file of its subject in `tests/mail/`; [trial.py](tests/mail/trial.py) has the steps they share.
+
 ## Sending a pull request
 
 1. Run the checks above and add tests next to the code you change.

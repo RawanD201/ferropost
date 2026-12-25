@@ -1,0 +1,53 @@
+# Runs real mail through the images and conf/ (tests/mail/): receiving, sending,
+# forwarding, automatic replies, webmail, blocking with Fail2ban. For pull
+# requests that change one of them, and before images.yml publishes an image.
+name: Mail
+
+on:
+  pull_request:
+    paths:
+      - conf/**
+      - Dockerfiles/**
+      - docker-compose.yml
+      - tests/mail/**
+      - .github/workflows/mail.yml
+  workflow_call:
+    inputs:
+      images:
+        description: 'The images this run built: [{"name": "core", "key": "<tag>"}, ...]'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mail-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io/rawand201/ferropost
+
+jobs:
+  mail:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Those of this run are not published yet. The others are, or are built here.
+      - name: Get the images
+        env:
+          IMAGES: ${{ inputs.images || '[]' }}
+        run: |
+          for name in $(bash images.sh names); do
+            key=$(jq -r --arg name "$name" '.[] | select(.name == $name).key' <<< "$IMAGES")
+            if [ -n "$key" ]; then
+              docker pull --quiet "$REGISTRY/$name:$key-amd64"
+              docker tag "$REGISTRY/$name:$key-amd64" "ferropost/$name:local"
+            else
+              bash images.sh get "$name"
+            fi
+          done
+      - name: Try them
+        run: python3 tests/mail/run.py

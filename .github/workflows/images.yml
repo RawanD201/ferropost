@@ -1,8 +1,8 @@
 # Publishes the images servers download (images.sh): the core and the mail
 # services, for amd64 and arm64, each tagged with a hash of the sources it is
 # made from. The core is only published when the Rust and console tests
-# (tests.yml) pass, and no image with a serious weakness that has a fix
-# (scan-image.sh).
+# (tests.yml) pass, no image when real mail does not get through (mail.yml), and
+# no image with a serious weakness that has a fix (scan-image.sh).
 # Every week all are rebuilt under the same tags, for Debian's and Alpine's
 # security updates.
 name: Images
@@ -39,10 +39,12 @@ jobs:
       # [{"name": "core", "key": "<tag>"}, ...]: the images to build.
       images: ${{ steps.keys.outputs.images }}
       core: ${{ steps.keys.outputs.core }}
+      mail: ${{ steps.mail.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Compute the tags and see which are published
         id: keys
         env:
@@ -65,6 +67,18 @@ jobs:
           done
           echo "images=$images" >> "$GITHUB_OUTPUT"
           echo "core=$core" >> "$GITHUB_OUTPUT"
+      - name: See whether the mail services changed
+        id: mail
+        env:
+          IMAGES: ${{ steps.keys.outputs.images }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Without a commit before, diff fails, and the trials run.
+          if [ "$IMAGES" = '[]' ] && git diff --quiet "$BEFORE" HEAD -- conf docker-compose.yml tests/mail; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
   test:
     needs: keys
@@ -112,10 +126,17 @@ jobs:
           done
           exit 1
 
+  mail:
+    needs: [keys, build]
+    if: ${{ !cancelled() && needs.keys.outputs.mail == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    uses: ./.github/workflows/mail.yml
+    with:
+      images: ${{ needs.keys.outputs.images }}
+
   # The tags servers ask for appear only here, after the tests.
   publish:
-    needs: [keys, test, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    needs: [keys, test, build, mail]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.mail.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-24.04
     permissions:
       packages: write
