@@ -165,6 +165,8 @@ The data is kept in the folder you cloned, so do not delete it after the install
 
 No setup can guarantee that mail reaches the inbox. That is up to the receiving servers.
 
+If something does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
 ## Configuration
 
 Most settings are in the console under *Settings*. The settings of the installation are in `.env`, in the folder you cloned:
