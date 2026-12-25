@@ -40,6 +40,7 @@
 </template>
 
 <script lang="tsx" setup>
+onMounted(() => { throw new Error('A page that does not open') })
 import { DataTableColumns, NButton } from 'naive-ui'
 import { useBrowserLocation } from '@vueuse/core'
 import { confirm, formatTime } from '@/utils'
