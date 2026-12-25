@@ -529,17 +529,17 @@ const getParams = () => {
 const handleSubmit = async () => {
 	try {
 		await formRef.value?.validate()
+		if (!isEdit.value) {
+			await addTask(getParams())
+		} else {
+			await updateTask({
+				task_id: taskId.value,
+				...getParams(),
+			})
+		}
 	} catch {
-		// The form shows what is missing
+		// The form shows what is missing, a message what the server refused
 		return
-	}
-	if (!isEdit.value) {
-		await addTask(getParams())
-	} else {
-		await updateTask({
-			task_id: taskId.value,
-			...getParams(),
-		})
 	}
 	leave()
 }

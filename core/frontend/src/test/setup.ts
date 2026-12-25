@@ -17,3 +17,35 @@ Object.defineProperty(globalThis, 'localStorage', {
   writable: true,
   configurable: true,
 })
+
+// Nothing has a size here, and long lists draw only what fits: everything
+// that asks for its size is as large as a screen
+globalThis.ResizeObserver = class implements ResizeObserver {
+  private seen = new Set<Element>()
+
+  constructor(private readonly tell: ConstructorParameters<typeof ResizeObserver>[0]) {}
+
+  observe(target: Element) {
+    this.seen.add(target)
+    queueMicrotask(() => {
+      if (!this.seen.has(target)) return
+      const contentRect = new DOMRect(0, 0, 1280, 800)
+      const size = [{ inlineSize: 1280, blockSize: 800 }]
+      this.tell(
+        [{ target, contentRect, borderBoxSize: size, contentBoxSize: size, devicePixelContentBoxSize: size }],
+        this
+      )
+    })
+  }
+
+  unobserve(target: Element) {
+    this.seen.delete(target)
+  }
+
+  disconnect() {
+    this.seen.clear()
+  }
+}
+
+// What fits does not scroll
+Object.defineProperty(Element.prototype, 'scrollTop', { get: () => 0, set: () => {}, configurable: true })

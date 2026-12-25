@@ -1,15 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+	chooseEntry,
 	closeConsole,
 	openConsole,
 	press,
+	pressIn,
 	refuse,
+	row,
+	sent,
 	serve,
-	settle,
 	shown,
 	signIn,
+	tick,
 	type,
-	type Request,
 } from '@/test/console'
 import type { User } from './types/base'
 
@@ -42,36 +45,6 @@ const openUsers = async (answers: Record<string, unknown> = {}) => {
 	return requests
 }
 
-const row = (username: string) =>
-	[...document.querySelectorAll<HTMLElement>('tbody tr')].find(el => el.textContent?.includes(username))!
-
-const pressIn = async (username: string, label: string) => {
-	const button = [...row(username).querySelectorAll('button')].find(
-		el => el.textContent?.trim() === label || el.getAttribute('aria-label') === label
-	)
-	button!.click()
-	await settle()
-}
-
-const choose = async (label: string) => {
-	const item = [...document.querySelectorAll<HTMLElement>('.n-dropdown-option-body')].find(
-		el => el.textContent?.trim() === label
-	)
-	item!.click()
-	await settle()
-}
-
-const chooseRole = async (label: string) => {
-	const radio = [...document.querySelectorAll<HTMLElement>('.n-radio')].find(el =>
-		el.textContent?.trim().startsWith(label)
-	)
-	radio!.querySelector('input')!.click()
-	await settle()
-}
-
-const sent = (requests: Request[], route: string) =>
-	requests.filter(request => request.route === route).map(request => request.body)
-
 afterEach(closeConsole)
 
 describe('users', () => {
@@ -96,7 +69,7 @@ describe('users', () => {
 		await press('Add user')
 		await type('Username', 'helper')
 		await type('Password', 'long-enough')
-		await chooseRole('Mail server')
+		await tick('Mail server')
 		await press('Save')
 		expect(sent(requests, 'POST /account/create')).toEqual([
 			{ username: 'helper', password: 'long-enough', role: 'mail_server' },
@@ -128,7 +101,7 @@ describe('users', () => {
 	it('changes the role and keeps the password', async () => {
 		const requests = await openUsers({ 'POST /account/update': null })
 		await pressIn('writer', 'Edit')
-		await chooseRole('Viewer')
+		await tick('Viewer')
 		await press('Save')
 		expect(sent(requests, 'POST /account/update')).toEqual([
 			{ id: 3, role: 'viewer', active: true, password: '' },
@@ -147,7 +120,7 @@ describe('users', () => {
 	it('turns off the second step for somebody who lost their phone', async () => {
 		const requests = await openUsers({ 'POST /account/two_step_off': null })
 		await pressIn('writer', 'More')
-		await choose('Turn off two-step sign-in')
+		await chooseEntry('Turn off two-step sign-in')
 		expect(shown()).toContain('Turn it off for "writer"?')
 		await press('Confirm')
 		expect(sent(requests, 'POST /account/two_step_off')).toEqual([{ id: 3 }])

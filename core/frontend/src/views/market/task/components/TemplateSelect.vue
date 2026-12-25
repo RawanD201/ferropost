@@ -42,6 +42,8 @@ const getList = async () => {
 	try {
 		loading.value = true
 		const res = await getTemplateAll()
+		// A campaign that arrived just now has its template already
+		await nextTick()
 		if (isArray<Template>(res)) {
 			templates.value = res
 			if (!templateId.value && res.length > 0) {
