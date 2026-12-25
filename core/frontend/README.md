@@ -58,6 +58,29 @@ example.
 `pnpm test:coverage` shows how much the tests cover. GitHub refuses less than
 the numbers in `vitest.config.ts`; raise them when you add tests.
 
+### In a browser
+
+`pnpm test:e2e` builds the core and the console, starts them with sample data
+and uses them in Google Chrome. It needs Rust, Docker and Chrome, and takes
+about a minute after the builds. The tests are in `e2e/`:
+
+- `pages.test.ts` opens every page of the router. A new page goes into
+  `pages.ts` with a text that is on it only when it works.
+- The others follow whole tasks, such as a campaign from the form to the
+  unsubscribe link in the mail that arrived.
+- A test also fails on an error in the browser, a request that is refused, or
+  one to another server. If that is what the test is about, add it to
+  `expected`.
+- Nothing leaves the computer. `e2e/server/outside.ts` stands in for DNS, other
+  mail servers, Cloudflare and webhooks.
+
+`pnpm exec playwright test campaign` runs one file, once both are built. Pictures and
+traces of what failed are in `e2e/results/tests/`, the core's log is
+`e2e/results/core.log`.
+
+`pnpm e2e:server` only starts the console with the sample data, to look at it:
+it prints the address and the account.
+
 ## Design
 
 The console looks like a sorting office: an iron-dark sidebar, pale sheets with

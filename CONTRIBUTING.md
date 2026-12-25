@@ -54,6 +54,7 @@ pnpm install
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:e2e   # in Chrome, with the core and sample data; needs Docker
 ```
 
 `pnpm dev` starts the console on your computer. It needs a running core: set its address as `SERVER_ADDRESS=https://host:port` in `core/frontend/.env.local`.

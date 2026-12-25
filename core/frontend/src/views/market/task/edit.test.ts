@@ -28,13 +28,17 @@ const everything = {
 	'GET /batch_mail/task/list': { total: 0, list: [] },
 	'GET /domains/all': [
 		{ domain: 'empty.test', default: 0 },
+		{ domain: 'new.test', default: 0 },
 		{ domain: 'shop.test', default: 1 },
 		{ domain: 'other.test', default: 0 },
 	],
 	'GET /mailbox/list': {
 		total: 4,
 		list: [
+			mailbox('abuse@new.test', 'abuse'),
 			mailbox('info@other.test', 'Other'),
+			mailbox('abuse@shop.test', 'abuse'),
+			mailbox('admin@shop.test', 'admin'),
 			mailbox('news@shop.test', 'The Shop'),
 			mailbox('sales@shop.test', 'Sales'),
 			mailbox('old@shop.test', 'Old', 0),
@@ -68,7 +72,8 @@ const openForm = async (answers: Record<string, unknown> = {}, query = '') => {
 	return requests
 }
 
-const created = (requests: Parameters<typeof sent>[0]) => sent(requests, 'POST /batch_mail/task/create')
+const created = (requests: Parameters<typeof sent>[0]) =>
+	sent(requests, 'POST /batch_mail/task/create')
 
 const fillIn = async () => {
 	await type('Subject', 'Sale')
@@ -183,6 +188,14 @@ describe('a new campaign', () => {
 		expect(created(requests)[0]).toMatchObject({ addresser: 'info@other.test', full_name: 'Other' })
 	})
 
+	it('comes from a technical mailbox only when the domain has no other', async () => {
+		const requests = await openForm()
+		await fillIn()
+		await pick('From', 'new.test')
+		await press('Send campaign')
+		expect(created(requests)[0]).toMatchObject({ addresser: 'abuse@new.test' })
+	})
+
 	it('keeps to the speed that was chosen', async () => {
 		const requests = await openForm()
 		await fillIn()
@@ -249,7 +262,8 @@ describe('a new campaign', () => {
 	it('switches its options', async () => {
 		const requests = await openForm()
 		await fillIn()
-		for (const option of ['Unsubscribe link', 'Track opens', 'Track clicks', 'IP warmup']) await tick(option)
+		for (const option of ['Unsubscribe link', 'Track opens', 'Track clicks', 'IP warmup'])
+			await tick(option)
 		await press('Send campaign')
 		expect(created(requests)[0]).toMatchObject({
 			unsubscribe: 0,

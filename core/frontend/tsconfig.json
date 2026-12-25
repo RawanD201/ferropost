@@ -29,5 +29,5 @@
 		}
 	},
 	"files": ["types/components.d.ts"],
-	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "types/*.d.ts"]
+	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "types/*.d.ts", "e2e/**/*.ts", "playwright.config.ts"]
 }

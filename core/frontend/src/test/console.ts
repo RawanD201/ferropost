@@ -55,7 +55,12 @@ export const serve = (answers: Record<string, Answer>) => {
 		const route = `${(config.method || 'get').toUpperCase()} ${url}`
 		const body = typeof config.data === 'string' ? JSON.parse(config.data) : (config.data ?? {})
 		const params = config.params ?? {}
-		requests.push({ route, body, params, authorization: String(config.headers.Authorization ?? '') })
+		requests.push({
+			route,
+			body,
+			params,
+			authorization: String(config.headers.Authorization ?? ''),
+		})
 		if (!(route in all)) throw new Error(`The test has no answer to ${route}`)
 		const given = all[route]
 		const answer = typeof given === 'function' ? given(body, params) : given
@@ -63,7 +68,7 @@ export const serve = (answers: Record<string, Answer>) => {
 			answer instanceof Refusal
 				? { success: false, code: answer.code, msg: answer.msg, data: null }
 				: // A copy, as a page may change what it was given
-						{ success: true, code: 0, msg: 'Success', data: structuredClone(answer) }
+					{ success: true, code: 0, msg: 'Success', data: structuredClone(answer) }
 		return { data, status: 200, statusText: 'OK', headers: {}, config }
 	}
 	return requests
@@ -87,7 +92,9 @@ export const signIn = () => {
 	useUserStore(pinia).setLoginInfo({ token: 'access', refresh_token: 'refresh', ttl: 3600 })
 }
 
-const visible = <T extends Element>(selector: string) => [...document.body.querySelectorAll<T>(selector)]
+const visible = <T extends Element>(selector: string) => [
+	...document.body.querySelectorAll<T>(selector),
+]
 
 /** For what comes a moment later: a busy computer takes long */
 export const patience = { timeout: 20_000 }
@@ -99,7 +106,10 @@ export const openConsole = async (path: string) => {
 		app = mount(App, {
 			attachTo: document.body,
 			// A dialog is gone only when its transition says so
-			global: { plugins: [i18n, pinia, router], stubs: { transition: false, 'transition-group': false } },
+			global: {
+				plugins: [i18n, pinia, router],
+				stubs: { transition: false, 'transition-group': false },
+			},
 		})
 		setAppContext(app.vm.$.appContext)
 	}
@@ -107,13 +117,16 @@ export const openConsole = async (path: string) => {
 	await settle()
 }
 
+/** An empty page: what stood there before is gone, and nothing asks the server */
+router.addRoute({ path: '/closed', component: { render: () => null } })
+
 /** Leaves the page as it would be for somebody new; for `afterEach` */
 export const closeConsole = async () => {
+	serve({ 'GET /account/me': { username: 'writer', role: 'admin', pages: ['/'] } })
+	// Without an account only the sign-in page opens
+	signIn()
+	await router.push('/closed')
 	useUserStore(pinia).resetLoginInfo()
-	serve({})
-	const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {})
-	await router.push('/no-page')
-	quiet.mockRestore()
 	Message.clear()
 	for (const close of visible<HTMLElement>('.n-dialog .n-base-close')) close.click()
 	await settle()
@@ -170,7 +183,9 @@ export const select = async (...texts: string[]) => {
 
 /** Chooses an entry of the open menu, such as that of a "More" button */
 export const chooseEntry = async (label: string) => {
-	const entry = visible<HTMLElement>('.n-dropdown-option-body').find(el => el.textContent?.trim() === label)
+	const entry = visible<HTMLElement>('.n-dropdown-option-body').find(
+		el => el.textContent?.trim() === label
+	)
 	if (!entry) throw new Error(`No entry "${label}" in the menu`)
 	entry.click()
 	await settle()

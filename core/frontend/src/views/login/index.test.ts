@@ -57,6 +57,15 @@ describe('password', () => {
 		expect(account?.authorization).toBe('Bearer access')
 	})
 
+	it('opens the first page for an address without one', async () => {
+		serve({ ...pages, 'POST /login': tokens })
+		await openConsole('/no/such/page')
+		expect(path()).toBe('/login')
+		await enter('admin', 'secret-1')
+		await openConsole('/no/such/page')
+		expect(path()).toBe('/overview')
+	})
+
 	it('asks for name and password before the server is asked', async () => {
 		const requests = serve(pages)
 		await openConsole('/login')

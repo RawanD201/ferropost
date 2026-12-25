@@ -4,7 +4,7 @@
 //! come from the shared `.env` file. Settings of the core itself use
 //! `FERROPOST_*` process environment variables so they never clash with it.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -66,6 +66,9 @@ pub struct Config {
     /// The root certificate of a private ACME server, PEM
     /// (`FERROPOST_ACME_CA`); without it public roots are trusted.
     pub acme_ca: Option<PathBuf>,
+    /// The DNS server to ask instead of the system's
+    /// (`FERROPOST_DNS_SERVER`, `<address>:<port>`).
+    pub dns_server: Option<SocketAddr>,
     /// Cloudflare's API (`FERROPOST_CLOUDFLARE_API`).
     pub cloudflare_api: String,
     /// Time zone of dashboard charts (`TZ`, as docker-compose sets it).
@@ -234,6 +237,10 @@ impl Config {
             acme_directory: var("FERROPOST_ACME_DIRECTORY")
                 .unwrap_or_else(|| "https://acme-v02.api.letsencrypt.org/directory".to_owned()),
             acme_ca: var("FERROPOST_ACME_CA").map(PathBuf::from),
+            dns_server: var("FERROPOST_DNS_SERVER")
+                .map(|server| server.trim().parse())
+                .transpose()
+                .context("invalid FERROPOST_DNS_SERVER, expected <address>:<port>")?,
             cloudflare_api: var("FERROPOST_CLOUDFLARE_API")
                 .unwrap_or_else(|| "https://api.cloudflare.com/client/v4".to_owned()),
             rspamd_url: var("FERROPOST_RSPAMD_URL").unwrap_or_else(|| {
@@ -363,6 +370,7 @@ mod tests {
             ("FERROPOST_HTTP_PORT", "8080"),
             ("FERROPOST_TRUSTED_PROXIES", "10.0.0.0/8, 192.168.1.1"),
             ("FERROPOST_RUST_JOBS", "maillog, other"),
+            ("FERROPOST_DNS_SERVER", "[::1]:5353"),
         ]);
         let cfg = Config::from_sources(
             PathBuf::from("/x"),
@@ -374,6 +382,7 @@ mod tests {
         assert_eq!(cfg.http_port, 8080);
         assert_eq!(cfg.https_port, 8443);
         assert_eq!(cfg.trusted_proxies.len(), 2);
+        assert_eq!(cfg.dns_server.map(|server| server.port()), Some(5353));
         assert!(cfg.runs_job("maillog") && cfg.runs_job("other") && !cfg.runs_job("x"));
         let all = Config::from_sources(PathBuf::from("/x"), env(&[]), |k| match k {
             "FERROPOST_RUST_JOBS" => Some("all".to_owned()),

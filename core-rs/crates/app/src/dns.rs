@@ -1,15 +1,29 @@
 //! DNS lookups.
 
-use std::sync::LazyLock;
+use std::net::SocketAddr;
+use std::sync::{LazyLock, OnceLock};
 
 use hickory_resolver::TokioResolver;
-use hickory_resolver::config::{GOOGLE, NameServerConfig, ResolverConfig, ResolverOpts};
+use hickory_resolver::config::{
+    ConnectionConfig, GOOGLE, NameServerConfig, ResolverConfig, ResolverOpts,
+};
 use hickory_resolver::lookup::Lookup;
 use hickory_resolver::net::NetError;
 use hickory_resolver::net::runtime::TokioRuntimeProvider;
 use hickory_resolver::proto::rr::{RData, RecordType};
 
+static SERVER: OnceLock<SocketAddr> = OnceLock::new();
+
+/// Asks `server` from now on, not the system's (`FERROPOST_DNS_SERVER`).
+/// Has no effect after the first lookup.
+pub fn use_server(server: SocketAddr) {
+    let _ = SERVER.set(server);
+}
+
 static RESOLVER: LazyLock<TokioResolver> = LazyLock::new(|| {
+    if let Some(server) = SERVER.get() {
+        return only(*server).expect("a resolver without TLS always builds");
+    }
     TokioResolver::builder_tokio()
         .and_then(|builder| builder.build())
         .or_else(|_| {
@@ -21,6 +35,19 @@ static RESOLVER: LazyLock<TokioResolver> = LazyLock::new(|| {
         })
         .expect("a resolver without TLS always builds")
 });
+
+fn only(server: SocketAddr) -> Result<TokioResolver, NetError> {
+    let connections = [ConnectionConfig::udp(), ConnectionConfig::tcp()].map(|mut connection| {
+        connection.port = server.port();
+        connection
+    });
+    let server = NameServerConfig::new(server.ip(), true, connections.into());
+    TokioResolver::builder_with_config(
+        ResolverConfig::from_parts(None, Vec::new(), vec![server]),
+        TokioRuntimeProvider::default(),
+    )
+    .build()
+}
 
 /// The answers `read` accepts; an answer may also hold the CNAMEs on the way.
 fn records<T>(found: &Lookup, read: impl Fn(&RData) -> Option<T>) -> Vec<T> {

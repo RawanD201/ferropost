@@ -49,11 +49,16 @@ const senderOptions = computed(() => {
 		}))
 })
 
+/** What every domain has for its technical mail; readers would wonder about it */
+const TECHNICAL = /^(abuse|admin|postmaster)@/
+
 const handleUpdateDomain = async () => {
 	await nextTick()
-	if (senderOptions.value.length > 0) {
-		sender.value = senderOptions.value[0].value
-		handleUpdateSender(sender.value, senderOptions.value[0])
+	const first =
+		senderOptions.value.find(option => !TECHNICAL.test(option.value)) || senderOptions.value[0]
+	if (first) {
+		sender.value = first.value
+		handleUpdateSender(first.value, first)
 	} else {
 		sender.value = null
 		name.value = ''

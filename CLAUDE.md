@@ -107,6 +107,9 @@ Fix ALL errors before continuing.
 # Frontend
 cd core/frontend && pnpm test
 
+# Console in a browser, with the core and sample data; a new page goes into e2e/pages.ts
+cd core/frontend && pnpm test:e2e
+
 # Mail services, after a change in conf/, docker-compose.yml or a mail image
 python3 tests/mail/run.py
 

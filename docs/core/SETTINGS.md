@@ -27,6 +27,7 @@ without a restart. Settings of the core itself use `FERROPOST_*` process variabl
 | `FERROPOST_DOVECOT_CONTAINER` | `ferropost-dovecot` | Container where `doveadm` runs (`none` disables) |
 | `FERROPOST_ACME_DIRECTORY` | Let's Encrypt | ACME directory certificates come from (e.g. its staging directory) |
 | `FERROPOST_ACME_CA` | public roots | Root certificate (PEM file) of a private ACME server |
+| `FERROPOST_DNS_SERVER` | the system's | DNS server to ask, as `<address>:<port>` (tests use a stand-in) |
 | `FERROPOST_CLOUDFLARE_API` | Cloudflare's | Address of Cloudflare's API (tests use a stand-in) |
 | `FERROPOST_RSPAMD_URL` | `http://rspamd:11334` (container) / `http://127.0.0.1:21334` | rspamd's controller, behind `/rspamd/` |
 | `FERROPOST_RSPAMD_CONTAINER` | `ferropost-rspamd` | Reloaded when DKIM keys or signing change (`none` disables) |

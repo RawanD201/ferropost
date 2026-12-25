@@ -106,6 +106,9 @@ async fn run(config: Config) -> Result<()> {
         "starting ferropost"
     );
 
+    if let Some(server) = config.dns_server {
+        ferropost_api::dns::use_server(server);
+    }
     let store = Store::connect(&config).await?;
     ferropost_store::migrate(&store.pg).await?;
     let certs = Arc::new(tls::CertStore::new(

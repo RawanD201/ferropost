@@ -1,3 +1,4 @@
+import { icons as lucide } from '@iconify-json/lucide'
 import { defineConfig } from 'unocss'
 import presetWind3 from '@unocss/preset-wind3'
 import presetIcons from '@unocss/preset-icons'
@@ -11,6 +12,8 @@ export default defineConfig({
 		presetWind3({ preflight: false }),
 		presetIcons({
 			prefix: 'i-',
+			// Given here: the plugin does not look for them when it runs inside VS Code
+			collections: { lucide: () => lucide },
 			extraProperties: {
 				display: 'inline-flex',
 			},

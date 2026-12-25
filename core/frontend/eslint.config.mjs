@@ -12,7 +12,7 @@ const autoImport = JSON.parse(readFileSync('./.eslintrc-auto-import.json', 'utf8
 export default [
 	// Ignore vendored/generated files
 	{
-		ignores: ['coverage/**', 'dist/**'],
+		ignores: ['coverage/**', 'dist/**', 'e2e/results/**'],
 	},
 	// Basic JavaScript rules
 	{
@@ -74,6 +74,14 @@ export default [
 			'@typescript-eslint/no-unused-vars': 'warn', // Warn on unused variables
 			'@typescript-eslint/no-explicit-any': 'off', // Allow any type
 			'@typescript-eslint/no-unsafe-function-type': 'off', // Allow unsafe function types
+		},
+	},
+	// The browser tests run in Node.js; Playwright reads what a fixture needs from its first parameter
+	{
+		files: ['e2e/**/*.ts'],
+		rules: {
+			'no-console': 'off',
+			'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
 		},
 	},
 	// Prettier configuration (must be last)

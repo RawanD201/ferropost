@@ -137,14 +137,10 @@ const getActions = (row: Task): RowAction[] => {
 		label: t(paused ? 'market.task.actions.send' : 'market.task.actions.pause'),
 		onClick: () => handleSetStatus(row),
 	}
-	if (!paused) return [status, analytics, detail, ...common]
-	return [
-		status,
-		{ key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) },
-		analytics,
-		detail,
-		...common,
-	]
+	const edit = { key: 'edit', label: t('common.actions.edit'), onClick: () => handleEdit(row) }
+	if (row.task_process === TaskProcess.Sending) return [status, analytics, detail, ...common]
+	// One that waits for its time has nothing to pause yet
+	return [...(paused ? [status] : []), edit, analytics, detail, ...common]
 }
 
 // This column only takes space when there is something to show in it

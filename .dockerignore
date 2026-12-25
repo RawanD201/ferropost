@@ -18,6 +18,7 @@
 # Built or installed locally; the image makes its own.
 core/frontend/node_modules
 core/frontend/dist
+core/frontend/e2e/results
 # Local overrides and deploy settings that a checkout from git does not have.
 core/frontend/**/*.local
 core/frontend/deploy.js

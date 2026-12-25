@@ -19,3 +19,6 @@ yarn.lock
 
 # Written by the unit tests
 /auto-imports.d.ts
+
+# Written by the browser tests: pictures and traces of what failed, the core's log
+/e2e/results/

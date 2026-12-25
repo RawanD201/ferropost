@@ -24,7 +24,7 @@ router.beforeEach(async to => {
 	await setLanguage(globalStore.lang)
 
 	// A path without a page
-	if (!to.matched.length) return true
+	if (!to.matched.length) return '/'
 
 	const userStore = useUserStore()
 	const isPublic = whitePathList.includes(to.path)
