@@ -28,6 +28,18 @@ pub struct Relay {
     pub skip_tls_verify: bool,
 }
 
+impl Relay {
+    /// Whether Postfix signs in to the relay.
+    pub fn logs_in(&self) -> bool {
+        logs_in(&self.auth_user, &self.auth_method)
+    }
+}
+
+/// Whether Postfix signs in to a relay with this user name and method.
+pub fn logs_in(user: &str, method: &str) -> bool {
+    !user.is_empty() && !method.eq_ignore_ascii_case("NONE")
+}
+
 /// Name older installs gave relays created without a name of their own.
 pub const GENERIC_NAME: &str = "Custom SMTP Relay";
 /// Postfix keeps service names short (they become socket paths).
@@ -136,9 +148,40 @@ pub fn implicit_tls(port: u16) -> bool {
     matches!(port, 465 | 2465)
 }
 
-/// The transports block of `master.cf`, one service per relay. Port 25 uses
-/// TLS when the relay offers it: without TLS the relay password would go out
-/// in clear.
+/// How the connection to a relay is encrypted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encryption {
+    /// With a certificate that is valid for the relay's host name.
+    Checked,
+    /// With any certificate.
+    Required,
+    /// When the server offers it, with any certificate.
+    Offered,
+}
+
+/// The encryption for a relay. A password only goes to a server that proves
+/// its name, unless `any_certificate` was allowed. A relay without a login is
+/// treated as every other mail server, except on the ports made for encryption.
+pub fn encryption(port: u16, login: bool, any_certificate: bool) -> Encryption {
+    let made_for_it = implicit_tls(port) || port == 587;
+    match (made_for_it, login, any_certificate) {
+        (true, _, true) => Encryption::Required,
+        (true, _, false) | (false, true, false) => Encryption::Checked,
+        (false, _, _) => Encryption::Offered,
+    }
+}
+
+/// Why such a relay is refused.
+pub const NO_NAME: &str = "The certificate of a server given as an IP address cannot be verified. Enter its host name, or allow a certificate that cannot be verified.";
+
+/// Whether this relay's certificate would have to be checked, but cannot be:
+/// Postfix compares it with a name, and an IP address is none.
+pub fn has_no_name_to_check(host: &str, port: u16, login: bool, any_certificate: bool) -> bool {
+    host.parse::<IpAddr>().is_ok()
+        && encryption(port, login, any_certificate) == Encryption::Checked
+}
+
+/// The transports block of `master.cf`, one service per relay.
 pub fn master_block(relays: &[Relay]) -> String {
     let mut block = format!("{MASTER_BEGIN}\n");
     if relays.is_empty() {
@@ -149,23 +192,19 @@ pub fn master_block(relays: &[Relay]) -> String {
         if !relay.helo_name.is_empty() {
             options.push(format!("smtp_helo_name={}", relay.helo_name));
         }
-        match relay.relay_port.as_str() {
-            "465" | "2465" => options.extend([
-                "smtp_tls_wrappermode=yes".to_owned(),
-                "smtp_tls_security_level=encrypt".to_owned(),
-            ]),
-            "587" => options.extend([
-                "smtp_tls_security_level=encrypt".to_owned(),
-                "smtp_tls_wrappermode=no".to_owned(),
-            ]),
-            "25" => options.extend([
-                "smtp_tls_wrappermode=no".to_owned(),
-                "smtp_tls_security_level=may".to_owned(),
-            ]),
-            _ => {}
-        }
         let method = relay.auth_method.to_ascii_uppercase();
-        if relay.auth_user.is_empty() || method == "NONE" {
+        let port = relay.relay_port.trim().parse().unwrap_or(0);
+        let wrapper = if implicit_tls(port) { "yes" } else { "no" };
+        options.push(format!("smtp_tls_wrappermode={wrapper}"));
+        match encryption(port, relay.logs_in(), relay.skip_tls_verify) {
+            Encryption::Checked => options.extend([
+                "smtp_tls_security_level=secure".to_owned(),
+                "smtp_tls_secure_cert_match=nexthop".to_owned(),
+            ]),
+            Encryption::Required => options.push("smtp_tls_security_level=encrypt".to_owned()),
+            Encryption::Offered => options.push("smtp_tls_security_level=may".to_owned()),
+        }
+        if !relay.logs_in() {
             if !relay.auth_user.is_empty() {
                 options.push("smtp_sasl_auth_enable=no".to_owned());
             }
@@ -184,9 +223,6 @@ pub fn master_block(relays: &[Relay]) -> String {
             if shares_server(relay, relays) {
                 options.push("smtp_sender_dependent_authentication=yes".to_owned());
             }
-        }
-        if relay.skip_tls_verify {
-            options.push("smtp_tls_verify_cert_match=no".to_owned());
         }
         block.push_str(&format!("{name} unix - - n - - smtp"));
         for option in options {
@@ -651,7 +687,7 @@ mod tests {
         ];
         let master = apply_master("smtp inet n - n - - smtpd\n", &relays);
         assert!(master.contains(
-            "smtp_Custom_SES unix - - n - - smtp\n  -o smtp_tls_security_level=encrypt\n  -o smtp_tls_wrappermode=no\n  -o smtp_sasl_auth_enable=yes\n  -o smtp_sasl_security_options=noanonymous\n  -o smtp_sasl_mechanism_filter=login\n"
+            "smtp_Custom_SES unix - - n - - smtp\n  -o smtp_tls_wrappermode=no\n  -o smtp_tls_security_level=secure\n  -o smtp_tls_secure_cert_match=nexthop\n  -o smtp_sasl_auth_enable=yes\n  -o smtp_sasl_security_options=noanonymous\n  -o smtp_sasl_mechanism_filter=login\n"
         ), "{master}");
         assert!(master.contains(
             "smtp_Custom_Plain unix - - n - - smtp\n  -o smtp_helo_name=mail.example.com\n  -o smtp_tls_wrappermode=no\n  -o smtp_tls_security_level=may\n"
@@ -686,6 +722,44 @@ mod tests {
         assert_eq!(
             sasl_passwd(false, &[]),
             "# No active relay configurations\n"
+        );
+    }
+
+    #[test]
+    fn passwords_go_to_a_checked_server_only() {
+        use Encryption::{Checked, Offered, Required};
+        for (port, login, any_certificate, expected) in [
+            (587, true, false, Checked),
+            (465, true, false, Checked),
+            (2465, false, false, Checked),
+            (25, true, false, Checked),
+            (2525, true, false, Checked),
+            (587, true, true, Required),
+            (465, false, true, Required),
+            (2525, true, true, Offered),
+            (25, false, false, Offered),
+        ] {
+            assert_eq!(
+                encryption(port, login, any_certificate),
+                expected,
+                "{port} {login} {any_certificate}"
+            );
+        }
+        assert!(has_no_name_to_check("192.0.2.1", 587, true, false));
+        assert!(has_no_name_to_check("2001:db8::1", 25, true, false));
+        assert!(!has_no_name_to_check("192.0.2.1", 587, true, true));
+        assert!(!has_no_name_to_check("192.0.2.1", 25, false, false));
+        assert!(!has_no_name_to_check("smtp.x.com", 587, true, false));
+
+        let any = Relay {
+            skip_tls_verify: true,
+            ..relay(1, "Own", "mail.lan", "465", "u")
+        };
+        let block = master_block(&[any]);
+        assert!(
+            block.contains("wrappermode=yes\n  -o smtp_tls_security_level=encrypt\n")
+                && !block.contains("cert_match"),
+            "{block}"
         );
     }
 

@@ -123,6 +123,27 @@ fn host(field: &str, value: &str) -> Result<String, ApiError> {
     Ok(value)
 }
 
+/// Refuses a relay whose certificate could never be verified: Postfix would
+/// keep its mail back.
+fn check_name(
+    state: &AppState,
+    lang: &str,
+    (host, port): (&str, &str),
+    (user, method): (&str, &str),
+    any_certificate: i16,
+) -> Result<(), ApiError> {
+    let port = port.parse().unwrap_or(0);
+    let login = rules::logs_in(user, method);
+    if rules::has_no_name_to_check(host, port, login, any_certificate == 1) {
+        return Err(ApiError::Validation(state.i18n.tr(
+            lang,
+            rules::NO_NAME,
+            &[],
+        )));
+    }
+    Ok(())
+}
+
 fn auth_method(value: &str) -> Result<String, ApiError> {
     let value = value.trim().to_ascii_uppercase();
     match value.as_str() {
@@ -348,7 +369,8 @@ async fn list(
             check_spf |= check;
             spf_records.push(json!({"dns_record": record, "check": check}));
         }
-        let status = crate::relay::status_of(&state, row).await;
+        let mut status = crate::relay::status_of(&state, row).await;
+        status.msg = state.i18n.tr(&lang, &status.msg, &[]);
         list.push(json!({
             "id": row.id, "remark": row.remark, "rtype": row.rtype,
             "relay_host": row.relay_host, "relay_port": row.relay_port,
@@ -468,6 +490,13 @@ async fn create(
             .unwrap_or_default(),
         smtp_name: body.smtp_name.trim().to_owned(),
     };
+    check_name(
+        &state,
+        &lang,
+        (&relay.relay_host, &relay.relay_port),
+        (&relay.auth_user, &relay.auth_method),
+        relay.skip_tls_verify,
+    )?;
     let id = match store::create(&state.store.pg, &relay, &domains, now()).await? {
         Ok(id) => id,
         Err(taken) => return Err(domains_taken(&state, &lang, &taken)),
@@ -675,6 +704,24 @@ async fn edit(
         Some(list) if !list.is_empty() => Some(sender_domains(&state, &lang, list).await?),
         _ => None,
     };
+    let or = |change: &Option<String>, stored: &str| {
+        change.clone().unwrap_or_else(|| stored.trim().to_owned())
+    };
+    check_name(
+        &state,
+        &lang,
+        (
+            &or(&changes.relay_host, &current.relay_host),
+            &or(&changes.relay_port, &current.relay_port),
+        ),
+        (
+            &or(&changes.auth_user, &current.auth_user),
+            &or(&changes.auth_method, &current.auth_method),
+        ),
+        changes
+            .skip_tls_verify
+            .unwrap_or(i16::from(current.skip_tls_verify == 1)),
+    )?;
     if let Err(taken) = store::update(pg, id, &changes, domains.as_deref(), now()).await? {
         return Err(domains_taken(&state, &lang, &taken));
     }
@@ -791,6 +838,9 @@ struct TestBody {
     relay_port: Option<String>,
     auth_user: String,
     auth_password: String,
+    /// 1 accepts a certificate that cannot be verified.
+    #[serde(deserialize_with = "opt_i64")]
+    skip_tls_verify: Option<i64>,
 }
 
 async fn test_connection(
@@ -817,9 +867,17 @@ async fn test_connection(
     {
         password = crate::relay::decrypt(&state, &row.auth_password).await?;
     }
-    let probe = crate::relay::test(&state, &relay_host, &relay_port, user, &password)
-        .await
-        .map_err(|msg| ApiError::Rejected(state.i18n.tr(&lang, &msg, &[])))?;
+    let any_certificate = body.skip_tls_verify == Some(1);
+    let probe = crate::relay::test(
+        &state,
+        &relay_host,
+        &relay_port,
+        user,
+        &password,
+        any_certificate,
+    )
+    .await
+    .map_err(|msg| ApiError::Rejected(state.i18n.tr(&lang, &msg, &[])))?;
     audit
         .record(
             LogType::Smtp,

@@ -64,6 +64,7 @@ describe('smtp API', () => {
       relay_port: 587,
       auth_user: 'user',
       auth_password: 'pass',
+      skip_tls_verify: 0,
     }
     testSmtp(params)
     expect(mockPost).toHaveBeenCalledWith('/relay/test_connection', params, expect.any(Object))

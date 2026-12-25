@@ -100,7 +100,7 @@ async fn relays() {
             "rtype": "custom", "smtp_name": "SES Tokyo", "sender_domains": ["example.test"],
             "relay_host": "127.0.0.1", "relay_port": port, "auth_user": "AKIA",
             "auth_password": "pw:1", "host": "amazonses.com", "active": 1,
-            "auth_method": "", "skip_tls_verify": "", "helo_name": "mail.example.test",
+            "auth_method": "", "skip_tls_verify": 1, "helo_name": "mail.example.test",
         });
         for (k, v) in extra.as_object().expect("object") {
             body[k] = v.clone();
@@ -242,7 +242,7 @@ async fn relays() {
                 .body
         }
     };
-    let r = test(json!({"relay_host": "127.0.0.1", "relay_port": port, "auth_user": "AKIA", "auth_password": ""})).await;
+    let r = test(json!({"relay_host": "127.0.0.1", "relay_port": port, "auth_user": "AKIA", "auth_password": "", "skip_tls_verify": 1})).await;
     assert_eq!(r["msg"], "The SMTP connection test was successful", "{r}");
     assert_eq!(
         (

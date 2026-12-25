@@ -267,6 +267,7 @@ const onTest = async () => {
 		relay_port: form.relay_port,
 		auth_user: form.auth_user,
 		auth_password: form.auth_password,
+		skip_tls_verify: form.skip_tls_verify,
 	})
 }
 

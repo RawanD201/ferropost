@@ -10906,6 +10906,10 @@
          },
          "auth_password": {
           "type": "string"
+         },
+         "skip_tls_verify": {
+          "type": "integer",
+          "description": "1 accepts a certificate that cannot be verified."
          }
         }
        }

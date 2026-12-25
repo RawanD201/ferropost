@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use ferropost_domain::clock;
+use ferropost_domain::relay::{self, Encryption};
 use ferropost_domain::send_api::Attachment;
 use lettre::message::header::{HeaderName, HeaderValue};
 use lettre::message::{Attachment as Part, Mailbox, MultiPart};
@@ -263,7 +264,7 @@ impl Mailer {
             Tls::None
         } else {
             let params = TlsParameters::builder(host.to_owned()).build_rustls()?;
-            if ferropost_domain::relay::implicit_tls(config.port) {
+            if relay::implicit_tls(config.port) {
                 Tls::Wrapper(params)
             } else {
                 Tls::Required(params)
@@ -611,23 +612,58 @@ pub struct Probe {
     pub supported_auth: String,
 }
 
-/// Connects to a relay the way Postfix will (implicit TLS on 465 and 2465, STARTTLS
-/// when offered, required on 587) and logs in when `login` is given.
-/// Certificates are not verified, as Postfix's `encrypt` level does not
-/// verify them either; the test must answer what Postfix will see.
+/// A relay whose certificate cannot be verified, as the console says it.
+pub const UNVERIFIED: &str = "The server's certificate cannot be verified. If you trust the server, allow this in the relay's settings.";
+/// A relay without encryption, as the console says it.
+pub const UNENCRYPTED: &str = "The server offers no encryption, so the password could be read on the way. Use another port, or allow a certificate that cannot be verified.";
+
+/// Whether a connection failed because of the server's certificate.
+fn is_certificate_error(err: &(dyn std::error::Error + 'static)) -> bool {
+    let mut next = Some(err);
+    while let Some(err) = next {
+        // An I/O error's source is that of the error inside it.
+        let inside = err
+            .downcast_ref::<std::io::Error>()
+            .and_then(|io| io.get_ref())
+            .and_then(|inner| inner.downcast_ref::<rustls::Error>());
+        if let Some(rustls::Error::InvalidCertificate(_)) =
+            inside.or_else(|| err.downcast_ref::<rustls::Error>())
+        {
+            return true;
+        }
+        next = err.source();
+    }
+    false
+}
+
+fn connecting(err: lettre::transport::smtp::Error) -> anyhow::Error {
+    let unverified = is_certificate_error(&err);
+    let err = anyhow::Error::from(err);
+    if unverified {
+        err.context(UNVERIFIED)
+    } else {
+        err
+    }
+}
+
+/// Connects to a relay the way Postfix will, with the same encryption, and
+/// logs in when `login` is given.
 pub async fn probe(
     host: &str,
     port: u16,
     login: Option<(&str, &str)>,
+    any_certificate: bool,
     hello: &str,
 ) -> Result<Probe> {
+    let encryption = relay::encryption(port, login.is_some(), any_certificate);
+    let unchecked = encryption != Encryption::Checked;
     let started = std::time::Instant::now();
     let hello = ClientId::Domain(hello.to_owned());
     let tls = TlsParameters::builder(host.to_owned())
-        .dangerous_accept_invalid_certs(true)
-        .dangerous_accept_invalid_hostnames(true)
+        .dangerous_accept_invalid_certs(unchecked)
+        .dangerous_accept_invalid_hostnames(unchecked)
         .build_rustls()?;
-    let wrapper = ferropost_domain::relay::implicit_tls(port);
+    let wrapper = relay::implicit_tls(port);
     let connect = AsyncSmtpConnection::connect_tokio1(
         (host, port),
         Some(Duration::from_secs(10)),
@@ -637,15 +673,16 @@ pub async fn probe(
     );
     let mut conn = tokio::time::timeout(Duration::from_secs(15), connect)
         .await
-        .context("timed out")??;
+        .context("timed out")?
+        .map_err(connecting)?;
     let mut tls_status = if wrapper { "SSL/TLS" } else { "None" };
     if conn.can_starttls() {
-        conn.starttls(tls, &hello).await?;
+        conn.starttls(tls, &hello).await.map_err(connecting)?;
         tls_status = "STARTTLS";
     }
-    if port == 587 && !conn.is_encrypted() {
+    if encryption != Encryption::Offered && !conn.is_encrypted() {
         conn.abort().await;
-        bail!("the server does not offer STARTTLS, which Postfix requires on port 587");
+        bail!(UNENCRYPTED);
     }
     let info = conn.server_info();
     let supported: Vec<&str> = [

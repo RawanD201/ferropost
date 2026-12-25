@@ -1300,6 +1300,7 @@ dependencies = [
  "pwhash",
  "rand 0.10.5",
  "regex",
+ "rustls",
  "serde",
  "serde_json",
  "tokio",

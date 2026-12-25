@@ -11,6 +11,7 @@ use std::time::Duration;
 use anyhow::{Result, anyhow, bail};
 use ferropost_domain::clock;
 use ferropost_domain::relay::{self as rules, Login, Relay};
+use ferropost_sender::smtp;
 use ferropost_store::relay::{self as store, RelayRow};
 use futures_util::StreamExt;
 use tokio::sync::watch;
@@ -263,14 +264,16 @@ fn hello(state: &AppState) -> String {
         .unwrap_or_else(|| "localhost".to_owned())
 }
 
-/// Tests a relay with a login in clear. The error is the console message.
+/// Tests a relay with a login in clear, with the encryption Postfix uses for
+/// it. The error is the console message.
 pub async fn test(
     state: &AppState,
     host: &str,
     port: &str,
     user: &str,
     password: &str,
-) -> std::result::Result<ferropost_sender::smtp::Probe, String> {
+    any_certificate: bool,
+) -> std::result::Result<smtp::Probe, String> {
     let (host, port) = (host.trim(), port.trim());
     if host.is_empty() || port.is_empty() {
         return Err("SMTP host and port are required.".to_owned());
@@ -284,9 +287,18 @@ pub async fn test(
         .filter(|p| *p > 0)
         .ok_or_else(|| "SMTP port must be between 1 and 65535".to_owned())?;
     let login = (!user.is_empty()).then_some((user, password));
-    ferropost_sender::smtp::probe(host, port, login, &hello(state))
+    if rules::has_no_name_to_check(host, port, login.is_some(), any_certificate) {
+        return Err(rules::NO_NAME.to_owned());
+    }
+    smtp::probe(host, port, login, any_certificate, &hello(state))
         .await
-        .map_err(|e| format!("SMTP connection failed: {e:#}"))
+        .map_err(|err| match err.to_string() {
+            known if [smtp::UNVERIFIED, smtp::UNENCRYPTED].contains(&known.as_str()) => {
+                tracing::info!(relay = %host, error = %format!("{err:#}"), "relay refused");
+                known
+            }
+            _ => format!("SMTP connection failed: {err:#}"),
+        })
 }
 
 /// Checks one relay and remembers the result.
@@ -303,8 +315,13 @@ pub async fn check(state: &AppState, row: &RelayRow) -> Status {
             state,
             &row.relay_host,
             &row.relay_port,
-            &row.auth_user,
+            if rules::logs_in(&row.auth_user, &row.auth_method) {
+                &row.auth_user
+            } else {
+                ""
+            },
             &password,
+            row.skip_tls_verify == 1,
         )
         .await
         {
