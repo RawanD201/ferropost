@@ -40,7 +40,7 @@ The roles are in `core-rs/crates/domain/src/roles.rs`. An area that no role name
 | SMTP, ports 465 and 587 | Mailbox users | Send as somebody else | Encryption is required; the sender must belong to the login |
 | IMAP and POP3 | Mailbox users | A mailbox | Wrong passwords block the client for an hour, together with the webmail's |
 | Imported contacts, uploaded images | Signed-in users | Scripts in the console, broken files | Addresses are checked; images only in known formats, SVG is refused |
-| Mail templates | Signed-in users | Scripts that run as an administrator, templates that never end | Previews run no scripts; the editor keeps formatting only; limits on templates |
+| Mail templates | Signed-in users | Scripts that run as an administrator, templates that never end | Previews run no scripts; the editor keeps formatting only; the console's page allows only its own scripts; limits on templates |
 | Websites that AskAI fetches | The site's owner, and a model that chose the address | Reach the containers or the private network | Public addresses only, checked again after each redirect |
 | Mail copied from another server | That server | Write outside the mailbox | Folder names are cleaned, links in the mailbox are refused |
 | Relays | The relay's operator, or someone on the way | The relay's password | The certificate must match the relay's name, unless an administrator allows any |
@@ -73,4 +73,5 @@ Each service runs in its own container, with only the rights listed in `docker-c
 - Values that end up in a file of Postfix, Dovecot, Rspamd or in `.env` need a check for the characters allowed there. A line break is enough to add an option.
 - A request to an address that a user or a website chose goes through `core-rs/crates/askai/src/askai/fetch.rs`.
 - Text from outside is shown as text. Mail is shown in a frame without scripts (`bt-preview`).
+- The browser runs only scripts that come as files of Ferropost (`CONSOLE_POLICY` and `PUBLIC_PAGE_POLICY` in `core-rs/crates/domain/src/web.rs`). A page holds no script and no `onclick` of its own.
 - Update this page when an entry, a role or a limit changes.

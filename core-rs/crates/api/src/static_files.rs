@@ -16,6 +16,7 @@ use axum::response::{IntoResponse, Response};
 use ferropost_domain::web;
 
 use crate::envelope::ApiError;
+use crate::public_page::public_page;
 use crate::state::AppState;
 
 /// The type of a file, by its extension.
@@ -128,11 +129,17 @@ fn folders(state: &AppState) -> [PathBuf; 2] {
     [public.join("dist"), public.join("html")]
 }
 
-/// The console's page may be framed by the console's own address only.
+/// The console's page runs its own scripts only and may be framed by the
+/// console's own address only.
 fn console_page(mut response: Response) -> Response {
-    response.headers_mut().insert(
+    let h = response.headers_mut();
+    h.insert(
         header::X_FRAME_OPTIONS,
         HeaderValue::from_static("SAMEORIGIN"),
+    );
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(web::CONSOLE_POLICY),
     );
     response
 }
@@ -159,10 +166,10 @@ pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
         };
         for dir in [&dist, &html] {
             if let Some(response) = file(&dir.join(rel), &method, req.headers(), caching).await {
-                return if rel == "index.html" {
-                    console_page(response)
-                } else {
-                    response
+                return match rel {
+                    "index.html" => console_page(response),
+                    _ if rel.ends_with(".html") => public_page(response),
+                    _ => response,
                 };
             }
         }

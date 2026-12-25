@@ -13,6 +13,7 @@ use axum::http::StatusCode;
 use common::*;
 use ferropost_api::ConnInfo;
 use ferropost_api::fastcgi::{self, END_REQUEST, PARAMS, STDIN, STDOUT};
+use ferropost_domain::web::{CONSOLE_POLICY, PUBLIC_PAGE_POLICY, whitelist_exempt};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
@@ -181,6 +182,19 @@ async fn web() {
     assert_eq!((status, body.as_str()), (StatusCode::OK, ""));
     assert_eq!(headers["content-length"], "33");
     assert_eq!(headers["x-frame-options"], "SAMEORIGIN");
+    // Only its own scripts run in the console, also below its own paths and
+    // when the browser still has the page.
+    for page in ["/", "/dashboard", "/index.html"] {
+        let (_, headers, _) = raw(&app, "GET", page, &[], "").await;
+        assert_eq!(headers["content-security-policy"], CONSOLE_POLICY, "{page}");
+        let etag = headers["etag"].to_str().expect("etag");
+        let (status, headers, _) = raw(&app, "GET", page, &[("if-none-match", etag)], "").await;
+        assert_eq!(status, StatusCode::NOT_MODIFIED);
+        assert_eq!(headers["content-security-policy"], CONSOLE_POLICY, "{page}");
+    }
+    assert!(CONSOLE_POLICY.contains("script-src 'self';"));
+    let (_, headers, _) = raw(&app, "GET", "/unsubscribe.html", &[], "").await;
+    assert_eq!(headers["content-security-policy"], PUBLIC_PAGE_POLICY);
     let (status, _, _) = raw(&app, "POST", "/dashboard", &[], "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let r = call(&app, "/api/no/such/route", &[], false).await;
@@ -197,6 +211,8 @@ async fn web() {
     let (status, headers, body) = raw(&app, "GET", "/swagger", &[], "").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["content-type"], "text/html; charset=utf-8");
+    let policy = headers["content-security-policy"].to_str().expect("policy");
+    assert!(policy.contains("script-src 'sha256-"), "{policy}");
     assert!(body.contains("<title>Ferropost API</title>"));
     let r = call(&app, "/api.json", &[], false).await;
     let paths = r.body["paths"].as_object().expect("paths");
@@ -374,4 +390,42 @@ async fn web() {
         let (_, _, body) = raw(&app, "POST", path, &json, &large).await;
         assert!(body.contains("too large"), "{path}: {body}");
     }
+}
+
+/// The pages subscribers see may not hold scripts of their own: the browser
+/// would refuse them. Those they load must be open to everybody.
+#[test]
+fn public_pages_load_their_scripts_from_files() {
+    let core = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../core");
+    let pages = std::fs::read_dir(core.join("public/html"))
+        .expect("pages")
+        .map(|entry| entry.expect("entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "html"))
+        .chain(
+            ["subscription_form.html", "subscription_success.html"]
+                .map(|name| core.join("template").join(name)),
+        );
+    let mut seen = 0;
+    for path in pages {
+        let page = std::fs::read_to_string(&path).expect("page");
+        let name = path.display();
+        assert!(
+            !page.contains(" onclick=") && !page.contains(" onload="),
+            "{name}"
+        );
+        for tag in page.split("<script").skip(1) {
+            let source = tag
+                .strip_prefix(" src=\"")
+                .and_then(|rest| rest.split_once("\"></script>"))
+                .map(|(source, _)| source)
+                .unwrap_or_else(|| panic!("{name}: a script within the page"));
+            assert!(whitelist_exempt(source), "{name}: {source}");
+            assert!(
+                core.join("public/html").join(&source[1..]).is_file(),
+                "{name}: {source}"
+            );
+        }
+        seen += 1;
+    }
+    assert_eq!(seen, 10);
 }

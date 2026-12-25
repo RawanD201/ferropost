@@ -59,12 +59,32 @@ pub const PUBLIC_EXACT_PATHS: &[&str] = &[
     "/subscribe_success.html",
     "/unsubscribe_success.html",
     "/subscribe_form_code.html",
-    // The texts of these pages.
+    // The texts and scripts of these pages.
     "/page-texts.js",
+    "/subscribe_form.js",
+    "/unsubscribe.js",
+    "/unsubscribe_new.js",
     // Where a broken or expired confirmation link leads.
     "/invalid.html",
     "/subscription/form",
 ];
+
+/// What the browser may load and run in the console: only its own scripts.
+///
+/// Previews of mail take this policy over (`srcdoc`), so pictures, styles and
+/// fonts may come from other sites, as mail has them. Styles within the page
+/// are how the component library and the editors set theirs.
+pub const CONSOLE_POLICY: &str = "default-src 'self'; script-src 'self'; \
+    style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; \
+    img-src * data: blob:; media-src *; object-src 'none'; base-uri 'none'; \
+    form-action 'self'; frame-ancestors 'self'";
+
+/// The same for the public subscribe and unsubscribe pages. Other sites may
+/// show them in a frame. No `form-action`: Chrome applies it to where an answer
+/// leads too, and a group may send its new subscribers to its own site.
+pub const PUBLIC_PAGE_POLICY: &str = "default-src 'none'; script-src 'self'; \
+    style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; \
+    base-uri 'none'";
 
 /// Prefixes that recipients and certificate authorities hit directly.
 ///
@@ -142,7 +162,7 @@ mod tests {
     fn public_paths() {
         assert!(safe_entrance_exempt("/pmta/open/abc"));
         assert!(safe_entrance_exempt("/api/unsubscribe"));
-        for page in ["/invalid.html", "/subscription/form"] {
+        for page in ["/invalid.html", "/subscription/form", "/unsubscribe.js"] {
             assert!(
                 safe_entrance_exempt(page) && whitelist_exempt(page),
                 "{page}"

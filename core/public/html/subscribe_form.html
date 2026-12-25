@@ -143,23 +143,6 @@
             font-size: 12px;
         }
     </style>
-    <script>
-        // Automatically add token to form action and hidden field after page load
-        window.onload = function () {
-            var url = new URL(window.location.href);
-            var token = url.searchParams.get('token');
-            var hostUrl = url.origin;
-            var form = document.getElementById('subscribeForm');
-            form.action = hostUrl + "/api/subscribe/submit";
-            if (token) {
-                var input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'token';
-                input.value = token;
-                form.appendChild(input);
-            }
-        };
-    </script>
 </head>
 <body>
 <main>
@@ -180,28 +163,9 @@
         <button class="button" type="submit" data-t="subscribe">Subscribe</button>
     </form>
 
-    <script>
-        document.getElementById('subscribeForm').onsubmit = function (e) {
-            var form = this;
-            var attribs = {};
-            // Iterate through all input elements
-            var inputs = form.querySelectorAll('input');
-            for (var i = 0; i < inputs.length; i++) {
-                var input = inputs[i];
-                // Skip email field and attribs hidden field
-                if (input.name === 'email' || input.name === 'attribs' || (input.type === 'hidden' && input.name === 'token')) continue;
-                // Only collect fields with name attribute
-                if (input.name && input.value !== undefined) {
-                    attribs[input.name] = input.value;
-                }
-            }
-            // Assign to hidden field
-            form.querySelector('input[name="attribs"]').value = JSON.stringify(attribs);
-            // Submit form normally
-        };
-    </script>
     <a class="source" href="https://github.com/RawanD201/ferropost" target="_blank" rel="noopener" data-t="source">Source code</a>
 </main>
 <script src="/page-texts.js"></script>
+<script src="/subscribe_form.js"></script>
 </body>
 </html>

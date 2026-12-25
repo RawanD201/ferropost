@@ -22,6 +22,7 @@ use crate::conn::{ClientIp, client_key};
 use crate::de::{i64_list, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::{Lang, VisitorLang};
+use crate::public_page::public_page;
 use crate::state::AppState;
 use crate::system_mail::{self, SystemMail};
 use crate::{base_url, templates};
@@ -634,7 +635,7 @@ async fn confirm(
             &[],
         );
         let html = format!("<!DOCTYPE html><meta charset=\"utf-8\"><p>{msg}</p>");
-        return Ok((StatusCode::GONE, Html(html)).into_response());
+        return Ok(public_page((StatusCode::GONE, Html(html)).into_response()));
     }
     let pg = &state.store.pg;
     let Some(group) =

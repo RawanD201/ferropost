@@ -293,6 +293,10 @@ async fn abnormal_recipients_languages_and_form() {
     }
     // Groups are private until marked public.
     let r = call(&app, "/subscription/form", &[], false).await;
+    assert_eq!(
+        r.headers["content-security-policy"],
+        ferropost_domain::web::PUBLIC_PAGE_POLICY
+    );
     let html = r.body.as_str().expect("html");
     assert!(!html.contains("Leads") && !html.contains("Customers"));
     assert!(html.contains("nothing to subscribe to") && !html.contains("<form"));

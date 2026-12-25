@@ -23,6 +23,7 @@ use super::subscriptions::{join_group, limit_client};
 use crate::conn::ClientIp;
 use crate::envelope::ApiError;
 use crate::lang::VisitorLang;
+use crate::public_page::public_page;
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -74,7 +75,7 @@ fn page(state: &AppState, file: &str, data: &serde_json::Value) -> Result<Respon
         .map_err(|e| anyhow::anyhow!("{file}: {e}"))?;
     let html = ferropost_sender::template::render_value(&template, data)
         .map_err(|e| anyhow::anyhow!("{file}: {e}"))?;
-    Ok(Html(html).into_response())
+    Ok(public_page(Html(html).into_response()))
 }
 
 /// A form left open too long, or an address that is none: the public page
@@ -83,7 +84,7 @@ fn refused(state: &AppState) -> Response {
     let file = state.config.root.join("public/html/invalid.html");
     let html = std::fs::read_to_string(file)
         .unwrap_or_else(|_| "<!DOCTYPE html><title>Link not valid</title>".to_owned());
-    (StatusCode::BAD_REQUEST, Html(html)).into_response()
+    public_page((StatusCode::BAD_REQUEST, Html(html)).into_response())
 }
 
 async fn form(State(state): State<AppState>) -> Result<Response, ApiError> {

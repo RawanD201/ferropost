@@ -23,6 +23,7 @@ pub mod maildir;
 pub mod postfix;
 pub mod postfix_queue;
 pub mod proxy;
+pub mod public_page;
 pub mod rbac;
 pub mod rspamd;
 pub mod state;
