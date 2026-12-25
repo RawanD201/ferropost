@@ -89,6 +89,9 @@ export const signIn = () => {
 
 const visible = <T extends Element>(selector: string) => [...document.body.querySelectorAll<T>(selector)]
 
+/** For what comes a moment later: a busy computer takes long */
+export const patience = { timeout: 20_000 }
+
 let app: VueWrapper | undefined
 
 export const openConsole = async (path: string) => {
@@ -114,13 +117,21 @@ export const closeConsole = async () => {
 	Message.clear()
 	for (const close of visible<HTMLElement>('.n-dialog .n-base-close')) close.click()
 	await settle()
-	await vi.waitUntil(() => visible('.n-dialog, .bt-message-container').length === 0)
+	await vi.waitUntil(() => visible('.n-dialog, .bt-message-container').length === 0, patience)
 	localStorage.clear()
 	useGlobalStore(pinia).langList = []
 }
 
 /** What stands on the page, dialogs and messages included */
 export const shown = () => (document.body.textContent || '').replace(/\s+/g, ' ')
+
+/** Waits for what comes a moment later, such as the rows of a table */
+export const appears = async (text: string) => {
+	await vi.waitFor(() => {
+		if (!shown().includes(text)) throw new Error(`No "${text}" in: ${shown()}`)
+	}, patience)
+	await settle()
+}
 
 /** The last one is the topmost: that of an open dialog */
 export const press = async (label: string) => {
@@ -149,6 +160,14 @@ export const pressIn = async (text: string, label: string) => {
 	await settle()
 }
 
+/** Selects the rows with these texts, or takes the selection back */
+export const select = async (...texts: string[]) => {
+	for (const text of texts) {
+		row(text).querySelector<HTMLElement>('.n-checkbox')?.click()
+		await settle()
+	}
+}
+
 /** Chooses an entry of the open menu, such as that of a "More" button */
 export const chooseEntry = async (label: string) => {
 	const entry = visible<HTMLElement>('.n-dropdown-option-body').find(el => el.textContent?.trim() === label)
@@ -165,7 +184,7 @@ const field = (label: string) =>
 /** Sets a radio button or a switch; `within` is the label of the field it is in */
 export const tick = async (label: string, within?: string) => {
 	const scope = within ? field(within) : document.body
-	const radio = [...(scope?.querySelectorAll('.n-radio') ?? [])].find(el =>
+	const radio = [...(scope?.querySelectorAll('.n-radio, .n-radio-button') ?? [])].find(el =>
 		el.textContent?.trim().startsWith(label)
 	)
 	const control =
@@ -176,9 +195,10 @@ export const tick = async (label: string, within?: string) => {
 	await settle()
 }
 
-/** Chooses from the list of a field; `nth` when the field has more than one */
+/** Chooses from the list of a field; `nth` when the field, or the page for no label, has more than one */
 export const pick = async (label: string, option: string, nth = 0) => {
-	const list = field(label)?.querySelectorAll<HTMLElement>('.n-base-selection')[nth]
+	const scope = label ? field(label) : document.body
+	const list = scope?.querySelectorAll<HTMLElement>('.n-base-selection')[nth]
 	if (!list) throw new Error(`No list "${label}" in: ${shown().slice(0, 400)}`)
 	list.click()
 	await settle()

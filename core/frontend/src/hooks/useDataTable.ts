@@ -47,7 +47,14 @@ export const useDataTable = <T = DataTableRowData, K = TableParams>(
 
 	const startRequest = useLatestRequest()
 
+	let left = false
+	onUnmounted(() => {
+		left = true
+	})
+
 	const fetchData = async (resetPage = false): Promise<void> => {
+		// The page can be gone when a delayed request is due
+		if (left) return
 		if (resetPage) {
 			tableParams.value.page = 1
 		}

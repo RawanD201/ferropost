@@ -56,6 +56,8 @@ export default defineConfig({
 		// The first test of a page loads all of it, which takes a busy computer a while
 		testTimeout: 30_000,
 		include: ['src/**/*.{test,spec}.{ts,tsx}'],
+		// What the server refuses is told in a message; a page need not catch it
+		onUnhandledError: error => !('success' in error && error.success === false),
 		css: { include: [/styles\/variables\.scss$/] },
 		setupFiles: [resolve(here, 'src/test/setup.ts')],
 		coverage: {
@@ -64,7 +66,7 @@ export default defineConfig({
 			exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/test/**'],
 			reporter: ['text-summary', 'json-summary'],
 			// What is reached. Raise them with new tests, never lower them.
-			thresholds: { lines: 33.1, statements: 32.3, functions: 27.5, branches: 26.1 },
+			thresholds: { lines: 41, statements: 40.1, functions: 36.5, branches: 32.7 },
 		},
 	},
 })
