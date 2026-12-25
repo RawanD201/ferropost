@@ -1008,6 +1008,9 @@ Ferropost(){
         ls -al
         Red_Error "docker-compose.yml not found."
     fi
+    # Nothing in here is for other users of the server: the sockets of the
+    # services, logs, settings. The containers do not go through this folder.
+    chmod o-rwx .
     # Ferropost's own images are on no registry Compose knows: images.sh gets them.
     if ! Compose_Pull pgsql redis webmail; then
         Red_Error "ERROR: Downloading the PostgreSQL, Redis and Roundcube images from Docker Hub failed, see the messages above. Run install.sh again later."

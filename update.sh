@@ -365,9 +365,12 @@ Protect_Secrets(){
             chgrp 82 "${file}" && chmod 640 "${file}"
         fi
     done
+    # Nothing in here is for other users of the server: the sockets of the
+    # services, logs, settings. The containers do not go through this folder.
+    chmod o-rwx .
     chmod go-rwx .git
-    # Mail, and logs with visitors' and contacts' data: closing the folder
-    # closes everything in it.
+    # Mail, and logs with visitors' and contacts' data, should the main folder
+    # be opened again.
     for file in vmail-data logs/core; do
         [ ! -d "${file}" ] || chmod o-rwx "${file}"
     done

@@ -40,7 +40,9 @@ services:
         - SETUID
       image: postgres:17.12-alpine
       # Shared by Postfix, Dovecot, Roundcube and the core.
-      command: ["postgres", "-c", "max_connections=200"]
+      # Its socket asks for no password, so only its own user and the core, which
+      # runs with the rights of root, get in there.
+      command: ["postgres", "-c", "max_connections=200", "-c", "unix_socket_permissions=0700"]
       hostname: pgsql
       volumes:
         - ./postgresql-data:/var/lib/postgresql/data
@@ -152,7 +154,6 @@ services:
         - ./ssl:/etc/ssl/mail
         - ./vmail-data:/var/vmail
         - ./rspamd-data:/var/lib/rspamd
-        - ./postgresql-socket:/var/run/postgresql
       environment:
         - DBNAME=${DBNAME}
         - DBUSER=${DBUSER}
@@ -209,7 +210,6 @@ services:
         - ./ssl:/etc/ssl/mail
         - ./postfix-data:/var/spool/postfix
         - ./rspamd-data:/var/lib/rspamd
-        - ./postgresql-socket:/var/run/postgresql
       environment:
         - TZ=${TZ}
         - DBNAME=${DBNAME}
