@@ -28,6 +28,7 @@ if [ ! -s ".env" ]; then
 fi
 
 source ./.env
+SafePath=${SafePath:-}
 if [ -z "${DBUSER}" ] || [ -z "${DBNAME}" ] || [ -z "${DBPASS}" ]; then
     echo "The obtained .env configuration exception is empty."   
     exit 1
@@ -513,7 +514,7 @@ MODIFY_TZ() {
     Set_Env TZ "${NEW_TZ}"
 
     if [ -f "postgresql-data/postgresql.conf" ]; then
-        cp -arpf postgresql-data/postgresql.conf  postgresql-data/postgresql.conf_${time}
+        cp -af postgresql-data/postgresql.conf "postgresql-data/postgresql.conf_${time}"
         sed -i "s|^log_timezone = .*|log_timezone = \'${NEW_TZ}\'|" postgresql-data/postgresql.conf
         sed -i "s|^timezone = .*|timezone = \'${NEW_TZ}\'|" postgresql-data/postgresql.conf
     fi
@@ -712,7 +713,7 @@ GET_CONTAINER_LOG() {
 
     GET_CONTAINER_ID "${CONTAINER}"
     if [ -z "${CONTAINER_ID}" ]; then
-        Red_Error "ERROR: The "${CONTAINER}" container does not exist, Please execute '${DOCKER_COMPOSE} up -d' to start Ferropost"
+        Red_Error "ERROR: The ${CONTAINER} container does not exist, Please execute '${DOCKER_COMPOSE} up -d' to start Ferropost"
     fi
     docker logs ${follow} --tail="${log_num}" ${CONTAINER_ID}
 }
@@ -766,7 +767,7 @@ GET_FILE_LOG() {
     )
 
     # Check whether the service name is valid
-    if [[ ! " ${!LOG_FILES[*]} " =~ " ${NAME_FILE} " ]]; then
+    if [[ " ${!LOG_FILES[*]} " != *" ${NAME_FILE} "* ]]; then
         echo "How to use: $0 log_file core 100"
         Red_Error "Error: Invalid name. Please enter name: (postfix|core|core-access|core-error|dovecot|rspamd|fail2ban) "
     fi

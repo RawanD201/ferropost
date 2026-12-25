@@ -36,7 +36,7 @@ CPU_architecture=$(uname -m)
 SUPPORTED_ARCHS=("x86_64" "aarch64")
 
 # Check whether the current architecture is supported
-if [[ ! " ${SUPPORTED_ARCHS[*]} " =~ " ${CPU_architecture} " ]]; then
+if [[ " ${SUPPORTED_ARCHS[*]} " != *" ${CPU_architecture} "* ]]; then
     echo -e "\033[31mSorry, not support the ${CPU_architecture} architecture for install. \nPlease use the x86_64, aarch64 server architecture. \033[0m"
     exit 1
 fi
@@ -234,8 +234,6 @@ LXC_install_tips (){
             echo "Install canceled."
             exit;
         fi
-
-        LXC_install="yes"
     fi
 }
 
@@ -572,18 +570,10 @@ Docker_Install() {
         fi
         if [ "$lsb_dist" = "fedora" ]; then
             pkg_manager="dnf"
-            config_manager="dnf config-manager"
-            enable_channel_flag="--set-enabled"
-            disable_channel_flag="--set-disabled"
             pre_reqs="dnf-plugins-core"
-            pkg_suffix="fc$dist_version"
         else
             pkg_manager="yum"
-            config_manager="yum-config-manager"
-            enable_channel_flag="--enable"
-            disable_channel_flag="--disable"
             pre_reqs="yum-utils"
-            pkg_suffix="el"
         fi
     
         wget -O /etc/yum.repos.d/docker-ce.repo $yum_repo -t 5 -T 10
@@ -609,12 +599,12 @@ Docker_Install() {
 
         if [ "$lsb_dist" = "openeuler" ];then
             openeuler_v=$(cat /etc/os-release |grep "VERSION=")
-            if [[ $openeuler_v =~ "23.0" ]]; then
+            if [[ $openeuler_v == *"23.0"* ]]; then
                 
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
                 $pkg_manager makecache
                 
-            elif [[ $openeuler_v =~ "22.0" ]]; then
+            elif [[ $openeuler_v == *"22.0"* ]]; then
                 sed -i "s|\$releasever|7|g" /etc/yum.repos.d/docker-ce.repo
                 $pkg_manager makecache
             else
@@ -634,7 +624,7 @@ Docker_Install() {
         # Huawei Cloud EulerOS 
         if [ "$lsb_dist" = "hce" ];then
             hce_v=$(. /etc/os-release && echo "$VERSION_ID")
-            if [[ $hce_v =~ "2.0" ]]; then
+            if [[ $hce_v == *"2.0"* ]]; then
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
                 $pkg_manager makecache
             else
@@ -649,7 +639,7 @@ Docker_Install() {
         if [ "$lsb_dist" = "opencloudos" ];then
             pkg_manager="yum"
             opencloudos_v=$(. /etc/os-release && echo "$VERSION_ID")
-            if [[ $opencloudos_v =~ "9.0" ]]; then
+            if [[ $opencloudos_v == *"9.0"* ]]; then
 
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
                 $pkg_manager makecache
@@ -660,7 +650,7 @@ Docker_Install() {
             pkg_manager="yum"
             uos_v=$(. /etc/os-release && echo "$VERSION_ID")
             uos_NAME=$(. /etc/os-release && echo "$NAME")
-            if [[ $uos_v =~ "20" ]] && [[ "$uos_NAME" == "UOS Server Euler" ]]; then
+            if [[ $uos_v == *"20"* ]] && [[ "$uos_NAME" == "UOS Server Euler" ]]; then
             # UOS Server Euler 20 Install using the default source
                 if [ -f /etc/yum.repos.d/docker-ce.repo ]; then
                     rm -f /etc/yum.repos.d/docker-ce.repo
@@ -671,7 +661,7 @@ Docker_Install() {
 
                 $pkg_manager install -y docker* --skip-broken
 
-            elif [[ $uos_v =~ "20" ]]; then
+            elif [[ $uos_v == *"20"* ]]; then
                 sed -i "s|\$releasever|8|g" /etc/yum.repos.d/docker-ce.repo
 
                 # Define to install docker using other commands
@@ -771,13 +761,16 @@ Ssh_Ports() {
     if [ -z "${ports}" ]; then
         ports=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null | awk 'tolower($1) == "port" { print $2 }')
     fi
-    echo 22 ${ports}
+    printf '%s\n' 22 ${ports}
 }
 
 Set_Firewall() {
     local port ports
-    ports=$(printf '%s\n' $(Ssh_Ports) 80 443 "${SMTP_PORT}" "${SMTPS_PORT}" "${SUBMISSION_PORT}" "${IMAP_PORT}" "${IMAPS_PORT}" \
-        "${POP_PORT}" "${POPS_PORT}" "${HTTP_PORT}" "${HTTPS_PORT}" | sort -nu)
+    ports=$({
+        Ssh_Ports
+        printf '%s\n' 80 443 "${SMTP_PORT}" "${SMTPS_PORT}" "${SUBMISSION_PORT}" "${IMAP_PORT}" "${IMAPS_PORT}" \
+            "${POP_PORT}" "${POPS_PORT}" "${HTTP_PORT}" "${HTTPS_PORT}"
+    } | sort -nu)
     if [ "${PM}" = "apt-get" ]; then
         if ! Command_Exists "ufw"; then
             apt-get install -y ufw

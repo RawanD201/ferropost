@@ -22,7 +22,7 @@ fi
 # Enable fail2ban Access restrictions, specify that the IP exceeds the access limit
 if [[ ${FAIL2BAN_INIT} == "y" ]]; then
     ## Copy fail2ban Jail
-    cp -rf /opt/ferropost/conf/core/fail2ban_init/jail.d/*-accesslimit.conf /etc/fail2ban/jail.d/
+    cp -f /opt/ferropost/conf/core/fail2ban_init/jail.d/*-accesslimit.conf /etc/fail2ban/jail.d/
     # A ban has to cover the ports the core listens on
     Env_Port() {
         local port
@@ -46,7 +46,7 @@ else
 fi
 
 ## Copy fail2ban Filter
-cp -rf /opt/ferropost/conf/core/fail2ban_init/filter.d/*.conf /etc/fail2ban/filter.d/
+cp -f /opt/ferropost/conf/core/fail2ban_init/filter.d/*.conf /etc/fail2ban/filter.d/
 
 if [ ! -d "/opt/ferropost/conf/askai/" ]; then
     mkdir -p /opt/ferropost/conf/askai
@@ -60,11 +60,10 @@ if [ ! -d "/opt/ferropost/core/logs/" ]; then
     mkdir /opt/ferropost/core/logs
 fi
 
-if [ ! -f "/opt/ferropost/core/logs/access-$(date -u +"%Y%m%d").log" ]; then
-    touch /opt/ferropost/core/logs/access-$(date -u +"%Y%m%d").log
-fi
+# Fail2ban needs a file to read
+touch "/opt/ferropost/core/logs/access-$(date -u +%Y%m%d).log"
 
-cd /opt/ferropost/core/
+cd /opt/ferropost/core/ || exit 1
 chmod +x ferropost
 
 

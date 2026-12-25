@@ -16,7 +16,7 @@ if [ -f "${LOG_FILE}" ]; then
 
   # Restart rsyslog
   if [ -f "/var/run/rsyslogd.pid" ]; then
-      kill -HUP $(cat /var/run/rsyslogd.pid) >/dev/null 2>&1
+      kill -HUP "$(cat /var/run/rsyslogd.pid)" >/dev/null 2>&1
       if [ $? -ne 0 ]; then
           echo "Restart rsyslogd"
           /usr/bin/supervisorctl restart rsyslog
@@ -35,7 +35,7 @@ fi
 if [ -f "${BACKUP_FILE}.gz" ]; then
   mv "${BACKUP_FILE}.gz" "${BACKUP_FILE}_1.gz"
 fi
-echo "Compressing: "${BACKUP_FILE}""
+echo "Compressing: ${BACKUP_FILE}"
 gzip "${BACKUP_FILE}"
 
 # Clean up expiration logs

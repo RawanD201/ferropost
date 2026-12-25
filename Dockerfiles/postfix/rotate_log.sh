@@ -20,7 +20,7 @@ if [ -f "${LOG_FILE}" ]; then
 
   # Restart rsyslog
   if [ -f "/var/run/rsyslogd.pid" ]; then
-      kill -HUP $(cat /var/run/rsyslogd.pid) >/dev/null 2>&1
+      kill -HUP "$(cat /var/run/rsyslogd.pid)" >/dev/null 2>&1
       if [ $? -ne 0 ]; then
           echo "Restart rsyslogd"
           /usr/bin/supervisorctl restart rsyslog

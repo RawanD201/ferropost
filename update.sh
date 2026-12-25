@@ -2,18 +2,13 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 export PATH
 
-CONTAINER_PROJECT_NAME=ferropost
-PGSQL_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-pgsql-1"
-DOVECOT_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-dovecot-1"
-POSTFIX_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-postfix-1"
-RSPAMD_CONTAINER_NAME="${CONTAINER_PROJECT_NAME}-rspamd-1"
 TIME=$(date +%Y_%m_%d_%H_%M_%S)
 # The commit and the images to go back to, while an update has not succeeded
 ROLLBACK_FILE=backup/.rollback
 
 PWD_d=$(pwd)
 
-if [ $(whoami) != "root" ];then
+if [ "$(whoami)" != "root" ];then
     echo -e "Non-root install, please try the following solutions: \n   1.Please switch to root user install \n   2.Try executing the following install commands: \n     sudo bash $0 $*"
     exit 1
 fi
@@ -42,7 +37,7 @@ while [ ${#} -gt 0 ]; do
         -h|--help)
             echo "Usage:  [options]"
             echo "Options:"
-            echo "  --ours       Use merge strategy option "ours" to resolve conflicts in favor of non-Ferropost code (local changes override remote changes)."
+            echo "  --ours       Use merge strategy option 'ours' to resolve conflicts in favor of non-Ferropost code (local changes override remote changes)."
             exit 0
             ;;
         --ours)
@@ -268,7 +263,7 @@ Keep_Redis_Data(){
             rm -f "${file}"
             Red_Error "ERROR: The data of Redis could not be saved, see the message above (is the disk full?). The running containers were left as they are, run the update again later."
         fi
-        ls -1 backup/redis-*.rdb | grep -vxF "${file}" | xargs -r rm -f --
+        find backup -maxdepth 1 -name 'redis-*.rdb' ! -path "${file}" -delete
     fi
     REDIS_COPY="${file}"
 }

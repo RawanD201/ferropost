@@ -24,7 +24,7 @@ jobs:
       - name: Shell syntax
         run: git ls-files -z '*.sh' | xargs -0 -n 1 bash -n
       - name: ShellCheck
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
       - name: docker-compose.yml
         run: docker compose config --quiet
 
