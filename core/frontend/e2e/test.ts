@@ -146,6 +146,9 @@ export const choose = async (list: Locator, option?: string) => {
 	const menu = list.page().locator('.n-base-select-menu:visible')
 	await list.locator('.n-base-selection').first().click()
 	const entries = menu.locator('.n-base-select-option')
+	// Of a long list only the part in sight is drawn, so look for it where that is possible
+	const search = list.locator('.n-base-selection').first().locator('input:not([readonly])')
+	if (option && (await search.count())) await search.fill(option)
 	await (option ? entries.filter({ hasText: option }) : entries).first().click()
 	// A list of several stays open
 	if (await list.locator('.n-base-selection-tags').count())

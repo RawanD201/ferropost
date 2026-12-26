@@ -2,6 +2,10 @@
 -- Domains and mailboxes come from the API (sample-data.ts).
 \set now 'extract(epoch from now())::int'
 
+-- Newest first: hello@ is the sender a new campaign starts with, whichever second each was made in
+UPDATE mailbox SET create_time = :now - 86400 * CASE local_part
+    WHEN 'hello' THEN 1 WHEN 'billing' THEN 2 WHEN 'news' THEN 3 ELSE 4 END;
+
 INSERT INTO bm_contact_groups (name, description, create_time, update_time, token)
 SELECT name, description, :now - 700000, :now, left(md5(name), 30)
   FROM (VALUES
