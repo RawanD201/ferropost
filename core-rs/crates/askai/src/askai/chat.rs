@@ -606,7 +606,7 @@ async fn http_request(state: &AppState, chat_id: &str, url: &str) -> String {
         return cached;
     }
     let page = match super::fetch::get(state, url, TOOL_PAGE_BYTES).await {
-        Ok(page) => super::crawl::read_page(page.text(), page.url).await,
+        Ok(page) => super::page::read_page(page.text(), page.url).await,
         Err(err) => Err(err),
     };
     let answer = match page {

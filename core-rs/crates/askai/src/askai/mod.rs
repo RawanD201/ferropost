@@ -12,6 +12,7 @@ pub mod fetch;
 mod files;
 pub mod media;
 pub mod openai;
+mod page;
 pub mod projects;
 pub mod suppliers;
 
