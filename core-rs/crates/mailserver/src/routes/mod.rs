@@ -5,6 +5,7 @@ pub use ferropost_app::now;
 pub mod blocklist;
 pub mod cloudflare;
 pub mod docker_api;
+pub mod domain_edit;
 pub mod domains;
 pub mod mail_apps;
 pub mod mail_bcc;

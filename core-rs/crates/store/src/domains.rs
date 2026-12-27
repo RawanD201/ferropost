@@ -146,6 +146,7 @@ pub async fn get(pg: &PgPool, domain: &str) -> Result<Option<DomainRow>> {
     .await?)
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct NewDomain<'a> {
     pub domain: &'a str,
     pub a_record: &'a str,
@@ -156,6 +157,7 @@ pub struct NewDomain<'a> {
     pub urls: &'a [String],
     pub hasbrandinfo: i32,
     pub receives_mail: i32,
+    #[serde(skip)]
     pub now: i32,
 }
 

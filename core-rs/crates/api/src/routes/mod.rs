@@ -21,8 +21,9 @@ use ferropost_campaigns::routes::{
     overview, send_api, send_api_calls, tracking,
 };
 use ferropost_mailserver::routes::{
-    blocklist, cloudflare, docker_api, domains, mail_apps, mail_bcc, mail_copy, mail_forward,
-    mail_services, mailboxes, multi_ip, postfix_queue, received_mail, relay, ses_events, ssl,
+    blocklist, cloudflare, docker_api, domain_edit, domains, mail_apps, mail_bcc, mail_copy,
+    mail_forward, mail_services, mailboxes, multi_ip, postfix_queue, received_mail, relay,
+    ses_events, ssl,
 };
 
 use axum::Router;
@@ -36,9 +37,9 @@ const BODY_LIMIT: usize = 32 * 1024 * 1024;
 
 pub use ferropost_app::now;
 
-pub fn router(state: AppState) -> Router<AppState> {
-    // Route layers run outermost-last: auth, then RBAC, then the handler.
-    let authenticated = Router::new()
+/// What the console calls after sign-in, each with its permission.
+fn console() -> Router<AppState> {
+    Router::new()
         .merge(tags::routes())
         .merge(operation_log::routes())
         .merge(email_template::routes())
@@ -70,9 +71,14 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(multi_ip::routes())
         .merge(blocklist::routes())
         .merge(domains::routes())
+        .merge(domain_edit::routes())
         .merge(askai::routes())
-        .merge(docker_api::routes());
-    let authenticated = authenticated
+        .merge(docker_api::routes())
+}
+
+pub fn router(state: AppState) -> Router<AppState> {
+    // Route layers run outermost-last: auth, then RBAC, then the handler.
+    let authenticated = console()
         // Pasted address lists can be large.
         .route_layer(DefaultBodyLimit::max(BODY_LIMIT))
         .route_layer(from_fn_with_state(state.clone(), rbac::require_permission))

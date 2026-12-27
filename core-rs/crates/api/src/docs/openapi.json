@@ -7112,45 +7112,6 @@
         "properties": {
          "domain": {
           "type": "string"
-         },
-         "hostname": {
-          "type": "string"
-         },
-         "mailboxes": {
-          "type": "integer"
-         },
-         "mailboxQuota": {
-          "type": "integer"
-         },
-         "quota": {
-          "type": "integer"
-         },
-         "rateLimit": {
-          "type": "integer"
-         },
-         "active": {
-          "type": "integer"
-         },
-         "email": {
-          "type": "string",
-          "description": "The catch-all address; empty turns it off."
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hasbrandinfo": {
-          "type": "integer"
-         },
-         "receives_mail": {
-          "type": "integer",
-          "description": "0 when another server receives the domain's mail; this one only sends."
-         },
-         "outbound_ip": {
-          "type": "string",
-          "description": "The dedicated sending address; empty removes it."
          }
         }
        }
@@ -7183,45 +7144,6 @@
         "properties": {
          "domain": {
           "type": "string"
-         },
-         "hostname": {
-          "type": "string"
-         },
-         "mailboxes": {
-          "type": "integer"
-         },
-         "mailboxQuota": {
-          "type": "integer"
-         },
-         "quota": {
-          "type": "integer"
-         },
-         "rateLimit": {
-          "type": "integer"
-         },
-         "active": {
-          "type": "integer"
-         },
-         "email": {
-          "type": "string",
-          "description": "The catch-all address; empty turns it off."
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hasbrandinfo": {
-          "type": "integer"
-         },
-         "receives_mail": {
-          "type": "integer",
-          "description": "0 when another server receives the domain's mail; this one only sends."
-         },
-         "outbound_ip": {
-          "type": "string",
-          "description": "The dedicated sending address; empty removes it."
          }
         }
        }
@@ -7322,45 +7244,6 @@
         "properties": {
          "domain": {
           "type": "string"
-         },
-         "hostname": {
-          "type": "string"
-         },
-         "mailboxes": {
-          "type": "integer"
-         },
-         "mailboxQuota": {
-          "type": "integer"
-         },
-         "quota": {
-          "type": "integer"
-         },
-         "rateLimit": {
-          "type": "integer"
-         },
-         "active": {
-          "type": "integer"
-         },
-         "email": {
-          "type": "string",
-          "description": "The catch-all address; empty turns it off."
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hasbrandinfo": {
-          "type": "integer"
-         },
-         "receives_mail": {
-          "type": "integer",
-          "description": "0 when another server receives the domain's mail; this one only sends."
-         },
-         "outbound_ip": {
-          "type": "string",
-          "description": "The dedicated sending address; empty removes it."
          }
         }
        }

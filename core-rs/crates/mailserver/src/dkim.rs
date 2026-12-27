@@ -194,6 +194,16 @@ pub async fn tighten_keys(state: &AppState) -> Result<usize> {
 /// (`/var/lib/rspamd/ferropost_domains` in rspamd's container).
 const HOSTED_FILE: &str = "ferropost_domains";
 
+/// Writes rspamd's signing configuration in the background.
+pub fn sync_signing_soon(state: &AppState) {
+    let state = state.clone();
+    tokio::spawn(async move {
+        if let Err(err) = sync_signing(&state).await {
+            tracing::warn!(error = %format!("{err:#}"), "DKIM signing config not updated");
+        }
+    });
+}
+
 /// Makes missing keys, lists the hosted domains for rspamd, and writes its
 /// `dkim_signing.conf` for every domain except those sent through an active
 /// relay, whose provider signs them. Reloads rspamd when a file or a key
