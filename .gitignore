@@ -53,6 +53,9 @@ core/frontend/.claude/
 core/frontend/.pnpm-store/
 core/frontend/coverage/
 
+# Downloaded by the trial installations
+tests/vm/images/
+
 # Python
 __pycache__/
 # Built into the core image from core/frontend (Dockerfiles/core/Dockerfile)

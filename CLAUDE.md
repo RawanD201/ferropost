@@ -64,6 +64,7 @@ core-rs/                # The core (see core-rs/README.md)
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
 tests/mail/             # Trials: real mail through the images and conf/
+tests/vm/, tests/speed/ # Trial installations in virtual machines; how fast campaigns go out
 Dockerfiles/            # Container definitions
 docs/                   # Guides for users, the threat model, pictures; docs/core/ holds the core's rules, routes, jobs and settings
 .claude/                # Shared Claude Code settings: the hook that gives sub-agents this file
@@ -112,6 +113,9 @@ cd core/frontend && pnpm test:e2e
 
 # Mail services, after a change in conf/, docker-compose.yml or a mail image
 python3 tests/mail/run.py
+
+# Installing, updating, backup, after a change in the *.sh files (KVM, about ten minutes)
+python3 tests/vm/run.py debian
 
 # Rust (unit; e2e needs FERROPOST_TEST_DATABASE_URL/FERROPOST_TEST_REDIS_URL, see CONTRIBUTING.md)
 cd core-rs && cargo test
