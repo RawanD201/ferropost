@@ -43,7 +43,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/mailbox/update", post(update))
         .route("/api/mailbox/delete", post(delete))
         .route("/api/mailbox/list", get(list))
-        .route("/api/mailbox/all", get(all))
         .route("/api/mailbox/all_email", get(all_email))
         .route("/api/mailbox/export", post(export_file))
         .route("/api/mailbox/import", post(import))
@@ -665,20 +664,6 @@ async fn list(
 struct DomainQuery {
     #[serde(default, deserialize_with = "opt_string")]
     domain: Option<String>,
-}
-
-async fn all(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<DomainQuery>,
-) -> Result<ApiResponse<Vec<Mailbox>>, ApiError> {
-    let domain = domain_filter(&q.domain)?;
-    let mut rows = store::all(&state.store.pg, domain.as_deref()).await?;
-    for m in &mut rows {
-        m.password.clear();
-        m.password_encode.clear();
-    }
-    Ok(ApiResponse::ok(state.i18n.tr(&lang, "Success", &[]), rows))
 }
 
 async fn all_email(

@@ -146,8 +146,6 @@ async fn chats() {
     .execute(pg)
     .await
     .expect("template");
-    let list = data(&app, auth, "get_chat_list", json!({})).await;
-    assert_eq!(list[0]["chatId"], chat_id);
 
     // --- Validation ------------------------------------------------------------------------
     for (body, code) in [
@@ -167,20 +165,6 @@ async fn chats() {
         let r = post(&app, "/api/askai/chat/chat", auth, body.clone()).await;
         assert_eq!(r.body["code"], code, "{body}: {}", r.body);
     }
-    std::fs::create_dir_all(h.root.path().join("keep")).expect("keep");
-    let r = post(
-        &app,
-        "/api/askai/chat/remove_chat",
-        auth,
-        json!({"chatId": "../../keep"}),
-    )
-    .await;
-    assert_eq!(r.body["code"], 412);
-    assert!(
-        h.root.path().join("keep").exists(),
-        "a folder outside the projects is not deleted"
-    );
-
     // --- An answer, with the page fetched by the tool -------------------------------------------
     let r = post(
         &app,
@@ -272,17 +256,6 @@ async fn chats() {
             .await
             .expect("template");
     assert_eq!(saved, "<p>edited</p>");
-    let copied = data(
-        &app,
-        auth,
-        "copy_chat",
-        json!({"chatId": chat_id, "domain": "acme.test"}),
-    )
-    .await;
-    assert_eq!(copied["content"], "<p>edited</p>");
-    let copy_id = copied["chatId"].as_str().expect("copy").to_owned();
-    let copy_info = data(&app, auth, "info", json!({"chatId": copy_id})).await;
-    assert_eq!(copy_info["modelId"], "mail-model");
     let r = post(
         &app,
         "/api/askai/chat/stop",
@@ -299,11 +272,19 @@ async fn chats() {
     );
 
     // --- A provider error is shown in the chat -----------------------------------------------------
+    let other = data(
+        &app,
+        auth,
+        "create_chat",
+        json!({"domain": "acme.test", "add_type": 99, "temp_name": "AI_temp_2"}),
+    )
+    .await;
+    let other = other["chatId"].as_str().expect("id").to_owned();
     let r = post(
         &app,
         "/api/askai/chat/chat",
         auth,
-        json!({"chatId": copy_id, "supplierName": "Broken", "modelId": "mail-model", "content": "Hello"}),
+        json!({"chatId": other, "supplierName": "Broken", "modelId": "mail-model", "content": "Hello"}),
     )
     .await;
     let content: String = events(r.body.as_str().unwrap_or_default())
@@ -314,20 +295,37 @@ async fn chats() {
         content.contains("Error: the AI provider answered 500"),
         "{content}"
     );
-    let copy_info = data(&app, auth, "info", json!({"chatId": copy_id})).await;
-    assert_eq!(
-        copy_info["messages"],
-        json!([]),
-        "a failed answer is not kept"
-    );
+    let info = data(&app, auth, "info", json!({"chatId": other})).await;
+    assert_eq!(info["messages"], json!([]), "a failed answer is not kept");
 
-    data(&app, auth, "remove_chat", json!({"chatId": copy_id})).await;
-    let r = post(
-        &app,
-        "/api/askai/chat/info",
-        auth,
-        json!({"chatId": copy_id}),
-    )
-    .await;
-    assert_eq!(r.body["code"], 404);
+    // --- A chat goes with the last template written in it ------------------------------------------
+    std::fs::create_dir_all(h.root.path().join("keep")).expect("keep");
+    let mut templates = Vec::new();
+    for (name, chat) in [
+        ("One", other.as_str()),
+        ("Two", other.as_str()),
+        ("Elsewhere", "../../keep"),
+    ] {
+        let id: i32 = sqlx::query_scalar(
+            "INSERT INTO email_templates (temp_name, add_type, content, render, create_time, update_time, chat_id)
+             VALUES ($1, 2, '', '', 1, 1, $2) RETURNING id",
+        )
+        .bind(name)
+        .bind(chat)
+        .fetch_one(pg)
+        .await
+        .expect("template");
+        templates.push(id);
+    }
+    for (id, there) in templates.into_iter().zip([true, false, false]) {
+        let r = post(&app, "/api/email_template/delete", auth, json!({"id": id})).await;
+        assert_eq!(r.body["code"], 0, "{}", r.body);
+        let r = post(&app, "/api/askai/chat/info", auth, json!({"chatId": other})).await;
+        assert_eq!(r.body["code"], if there { 0 } else { 404 }, "{}", r.body);
+    }
+    data(&app, auth, "info", json!({"chatId": chat_id})).await;
+    assert!(
+        h.root.path().join("keep").exists(),
+        "a folder outside the chats is not deleted"
+    );
 }

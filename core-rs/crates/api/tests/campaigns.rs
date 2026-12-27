@@ -774,34 +774,6 @@ async fn campaigns() {
     )
     .await;
     assert_eq!(r.body["data"]["dashboard"]["sends"], 2, "{}", r.body);
-    let r = call(
-        &app,
-        &format!("/api/batch_mail/task/send_count?task_id={first}"),
-        &[("authorization", auth)],
-        false,
-    )
-    .await;
-    assert_eq!(r.body["data"]["total_sent"], 2, "{}", r.body);
-    let r = call(
-        &app,
-        &format!(
-            "/api/batch_mail/task/overview?start_time={}&end_time={}",
-            now - 3600,
-            now + 60
-        ),
-        &[("authorization", auth)],
-        false,
-    )
-    .await;
-    assert_eq!(
-        (
-            r.body["data"]["sends"].clone(),
-            r.body["data"]["delivered"].clone()
-        ),
-        (json!(2), json!(1)),
-        "{}",
-        r.body
-    );
 
     // --- One-click unsubscribe ------------------------------------------------
     let url = ann.list_unsubscribe.trim_matches(['<', '>']).to_owned();

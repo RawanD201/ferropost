@@ -8,12 +8,11 @@ use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use ferropost_domain::clock;
-use ferropost_domain::overview::rate;
 use ferropost_domain::paging::{Page, PageRequest};
 use ferropost_store::campaigns::{self as store, LogFilter};
 use serde::{Deserialize, Serialize};
 
-use super::campaigns::{int_field, load};
+use super::campaigns::load;
 use super::overview;
 use crate::de::{ApiQuery, opt_i64, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
@@ -23,8 +22,6 @@ use crate::validate;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/batch_mail/task/overview", get(overview))
-        .route("/api/batch_mail/task/send_count", get(send_count))
         .route("/api/batch_mail/task/stat_chart", get(stat_chart))
         .route("/api/batch_mail/tracking/logs", get(logs))
         .route("/api/batch_mail/tracking/mail_provider", get(mail_provider))
@@ -33,137 +30,6 @@ pub fn routes() -> Router<AppState> {
             "/api/batch_mail/tracking/export_recipients",
             get(export_recipients),
         )
-}
-
-#[derive(Debug, Deserialize)]
-struct RangeQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    start_time: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    end_time: Option<i64>,
-}
-
-#[derive(Serialize)]
-struct Summary {
-    sends: i64,
-    delivered: i64,
-    bounced: i64,
-    opened: i64,
-    clicked: i64,
-    delivery_rate: f64,
-    bounce_rate: f64,
-    open_rate: f64,
-    click_rate: f64,
-}
-
-/// Sending totals over all mail in a window, or over all time when no times
-/// are given.
-async fn overview(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<RangeQuery>,
-) -> Result<ApiResponse<Summary>, ApiError> {
-    let start = q.start_time.unwrap_or(0);
-    let mut end = q.end_time.unwrap_or(0);
-    if start > 0 && end < 0 {
-        end = clock::now();
-    }
-    let (sends, delivered, bounced, opened, clicked) =
-        store::sending_summary(&state.store.pg, start, end).await?;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "Success", &[]),
-        Summary {
-            sends,
-            delivered,
-            bounced,
-            opened,
-            clicked,
-            delivery_rate: rate(delivered, sends),
-            bounce_rate: rate(bounced, sends),
-            open_rate: rate(opened, sends),
-            click_rate: rate(clicked, sends),
-        },
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct SendCountQuery {
-    #[serde(default, deserialize_with = "opt_i64")]
-    task_id: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    start_time: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    end_time: Option<i64>,
-}
-
-#[derive(Serialize)]
-struct MinuteCount {
-    minute: i64,
-    send_count: i64,
-    start_time: i64,
-    end_time: i64,
-}
-
-#[derive(Serialize)]
-struct SendCount {
-    task_id: i32,
-    start_time: i64,
-    end_time: i64,
-    total_sent: i64,
-    max_per_minute: i64,
-    avg_per_minute: f64,
-    minute_details: Vec<MinuteCount>,
-}
-
-async fn send_count(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<SendCountQuery>,
-) -> Result<ApiResponse<SendCount>, ApiError> {
-    let id = match q.task_id {
-        Some(id) if id > 0 => int_field("task_id", id)?,
-        _ => {
-            return Err(ApiError::Rejected(state.i18n.tr(
-                &lang,
-                "Invalid task ID",
-                &[],
-            )));
-        }
-    };
-    load(&state, &lang, id).await?;
-    let now = clock::now();
-    let start = q.start_time.filter(|t| *t > 0).unwrap_or(now - 86_400);
-    let end = q.end_time.filter(|t| *t > 0).unwrap_or(now);
-    let minutes = store::sends_per_minute(&state.store.pg, id, start, end).await?;
-    let total: i64 = minutes.iter().map(|(_, n)| n).sum();
-    let max = minutes.iter().map(|(_, n)| *n).max().unwrap_or(0);
-    let avg = if minutes.is_empty() {
-        0.0
-    } else {
-        total as f64 / minutes.len() as f64
-    };
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Get task send count successfully", &[]),
-        SendCount {
-            task_id: id,
-            start_time: start,
-            end_time: end,
-            total_sent: total,
-            max_per_minute: max,
-            avg_per_minute: avg,
-            minute_details: minutes
-                .into_iter()
-                .map(|(minute, send_count)| MinuteCount {
-                    minute,
-                    send_count,
-                    start_time: minute,
-                    end_time: minute + 60,
-                })
-                .collect(),
-        },
-    ))
 }
 
 #[derive(Debug, Deserialize)]

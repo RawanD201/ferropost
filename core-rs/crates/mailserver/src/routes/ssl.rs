@@ -27,7 +27,6 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/ssl/apply_cert", post(apply_cert))
         .route("/api/ssl/console_apply_cert", post(console_apply_cert))
-        .route("/api/ssl/get_cert_list", post(cert_list))
         .route("/api/domains/set_ssl", post(set_ssl))
         .route("/api/domains/get_ssl", get(get_ssl))
 }
@@ -122,11 +121,6 @@ async fn console_apply_cert(
             .tr(&lang, "Certificate applied successfully", &[]),
         (),
     ))
-}
-
-/// Part of the API, but not implemented.
-async fn cert_list() -> ApiError {
-    ApiError::Coded(501, "Not Implemented".to_owned())
 }
 
 async fn set_ssl(

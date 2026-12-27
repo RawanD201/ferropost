@@ -29,7 +29,7 @@ pub struct Claims {
     pub exp: Option<i64>,
     pub sub: Option<String>,
     pub jti: Option<String>,
-    /// Login session shared by an access and refresh token pair (missing in
+    /// Login session (missing in
     /// tokens of older installs), so logout can end both.
     #[serde(default)]
     pub sid: Option<String>,
@@ -37,20 +37,18 @@ pub struct Claims {
 
 const ACCESS_SUBJECT: &str = "access_token";
 const API_SUBJECT: &str = "api_token";
-const REFRESH_SUBJECT: &str = "refresh_token";
 /// The issuer name in every token; it is not checked, older tokens carry
 /// another one.
 const ISSUER: &str = "ferropost";
-/// Lifetimes of access and refresh tokens.
-pub const ACCESS_TTL_SECS: i64 = 86_400;
-pub const REFRESH_TTL_SECS: i64 = 7 * 86_400;
+/// How long a sign-in lasts.
+pub const SESSION_TTL_SECS: i64 = 86_400;
 
 #[derive(Serialize)]
 struct Issued<'a> {
     #[serde(rename = "accountId")]
     account_id: i64,
     username: &'a str,
-    roles: Option<&'a [String]>,
+    roles: &'a [String],
     #[serde(rename = "apiToken")]
     api_token: bool,
     exp: i64,
@@ -62,12 +60,10 @@ struct Issued<'a> {
     sid: &'a str,
 }
 
-/// A fresh access and refresh token.
+/// The token of a sign-in and the seconds it is valid for.
 #[derive(Debug, Clone, Serialize)]
-pub struct TokenPair {
+pub struct SessionToken {
     pub token: String,
-    #[serde(rename = "refreshToken")]
-    pub refresh_token: String,
     pub ttl: i64,
 }
 
@@ -119,21 +115,12 @@ impl JwtVerifier {
         }
     }
 
-    /// Verifies signature, expiry and subject. Refresh tokens are rejected
-    /// here: they are long-lived and only meant for `/api/refresh-token`.
+    /// Verifies signature, expiry and subject.
     pub fn verify(&self, token: &str) -> Option<Claims> {
         let claims = jsonwebtoken::decode::<Claims>(token, &self.key, &self.validation)
             .ok()?
             .claims;
         matches!(claims.sub.as_deref(), Some(ACCESS_SUBJECT | API_SUBJECT)).then_some(claims)
-    }
-
-    /// A refresh token (never accepted by [`JwtVerifier::verify`]).
-    pub fn verify_refresh(&self, token: &str) -> Option<Claims> {
-        let claims = jsonwebtoken::decode::<Claims>(token, &self.key, &self.validation)
-            .ok()?
-            .claims;
-        (claims.sub.as_deref() == Some(REFRESH_SUBJECT) && claims.exp.is_some()).then_some(claims)
     }
 
     /// A new API token for `account_id`, valid for `days` (0: no expiry) or
@@ -169,36 +156,32 @@ impl JwtVerifier {
             .exp
     }
 
-    /// Issues an access and refresh token, tied to `sid`.
-    pub fn issue_pair(
+    /// Issues the token of a sign-in, tied to `sid`.
+    pub fn issue_session(
         &self,
         account_id: i64,
         username: &str,
         roles: &[String],
         sid: &str,
-    ) -> TokenPair {
+    ) -> SessionToken {
         let now = clock::now();
-        let sign = |sub: &'static str, ttl: i64, roles: Option<&[String]>| {
-            let claims = Issued {
-                account_id,
-                username,
-                roles,
-                api_token: false,
-                exp: now + ttl,
-                iat: now,
-                nbf: now,
-                iss: ISSUER,
-                sub,
-                jti: random_hex(32),
-                sid,
-            };
-            jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.signing)
-                .unwrap_or_default()
+        let claims = Issued {
+            account_id,
+            username,
+            roles,
+            api_token: false,
+            exp: now + SESSION_TTL_SECS,
+            iat: now,
+            nbf: now,
+            iss: ISSUER,
+            sub: ACCESS_SUBJECT,
+            jti: random_hex(32),
+            sid,
         };
-        TokenPair {
-            token: sign(ACCESS_SUBJECT, ACCESS_TTL_SECS, Some(roles)),
-            refresh_token: sign(REFRESH_SUBJECT, REFRESH_TTL_SECS, None),
-            ttl: ACCESS_TTL_SECS,
+        SessionToken {
+            token: jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.signing)
+                .unwrap_or_default(),
+            ttl: SESSION_TTL_SECS,
         }
     }
 }
@@ -435,7 +418,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn rejects_expired_wrong_key_and_refresh_tokens() {
+    fn rejects_expired_wrong_key_and_other_tokens() {
         let verifier = JwtVerifier::new("s3cret");
         let expired = sign(
             "s3cret",
@@ -445,7 +428,7 @@ pub(crate) mod tests {
             "other",
             json!({"accountId": 1, "username": "a", "sub": "access_token", "exp": now() + 60}),
         );
-        let refresh = sign(
+        let other = sign(
             "s3cret",
             json!({"accountId": 1, "username": "a", "sub": "refresh_token", "exp": now() + 60}),
         );
@@ -455,7 +438,7 @@ pub(crate) mod tests {
         );
         assert!(verifier.verify(&expired).is_none());
         assert!(verifier.verify(&other_key).is_none());
-        assert!(verifier.verify(&refresh).is_none());
+        assert!(verifier.verify(&other).is_none());
         assert!(verifier.verify(&not_yet).is_none());
         assert!(verifier.verify("garbage").is_none());
     }

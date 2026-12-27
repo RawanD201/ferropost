@@ -537,25 +537,6 @@ pub async fn set_threads(pg: &PgPool, id: i32, threads: i32) -> Result<()> {
     Ok(())
 }
 
-/// Messages sent per minute between two Unix times.
-pub async fn sends_per_minute(
-    pg: &PgPool,
-    task_id: i32,
-    start: i64,
-    end: i64,
-) -> Result<Vec<(i64, i64)>> {
-    Ok(sqlx::query_as(
-        "SELECT (sent_time - sent_time % 60)::bigint AS minute, COUNT(*) FROM recipient_info
-          WHERE task_id = $1 AND is_sent = 1 AND sent_time BETWEEN $2 AND $3
-          GROUP BY 1 ORDER BY 1",
-    )
-    .bind(task_id)
-    .bind(start)
-    .bind(end)
-    .fetch_all(pg)
-    .await?)
-}
-
 /// A delivery attempt of a campaign message.
 #[derive(Debug, Clone, serde::Serialize, sqlx::FromRow)]
 pub struct DeliveryLog {
@@ -767,34 +748,6 @@ pub async fn deliveries_by_domain(
     ))
     .bind(task_id)
     .fetch_all(pg)
-    .await?)
-}
-
-/// `(sends, delivered, bounced, opened, clicked)` of all sent mail in a
-/// window (0 means unbounded); `task/overview`.
-pub async fn sending_summary(
-    pg: &PgPool,
-    start: i64,
-    end: i64,
-) -> Result<(i64, i64, i64, i64, i64)> {
-    Ok(sqlx::query_as(
-        "WITH w AS (SELECT $1::bigint AS s, $2::bigint AS e)
-         SELECT COUNT(*),
-                COUNT(*) FILTER (WHERE status = 'sent' AND dsn LIKE '2.%'),
-                COUNT(*) FILTER (WHERE status = 'bounced'),
-                (SELECT COUNT(DISTINCT postfix_message_id) FROM mailstat_opened, w
-                  WHERE (w.s <= 0 OR log_time_millis > w.s * 1000 - 1)
-                    AND (w.e <= 0 OR log_time_millis < w.e * 1000 + 1)),
-                (SELECT COUNT(DISTINCT postfix_message_id) FROM mailstat_clicked, w
-                  WHERE (w.s <= 0 OR log_time_millis > w.s * 1000 - 1)
-                    AND (w.e <= 0 OR log_time_millis < w.e * 1000 + 1))
-           FROM mailstat_send_mails, w
-          WHERE (w.s <= 0 OR log_time_millis > w.s * 1000 - 1)
-            AND (w.e <= 0 OR log_time_millis < w.e * 1000 + 1)",
-    )
-    .bind(start)
-    .bind(end)
-    .fetch_one(pg)
     .await?)
 }
 

@@ -208,8 +208,6 @@ async fn ssl() {
         r.body["msg"],
         "Failed : FERROPOST_HOSTNAME environment variable is not set"
     );
-    let r = post(&app, "/api/ssl/get_cert_list", auth, json!({})).await;
-    assert_eq!(r.body["code"], 501);
 
     // --- Renewals: a host that failed today is not tried again --------------------------
     ferropost_api::mail_tls::renew_all(&state)

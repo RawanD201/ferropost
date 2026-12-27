@@ -41,7 +41,6 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/settings/get_version", get(version))
         .route("/api/settings/get_system_config", get(system_config))
-        .route("/api/settings/set_system_config", post(set_system_config))
         .route("/api/settings/set_system_config_key", post(set_key))
         .route("/api/settings/get_timezone_list", get(timezones))
         .merge(ssl::routes())
@@ -282,45 +281,6 @@ async fn set_key(
     if apply(&state, &audit, &[(key, value)]).await? == 0 {
         return Err(unchanged(&state, &lang));
     }
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Configuration updated successfully", &[]),
-        (),
-    ))
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct SystemConfigBody {
-    admin_username: String,
-    admin_password: String,
-    safe_path: String,
-    ferropost_hostname: String,
-}
-
-/// Applies the four values below; empty ones keep the stored value.
-async fn set_system_config(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    user: CurrentUser,
-    audit: Audit,
-    ApiBody(body): ApiBody<SystemConfigBody>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let mut changes = Vec::new();
-    for (json, value) in [
-        ("admin_username", &body.admin_username),
-        ("admin_password", &body.admin_password),
-        ("safe_path", &body.safe_path),
-        ("ferropost_hostname", &body.ferropost_hostname),
-    ] {
-        if value.trim().is_empty() {
-            continue;
-        }
-        let key = rules::lookup(json).expect("known key");
-        changes.push((key, checked(&state, &lang, &user, key, value)?));
-    }
-    apply(&state, &audit, &changes).await?;
     Ok(ApiResponse::ok(
         state
             .i18n

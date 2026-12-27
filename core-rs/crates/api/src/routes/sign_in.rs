@@ -1,10 +1,9 @@
-//! Signing in and out: `login`, `aapanel/sso`, `logout`, `refresh-token`,
+//! Signing in and out: `login`, `aapanel/sso`, `logout`,
 //! `get_validate_code`. The second step of an
 //! account that has one is in [`super::two_step`]; managing accounts is in
 //! [`super::accounts`].
 //!
-//! Disabled accounts cannot sign in, refresh or keep using their tokens;
-//! logout also ends the refresh token, and a refresh token works once;
+//! Disabled accounts cannot sign in or keep using their tokens;
 //! failed-login counters and captchas live in Redis, per real client IP
 //! (not an `X-Forwarded-For` anyone could set; an IPv6 client is its /64); an unknown username takes
 //! as long to reject as a wrong password; the audit log never records the
@@ -31,7 +30,7 @@ use sha2::Sha256;
 
 use super::now;
 use crate::audit::Audit;
-use crate::auth::{REFRESH_TTL_SECS, TokenPair, new_session_id, password_stamp, session_current};
+use crate::auth::{SESSION_TTL_SECS, SessionToken, new_session_id, password_stamp};
 use crate::body::ApiBody;
 use crate::conn::{ClientIp, ConnInfo, client_key};
 use crate::de::opt_string;
@@ -43,7 +42,6 @@ pub fn public_routes() -> Router<AppState> {
     Router::new()
         .route("/api/login", post(login))
         .route("/api/aapanel/sso", post(aapanel_sso))
-        .route("/api/refresh-token", post(refresh))
         .route("/api/get_validate_code", get(validate_code))
 }
 
@@ -72,12 +70,12 @@ struct AccountInfo {
 #[derive(Serialize)]
 pub(super) struct SignedIn {
     #[serde(flatten)]
-    tokens: TokenPair,
+    session: SessionToken,
     #[serde(rename = "accountInfo")]
     account_info: AccountInfo,
 }
 
-/// Issues a session's tokens, with the rspamd interface's cookie for an
+/// Opens a session, with the rspamd interface's cookie for an
 /// admin.
 async fn sign_in(
     state: &AppState,
@@ -88,14 +86,14 @@ async fn sign_in(
     let sid = new_session_id(&password_stamp(&state.config.jwt_secret, &account.password));
     // The cached account may still have an older password's stamp.
     state.caches.roles.invalidate(&account.account_id).await;
-    let tokens = state
+    let session = state
         .jwt
-        .issue_pair(account.account_id, &account.username, &roles, &sid);
+        .issue_session(account.account_id, &account.username, &roles, &sid);
     let cookie = crate::rspamd::for_new_tokens(state, account.account_id, &roles, &sid, tls);
     rbac::touch_login(&state.store.pg, account.account_id, now()).await?;
     Ok((
         SignedIn {
-            tokens,
+            session,
             account_info: AccountInfo {
                 id: account.account_id,
                 username: account.username,
@@ -298,15 +296,9 @@ async fn logout(
     Lang(lang): Lang,
     headers: HeaderMap,
 ) -> Result<impl axum::response::IntoResponse, ApiError> {
-    let invalid = || {
-        ApiError::Rejected(
-            state
-                .i18n
-                .tr(&lang, "Invalid or expired refresh token", &[]),
-        )
-    };
-    let token = crate::auth::bearer_token(&headers).ok_or_else(invalid)?;
-    let claims = state.jwt.verify(token).ok_or_else(invalid)?;
+    let claims = crate::auth::bearer_token(&headers)
+        .and_then(|token| state.jwt.verify(token))
+        .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
     let redis = &state.store.redis;
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
         tokens::revoke(redis, jti, exp - clock::now())
@@ -314,78 +306,13 @@ async fn logout(
             .map_err(redis_down)?;
     }
     if let Some(sid) = &claims.sid {
-        tokens::revoke_session(redis, sid, REFRESH_TTL_SECS)
+        tokens::revoke_session(redis, sid, SESSION_TTL_SECS)
             .await
             .map_err(redis_down)?;
     }
     Ok((
         [(axum::http::header::SET_COOKIE, crate::rspamd::clearing())],
         ApiResponse::ok(state.i18n.tr(&lang, "Logout successful", &[]), ()),
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-struct RefreshBody {
-    #[serde(default, rename = "refreshToken", deserialize_with = "opt_string")]
-    refresh_token: Option<String>,
-}
-
-async fn refresh(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    conn: Option<Extension<ConnInfo>>,
-    ApiBody(body): ApiBody<RefreshBody>,
-) -> Result<Response, ApiError> {
-    let invalid = || {
-        ApiError::Rejected(
-            state
-                .i18n
-                .tr(&lang, "Invalid or expired refresh token", &[]),
-        )
-    };
-    let token = body.refresh_token.ok_or_else(|| {
-        ApiError::Validation(state.i18n.tr(&lang, "Refresh token cannot be empty", &[]))
-    })?;
-    let claims = state.jwt.verify_refresh(&token).ok_or_else(invalid)?;
-    if crate::auth::revoked(&state, &claims).await? {
-        return Err(invalid());
-    }
-    let account = rbac::account_by_id(&state.store.pg, claims.account_id)
-        .await?
-        .filter(|a| a.status == 1)
-        .ok_or_else(invalid)?;
-    // Only a session of the current password goes on. One without a stamp
-    // (issued before stamps existed) ends with its access token.
-    let stamp = password_stamp(&state.config.jwt_secret, &account.password);
-    let sid = claims
-        .sid
-        .clone()
-        .filter(|sid| session_current(sid, &stamp) == Some(true))
-        .ok_or_else(invalid)?;
-    // One use per refresh token, also when requests come at once.
-    if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
-        let left = (exp - clock::now()).max(1);
-        let redis = &state.store.redis;
-        let first =
-            ferropost_store::ratelimit::first_in_window(redis, &format!("refresh:{jti}"), left)
-                .await
-                .map_err(redis_down)?;
-        if !first {
-            return Err(invalid());
-        }
-    }
-    let roles = rbac::account_role_names(&state.store.pg, account.account_id).await?;
-    let pair = state
-        .jwt
-        .issue_pair(account.account_id, &account.username, &roles, &sid);
-    let tls = conn.is_some_and(|c| c.0.tls);
-    let cookie = crate::rspamd::for_new_tokens(&state, account.account_id, &roles, &sid, tls);
-    Ok(with_cookie(
-        ApiResponse::ok(
-            state.i18n.tr(&lang, "Token refreshed successfully", &[]),
-            pair,
-        ),
-        cookie,
     ))
 }
 

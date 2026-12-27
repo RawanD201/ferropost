@@ -51,16 +51,12 @@ static RUNNING: std::sync::Mutex<Vec<(String, Arc<AtomicBool>)>> =
     std::sync::Mutex::new(Vec::new());
 static WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn root(state: &AppState) -> PathBuf {
-    state.config.conf_dir.join("chat")
-}
-
 /// A chat's folder.
 pub fn folder(state: &AppState, chat_id: &str) -> Result<PathBuf> {
     if !is_item_id(chat_id) {
         bail!("invalid chat id");
     }
-    Ok(root(state).join(chat_id))
+    Ok(state.config.chats_dir().join(chat_id))
 }
 
 pub fn temp(state: &AppState, chat_id: &str) -> Option<TempChat> {
@@ -83,24 +79,6 @@ pub fn info(state: &AppState, chat_id: &str) -> Option<ChatInfo> {
     let mut info = stored_info(state, chat_id)?;
     info.messages = messages(state, chat_id);
     Some(info)
-}
-
-/// Every chat, oldest first.
-pub fn list(state: &AppState) -> Vec<TempChat> {
-    let Ok(entries) = std::fs::read_dir(root(state)) else {
-        return Vec::new();
-    };
-    let mut chats: Vec<TempChat> = entries
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| read(&e.path().join("config.json")))
-        .collect();
-    chats.sort_by(|a, b| {
-        a.create_time
-            .cmp(&b.create_time)
-            .then(a.chat_id.cmp(&b.chat_id))
-    });
-    chats
 }
 
 /// A new chat. Returns its id.
@@ -133,17 +111,6 @@ pub async fn create(state: &AppState, domain: &str, add_type: i64, title: &str) 
         },
     )?;
     Ok(id)
-}
-
-pub async fn remove(state: &AppState, chat_id: &str) -> Result<bool> {
-    let dir = folder(state, chat_id)?;
-    stop(chat_id);
-    let _writes = WRITES.lock().await;
-    match std::fs::remove_dir_all(&dir) {
-        Ok(()) => Ok(true),
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(err) => Err(err).context("remove chat"),
-    }
 }
 
 /// The chat's template HTML: `code.html`, else the HTML in its last answer.
@@ -190,28 +157,6 @@ pub async fn set_html(state: &AppState, chat_id: &str, content: &str) -> Result<
     )
     .await?;
     Ok(())
-}
-
-/// A copy of a chat for another template. Returns the new id and the HTML
-/// copied.
-pub async fn copy(state: &AppState, chat_id: &str, domain: &str) -> Result<(String, String)> {
-    let info = stored_info(state, chat_id).context("Chat not found")?;
-    let id = create(state, domain, 99, &info.title).await?;
-    {
-        let _writes = WRITES.lock().await;
-        let path = folder(state, &id)?.join("info.json");
-        let mut copied: ChatInfo = read_for_edit(&path)?.unwrap_or_default();
-        copied.prompt = info.prompt;
-        copied.supplier_name = info.supplier_name;
-        copied.model_id = info.model_id;
-        write(&path, &copied)?;
-    }
-    let code = std::fs::read_to_string(folder(state, chat_id)?.join("code.html")).ok();
-    if let Some(code) = &code {
-        let path = folder(state, &id)?.join("code.html");
-        crate::fsio::write_atomic(&path, code.as_bytes(), 0o644)?;
-    }
-    Ok((id, code.unwrap_or_default()))
 }
 
 /// The token counts of the last answer.

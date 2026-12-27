@@ -159,14 +159,12 @@ const loading = ref(false)
 
 interface LoginResponse {
 	token: string
-	refresh_token: string
 	ttl: number
 }
 
 const signedIn = (res: LoginResponse) => {
 	userStore.setLoginInfo({
 		token: res.token,
-		refresh_token: res.refresh_token,
 		ttl: res.ttl,
 	})
 	router.push('/')

@@ -83,35 +83,15 @@ impl Iterator for RevLines {
     }
 }
 
-/// Walks `files` newest first and returns matching lines in file order:
-/// skips the newest `skip` matches, then keeps up to `take`.
-pub fn newest_lines(
-    files: &[impl AsRef<Path>],
-    keyword: &str,
-    skip: usize,
-    take: usize,
-) -> Vec<String> {
-    let mut skip = skip;
-    let mut picked = Vec::new();
-    'files: for path in files {
-        let Ok(lines) = RevLines::open(path.as_ref()) else {
-            continue;
-        };
-        for line in lines {
-            let Ok(line) = line else { continue 'files };
-            if !keyword.is_empty() && !line.contains(keyword) {
-                continue;
-            }
-            if skip > 0 {
-                skip -= 1;
-                continue;
-            }
-            picked.push(line);
-            if picked.len() >= take {
-                break 'files;
-            }
-        }
-    }
+/// The last `take` lines of `files`, which are given newest first; in the
+/// order they were written.
+pub fn newest_lines(files: &[impl AsRef<Path>], take: usize) -> Vec<String> {
+    let mut picked: Vec<String> = files
+        .iter()
+        .filter_map(|path| RevLines::open(path.as_ref()).ok())
+        .flat_map(|lines| lines.map_while(Result::ok))
+        .take(take)
+        .collect();
     picked.reverse();
     picked
 }
@@ -152,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn newest_lines_pages_across_files() {
+    fn newest_lines_across_files() {
         let dir = tempfile::tempdir().expect("tempdir");
         let new = dir.path().join("2026-11-15.log");
         let old = dir.path().join("2026-11-14.log");
@@ -160,9 +140,9 @@ mod tests {
         std::fs::write(&new, "n1 x\nn2 x\n").expect("write");
         let files = [&new, &old];
 
-        assert_eq!(newest_lines(&files, "", 0, 3), ["o3 x", "n1 x", "n2 x"]);
-        assert_eq!(newest_lines(&files, "x", 2, 2), ["o1 x", "o3 x"]);
-        assert_eq!(newest_lines(&files, "x", 10, 2), Vec::<String>::new());
-        assert_eq!(newest_lines(&files, "", 0, 100).len(), 5);
+        assert_eq!(newest_lines(&files, 3), ["o3 x", "n1 x", "n2 x"]);
+        assert_eq!(newest_lines(&files, 100).len(), 5);
+        let gone = [dir.path().join("gone.log"), new];
+        assert_eq!(newest_lines(&gone, 1), ["n2 x"]);
     }
 }

@@ -13,7 +13,7 @@ use serde::Deserialize;
 use crate::audit::Audit;
 use crate::body::ApiBody;
 use crate::de::{ApiQuery, opt_string};
-use crate::docker::{self, Container, Stats};
+use crate::docker::{self, Container};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
 use crate::state::AppState;
@@ -21,7 +21,6 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/docker_api/list", get(list))
-        .route("/api/docker_api/state", get(stats))
         .route("/api/docker_api/restart", post(restart))
 }
 
@@ -61,18 +60,6 @@ async fn platform_container(
         .await
         .map_err(unavailable)?
         .ok_or_else(|| ApiError::NotFound(state.i18n.tr(lang, "The container does not exist", &[])))
-}
-
-async fn stats(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(params): ApiQuery<IdParams>,
-) -> Result<ApiResponse<Stats>, ApiError> {
-    let container = platform_container(&state, &lang, params.container_id.as_deref()).await?;
-    let stats = docker::stats(&state.config, &container.id)
-        .await
-        .map_err(unavailable)?;
-    Ok(ApiResponse::ok(state.i18n.tr(&lang, "Success", &[]), stats))
 }
 
 /// The console posts `{container_id}`; the query is read too.

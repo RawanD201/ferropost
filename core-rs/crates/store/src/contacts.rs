@@ -457,62 +457,6 @@ pub async fn delete_filtered(
     Ok(Ok(found))
 }
 
-/// Moves addresses (in one subscription state) into exactly `group_ids`:
-/// rows in other groups are removed, missing memberships are added with the
-/// address's newest attributes and status, and rows already in a target
-/// group are kept with their tags, whatever their state. Returns the
-/// memberships now in place.
-pub async fn move_addresses(
-    pg: &PgPool,
-    emails: &[String],
-    active: i32,
-    group_ids: &[i32],
-    now: i32,
-) -> Result<i64> {
-    let mut tx = pg.begin().await?;
-    // Before the deletes: the attributes and status may only be on a row
-    // that is about to go.
-    sqlx::query(
-        "INSERT INTO bm_contacts (email, group_id, active, task_id, status, attribs, create_time)
-         SELECT e.email, g.id, $2, 0, COALESCE(n.status, 0), COALESCE(n.attribs, '{}'::jsonb), $4
-           FROM unnest($1::text[]) AS e(email)
-          CROSS JOIN unnest($3::int[]) AS g(id)
-           LEFT JOIN (SELECT DISTINCT ON (email) email, status, attribs FROM bm_contacts
-                       WHERE email = ANY($1) ORDER BY email, id DESC) n ON n.email = e.email
-         ON CONFLICT (group_id, email) DO NOTHING",
-    )
-    .bind(emails)
-    .bind(active)
-    .bind(group_ids)
-    .bind(now)
-    .execute(&mut *tx)
-    .await?;
-    for sql in [
-        "DELETE FROM bm_contact_tags WHERE contact_id IN
-            (SELECT id FROM bm_contacts
-              WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3)))",
-        "DELETE FROM bm_contacts
-          WHERE email = ANY($1) AND active = $2 AND (group_id IS NULL OR group_id <> ALL($3))",
-    ] {
-        sqlx::query(sql)
-            .bind(emails)
-            .bind(active)
-            .bind(group_ids)
-            .execute(&mut *tx)
-            .await?;
-    }
-    let placed = sqlx::query_scalar::<_, i64>(
-        "SELECT COUNT(*) FROM bm_contacts WHERE email = ANY($1) AND group_id = ANY($3) AND active = $2",
-    )
-    .bind(emails)
-    .bind(active)
-    .bind(group_ids)
-    .fetch_one(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    Ok(placed)
-}
-
 /// Outcome of adding or removing tags on contact rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TagChange {

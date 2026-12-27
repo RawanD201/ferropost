@@ -8,8 +8,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use bollard::Docker;
 use bollard::exec::{CreateExecOptions, StartExecResults};
-use bollard::models::ContainerStatsResponse;
-use bollard::query_parameters::{ListContainersOptions, RestartContainerOptions, StatsOptions};
+use bollard::query_parameters::{ListContainersOptions, RestartContainerOptions};
 use ferropost_common::Config;
 use futures_util::StreamExt;
 use serde::Serialize;
@@ -224,117 +223,6 @@ pub async fn platform_container(config: &Config, id: &str) -> Result<Option<Cont
         .filter(|c| c.id.starts_with(id));
     let first = found.next();
     Ok(first.filter(|_| found.next().is_none()))
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct Io {
-    #[serde(rename = "in")]
-    pub read: f64,
-    #[serde(rename = "out")]
-    pub written: f64,
-}
-
-/// A container's resource usage.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct Stats {
-    pub cpu_percent: f64,
-    pub memory_percent: f64,
-    pub memory_mb: f64,
-    pub net_io: Io,
-    pub block_io: Io,
-}
-
-/// One sample of a container's usage.
-pub async fn stats(config: &Config, id: &str) -> Result<Stats> {
-    let docker = connect(config)?;
-    let mut stream = docker.stats(
-        id,
-        Some(StatsOptions {
-            stream: false,
-            one_shot: false,
-        }),
-    );
-    let sample = tokio::time::timeout(TIMEOUT, stream.next())
-        .await
-        .context("reading container stats timed out")?
-        .context("no stats")??;
-    Ok(summarize(&sample))
-}
-
-/// Usage figures as `docker stats` computes them. The number of CPUs is
-/// `online_cpus` first, as cgroup v2 hosts leave `percpu_usage` empty; the
-/// page cache does not count as used memory.
-pub fn summarize(s: &ContainerStatsResponse) -> Stats {
-    let cpu = s.cpu_stats.as_ref();
-    let pre = s.precpu_stats.as_ref();
-    let total = |c: Option<&bollard::models::ContainerCpuStats>| {
-        c.and_then(|c| c.cpu_usage.as_ref())
-            .and_then(|u| u.total_usage)
-            .unwrap_or(0) as f64
-    };
-    let system = |c: Option<&bollard::models::ContainerCpuStats>| {
-        c.and_then(|c| c.system_cpu_usage).unwrap_or(0) as f64
-    };
-    let cpus = cpu
-        .and_then(|c| c.online_cpus)
-        .filter(|n| *n > 0)
-        .map(f64::from)
-        .or_else(|| {
-            cpu.and_then(|c| c.cpu_usage.as_ref())
-                .and_then(|u| u.percpu_usage.as_ref())
-                .map(|p| p.len() as f64)
-        })
-        .unwrap_or(1.0);
-    let (cpu_delta, system_delta) = (total(cpu) - total(pre), system(cpu) - system(pre));
-    let cpu_percent = if cpu_delta > 0.0 && system_delta > 0.0 {
-        cpu_delta / system_delta * cpus * 100.0
-    } else {
-        0.0
-    };
-
-    let memory = s.memory_stats.as_ref();
-    let cache = memory
-        .and_then(|m| m.stats.as_ref())
-        .and_then(|st| {
-            st.get("inactive_file")
-                .or_else(|| st.get("total_inactive_file"))
-        })
-        .copied()
-        .unwrap_or(0);
-    let used = memory
-        .and_then(|m| m.usage)
-        .unwrap_or(0)
-        .saturating_sub(cache) as f64;
-    let limit = memory.and_then(|m| m.limit).unwrap_or(0) as f64;
-
-    let mut net_io = Io::default();
-    for n in s.networks.iter().flat_map(|n| n.values()) {
-        net_io.read += n.rx_bytes.unwrap_or(0) as f64;
-        net_io.written += n.tx_bytes.unwrap_or(0) as f64;
-    }
-    let mut block_io = Io::default();
-    for e in s
-        .blkio_stats
-        .iter()
-        .flat_map(|b| b.io_service_bytes_recursive.iter().flatten())
-    {
-        match e.op.as_deref().map(str::to_ascii_lowercase).as_deref() {
-            Some("read") => block_io.read += e.value.unwrap_or(0) as f64,
-            Some("write") => block_io.written += e.value.unwrap_or(0) as f64,
-            _ => {}
-        }
-    }
-    Stats {
-        cpu_percent,
-        memory_percent: if limit > 0.0 {
-            used / limit * 100.0
-        } else {
-            0.0
-        },
-        memory_mb: used / 1024.0 / 1024.0,
-        net_io,
-        block_io,
-    }
 }
 
 pub async fn restart(config: &Config, id: &str) -> Result<()> {
@@ -555,46 +443,6 @@ pub async fn compose_dir(config: &Config) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bollard::models::{ContainerCpuStats, ContainerCpuUsage, ContainerMemoryStats};
-
-    #[test]
-    fn usage_like_docker_stats() {
-        let cpu = |total, system| ContainerCpuStats {
-            cpu_usage: Some(ContainerCpuUsage {
-                total_usage: Some(total),
-                ..Default::default()
-            }),
-            system_cpu_usage: Some(system),
-            online_cpus: Some(4),
-            ..Default::default()
-        };
-        let sample = ContainerStatsResponse {
-            cpu_stats: Some(cpu(2_000, 20_000)),
-            precpu_stats: Some(cpu(1_000, 10_000)),
-            memory_stats: Some(ContainerMemoryStats {
-                usage: Some(300 * 1024 * 1024),
-                limit: Some(1000 * 1024 * 1024),
-                stats: Some(std::collections::HashMap::from([(
-                    "inactive_file".to_owned(),
-                    100 * 1024 * 1024,
-                )])),
-                ..Default::default()
-            }),
-            ..Default::default()
-        };
-        let stats = summarize(&sample);
-        assert!(
-            (stats.cpu_percent - 40.0).abs() < 1e-9,
-            "{}",
-            stats.cpu_percent
-        );
-        assert!((stats.memory_mb - 200.0).abs() < 1e-9);
-        assert!((stats.memory_percent - 20.0).abs() < 1e-9);
-        assert_eq!(
-            summarize(&ContainerStatsResponse::default()),
-            Stats::default()
-        );
-    }
 
     #[test]
     fn platform_names() {

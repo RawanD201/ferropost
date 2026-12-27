@@ -337,20 +337,6 @@ async fn domains() {
             .expect("mailboxes");
     assert_eq!(mailboxes, 20, "a failed check changes nothing");
 
-    let r = post(
-        &app,
-        "/api/domains/update_brandinfo",
-        auth,
-        json!({"domain": "ex.test", "hasbrandinfo": 0}),
-    )
-    .await;
-    assert_eq!(r.body["code"], 0, "{}", r.body);
-    let flag: i16 = sqlx::query_scalar("SELECT hasbrandinfo FROM domain WHERE domain = 'ex.test'")
-        .fetch_one(pg)
-        .await
-        .expect("flag");
-    assert_eq!(flag, 0);
-
     // --- A domain whose mail another server receives -------------------------------------
     for (value, mx) in [(0, false), (1, true)] {
         let r = post(

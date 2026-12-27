@@ -46,7 +46,6 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/domains/create", post(create))
         .route("/api/domains/update", post(update))
-        .route("/api/domains/update_brandinfo", post(update_brandinfo))
         .route("/api/domains/delete", post(delete))
         .route("/api/domains/list", get(list))
         .route("/api/domains/all", get(all))
@@ -484,38 +483,6 @@ async fn update(
     }
     Ok(ApiResponse::ok(
         state.i18n.tr(&lang, "Domain updated successfully", &[]),
-        (),
-    ))
-}
-
-async fn update_brandinfo(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(body): ApiBody<DomainBody>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let name = domain_name("domain", body.domain.as_deref())?;
-    let flag = validate::optional_one_of("hasbrandinfo", body.hasbrandinfo, FLAG, 0)? as i32;
-    let domain = known(&state, &lang, &name).await?.domain;
-    store::update(
-        &state.store.pg,
-        &domain,
-        &DomainChanges {
-            hasbrandinfo: Some(flag),
-            ..DomainChanges::default()
-        },
-    )
-    .await?;
-    audit
-        .record(
-            LogType::Domain,
-            &format!("Update domain :{domain} brandinfo : {flag} successfully"),
-        )
-        .await;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Domain updated brandinfo status successfully", &[]),
         (),
     ))
 }

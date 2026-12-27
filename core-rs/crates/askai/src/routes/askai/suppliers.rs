@@ -49,12 +49,6 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/api/askai/supplier/add_supplier", post(add_supplier))
         .route("/api/askai/supplier/remove_supplier", post(remove_supplier))
-        .route("/api/askai/supplier/set_model_title", post(set_model_title))
-        .route(
-            "/api/askai/supplier/set_model_capability",
-            post(set_model_capability),
-        )
-        .route("/api/askai/supplier/modify_model", post(modify_model))
 }
 
 /// Every field these routes take, under the API's names and the console's
@@ -405,54 +399,4 @@ async fn remove_supplier(
         .record(LogType::Settings, &format!("Remove AI supplier {name}"))
         .await;
     Ok(ok(&state, &lang, "Supplier removed successfully", ()))
-}
-
-async fn set_model_title(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let supplier = supplier_name(&body)?;
-    let model_id = model_id(&body)?;
-    let title = required(&body.title, "title is required")?;
-    let found = suppliers::set_model_title(&state, &supplier, &model_id, title)
-        .await
-        .map_err(rejected)?;
-    model_edited(&state, &lang, found, "Model title updated successfully")
-}
-
-async fn set_model_capability(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let supplier = supplier_name(&body)?;
-    let model_id = model_id(&body)?;
-    let capability = capability(&body, true)?;
-    let found = suppliers::set_model_capability(&state, &supplier, &model_id, capability)
-        .await
-        .map_err(rejected)?;
-    model_edited(
-        &state,
-        &lang,
-        found,
-        "Model capability updated successfully",
-    )
-}
-
-async fn modify_model(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let supplier = supplier_name(&body)?;
-    let model_id = model_id(&body)?;
-    let max_tokens = max_tokens(&body)?;
-    let capability = capability(&body, true)?;
-    let title = required(&body.title, "title is required")?;
-    let found =
-        suppliers::modify_model(&state, &supplier, &model_id, title, max_tokens, capability)
-            .await
-            .map_err(rejected)?;
-    model_edited(&state, &lang, found, "Model modified successfully")
 }

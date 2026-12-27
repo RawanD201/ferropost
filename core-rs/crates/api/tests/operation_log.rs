@@ -97,25 +97,4 @@ async fn operation_log_viewer() {
         r.body["data"],
         "old one\nold two error\nnew one error\nnew two"
     );
-
-    let r = get(
-        "/api/operation_log/output/list?start_date=2026-11-14&end_date=2026-11-15&keyword=error"
-            .into(),
-    )
-    .await;
-    assert_eq!(r.body["data"], "old two error\nnew one error");
-
-    let r = get("/api/operation_log/output/list?start_date=2026-11-14&end_date=2026-11-15&page=2&page_size=1".into()).await;
-    assert_eq!(r.body["data"], "new one error", "second-newest line");
-
-    let r = get("/api/operation_log/output/list?start_date=2026-11-15&end_date=2026-11-15".into())
-        .await;
-    assert_eq!(r.body["data"], "new one error\nnew two");
-
-    let r = get("/api/operation_log/output/list?start_date=2026-11-16&end_date=2026-11-01".into())
-        .await;
-    assert_eq!(r.body["msg"], "No log files found in the given date range");
-
-    let r = get("/api/operation_log/output/list?start_date=2026-11-14".into()).await;
-    assert_eq!(r.body["code"], 412);
 }

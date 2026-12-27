@@ -44,7 +44,6 @@ const MAIL_SERVER: &[&str] = &[
     "postfix_queue/",
     // Not `ssl/console_apply_cert`.
     "ssl/apply_cert",
-    "ssl/get_cert_list",
     // The brand pages of a domain.
     "askai/project/",
     "askai/supplier/status",
@@ -67,7 +66,6 @@ const VIEWER: &[&str] = &[
 
 /// Requests that only read, though sent with `POST`.
 const VIEWER_POSTS: &[&str] = &[
-    "contact/group/contact_count",
     "contact/group/tag_contact_count",
     "abnormal_recipient/get_scan_log",
 ];
@@ -213,7 +211,6 @@ mod tests {
             (false, "/api/askai/supplier/set_supplier_config", &[Admin]),
             (true, "/api/settings/get_system_config", &[Admin]),
             (false, "/api/services/save_config", &[Admin]),
-            (true, "/api/file/read", &[Admin]),
             (false, "/api/docker_api/restart", &[Admin]),
             (false, "/api/webhooks/create", &[Admin]),
             (false, "/api/account/create", &[Admin]),

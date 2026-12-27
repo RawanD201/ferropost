@@ -634,59 +634,6 @@
     ]
    }
   },
-  "/api/askai/chat/copy_chat": {
-   "post": {
-    "summary": "Copy chat",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "chatId": {
-          "type": "string"
-         },
-         "domain": {
-          "type": "string"
-         },
-         "add_type": {
-          "type": "integer"
-         },
-         "temp_name": {
-          "type": "string"
-         },
-         "supplier_name": {
-          "type": "string"
-         },
-         "model_id": {
-          "type": "string"
-         },
-         "content": {
-          "type": "string"
-         },
-         "is_text": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/askai/chat/create_chat": {
    "post": {
     "summary": "Create chat",
@@ -725,24 +672,6 @@
       }
      }
     },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/chat/get_chat_list": {
-   "post": {
-    "summary": "Get chat list",
     "responses": {
      "200": {
       "description": "The envelope"
@@ -867,59 +796,6 @@
   "/api/askai/chat/modify_html": {
    "post": {
     "summary": "Modify html",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "chatId": {
-          "type": "string"
-         },
-         "domain": {
-          "type": "string"
-         },
-         "add_type": {
-          "type": "integer"
-         },
-         "temp_name": {
-          "type": "string"
-         },
-         "supplier_name": {
-          "type": "string"
-         },
-         "model_id": {
-          "type": "string"
-         },
-         "content": {
-          "type": "string"
-         },
-         "is_text": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/chat/remove_chat": {
-   "post": {
-    "summary": "Remove chat",
     "requestBody": {
      "content": {
       "application/json": {
@@ -1120,9 +996,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -1256,9 +1129,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -1396,9 +1266,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -1532,9 +1399,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -1672,9 +1536,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -1808,9 +1669,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -1948,9 +1806,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -2084,147 +1939,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
-          "type": "string"
-         },
-         "image": {
-          "type": "string"
-         },
-         "filename": {
-          "type": "string"
-         },
-         "alt_text": {
-          "type": "string"
-         },
-         "image_tag": {
-          "type": "string"
-         },
-         "image_id": {
-          "type": "string"
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/project/get_prompt": {
-   "post": {
-    "summary": "Get prompt",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "domain": {
-          "type": "string"
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "project_name": {
-          "type": "string"
-         },
-         "description": {
-          "type": "string"
-         },
-         "industry": {
-          "type": "string"
-         },
-         "primary_logo": {
-          "type": "string"
-         },
-         "secondary_logo": {
-          "type": "string"
-         },
-         "favicon": {
-          "type": "string"
-         },
-         "kid": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "content": {
-          "type": "string"
-         },
-         "legal_company_name": {
-          "type": "string"
-         },
-         "website": {
-          "type": "string",
-          "description": "The console sends `web_site`; API clients may send `website`."
-         },
-         "company_profile": {
-          "type": "string"
-         },
-         "email": {
-          "type": "string"
-         },
-         "phone": {
-          "type": "string"
-         },
-         "support_url": {
-          "type": "string"
-         },
-         "accent_color": {
-          "type": "string"
-         },
-         "text_color": {
-          "type": "string"
-         },
-         "page_background": {
-          "type": "string"
-         },
-         "container_background": {
-          "type": "string"
-         },
-         "link_social_color": {
-          "type": "string"
-         },
-         "link_footer_color": {
-          "type": "string"
-         },
-         "heading_font": {
-          "type": "string"
-         },
-         "body_font": {
-          "type": "string"
-         },
-         "uri_path": {
-          "type": "string"
-         },
-         "copyright_text": {
-          "type": "string"
-         },
-         "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -2362,9 +2076,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -2498,9 +2209,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -2638,9 +2346,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -2774,9 +2479,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -2914,147 +2616,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
-         "image": {
-          "type": "string"
-         },
-         "filename": {
-          "type": "string"
-         },
-         "alt_text": {
-          "type": "string"
-         },
-         "image_tag": {
-          "type": "string"
-         },
-         "image_id": {
-          "type": "string"
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/project/modify_image": {
-   "post": {
-    "summary": "Modify image",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "domain": {
-          "type": "string"
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "project_name": {
-          "type": "string"
-         },
-         "description": {
-          "type": "string"
-         },
-         "industry": {
-          "type": "string"
-         },
-         "primary_logo": {
-          "type": "string"
-         },
-         "secondary_logo": {
-          "type": "string"
-         },
-         "favicon": {
-          "type": "string"
-         },
-         "kid": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "content": {
-          "type": "string"
-         },
-         "legal_company_name": {
-          "type": "string"
-         },
-         "website": {
-          "type": "string",
-          "description": "The console sends `web_site`; API clients may send `website`."
-         },
-         "company_profile": {
-          "type": "string"
-         },
-         "email": {
-          "type": "string"
-         },
-         "phone": {
-          "type": "string"
-         },
-         "support_url": {
-          "type": "string"
-         },
-         "accent_color": {
-          "type": "string"
-         },
-         "text_color": {
-          "type": "string"
-         },
-         "page_background": {
-          "type": "string"
-         },
-         "container_background": {
-          "type": "string"
-         },
-         "link_social_color": {
-          "type": "string"
-         },
-         "link_footer_color": {
-          "type": "string"
-         },
-         "heading_font": {
-          "type": "string"
-         },
-         "body_font": {
-          "type": "string"
-         },
-         "uri_path": {
-          "type": "string"
-         },
-         "copyright_text": {
-          "type": "string"
-         },
-         "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -3188,147 +2749,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
-          "type": "string"
-         },
-         "image": {
-          "type": "string"
-         },
-         "filename": {
-          "type": "string"
-         },
-         "alt_text": {
-          "type": "string"
-         },
-         "image_tag": {
-          "type": "string"
-         },
-         "image_id": {
-          "type": "string"
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/project/modify_prompt": {
-   "post": {
-    "summary": "Modify prompt",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "domain": {
-          "type": "string"
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "project_name": {
-          "type": "string"
-         },
-         "description": {
-          "type": "string"
-         },
-         "industry": {
-          "type": "string"
-         },
-         "primary_logo": {
-          "type": "string"
-         },
-         "secondary_logo": {
-          "type": "string"
-         },
-         "favicon": {
-          "type": "string"
-         },
-         "kid": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "content": {
-          "type": "string"
-         },
-         "legal_company_name": {
-          "type": "string"
-         },
-         "website": {
-          "type": "string",
-          "description": "The console sends `web_site`; API clients may send `website`."
-         },
-         "company_profile": {
-          "type": "string"
-         },
-         "email": {
-          "type": "string"
-         },
-         "phone": {
-          "type": "string"
-         },
-         "support_url": {
-          "type": "string"
-         },
-         "accent_color": {
-          "type": "string"
-         },
-         "text_color": {
-          "type": "string"
-         },
-         "page_background": {
-          "type": "string"
-         },
-         "container_background": {
-          "type": "string"
-         },
-         "link_social_color": {
-          "type": "string"
-         },
-         "link_footer_color": {
-          "type": "string"
-         },
-         "heading_font": {
-          "type": "string"
-         },
-         "body_font": {
-          "type": "string"
-         },
-         "uri_path": {
-          "type": "string"
-         },
-         "copyright_text": {
-          "type": "string"
-         },
-         "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -3466,9 +2886,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -3602,9 +3019,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -3742,9 +3156,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -3878,9 +3289,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -4018,9 +3426,6 @@
          "disclaimer": {
           "type": "string"
          },
-         "prompt": {
-          "type": "string"
-         },
          "image": {
           "type": "string"
          },
@@ -4154,9 +3559,6 @@
           "type": "string"
          },
          "disclaimer": {
-          "type": "string"
-         },
-         "prompt": {
           "type": "string"
          },
          "image": {
@@ -4551,65 +3953,6 @@
     ]
    }
   },
-  "/api/askai/supplier/modify_model": {
-   "post": {
-    "summary": "Modify model",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "supplier_name": {
-          "type": "string"
-         },
-         "supplier_title": {
-          "type": "string"
-         },
-         "base_url": {
-          "type": "string"
-         },
-         "api_key": {
-          "type": "string"
-         },
-         "model_id": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "max_tokens": {
-          "type": "integer"
-         },
-         "capability": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/askai/supplier/remove_model": {
    "post": {
     "summary": "Remove model",
@@ -4728,127 +4071,9 @@
     ]
    }
   },
-  "/api/askai/supplier/set_model_capability": {
-   "post": {
-    "summary": "Set model capability",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "supplier_name": {
-          "type": "string"
-         },
-         "supplier_title": {
-          "type": "string"
-         },
-         "base_url": {
-          "type": "string"
-         },
-         "api_key": {
-          "type": "string"
-         },
-         "model_id": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "max_tokens": {
-          "type": "integer"
-         },
-         "capability": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/askai/supplier/set_model_status": {
    "post": {
     "summary": "Set model status",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "supplier_name": {
-          "type": "string"
-         },
-         "supplier_title": {
-          "type": "string"
-         },
-         "base_url": {
-          "type": "string"
-         },
-         "api_key": {
-          "type": "string"
-         },
-         "model_id": {
-          "type": "string"
-         },
-         "title": {
-          "type": "string"
-         },
-         "max_tokens": {
-          "type": "integer"
-         },
-         "capability": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "status": {
-          "type": "boolean"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "askai"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/askai/supplier/set_model_title": {
-   "post": {
-    "summary": "Set model title",
     "requestBody": {
      "content": {
       "application/json": {
@@ -6091,41 +5316,6 @@
     ]
    }
   },
-  "/api/batch_mail/task/overview": {
-   "get": {
-    "summary": "Overview",
-    "description": "Sending totals over all mail in a window, or over all time when no times are given.",
-    "parameters": [
-     {
-      "name": "start_time",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "end_time",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "batch_mail"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/batch_mail/task/pause": {
    "post": {
     "summary": "Pause",
@@ -6181,47 +5371,6 @@
       }
      }
     },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "batch_mail"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/batch_mail/task/send_count": {
-   "get": {
-    "summary": "Send count",
-    "parameters": [
-     {
-      "name": "task_id",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "start_time",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "end_time",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
     "responses": {
      "200": {
       "description": "The envelope"
@@ -7053,42 +6202,6 @@
     ]
    }
   },
-  "/api/contact/group/contact_count": {
-   "post": {
-    "summary": "Contact count",
-    "description": "Distinct subscribed addresses across the groups.",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "group_ids": {
-          "type": "array",
-          "items": {
-           "type": "integer"
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "contact"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/contact/group/create": {
    "post": {
     "summary": "Create",
@@ -7337,44 +6450,6 @@
       }
      }
     ],
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "contact"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/contact/group/merge_contacts": {
-   "post": {
-    "summary": "Merge",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "source_groups": {
-          "type": "array",
-          "items": {
-           "type": "integer"
-          }
-         },
-         "target_group": {
-          "type": "integer"
-         }
-        }
-       }
-      }
-     }
-    },
     "responses": {
      "200": {
       "description": "The envelope"
@@ -7759,51 +6834,6 @@
     ]
    }
   },
-  "/api/contact/update_group": {
-   "post": {
-    "summary": "Update group",
-    "description": "Puts addresses (in one subscription state) into exactly `group_ids`.",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "emails": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "status": {
-          "type": "integer"
-         },
-         "group_ids": {
-          "type": "array",
-          "items": {
-           "type": "integer"
-          }
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "contact"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/docker_api/list": {
    "get": {
     "summary": "List",
@@ -7849,33 +6879,6 @@
       }
      }
     },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "docker_api"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/docker_api/state": {
-   "get": {
-    "summary": "Stats",
-    "parameters": [
-     {
-      "name": "container_id",
-      "in": "query",
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
     "responses": {
      "200": {
       "description": "The envelope"
@@ -8488,113 +7491,10 @@
     ]
    }
   },
-  "/api/domains/update_brandinfo": {
-   "post": {
-    "summary": "Update brandinfo",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "domain": {
-          "type": "string"
-         },
-         "hostname": {
-          "type": "string"
-         },
-         "mailboxes": {
-          "type": "integer"
-         },
-         "mailboxQuota": {
-          "type": "integer"
-         },
-         "quota": {
-          "type": "integer"
-         },
-         "rateLimit": {
-          "type": "integer"
-         },
-         "active": {
-          "type": "integer"
-         },
-         "email": {
-          "type": "string",
-          "description": "The catch-all address; empty turns it off."
-         },
-         "urls": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hasbrandinfo": {
-          "type": "integer"
-         },
-         "receives_mail": {
-          "type": "integer",
-          "description": "0 when another server receives the domain's mail; this one only sends."
-         },
-         "outbound_ip": {
-          "type": "string",
-          "description": "The dedicated sending address; empty removes it."
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "domains"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/email_template/all": {
    "get": {
     "summary": "All",
     "description": "Every template, newest first. An empty list is `[]`, not `null`.",
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "email_template"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/email_template/check": {
-   "post": {
-    "summary": "Check",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "content": {
-          "type": "string"
-         }
-        }
-       }
-      }
-     }
-    },
     "responses": {
      "200": {
       "description": "The envelope"
@@ -8833,42 +7733,6 @@
     },
     "tags": [
      "email_template"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/file/download": {
-   "get": {
-    "summary": "Not implemented",
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "file"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/file/read": {
-   "get": {
-    "summary": "Not implemented",
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "file"
     ],
     "security": [
      {
@@ -9388,33 +8252,6 @@
     },
     "tags": [
      "mail_forward"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/mailbox/all": {
-   "get": {
-    "summary": "All",
-    "parameters": [
-     {
-      "name": "domain",
-      "in": "query",
-      "schema": {
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "mailbox"
     ],
     "security": [
      {
@@ -10022,62 +8859,6 @@
     ]
    }
   },
-  "/api/operation_log/output/list": {
-   "get": {
-    "summary": "Output list",
-    "description": "Lines of the core's daily output logs between two dates, newest page first, joined with `\\n`.",
-    "parameters": [
-     {
-      "name": "start_date",
-      "in": "query",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "end_date",
-      "in": "query",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "keyword",
-      "in": "query",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "page",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     },
-     {
-      "name": "page_size",
-      "in": "query",
-      "schema": {
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "operation_log"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/operation_log/type_list": {
    "get": {
     "summary": "Type list",
@@ -10414,41 +9195,6 @@
     ]
    }
   },
-  "/api/postfix_queue/set_config": {
-   "post": {
-    "summary": "Set config",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "key": {
-          "type": "string"
-         },
-         "value": {
-          "type": "string"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "postfix_queue"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/received_mail/attachment": {
    "get": {
     "summary": "Attachment",
@@ -10603,34 +9349,6 @@
       "token": []
      }
     ]
-   }
-  },
-  "/api/refresh-token": {
-   "post": {
-    "summary": "Refresh",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "refreshToken": {
-          "type": "string"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "refresh-token"
-    ],
-    "security": []
    }
   },
   "/api/relay/add": {
@@ -11580,48 +10298,6 @@
     ]
    }
   },
-  "/api/settings/set_system_config": {
-   "post": {
-    "summary": "Set system config",
-    "description": "Applies the four values below; empty ones keep the stored value.",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "admin_username": {
-          "type": "string"
-         },
-         "admin_password": {
-          "type": "string"
-         },
-         "safe_path": {
-          "type": "string"
-         },
-         "ferropost_hostname": {
-          "type": "string"
-         }
-        }
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "settings"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
   "/api/settings/set_system_config_key": {
    "post": {
     "summary": "Set key",
@@ -11698,25 +10374,6 @@
   "/api/ssl/console_apply_cert": {
    "post": {
     "summary": "Console apply cert",
-    "responses": {
-     "200": {
-      "description": "The envelope"
-     }
-    },
-    "tags": [
-     "ssl"
-    ],
-    "security": [
-     {
-      "token": []
-     }
-    ]
-   }
-  },
-  "/api/ssl/get_cert_list": {
-   "post": {
-    "summary": "Cert list",
-    "description": "Part of the API, but not implemented.",
     "responses": {
      "200": {
       "description": "The envelope"

@@ -230,24 +230,8 @@ async fn settings() {
             let cookie = r.headers["set-cookie"].to_str().expect("cookie");
             (
                 bearer(r.body["data"]["token"].as_str().expect("token")),
-                r.body["data"]["refreshToken"].clone(),
                 cookie.split(';').next().expect("pair").to_owned(),
             )
-        }
-    };
-    let refreshed = |token: serde_json::Value| {
-        let app = app.clone();
-        async move {
-            send(
-                &app,
-                "POST",
-                "/api/refresh-token",
-                &[],
-                Some(json!({"refreshToken": token})),
-                false,
-            )
-            .await
-            .body
         }
     };
     let tags = |auth: String| {
@@ -263,7 +247,7 @@ async fn settings() {
             .body
         }
     };
-    let (session, refresh, rspamd) = login("New-pass1").await;
+    let (session, rspamd) = login("New-pass1").await;
     assert_eq!(tags(session.clone()).await["code"], 0);
     let r = call(&app, "/rspamd/", &[("cookie", &rspamd)], false).await;
     assert_ne!(r.status.as_u16(), 403, "the session opens rspamd");
@@ -277,17 +261,10 @@ async fn settings() {
             json!("The password was changed, please sign in again")
         )
     );
-    assert_eq!(
-        refreshed(refresh).await["msg"],
-        "Invalid or expired refresh token"
-    );
     let r = call(&app, "/rspamd/", &[("cookie", &rspamd)], false).await;
     assert_eq!(r.status.as_u16(), 403);
-    let (session, refresh, _) = login("New-pass2").await;
+    let (session, _) = login("New-pass2").await;
     assert_eq!(tags(session).await["code"], 0, "a new login works at once");
-    let r = refreshed(refresh).await;
-    let renewed = bearer(r["data"]["token"].as_str().expect("refreshed"));
-    assert_eq!(tags(renewed).await["code"], 0);
     assert_eq!(tags(bearer(&old_token)).await["code"], 0, "the API token");
 
     assert_eq!(
@@ -489,7 +466,6 @@ async fn settings() {
             "set_system_config_key",
             json!({"key": "admin_password", "value": "New-pass1"}),
         ),
-        ("set_system_config", json!({"admin_username": "intruder"})),
     ] {
         let path = format!("/api/settings/{path}");
         let r = post(&app, &path, &bearer(current), body).await;
@@ -743,18 +719,6 @@ async fn settings() {
     );
     let r = post(&app, "/api/docker_api/restart", auth, json!({})).await;
     assert_eq!(r.body["msg"], "container_id is required");
-    for (query, msg) in [
-        ("", "container_id is required"),
-        ("?container_id=0123456789ab", "Docker is disabled"),
-    ] {
-        let path = format!("/api/docker_api/state{query}");
-        let r = call(&app, &path, &[("authorization", auth)], false).await;
-        assert!(
-            r.body["msg"].as_str().is_some_and(|m| m.contains(msg)),
-            "{query}: {}",
-            r.body
-        );
-    }
     let r = call(
         &app,
         "/api/docker_api/list",
@@ -763,16 +727,6 @@ async fn settings() {
     )
     .await;
     assert_eq!(r.body["code"], 403, "admins only");
-    for path in ["/api/file/read", "/api/file/download"] {
-        let r = call(
-            &app,
-            &format!("{path}?file_path=/etc/passwd"),
-            &[("authorization", auth)],
-            false,
-        )
-        .await;
-        assert_eq!(r.body["code"], 501, "{path}");
-    }
 
     // --- The safe entrance applies at once -------------------------------------------
     assert_eq!(

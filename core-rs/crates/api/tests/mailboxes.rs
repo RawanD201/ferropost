@@ -157,20 +157,6 @@ async fn mailboxes() {
     );
     let r = call(
         &app,
-        "/api/mailbox/all?domain=example.test",
-        &[("authorization", auth)],
-        false,
-    )
-    .await;
-    assert_eq!(
-        (
-            r.body["data"][0]["password"].clone(),
-            r.body["data"][0]["password_encode"].clone()
-        ),
-        (json!(""), json!(""))
-    );
-    let r = call(
-        &app,
         "/api/mailbox/all_email",
         &[("authorization", auth)],
         false,

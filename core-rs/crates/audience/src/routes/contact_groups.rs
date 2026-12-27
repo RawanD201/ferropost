@@ -38,8 +38,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/contact/group/list", get(list))
         .route("/api/contact/group/all", get(all))
         .route("/api/contact/group/info", get(info))
-        .route("/api/contact/group/merge_contacts", post(merge))
-        .route("/api/contact/group/contact_count", post(contact_count))
         .route(
             "/api/contact/group/tag_contact_count",
             post(tag_contact_count),
@@ -745,78 +743,9 @@ async fn info(
     ))
 }
 
-#[derive(Debug, Deserialize, Serialize)]
-struct MergeBody {
-    #[serde(default, deserialize_with = "i64_list")]
-    source_groups: Vec<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    target_group: Option<i64>,
-}
-
-async fn merge(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(body): ApiBody<MergeBody>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let sources = validate::id_list("source_groups", &body.source_groups)?;
-    let target = validate::id("target_group", body.target_group)?;
-    let pg = &state.store.pg;
-
-    if ferropost_store::groups::name(pg, target).await?.is_none() {
-        return Err(ApiError::NotFound(state.i18n.tr(
-            &lang,
-            "Target group not found",
-            &[],
-        )));
-    }
-    let found = ferropost_store::groups::names(pg, &sources).await?;
-    if let Some(missing) = sources
-        .iter()
-        .find(|id| !found.iter().any(|(g, _)| g == *id))
-    {
-        return Err(ApiError::NotFound(state.i18n.tr(
-            &lang,
-            "Source group {} not found",
-            &[missing],
-        )));
-    }
-
-    ferropost_store::groups::merge(pg, &sources, target, now()).await?;
-    audit
-        .record_with(
-            LogType::ContactsGroup,
-            "Contact groups merged successfully",
-            &body,
-        )
-        .await;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Contact groups merged successfully", &[]),
-        (),
-    ))
-}
-
 #[derive(Serialize)]
 struct Total {
     total: i64,
-}
-
-/// Distinct subscribed addresses across the groups.
-async fn contact_count(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<GroupIdsBody>,
-) -> Result<ApiResponse<Total>, ApiError> {
-    let group_ids = validate::id_list("group_ids", &body.group_ids)?;
-    let total = ferropost_store::groups::active_contact_count(&state.store.pg, &group_ids).await?;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Successfully retrieved contact count", &[]),
-        Total { total },
-    ))
 }
 
 #[derive(Debug, Deserialize)]

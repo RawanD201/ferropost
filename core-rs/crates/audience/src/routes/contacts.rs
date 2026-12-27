@@ -34,7 +34,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/contact/delete", post(delete))
         .route("/api/contact/delete_ndp", post(delete_ndp))
         .route("/api/contact/delete_filtered", post(delete_filtered))
-        .route("/api/contact/update_group", post(update_group))
         .route("/api/contact/batch_tags_opt", post(batch_tags))
         .route("/api/contact/trend", get(trend))
 }
@@ -416,61 +415,6 @@ async fn delete_filtered(
         Deleted {
             deleted_count: deleted.unsigned_abs(),
         },
-    ))
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-struct MoveBody {
-    #[serde(default)]
-    emails: Vec<String>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    status: Option<i64>,
-    #[serde(default, deserialize_with = "i64_list")]
-    group_ids: Vec<i64>,
-}
-
-#[derive(Serialize)]
-struct Moved {
-    updated_count: i64,
-}
-
-/// Puts addresses (in one subscription state) into exactly `group_ids`.
-async fn update_group(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(body): ApiBody<MoveBody>,
-) -> Result<ApiResponse<Moved>, ApiError> {
-    let emails = required_emails(&body.emails)?;
-    let active = validate::one_of("status", body.status, &[0, 1])? as i32;
-    let group_ids = validate::id_list("group_ids", &body.group_ids)?;
-    let pg = &state.store.pg;
-
-    let found = ferropost_store::groups::names(pg, &group_ids).await?;
-    if let Some(missing) = group_ids
-        .iter()
-        .find(|id| !found.iter().any(|(g, _)| g == *id))
-    {
-        return Err(ApiError::NotFound(state.i18n.tr(
-            &lang,
-            "Group {} not found",
-            &[missing],
-        )));
-    }
-
-    let updated_count =
-        ferropost_store::contacts::move_addresses(pg, &emails, active, &group_ids, now()).await?;
-
-    let log = format!(
-        "Update contacts group: {} contacts successfully",
-        emails.len()
-    );
-    audit.record_with(LogType::Contacts, &log, &body).await;
-    Ok(ApiResponse::ok(
-        state
-            .i18n
-            .tr(&lang, "Contacts group updated successfully", &[]),
-        Moved { updated_count },
     ))
 }
 

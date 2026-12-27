@@ -102,6 +102,11 @@ impl Config {
     pub fn runs_job(&self, job: &str) -> bool {
         self.rust_jobs.iter().any(|j| j == job || j == "all")
     }
+
+    /// The AskAI chats that templates are written in, one folder each.
+    pub fn chats_dir(&self) -> PathBuf {
+        self.conf_dir.join("chat")
+    }
 }
 
 #[derive(Debug, Clone)]

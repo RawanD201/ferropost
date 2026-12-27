@@ -265,29 +265,3 @@ pub async fn tag_contact_count(
         .fetch_one(pg)
         .await?)
 }
-
-/// Copies the contacts of `sources` into `target`, one row per address.
-/// An address keeps its subscription state when every source agrees and
-/// becomes unsubscribed otherwise. The confirmed status (if confirmed
-/// anywhere) and the newest attributes are kept. Addresses already in the
-/// target are left alone. Returns rows added.
-pub async fn merge(pg: &PgPool, sources: &[i32], target: i32, now: i32) -> Result<u64> {
-    Ok(sqlx::query(
-        "INSERT INTO bm_contacts (email, group_id, active, status, attribs, create_time)
-         SELECT email, $2,
-                CASE WHEN MIN(active) = MAX(active) THEN MIN(active) ELSE 0 END,
-                MAX(status),
-                (ARRAY_AGG(attribs ORDER BY create_time DESC, id DESC))[1],
-                $3
-           FROM bm_contacts
-          WHERE group_id = ANY($1)
-          GROUP BY email
-         ON CONFLICT (group_id, email) DO NOTHING",
-    )
-    .bind(sources)
-    .bind(target)
-    .bind(now)
-    .execute(pg)
-    .await?
-    .rows_affected())
-}

@@ -11,8 +11,8 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 use ferropost_domain::askai::{
-    CompanyProfile, FooterConfig, ImageInfo, KnowledgeInfo, ProjectConfig, PromptConfig,
-    SitemapNode, StyleConfig, is_item_id,
+    CompanyProfile, FooterConfig, ImageInfo, KnowledgeInfo, ProjectConfig, SitemapNode,
+    StyleConfig, is_item_id,
 };
 use ferropost_domain::clock;
 use ferropost_domain::domains::is_domain_name;
@@ -29,7 +29,6 @@ pub const COMPANY: &str = "company_profile.json";
 pub const STYLE: &str = "style_config.json";
 pub const SITEMAP: &str = "sitemap.json";
 pub const FOOTER: &str = "footer_config.json";
-pub const PROMPT: &str = "prompt_config.json";
 pub const IMAGES: &str = "images.json";
 
 pub fn now() -> i64 {
@@ -220,10 +219,6 @@ pub fn sitemap(state: &AppState, domain: &str) -> Result<Vec<SitemapNode>> {
 
 pub fn footer(state: &AppState, domain: &str) -> Result<FooterConfig> {
     get(state, domain, FOOTER)
-}
-
-pub fn prompt(state: &AppState, domain: &str) -> Result<PromptConfig> {
-    get(state, domain, PROMPT)
 }
 
 pub fn images(state: &AppState, domain: &str) -> Result<Vec<ImageInfo>> {

@@ -495,19 +495,11 @@ async fn mail_services() {
     let r = send_json(
         &app,
         auth,
-        "/api/postfix_queue/set_config",
-        json!({"key": "queue_run_delay", "value": "5d\ncontent_filter = evil:x"}),
+        "/api/postfix_queue/set_all_config",
+        json!({"queue_run_delay": "5d\ncontent_filter = evil:x"}),
     )
     .await;
     assert_eq!(r["code"], 412, "no new main.cf lines");
-    let r = send_json(
-        &app,
-        auth,
-        "/api/postfix_queue/set_config",
-        json!({"key": "myhostname", "value": "x"}),
-    )
-    .await;
-    assert_eq!(r["msg"], "config key not allowed to modify: myhostname");
     let r = send_json(
         &app,
         auth,

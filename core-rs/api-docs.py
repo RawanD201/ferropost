@@ -2,8 +2,10 @@
 """Writes crates/api/src/docs/openapi.json from the routes' source.
 
     python3 core-rs/api-docs.py           write it
-    python3 core-rs/api-docs.py --check   fail if it is out of date, or if no
-                                          API test calls a route (CI)
+    python3 core-rs/api-docs.py --check   fail if it is out of date, if no API
+                                          test calls a route, if nobody is known
+                                          to use one, or if the console calls
+                                          one that is not there (CI)
 
 Reads every `.route("/api/...", method(handler))`, the handler's doc comment
 and the struct it takes as query (`ApiQuery`, `Query`) or body (`ApiBody`,
@@ -16,6 +18,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "crates/api/src/docs/openapi.json"
+ROUTES = ROOT.parent / "docs/core/ROUTES.md"
+CONSOLE = [ROOT.parent / "core/frontend/src", ROOT.parent / "core/public"]
 CRATES = ["audience", "campaigns", "mailserver", "askai", "api"]
 # Routes that take no login (crates/api/src/routes/mod.rs): file, function.
 PUBLIC = {("tracking", "routes"), ("subscriptions", "routes"), ("subscription_form", "routes")}
@@ -230,20 +234,46 @@ def operation(text, handler, method, known):
     return entry
 
 
+def named(url, sources, joined, quotes):
+    """Whether a source names the route: in full, or its folder with `joined`
+    and `name` in quotes where a helper puts the address together."""
+    # What comes before `{token}` and the like
+    fixed = url.split("{")[0]
+    full = re.compile(re.escape(fixed) + (r"" if fixed != url else r"(?![\w/-])"))
+    folder, _, name = fixed.rpartition("/")
+    return any(full.search(text) or name and folder + joined in text and any(q + name in text for q in quotes)
+               for text in sources)
+
+
 def untested(urls):
-    """The routes that no file in crates/api/tests names: in full, or as
-    `/api/tags/{` and `"name` where a helper puts the address together."""
     tests = [path.read_text() for path in (ROOT / "crates/api/tests").glob("*.rs")]
-    missing = []
-    for url in urls:
-        # What comes before `{token}` and the like
-        fixed = url.split("{")[0]
-        full = re.compile(re.escape(fixed) + (r"" if fixed != url else r"(?![\w/-])"))
-        folder, _, name = fixed.rpartition("/")
-        if not any(full.search(test) or name and folder + "/{" in test and f'"{name}' in test
-                   for test in tests):
-            missing.append(url)
-    return missing
+    return [url for url in urls if not named(url, tests, "/{", '"')]
+
+
+def console():
+    """The console's source and that of the public pages, one text per file."""
+    return [path.read_text() for folder in CONSOLE for path in folder.rglob("*")
+            if path.suffix in (".ts", ".vue", ".js", ".html") and ".test." not in path.name]
+
+
+def not_served(urls):
+    """The addresses the console calls though no route answers them."""
+    called = set()
+    for text in console():
+        called |= set(re.findall(r"\binstance\s*\.(?:get|post)\(\s*['\"`](/[^'\"`$?]+)['\"`?]", text))
+        # A helper that puts them together: post(`/askai/supplier/${path}`)
+        for folder in re.findall(r"\binstance\s*\.(?:get|post)\(\s*`(/[\w/]+/)\$\{path\}`", text):
+            called |= {folder + name for name in re.findall(r"(?<![.\w])(?:get|post)\(\s*'(\w+)'", text)}
+    return sorted("/api" + path for path in called if "/api" + path not in urls)
+
+
+def without_user(urls):
+    """The routes the console does not call and ROUTES.md does not explain,
+    and those it explains though the console calls them or they are gone."""
+    sources = console()
+    foreign = {url for url in urls if not named(url.removeprefix("/api"), sources, "/${", "'\"")}
+    listed = set(re.findall(r"`(/api/[^`]+)`", ROUTES.read_text().split("## Routes the console does not call")[1]))
+    return sorted(foreign - listed), sorted(listed - foreign)
 
 
 if __name__ == "__main__":
@@ -255,6 +285,16 @@ if __name__ == "__main__":
         missing = untested(docs["paths"])
         if missing:
             sys.exit("no test in crates/api/tests calls:\n  " + "\n  ".join(missing))
+        gone = not_served(docs["paths"])
+        if gone:
+            sys.exit("the console calls these, and no route answers:\n  " + "\n  ".join(gone))
+        unknown, wrong = without_user(docs["paths"])
+        if unknown:
+            sys.exit("the console does not call these, and docs/core/ROUTES.md does not say who does:\n  "
+                     + "\n  ".join(unknown))
+        if wrong:
+            sys.exit("docs/core/ROUTES.md says the console does not call these, but it does or they are gone:\n  "
+                     + "\n  ".join(wrong))
     else:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(text)

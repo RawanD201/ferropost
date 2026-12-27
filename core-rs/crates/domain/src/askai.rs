@@ -321,23 +321,6 @@ impl Default for FooterConfig {
     }
 }
 
-/// A brand project's own prompt.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PromptConfig {
-    pub prompt: String,
-    pub update_time: i64,
-}
-
-impl Default for PromptConfig {
-    fn default() -> Self {
-        Self {
-            prompt: "This is a default prompt. Please customize it.".to_owned(),
-            update_time: 0,
-        }
-    }
-}
-
 /// A brand image.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]

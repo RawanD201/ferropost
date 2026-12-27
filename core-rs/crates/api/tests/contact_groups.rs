@@ -364,15 +364,6 @@ async fn contact_groups() {
     assert!(logs.contains(&"Update the Unsubscribe Settings for group: News2 ".to_owned()));
 
     // --- counts -------------------------------------------------------------
-    let r = post(
-        &app,
-        "/api/contact/group/contact_count",
-        &admin,
-        json!({"group_ids": [news, imported]}),
-    )
-    .await;
-    assert_eq!(r.body["data"]["total"], 3, "d, e and a are subscribed");
-
     sqlx::query("INSERT INTO bm_tags (id, group_id, name) VALUES (50, $1, 'pro')")
         .bind(imported as i32)
         .execute(&h.store.pg)
@@ -399,51 +390,6 @@ async fn contact_groups() {
     assert_eq!(tag_count("NOT", json!([50])).await.body["data"]["total"], 0);
     assert_eq!(tag_count("OR", json!([])).await.body["data"]["total"], 1);
     assert_eq!(tag_count("XOR", json!([50])).await.body["code"], 412);
-
-    // --- merge --------------------------------------------------------------
-    let r = post(
-        &app,
-        "/api/contact/group/create",
-        &admin,
-        json!({"create_type": 1, "name": "Merged"}),
-    )
-    .await;
-    let merged = r.body["data"]["group_id"].as_i64().expect("group_id");
-    let r = post(
-        &app,
-        "/api/contact/group/merge_contacts",
-        &admin,
-        json!({"source_groups": [imported, news], "target_group": merged}),
-    )
-    .await;
-    assert_eq!(r.body["msg"], "Contact groups merged successfully");
-    let m = contacts_of(&h, merged).await;
-    assert_eq!(m.len(), 5);
-    let d = m.iter().find(|c| c.0 == "d@x.com").expect("d");
-    assert_eq!(
-        (d.1, d.2, d.3.clone()),
-        (1, 1, json!({"city": "Erbil"})),
-        "status and attributes kept"
-    );
-    let r = post(
-        &app,
-        "/api/contact/group/merge_contacts",
-        &admin,
-        json!({"source_groups": [999], "target_group": merged}),
-    )
-    .await;
-    assert_eq!(
-        code_msg(&r),
-        (json!(404), json!("Source group 999 not found"))
-    );
-    let r = post(
-        &app,
-        "/api/contact/group/merge_contacts",
-        &admin,
-        json!({"source_groups": [news], "target_group": 999}),
-    )
-    .await;
-    assert_eq!(code_msg(&r), (json!(404), json!("Target group not found")));
 
     // --- delete -------------------------------------------------------------
     let r = post(

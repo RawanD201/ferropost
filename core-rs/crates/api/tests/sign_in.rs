@@ -119,7 +119,6 @@ async fn sign_in_flows() {
         (json!(86400), json!("admin"))
     );
     let access = bearer(data["token"].as_str().expect("token"));
-    let refresh = data["refreshToken"].as_str().expect("refresh").to_owned();
     let r = call(
         &app,
         "/api/tags/list?page=1&page_size=10",
@@ -131,15 +130,6 @@ async fn sign_in_flows() {
     // The captcha was used up, and success cleared the failures.
     let r = call(&app, "/api/get_validate_code", &[], false).await;
     assert_eq!(r.body["data"]["mustValidateCode"], false);
-    // A refresh token is not an access token.
-    let r = call(
-        &app,
-        "/api/tags/list?page=1&page_size=10",
-        &[("authorization", &bearer(&refresh))],
-        false,
-    )
-    .await;
-    assert_eq!(r.body["code"], 401);
 
     // Five failures lock the client out.
     for _ in 0..5 {
@@ -193,83 +183,20 @@ async fn sign_in_flows() {
         assert_eq!(r.body["msg"], "Login successful", "{}", r.body);
     }
 
-    // --- Refresh rotation and logout -----------------------------------------------
-    let r = send(
-        &app,
-        "POST",
-        "/api/refresh-token",
-        &[],
-        Some(json!({"refreshToken": refresh})),
-        false,
-    )
-    .await;
-    assert_eq!(r.body["msg"], "Token refreshed successfully", "{}", r.body);
-    let rotated = r.body["data"]["refreshToken"]
-        .as_str()
-        .expect("rotated")
-        .to_owned();
-    let refreshed_access = bearer(r.body["data"]["token"].as_str().expect("token"));
-    let r = send(
-        &app,
-        "POST",
-        "/api/refresh-token",
-        &[],
-        Some(json!({"refreshToken": refresh})),
-        false,
-    )
-    .await;
-    assert_eq!(
-        r.body["msg"], "Invalid or expired refresh token",
-        "a refresh token works once"
-    );
-    // Also when it is sent several times at once.
+    // --- Logout -----------------------------------------------------------------------
     let r = login(&app, json!({"username": "admin", "password": PASSWORD})).await;
-    let once = r.body["data"]["refreshToken"]
-        .as_str()
-        .expect("refresh")
-        .to_owned();
-    let mut burst = tokio::task::JoinSet::new();
-    for _ in 0..10 {
-        let (app, once) = (app.clone(), once.clone());
-        burst.spawn(async move {
-            let body = Some(json!({"refreshToken": once}));
-            send(&app, "POST", "/api/refresh-token", &[], body, false)
-                .await
-                .body
-        });
-    }
-    let mut refreshed = 0;
-    while let Some(body) = burst.join_next().await {
-        if body.expect("refresh")["msg"] == "Token refreshed successfully" {
-            refreshed += 1;
-        }
-    }
-    assert_eq!(refreshed, 1, "one of ten");
-    // One without a password stamp (from an older install) cannot be tied to
-    // the current password: its session ends with its access token.
-    let unstamped_refresh = token(1, "refresh_token", "go-refresh-1");
-    let r = send(
-        &app,
-        "POST",
-        "/api/refresh-token",
-        &[],
-        Some(json!({"refreshToken": unstamped_refresh})),
-        false,
-    )
-    .await;
-    assert_eq!(r.body["msg"], "Invalid or expired refresh token");
-
+    let other = bearer(r.body["data"]["token"].as_str().expect("token"));
     let r = send(
         &app,
         "POST",
         "/api/logout",
-        &[("authorization", &refreshed_access)],
+        &[("authorization", &access)],
         Some(json!({})),
         false,
     )
     .await;
     assert_eq!(r.body["msg"], "Logout successful");
-    for token in [&refreshed_access, &access] {
+    for (token, code) in [(&access, 401), (&other, 0)] {
         let r = call(
             &app,
             "/api/tags/list?page=1&page_size=10",
@@ -277,24 +204,8 @@ async fn sign_in_flows() {
             false,
         )
         .await;
-        assert_eq!(
-            r.body["code"], 401,
-            "logout ends every token of the session"
-        );
+        assert_eq!(r.body["code"], code, "logout ends this session only");
     }
-    let r = send(
-        &app,
-        "POST",
-        "/api/refresh-token",
-        &[],
-        Some(json!({"refreshToken": rotated})),
-        false,
-    )
-    .await;
-    assert_eq!(
-        r.body["msg"], "Invalid or expired refresh token",
-        "and its refresh token"
-    );
 
     // A disabled account's token stops working at once.
     let viewer = bearer(&token(2, "access_token", "viewer-live"));

@@ -35,7 +35,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/postfix_queue/delete", post(delete_deferred))
         .route("/api/postfix_queue/flush", post(flush))
         .route("/api/postfix_queue/flush_by_id", post(flush_by_id))
-        .route("/api/postfix_queue/set_config", post(set_config))
         .route("/api/postfix_queue/set_all_config", post(set_all_config))
         .route("/api/postfix_queue/get_config", get(get_config))
 }
@@ -412,34 +411,6 @@ fn checked(key: &str, value: &str) -> Result<(&'static str, String), ApiError> {
         )));
     }
     Ok((name, value.to_owned()))
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct KeyBody {
-    key: String,
-    value: String,
-}
-
-async fn set_config(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(body): ApiBody<KeyBody>,
-) -> Result<ApiResponse<()>, ApiError> {
-    if body.key.trim().is_empty() || body.value.trim().is_empty() {
-        return Err(ApiError::Validation(state.i18n.tr(
-            &lang,
-            "key and value required",
-            &[],
-        )));
-    }
-    let change = checked(body.key.trim(), &body.value)?;
-    apply(&state, &lang, &audit, vec![change]).await?;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "set postfix config success", &[]),
-        (),
-    ))
 }
 
 async fn set_all_config(

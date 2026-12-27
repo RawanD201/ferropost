@@ -14,7 +14,7 @@ import {
 // Where people arrive after signing in; its charts are not part of this test
 vi.mock('@/views/overview/index.vue', () => ({ default: { template: '<p>The overview</p>' } }))
 
-const tokens = { token: 'access', refresh_token: 'refresh', ttl: 3600 }
+const tokens = { token: 'access', ttl: 3600 }
 
 const pages = {
 	'GET /account/me': { username: 'admin', role: 'admin', pages: ['/'] },

@@ -279,15 +279,6 @@ async fn projects() {
         (&footer["copyright_text"], &footer["disclaimer"]),
         (&json!("© Acme"), &json!("None."))
     );
-    data(
-        &app,
-        auth,
-        "modify_prompt",
-        json!({"domain": "acme.test", "prompt": "Write short sentences."}),
-    )
-    .await;
-    let prompt = data(&app, auth, "get_prompt", json!({"domain": "acme.test"})).await;
-    assert_eq!(prompt["prompt"], "Write short sentences.");
     // The same path twice is one page with the newer title.
     for title in ["Shop", "Our shop"] {
         data(
@@ -334,16 +325,6 @@ async fn projects() {
             412,
         ),
         (
-            "modify_prompt",
-            json!({"domain": "acme.test", "prompt": " "}),
-            412,
-        ),
-        (
-            "modify_prompt",
-            json!({"domain": "../acme", "prompt": "x"}),
-            412,
-        ),
-        (
             "add_sitemap_node",
             json!({"domain": "acme.test", "uri_path": "/x"}),
             412,
@@ -353,11 +334,6 @@ async fn projects() {
         let r = post_json(&app, auth, path, body.clone()).await;
         assert_eq!(r.body["code"], code, "{path} {body}: {}", r.body);
     }
-    let defaults = data(&app, auth, "get_prompt", json!({"domain": "fresh.test"})).await;
-    assert_eq!(
-        defaults["prompt"],
-        "This is a default prompt. Please customize it."
-    );
     assert!(
         !h.root.path().join("conf/askai/fresh.test").exists(),
         "reading writes nothing"
@@ -450,37 +426,6 @@ async fn projects() {
         .and_then(|i| i["image_id"].as_str())
         .expect("uploaded")
         .to_owned();
-    data(
-        &app,
-        auth,
-        "modify_image",
-        json!({"domain": "acme.test", "image_id": id, "alt_text": "Our logo", "image_tag": "logo"}),
-    )
-    .await;
-    let images = data(&app, auth, "get_images", json!({"domain": "acme.test"})).await;
-    let image = images
-        .as_array()
-        .expect("images")
-        .iter()
-        .find(|i| i["image_id"] == id)
-        .expect("image");
-    assert_eq!(
-        (&image["alt_text"], &image["image_tag"], &image["image_url"]),
-        (&json!("Our logo"), &json!("logo"), &json!(url))
-    );
-    for (body, code) in [
-        (
-            json!({"domain": "acme.test", "image_id": "nothing", "alt_text": "x", "image_tag": "x"}),
-            404,
-        ),
-        (
-            json!({"domain": "acme.test", "image_id": id, "image_tag": "x"}),
-            412,
-        ),
-    ] {
-        let r = post_json(&app, auth, "modify_image", body).await;
-        assert_eq!(r.body["code"], code, "{}", r.body);
-    }
     data(
         &app,
         auth,

@@ -1,5 +1,4 @@
-//! `/api/operation_log/*`: `list`, `type_list`, `output/list`,
-//! `output/latest`.
+//! `/api/operation_log/*`: `list`, `type_list`, `output/latest`.
 
 use std::path::{Path, PathBuf};
 
@@ -23,13 +22,11 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/operation_log/list", get(list))
         .route("/api/operation_log/type_list", get(type_list))
-        .route("/api/operation_log/output/list", get(output_list))
         .route("/api/operation_log/output/latest", get(output_latest))
 }
 
-/// Lines returned when the caller does not choose a page size.
-const DEFAULT_LINES: usize = 1000;
-const MAX_LINES: usize = 10_000;
+/// Lines shown of the core's output.
+const OUTPUT_LINES: usize = 1000;
 
 #[derive(Debug, Deserialize)]
 struct ListQuery {
@@ -96,71 +93,12 @@ async fn type_list(
     )
 }
 
-#[derive(Debug, Deserialize)]
-struct OutputQuery {
-    #[serde(default)]
-    start_date: Option<String>,
-    #[serde(default)]
-    end_date: Option<String>,
-    #[serde(default)]
-    keyword: Option<String>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    page: Option<i64>,
-    #[serde(default, deserialize_with = "opt_i64")]
-    page_size: Option<i64>,
-}
-
-/// Lines of the core's daily output logs between two dates, newest page
-/// first, joined with `\n`.
-async fn output_list(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiQuery(q): ApiQuery<OutputQuery>,
-) -> Result<ApiResponse<String>, ApiError> {
-    let start = validate::required("start_date", &q.start_date)?;
-    let end = validate::required("end_date", &q.end_date)?;
-    let page = usize::try_from(q.page.unwrap_or(1).max(1)).unwrap_or(1);
-    let take = match q.page_size {
-        Some(size) if size > 0 => usize::try_from(size).unwrap_or(MAX_LINES).min(MAX_LINES),
-        _ => DEFAULT_LINES,
-    };
-    let keyword = q.keyword.as_deref().unwrap_or_default().trim().to_owned();
-    let not_found = || {
-        ApiError::Rejected(
-            state
-                .i18n
-                .tr(&lang, "No log files found in the given date range", &[]),
-        )
-    };
-
-    let (Some(start), Some(end)) = (clock::read_day(start), clock::read_day(end)) else {
-        return Err(not_found());
-    };
-    if end < start {
-        return Err(not_found());
-    }
-
-    let dir = output_dir(&state);
-    let files = log_files(&dir, |date| (start..=end).contains(&date));
-    if files.is_empty() {
-        return Err(not_found());
-    }
-    let skip = (page - 1).saturating_mul(take);
-    let lines = tokio::task::spawn_blocking(move || newest_lines(&files, &keyword, skip, take))
-        .await
-        .map_err(|e| anyhow::anyhow!("read output logs: {e}"))?;
-    Ok(ApiResponse::ok(
-        state.i18n.tr(&lang, "Success", &[]),
-        lines.join("\n"),
-    ))
-}
-
 /// The newest 1000 lines across all output logs.
 async fn output_latest(
     State(state): State<AppState>,
     Lang(lang): Lang,
 ) -> Result<ApiResponse<String>, ApiError> {
-    let files = log_files(&output_dir(&state), |_| true);
+    let files = log_files(&output_dir(&state));
     if files.is_empty() {
         return Err(ApiError::Rejected(state.i18n.tr(
             &lang,
@@ -168,7 +106,7 @@ async fn output_latest(
             &[],
         )));
     }
-    let lines = tokio::task::spawn_blocking(move || newest_lines(&files, "", 0, DEFAULT_LINES))
+    let lines = tokio::task::spawn_blocking(move || newest_lines(&files, OUTPUT_LINES))
         .await
         .map_err(|e| anyhow::anyhow!("read output logs: {e}"))?;
     Ok(ApiResponse::ok(
@@ -182,10 +120,8 @@ fn output_dir(state: &AppState) -> PathBuf {
     state.config.root.join("../logs/core/out")
 }
 
-/// `YYYY-MM-DD.log` files in `dir` accepted by `keep`, newest first.
-/// Listing the directory (rather than probing each day) keeps wide date
-/// ranges cheap.
-fn log_files(dir: &Path, keep: impl Fn(clock::Day) -> bool) -> Vec<PathBuf> {
+/// `YYYY-MM-DD.log` files in `dir`, newest first.
+fn log_files(dir: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -195,7 +131,7 @@ fn log_files(dir: &Path, keep: impl Fn(clock::Day) -> bool) -> Vec<PathBuf> {
         .filter_map(|e| {
             let name = e.file_name().into_string().ok()?;
             let date = clock::read_day(name.strip_suffix(".log")?)?;
-            keep(date).then(|| (date, e.path()))
+            Some((date, e.path()))
         })
         .collect();
     files.sort_by_key(|(date, _)| std::cmp::Reverse(*date));
@@ -218,21 +154,14 @@ mod tests {
         ] {
             std::fs::write(dir.path().join(name), "").expect("write");
         }
-        let names = |files: Vec<PathBuf>| -> Vec<String> {
-            files
-                .iter()
-                .map(|p| p.file_name().expect("name").to_string_lossy().into_owned())
-                .collect()
-        };
+        let names: Vec<String> = log_files(dir.path())
+            .iter()
+            .map(|p| p.file_name().expect("name").to_string_lossy().into_owned())
+            .collect();
         assert_eq!(
-            names(log_files(dir.path(), |_| true)),
+            names,
             ["2026-11-15.log", "2026-11-14.log", "2026-11-13.log"]
         );
-        let from = clock::read_day("2026-11-14").expect("date");
-        assert_eq!(
-            names(log_files(dir.path(), |d| d >= from)),
-            ["2026-11-15.log", "2026-11-14.log"]
-        );
-        assert!(log_files(&dir.path().join("missing"), |_| true).is_empty());
+        assert!(log_files(&dir.path().join("missing")).is_empty());
     }
 }

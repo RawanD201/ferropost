@@ -255,18 +255,4 @@ async fn email_templates() {
             "Delete template :Drag successfully",
         ]
     );
-
-    // --- check ----------------------------------------------------------
-    let r = post(
-        &app,
-        "/api/email_template/check",
-        &admin,
-        json!({"content": "<p>Get it FREE<br>today</p>"}),
-    )
-    .await;
-    assert_eq!(r.body["msg"], "Successful");
-    assert_eq!(
-        r.body["data"],
-        json!({"score": 9.0, "items": [{"name": "Spam Word", "detail": "Contains spam word: free", "score": -1.0}]})
-    );
 }

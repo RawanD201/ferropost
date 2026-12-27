@@ -22,7 +22,7 @@ use ferropost_domain::spam_score::Checked;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-use crate::auth::{ACCESS_TTL_SECS, Claims};
+use crate::auth::{Claims, SESSION_TTL_SECS};
 use crate::conn::{ClientIp, ConnInfo};
 use crate::state::AppState;
 
@@ -83,7 +83,7 @@ fn verify(secret: &str, value: &str, now: i64) -> Option<Pass> {
             .fold(0u8, |acc, (a, b)| acc | (a ^ b))
             == 0;
     // No login session's cookie lasts longer than its access token.
-    (same && exp > now && exp - now <= ACCESS_TTL_SECS).then_some(Pass {
+    (same && exp > now && exp - now <= SESSION_TTL_SECS).then_some(Pass {
         account,
         session,
         exp,
@@ -110,7 +110,7 @@ pub fn renewal(
     tls: bool,
     now: i64,
 ) -> Option<HeaderValue> {
-    let exp = claims.exp?.min(now + ACCESS_TTL_SECS);
+    let exp = claims.exp?.min(now + SESSION_TTL_SECS);
     let session = session_of(claims)?;
     let secret = &state.config.jwt_secret;
     let current = cookie(headers, COOKIE_NAME).and_then(|v| verify(secret, v, now));
@@ -145,7 +145,7 @@ fn issue(
     .ok()
 }
 
-/// The cookie for a token pair just issued (login, refresh, SSO), so the
+/// The cookie for a session just opened (login, SSO), so the
 /// interface works before the console's first other call.
 pub fn for_new_tokens(
     state: &AppState,
@@ -162,7 +162,7 @@ pub fn for_new_tokens(
         &state.config.jwt_secret,
         account,
         session,
-        now + ACCESS_TTL_SECS,
+        now + SESSION_TTL_SECS,
         tls,
         now,
     )
@@ -294,7 +294,7 @@ mod tests {
         );
         assert_eq!(verify("s", &value, 100), None, "expired");
         assert_eq!(verify("other", &value, 50), None, "another secret");
-        let long = 100 + ACCESS_TTL_SECS;
+        let long = 100 + SESSION_TTL_SECS;
         let year = format!("7.sid1.{long}.{}", mac("s", 7, "sid1", long));
         assert_eq!(verify("s", &year, 50), None, "longer than any session");
         let forged = value.replacen("7.", "1.", 1);

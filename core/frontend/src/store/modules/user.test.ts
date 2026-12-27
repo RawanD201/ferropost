@@ -38,7 +38,6 @@ describe('UserStore', () => {
   it('has correct initial state', () => {
     const store = useUserStore()
     expect(store.login.token).toBe('')
-    expect(store.login.refresh_token).toBe('')
     expect(store.login.ttl).toBe(0)
     expect(store.login.expire).toBe(0)
   })
@@ -71,12 +70,10 @@ describe('UserStore', () => {
 
       store.setLoginInfo({
         token: 'test-token',
-        refresh_token: 'test-refresh',
         ttl: 3600,
       })
 
       expect(store.login.token).toBe('test-token')
-      expect(store.login.refresh_token).toBe('test-refresh')
       expect(store.login.ttl).toBe(3600)
       // expire should be ttl * 1000 + Date.now() (approximately)
       expect(store.login.expire).toBeGreaterThanOrEqual(now + 3600 * 1000)
@@ -87,7 +84,6 @@ describe('UserStore', () => {
       const store = useUserStore()
       store.setLoginInfo({
         token: 'valid-token',
-        refresh_token: 'refresh',
         ttl: 3600,
       })
       expect(store.isLogin).toBeTruthy()
@@ -99,14 +95,12 @@ describe('UserStore', () => {
       const store = useUserStore()
       store.setLoginInfo({
         token: 'token',
-        refresh_token: 'refresh',
         ttl: 3600,
       })
 
       store.resetLoginInfo()
 
       expect(store.login.token).toBe('')
-      expect(store.login.refresh_token).toBe('')
       expect(store.login.ttl).toBe(0)
       expect(store.login.expire).toBe(0)
     })
@@ -115,7 +109,6 @@ describe('UserStore', () => {
       const store = useUserStore()
       store.setLoginInfo({
         token: 'token',
-        refresh_token: 'refresh',
         ttl: 3600,
       })
       store.resetLoginInfo()

@@ -9,8 +9,8 @@ use axum::Router;
 use axum::extract::State;
 use axum::routing::post;
 use ferropost_domain::askai::{
-    CompanyProfile, FooterConfig, ImageInfo, ProjectConfig, PromptConfig, SitemapNode, StyleConfig,
-    is_color, is_item_id, project_urls,
+    CompanyProfile, FooterConfig, ImageInfo, ProjectConfig, SitemapNode, StyleConfig, is_color,
+    is_item_id, project_urls,
 };
 use ferropost_domain::domains::is_domain_name;
 use serde::{Deserialize, Serialize};
@@ -42,10 +42,7 @@ pub fn routes() -> Router<AppState> {
         ("remove_sitemap_node", post(remove_sitemap_node)),
         ("get_footer", post(get_footer)),
         ("modify_footer", post(modify_footer)),
-        ("get_prompt", post(get_prompt)),
-        ("modify_prompt", post(modify_prompt)),
         ("upload_image", post(upload_image)),
-        ("modify_image", post(modify_image)),
         ("remove_image", post(remove_image)),
         ("get_images", post(get_images)),
         ("get_project_status", post(get_project_status)),
@@ -115,8 +112,6 @@ struct Body {
     copyright_text: Option<String>,
     #[serde(default)]
     disclaimer: Option<String>,
-    #[serde(default)]
-    prompt: Option<String>,
     #[serde(default)]
     image: Option<String>,
     #[serde(default)]
@@ -602,37 +597,6 @@ async fn modify_footer(
     Ok(ok(&state, &lang, "Footer modified successfully", ()))
 }
 
-async fn get_prompt(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<PromptConfig>, ApiError> {
-    let domain = domain(&body)?;
-    let prompt = projects::prompt(&state, &domain).map_err(failed)?;
-    Ok(ok(&state, &lang, "Prompt retrieved successfully", prompt))
-}
-
-async fn modify_prompt(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let domain = domain(&body)?;
-    let prompt = required(
-        "prompt",
-        "prompt is required",
-        body.prompt.as_deref(),
-        20_000,
-    )?;
-    projects::update(&state, &domain, projects::PROMPT, |p: &mut PromptConfig| {
-        p.prompt = prompt;
-        p.update_time = now();
-    })
-    .await
-    .map_err(failed)?;
-    Ok(ok(&state, &lang, "Prompt modified successfully", ()))
-}
-
 async fn upload_image(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -698,48 +662,6 @@ async fn upload_image(
         "Image uploaded successfully",
         json!({"url": stored.url}),
     ))
-}
-
-async fn modify_image(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let domain = domain(&body)?;
-    let image_id = id(&body.image_id, "image id is required")?;
-    let alt = required(
-        "alt_text",
-        "alt text is required",
-        body.alt_text.as_deref(),
-        500,
-    )?;
-    let tag = required(
-        "image_tag",
-        "image tag is required",
-        body.image_tag.as_deref(),
-        100,
-    )?;
-    let found = projects::update(
-        &state,
-        &domain,
-        projects::IMAGES,
-        |list: &mut Vec<ImageInfo>| {
-            list.iter_mut()
-                .find(|i| i.image_id == image_id)
-                .map(|image| {
-                    image.alt_text = alt;
-                    image.image_tag = tag;
-                    image.update_time = now();
-                })
-                .is_some()
-        },
-    )
-    .await
-    .map_err(failed)?;
-    if !found {
-        return Err(not_found(&state, &lang, "image not found"));
-    }
-    Ok(ok(&state, &lang, "Image modified successfully", ()))
 }
 
 async fn remove_image(

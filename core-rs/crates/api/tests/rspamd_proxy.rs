@@ -68,10 +68,10 @@ async fn rspamd_proxy() {
 
     // An admin's login session, as issued by /api/login.
     let state = h.state(&env);
-    let pair = state
+    let session = state
         .jwt
-        .issue_pair(1, "admin", &["admin".to_owned()], "sess-rspamd");
-    let access = bearer(&pair.token);
+        .issue_session(1, "admin", &["admin".to_owned()], "sess-rspamd");
+    let access = bearer(&session.token);
     let r = call(
         &app,
         "/api/tags/list?page=1&page_size=10",

@@ -11,7 +11,6 @@ export default defineStore(
 
 		const login = ref({
 			token: '', // Token
-			refresh_token: '', // Refresh Token
 			ttl: 0, // Token valid time/second
 			expire: 0, // Token expiration time
 		})
@@ -35,10 +34,9 @@ export default defineStore(
 		 * @description Set user login information
 		 * @param userVal
 		 */
-		const setLoginInfo = (userVal: { token: string; refresh_token: string; ttl: number }) => {
+		const setLoginInfo = (userVal: { token: string; ttl: number }) => {
 			account.value = null
 			login.value.token = userVal.token
-			login.value.refresh_token = userVal.refresh_token
 			login.value.ttl = userVal.ttl
 			login.value.expire = userVal.ttl * 1000 + Date.now()
 		}
@@ -46,7 +44,6 @@ export default defineStore(
 		const resetLoginInfo = () => {
 			account.value = null
 			login.value.token = ''
-			login.value.refresh_token = ''
 			login.value.ttl = 0
 			login.value.expire = 0
 		}

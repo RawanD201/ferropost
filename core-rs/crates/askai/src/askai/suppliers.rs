@@ -306,40 +306,6 @@ pub async fn set_model_status(
     edit_model(state, supplier, model_id, |m| m.status = status).await
 }
 
-pub async fn set_model_title(
-    state: &AppState,
-    supplier: &str,
-    model_id: &str,
-    title: &str,
-) -> Result<bool> {
-    edit_model(state, supplier, model_id, |m| m.title = title.to_owned()).await
-}
-
-pub async fn set_model_capability(
-    state: &AppState,
-    supplier: &str,
-    model_id: &str,
-    capability: Vec<String>,
-) -> Result<bool> {
-    edit_model(state, supplier, model_id, |m| m.capability = capability).await
-}
-
-pub async fn modify_model(
-    state: &AppState,
-    supplier: &str,
-    model_id: &str,
-    title: &str,
-    max_tokens: i64,
-    capability: Vec<String>,
-) -> Result<bool> {
-    edit_model(state, supplier, model_id, |m| {
-        m.title = title.to_owned();
-        m.max_tokens = max_tokens;
-        m.capability = capability;
-    })
-    .await
-}
-
 /// Whether two addresses are the same server (scheme, host and port).
 fn same_server(a: &str, b: &str) -> bool {
     match (reqwest::Url::parse(a), reqwest::Url::parse(b)) {

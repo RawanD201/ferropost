@@ -5,7 +5,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use ferropost_domain::askai::{ChatInfo, TempChat, is_item_id, is_supplier_name};
+use ferropost_domain::askai::{ChatInfo, is_item_id, is_supplier_name};
 use ferropost_domain::domains::is_domain_name;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,14 +21,11 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/askai/chat/create_chat", post(create_chat))
-        .route("/api/askai/chat/get_chat_list", post(get_chat_list))
         .route("/api/askai/chat/info", post(info))
         .route("/api/askai/chat/chat", get(ask).post(ask))
-        .route("/api/askai/chat/remove_chat", post(remove_chat))
         .route("/api/askai/chat/stop", post(stop))
         .route("/api/askai/chat/get_html", post(get_html))
         .route("/api/askai/chat/modify_html", post(modify_html))
-        .route("/api/askai/chat/copy_chat", post(copy_chat))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -127,18 +124,6 @@ async fn create_chat(
     ))
 }
 
-async fn get_chat_list(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-) -> ApiResponse<Vec<TempChat>> {
-    ok(
-        &state,
-        &lang,
-        "Chat list retrieved successfully",
-        chat::list(&state),
-    )
-}
-
 async fn info(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -211,18 +196,6 @@ async fn ask(
     }
 }
 
-async fn remove_chat(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let id = chat_id(&body)?;
-    if !chat::remove(&state, &id).await.map_err(failed)? {
-        return Err(chat_not_found(&state, &lang));
-    }
-    Ok(ok(&state, &lang, "Chat removed successfully", ()))
-}
-
 async fn stop(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -280,23 +253,4 @@ async fn modify_html(
     }
     chat::set_html(&state, &id, content).await.map_err(failed)?;
     Ok(ok(&state, &lang, "HTML content modified successfully", ()))
-}
-
-async fn copy_chat(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<Body>,
-) -> Result<ApiResponse<Value>, ApiError> {
-    let id = chat_id(&body)?;
-    let domain = domain(&body)?;
-    if chat::temp(&state, &id).is_none() {
-        return Err(chat_not_found(&state, &lang));
-    }
-    let (new_id, content) = chat::copy(&state, &id, &domain).await.map_err(failed)?;
-    Ok(ok(
-        &state,
-        &lang,
-        "Chat copied successfully",
-        json!({"chatId": new_id, "content": content}),
-    ))
 }

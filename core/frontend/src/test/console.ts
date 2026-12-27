@@ -89,7 +89,7 @@ export const settle = async () => {
 
 /** Signs in without the form; who it is, `GET /account/me` answers */
 export const signIn = () => {
-	useUserStore(pinia).setLoginInfo({ token: 'access', refresh_token: 'refresh', ttl: 3600 })
+	useUserStore(pinia).setLoginInfo({ token: 'access', ttl: 3600 })
 }
 
 const visible = <T extends Element>(selector: string) => [

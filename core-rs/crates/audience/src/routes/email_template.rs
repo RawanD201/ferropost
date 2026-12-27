@@ -1,14 +1,13 @@
 //! `/api/email_template/*`: `create`, `delete`, `update`, `list`, `copy`,
-//! `get`, `all`, `check`.
+//! `get`, `all`.
 
 use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
+use ferropost_domain::askai::is_item_id;
 use ferropost_domain::audit::LogType;
 use ferropost_domain::paging::{Page, PageRequest};
-use ferropost_domain::templates::{
-    ContentScore, EmailTemplate, TemplateKind, check_content, copy_name,
-};
+use ferropost_domain::templates::{EmailTemplate, TemplateKind, copy_name};
 use ferropost_store::Write;
 use ferropost_store::templates::NewTemplate;
 use serde::{Deserialize, Serialize};
@@ -31,7 +30,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/email_template/copy", post(copy))
         .route("/api/email_template/get", get(get_one))
         .route("/api/email_template/all", get(all))
-        .route("/api/email_template/check", post(check))
 }
 
 /// How many `_bak` names `copy` tries before giving up.
@@ -116,10 +114,27 @@ async fn delete(
     let template = ferropost_store::templates::delete(&state.store.pg, id)
         .await?
         .ok_or_else(|| ApiError::NotFound(tr("Template not found")))?;
+    if let Err(err) = remove_chat(&state, &template.chat_id).await {
+        tracing::warn!(error = %format!("{err:#}"), "the chat of a deleted template stays");
+    }
 
     let log = format!("Delete template :{} successfully", template.temp_name);
     audit.record_with(LogType::Template, &log, &template).await;
     Ok(ApiResponse::ok(tr("Template deleted successfully"), ()))
+}
+
+/// Removes the AskAI chat a template was written in, unless another one still
+/// uses it. An answer being written then ends without being saved.
+async fn remove_chat(state: &AppState, chat_id: &str) -> anyhow::Result<()> {
+    if !is_item_id(chat_id)
+        || ferropost_store::templates::has_chat(&state.store.pg, chat_id).await?
+    {
+        return Ok(());
+    }
+    match tokio::fs::remove_dir_all(state.config.chats_dir().join(chat_id)).await {
+        Err(err) if err.kind() != std::io::ErrorKind::NotFound => Err(err.into()),
+        _ => Ok(()),
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -279,19 +294,4 @@ async fn all(
         state.i18n.tr(&lang, "Get template list successfully", &[]),
         templates,
     ))
-}
-
-#[derive(Debug, Deserialize)]
-struct CheckBody {
-    #[serde(default)]
-    content: Option<String>,
-}
-
-async fn check(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    ApiBody(body): ApiBody<CheckBody>,
-) -> ApiResponse<ContentScore> {
-    let score = check_content(body.content.as_deref().unwrap_or_default());
-    ApiResponse::ok(state.i18n.tr(&lang, "Successful", &[]), score)
 }

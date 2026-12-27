@@ -4,7 +4,6 @@
 //! router in [`router`], behind the layers it needs.
 
 mod accounts;
-mod files;
 mod languages;
 mod operation_log;
 pub(crate) mod settings;
@@ -69,8 +68,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(blocklist::routes())
         .merge(domains::routes())
         .merge(askai::routes())
-        .merge(docker_api::routes())
-        .merge(files::routes());
+        .merge(docker_api::routes());
     let authenticated = authenticated
         // Pasted address lists can be large.
         .route_layer(DefaultBodyLimit::max(BODY_LIMIT))

@@ -62,6 +62,16 @@ pub async fn delete(pg: &PgPool, id: i32) -> Result<Option<EmailTemplate>> {
         .await?)
 }
 
+/// Whether a template belongs to an AskAI chat.
+pub async fn has_chat(pg: &PgPool, chat_id: &str) -> Result<bool> {
+    Ok(
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM email_templates WHERE chat_id = $1)")
+            .bind(chat_id)
+            .fetch_one(pg)
+            .await?,
+    )
+}
+
 /// Updates the fields that are `Some` and non-empty, always touching
 /// `update_time`.
 pub async fn update(
