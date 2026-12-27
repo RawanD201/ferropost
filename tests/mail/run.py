@@ -67,11 +67,18 @@ def show_logs(folder):
     for service in SERVICES:
         print(f"--- {service}", flush=True)
         trial.compose("logs", "--no-log-prefix", "--tail", "15", service, check=False, capture_output=False)
-    script = "for f in postfix/mail.log dovecot/mail.log; do echo \"--- $f\"; tail -n ${1:-60} /logs/$f; done"
-    subprocess.run(
-        ["docker", "run", "--rm", "--network", "none", "-v", f"{folder}/logs:/logs:ro",
-         trial.compose_image("redis"), "sh", "-c", script]
-    )
+    # What became of each mail: at Postfix, in the spam filter, in its mailbox.
+    lines = {
+        "postfix/mail.log": "message-id=|status=|reject|warning|error",
+        "rspamd/rspamd.log": "rspamd_task_write_log|error|warn",
+        "dovecot/mail.log": "sieve: |[Ee]rror|[Ww]arning|failed",
+    }
+    for file, words in lines.items():
+        print(f"--- {file}", flush=True)
+        subprocess.run(
+            ["docker", "run", "--rm", "--network", "none", "-v", f"{folder}/logs:/logs:ro",
+             trial.compose_image("redis"), "grep", "-E", words, f"/logs/{file}"]
+        )
 
 
 def main():

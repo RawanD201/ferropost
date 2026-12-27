@@ -196,10 +196,20 @@ def subjects(mailbox, folder="INBOX"):
 
 def arrived(mailbox, subject, folder="INBOX"):
     """The mail with this subject, as soon as it is there."""
-    return wait(
-        f"{subject!r} for {mailbox} in {folder}",
-        lambda: [mail for mail in mails(mailbox, folder) if mail["Subject"] == subject],
-    )[0]
+    what = f"{subject!r} for {mailbox} in {folder}"
+    try:
+        return wait(what, lambda: [mail for mail in mails(mailbox, folder) if mail["Subject"] == subject])[0]
+    except AssertionError as missing:
+        raise AssertionError(f"{missing}\n{whereabouts(mailbox, subject)}") from None
+
+
+def whereabouts(mailbox, subject):
+    """Where a mail is that did not arrive, and why."""
+    for folder in ("INBOX", "Junk"):
+        for mail in mails(mailbox, folder):
+            if mail["Subject"] == subject:
+                return f"It is in {folder}: {mail['X-Spamd-Result']}"
+    return f"It is in no folder. Still in the queue:\n{run_in('postfix', 'postqueue', '-p')}"
 
 
 def at_other_server(subject=None):

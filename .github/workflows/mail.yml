@@ -17,12 +17,14 @@ on:
         description: 'The images this run built: [{"name": "core", "key": "<tag>"}, ...]'
         type: string
         required: true
+  # By hand, also several at once: for a trial that fails now and then.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: mail-${{ github.event.pull_request.number || github.sha }}
+  group: mail-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 env:
