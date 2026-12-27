@@ -35,9 +35,6 @@ pub const MAX_MORE_SENDERS: usize = 100;
 /// recipient's mail carries them.
 pub const MAX_CAMPAIGN_FILES: usize = 5 << 20;
 
-/// Consecutive submission failures that pause a campaign.
-pub const CIRCUIT_BREAKER: u32 = 10;
-
 /// A row of `email_tasks`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]

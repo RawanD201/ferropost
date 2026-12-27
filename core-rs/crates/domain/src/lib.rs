@@ -27,6 +27,7 @@ pub mod rbac;
 pub mod relay;
 pub mod roles;
 pub mod send_api;
+pub mod sending;
 pub mod ses;
 pub mod settings;
 pub mod spam_score;
