@@ -6,37 +6,32 @@
 //!   connection test without one uses the stored password of the relay with
 //!   that same server, port and user.
 //! - Edits change only what they send: toggling a relay on or off keeps its
-//!   login.
-//! - Host, HELO name, user and password are checked before they reach
-//!   Postfix's files (a line break in the HELO name would add options to
-//!   `master.cf`); sender domains must be your domains.
+//!   login. The fields are checked in `relay_fields`; sender domains must be
+//!   your domains.
 //! - The list shows each relay's real connection status and checks SPF
 //!   against the relay's configured SPF IP or include when one is set. The
-//!   record it suggests is the published one with the relay added.
-
-use std::collections::HashMap;
+//!   record it suggests (`relay_spf`) is the published one with the relay
+//!   added.
 
 use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use ferropost_domain::audit::LogType;
-use ferropost_domain::relay as rules;
 use ferropost_domain::spf::TempFail;
-use ferropost_store::relay::{self as store, NewRelay, RelayChanges};
-use futures_util::StreamExt;
+use ferropost_store::relay::{self as store, NewRelay, RelayChanges, RelayRow};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::now;
+use super::relay_fields::{RelayBody, host, login_incomplete, opt_text, sender_domains};
+use super::relay_spf::{self as spf, DnsRecord};
 use crate::audit::Audit;
 use crate::body::ApiBody;
 use crate::de::{ApiQuery, opt_i64, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
 use crate::state::AppState;
-
-const LOOKUPS_AT_ONCE: usize = 20;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -46,36 +41,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/relay/delete", post(delete))
         .route("/api/relay/get_unbound_domains", get(unbound_domains))
         .route("/api/relay/test_connection", post(test_connection))
-}
-
-/// A string, number or bool as text (the console sends the port as a
-/// number); `None` when missing or empty.
-fn opt_text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
-    Ok(match Option::<Value>::deserialize(d)? {
-        None | Some(Value::Null) => None,
-        Some(Value::String(s)) => Some(s.trim().to_owned()).filter(|s| !s.is_empty()),
-        Some(Value::Number(n)) => Some(n.to_string()),
-        Some(Value::Bool(b)) => Some(b.to_string()),
-        Some(other) => Some(other.to_string()),
-    })
-}
-
-/// Like [`opt_text`] but keeps an explicit empty string (`auth_user: ""`
-/// switches the login off).
-fn opt_raw<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
-    Ok(match Option::<Value>::deserialize(d)? {
-        None | Some(Value::Null) => None,
-        Some(Value::String(s)) => Some(s.trim().to_owned()),
-        Some(other) => Some(other.to_string()),
-    })
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-struct DnsRecord {
-    #[serde(rename = "type")]
-    kind: String,
-    host: String,
-    value: String,
 }
 
 /// The SPF suggestion is sent next to `data`, not inside it.
@@ -94,121 +59,6 @@ impl IntoResponse for WithSpf {
     }
 }
 
-fn len_ok(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
-    if value.chars().count() > max {
-        return Err(ApiError::Validation(format!(
-            "{field} must be at most {max} characters"
-        )));
-    }
-    Ok(())
-}
-
-fn port(value: &str) -> Result<String, ApiError> {
-    value
-        .trim()
-        .parse::<u16>()
-        .ok()
-        .filter(|p| *p > 0)
-        .map(|p| p.to_string())
-        .ok_or_else(|| ApiError::Validation("relay_port must be between 1 and 65535".to_owned()))
-}
-
-fn host(field: &str, value: &str) -> Result<String, ApiError> {
-    let value = value.trim().trim_end_matches('.').to_ascii_lowercase();
-    if !rules::valid_host(&value) {
-        return Err(ApiError::Validation(format!(
-            "{field} must be a host name or IP address"
-        )));
-    }
-    Ok(value)
-}
-
-/// Refuses a relay whose certificate could never be verified: Postfix would
-/// keep its mail back.
-fn check_name(
-    state: &AppState,
-    lang: &str,
-    (host, port): (&str, &str),
-    (user, method): (&str, &str),
-    any_certificate: i16,
-) -> Result<(), ApiError> {
-    let port = port.parse().unwrap_or(0);
-    let login = rules::logs_in(user, method);
-    if rules::has_no_name_to_check(host, port, login, any_certificate == 1) {
-        return Err(ApiError::Validation(state.i18n.tr(
-            lang,
-            rules::NO_NAME,
-            &[],
-        )));
-    }
-    Ok(())
-}
-
-fn auth_method(value: &str) -> Result<String, ApiError> {
-    let value = value.trim().to_ascii_uppercase();
-    match value.as_str() {
-        "LOGIN" | "PLAIN" | "CRAM-MD5" | "NONE" => Ok(value),
-        _ => Err(ApiError::Validation(
-            "auth_method must be LOGIN, PLAIN, CRAM-MD5 or NONE".to_owned(),
-        )),
-    }
-}
-
-fn flag(field: &str, value: Option<i64>) -> Result<Option<i16>, ApiError> {
-    match value {
-        None => Ok(None),
-        Some(v @ (0 | 1)) => Ok(Some(v as i16)),
-        Some(_) => Err(ApiError::Validation(format!("{field} must be 0 or 1"))),
-    }
-}
-
-fn spf_ip(value: &str) -> Result<String, ApiError> {
-    let value = value.trim();
-    if value.is_empty() {
-        return Ok(String::new());
-    }
-    value
-        .trim_start_matches('+')
-        .trim_start_matches("ip4:")
-        .trim_start_matches("ip6:")
-        .parse::<std::net::IpAddr>()
-        .map(|ip| ip.to_string())
-        .map_err(|_| ApiError::Validation("ip must be an IP address".to_owned()))
-}
-
-fn spf_host(value: &str) -> Result<String, ApiError> {
-    let value = value.trim().trim_start_matches("include:");
-    if value.is_empty() {
-        return Ok(String::new());
-    }
-    host("host", value)
-}
-
-/// Lower-cased sender domains without the optional `@`, each one of the
-/// server's domains.
-async fn sender_domains(
-    state: &AppState,
-    lang: &str,
-    raw: &[String],
-) -> Result<Vec<String>, ApiError> {
-    let mut domains: Vec<String> = Vec::new();
-    for d in raw {
-        let d = d.trim().trim_start_matches('@').to_ascii_lowercase();
-        if !d.is_empty() && !domains.contains(&d) {
-            domains.push(d);
-        }
-    }
-    let known = store::known_domains(&state.store.pg, &domains).await?;
-    if let Some(unknown) = domains.iter().find(|d| !known.contains(d)) {
-        return Err(ApiError::Validation(state.i18n.tr(
-            lang,
-            "The domain {} is not one of your domains",
-            &[unknown],
-        )));
-    }
-    Ok(domains)
-}
-
 fn domains_taken(state: &AppState, lang: &str, taken: &[String]) -> ApiError {
     ApiError::Conflict(format!(
         "{}: {}",
@@ -221,89 +71,6 @@ fn domains_taken(state: &AppState, lang: &str, taken: &[String]) -> ApiError {
     ))
 }
 
-/// The SPF IP or include a relay needs: the configured ones, else for a
-/// server of one's own its address, or its name when that publishes SPF (an
-/// include of a name without a record makes the whole policy fail). Both
-/// empty when it is not known what the relay needs.
-async fn spf_target(
-    state: &AppState,
-    ip: &str,
-    host: &str,
-    relay_host: &str,
-    smtp_name: &str,
-) -> (String, String) {
-    if !ip.is_empty() || !host.is_empty() {
-        return (ip.to_owned(), host.to_owned());
-    }
-    // A named provider's include is not its relay host.
-    if smtp_name != rules::GENERIC_NAME {
-        return Default::default();
-    }
-    if relay_host.parse::<std::net::IpAddr>().is_ok() {
-        return (relay_host.to_owned(), String::new());
-    }
-    match published_spf(state, relay_host).await {
-        Ok(Some(_)) => (String::new(), relay_host.to_owned()),
-        Ok(None) | Err(TempFail) => Default::default(),
-    }
-}
-
-/// The record to suggest for `domain` and whether its published one lacks
-/// the relay. An empty record when the lookup failed.
-async fn spf_suggestion(
-    state: &AppState,
-    domain: &str,
-    published: Published,
-    ip: &str,
-    include: &str,
-) -> (DnsRecord, bool) {
-    let server = rules::server_spf(crate::edge::server_public_ip(state).await);
-    let published = published.as_ref().map(Option::as_deref).map_err(|e| *e);
-    match rules::spf_suggestion(published, &server, ip, include) {
-        Some((value, missing)) => (
-            DnsRecord {
-                kind: "TXT".to_owned(),
-                host: domain.to_owned(),
-                value,
-            },
-            missing,
-        ),
-        None => (DnsRecord::default(), false),
-    }
-}
-
-/// A domain's published SPF record; an error when the lookup failed.
-type Published = Result<Option<String>, TempFail>;
-
-/// Cached for a few minutes, failures excepted.
-async fn published_spf(state: &AppState, domain: &str) -> Published {
-    let domain = domain.to_owned();
-    state
-        .caches
-        .spf_records
-        .try_get_with(domain.clone(), async move {
-            crate::dns::spf_record(&domain).await
-        })
-        .await
-        .map_err(|err| *err)
-}
-
-/// The published records of many domains, looked up side by side: without
-/// DNS each one waits for its timeout.
-async fn published_all(state: &AppState, domains: Vec<String>) -> HashMap<String, Published> {
-    futures_util::stream::iter(domains)
-        .map(|domain| {
-            let state = state.clone();
-            async move {
-                let published = published_spf(&state, &domain).await;
-                (domain, published)
-            }
-        })
-        .buffer_unordered(LOOKUPS_AT_ONCE)
-        .collect()
-        .await
-}
-
 /// Writes the relays to Postfix; a failure is logged (the database
 /// change stands and the relay job retries).
 async fn sync_logged(state: &AppState) -> Result<(), anyhow::Error> {
@@ -314,23 +81,42 @@ async fn sync_logged(state: &AppState) -> Result<(), anyhow::Error> {
     result
 }
 
-/// The answer to a saved change, saying so when Postfix does not have it.
-fn saved(state: &AppState, lang: &str, done: &str, synced: &Result<(), anyhow::Error>) -> String {
-    let done = state.i18n.tr(lang, done, &[]);
-    match synced {
-        Ok(()) => done,
-        Err(err) => {
-            let pending = state.i18n.tr(
-                lang,
-                "Postfix could not be updated yet, this is retried every five minutes: {}",
-                &[&format!("{err:#}")],
-            );
-            format!("{done}. {pending}")
+/// Hands a saved relay to Postfix and answers with the SPF record `domain`
+/// needs, saying so when Postfix does not have the change yet.
+async fn saved(
+    state: &AppState,
+    lang: &str,
+    relay: &RelayRow,
+    domain: Option<&str>,
+    done: &str,
+) -> WithSpf {
+    let synced = sync_logged(state).await;
+    crate::relay::check_soon(state, relay.id);
+    let mut msg = state.i18n.tr(lang, done, &[]);
+    if let Err(err) = synced {
+        let pending = state.i18n.tr(
+            lang,
+            "Postfix could not be updated yet, this is retried every five minutes: {}",
+            &[&format!("{err:#}")],
+        );
+        msg = format!("{msg}. {pending}");
+    }
+    let spf_record = match domain {
+        Some(domain) => {
+            let target = spf::target(state, relay).await;
+            let published = spf::published(state, domain).await;
+            spf::suggestion(state, domain, published, &target).await.0
         }
+        None => DnsRecord::default(),
+    };
+    WithSpf {
+        success: true,
+        code: 0,
+        msg,
+        data: None,
+        spf_record,
     }
 }
-
-// ---- list ------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize)]
 struct ListQuery {
@@ -350,7 +136,7 @@ async fn list(
     let ids: Vec<i64> = rows.iter().map(|r| r.id).collect();
     let bindings = store::domains_of(pg, &ids).await?;
     let bound: Vec<String> = bindings.iter().map(|(_, d)| d.clone()).collect();
-    let published = published_all(&state, bound).await;
+    let published = spf::published_all(&state, bound).await;
     let mut list = Vec::with_capacity(rows.len());
     for row in &rows {
         let domains: Vec<String> = bindings
@@ -358,13 +144,12 @@ async fn list(
             .filter(|(id, _)| *id == row.id)
             .map(|(_, d)| d.clone())
             .collect();
-        let (ip, include) =
-            spf_target(&state, &row.ip, &row.host, &row.relay_host, &row.smtp_name).await;
+        let target = spf::target(&state, row).await;
         let mut spf_records = Vec::new();
         let mut check_spf = 0;
         for domain in &domains {
             let found = published.get(domain).cloned().unwrap_or(Err(TempFail));
-            let (record, missing) = spf_suggestion(&state, domain, found, &ip, &include).await;
+            let (record, missing) = spf::suggestion(&state, domain, found, &target).await;
             let check = i32::from(missing);
             check_spf |= check;
             spf_records.push(json!({"dns_record": record, "check": check}));
@@ -391,118 +176,55 @@ async fn list(
     ))
 }
 
-// ---- create ------------------------------------------------------------------------
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct CreateBody {
-    remark: String,
-    rtype: String,
-    sender_domains: Vec<String>,
-    #[serde(deserialize_with = "opt_text")]
-    relay_host: Option<String>,
-    #[serde(deserialize_with = "opt_text")]
-    relay_port: Option<String>,
-    auth_user: String,
-    auth_password: String,
-    ip: String,
-    host: String,
-    #[serde(deserialize_with = "opt_i64")]
-    active: Option<i64>,
-    #[serde(deserialize_with = "opt_text")]
-    auth_method: Option<String>,
-    #[serde(deserialize_with = "opt_i64")]
-    skip_tls_verify: Option<i64>,
-    #[serde(deserialize_with = "opt_text")]
-    helo_name: Option<String>,
-    smtp_name: String,
+/// A relay with the fields of the request, and defaults for the others.
+fn new_relay(given: RelayChanges, defaults: RelayRow) -> NewRelay {
+    NewRelay {
+        remark: given.remark.unwrap_or_default(),
+        rtype: given.rtype.unwrap_or_default(),
+        relay_host: given.relay_host.unwrap_or_default(),
+        relay_port: given.relay_port.unwrap_or_default(),
+        auth_user: given.auth_user.unwrap_or_default(),
+        auth_password: given.auth_password.unwrap_or_default(),
+        ip: given.ip.unwrap_or_default(),
+        host: given.host.unwrap_or_default(),
+        active: given.active.unwrap_or(1),
+        auth_method: given.auth_method.unwrap_or(defaults.auth_method),
+        skip_tls_verify: given.skip_tls_verify.unwrap_or(0),
+        helo_name: given.helo_name.unwrap_or_default(),
+        smtp_name: given.smtp_name.unwrap_or_default(),
+    }
 }
 
 async fn create(
     State(state): State<AppState>,
     Lang(lang): Lang,
     audit: Audit,
-    ApiBody(body): ApiBody<CreateBody>,
+    ApiBody(body): ApiBody<RelayBody>,
 ) -> Result<WithSpf, ApiError> {
-    len_ok("remark", &body.remark, 255)?;
-    len_ok("rtype", &body.rtype, 30)?;
-    len_ok("smtp_name", &body.smtp_name, 50)?;
-    let relay_host = host(
-        "relay_host",
-        body.relay_host
-            .as_deref()
-            .ok_or_else(|| ApiError::Validation("relay_host is required".to_owned()))?,
-    )?;
-    let relay_port = port(
-        body.relay_port
-            .as_deref()
-            .ok_or_else(|| ApiError::Validation("relay_port is required".to_owned()))?,
-    )?;
-    let domains = sender_domains(&state, &lang, &body.sender_domains).await?;
-    if domains.is_empty() {
-        return Err(ApiError::Validation(
-            "sender_domains is required".to_owned(),
-        ));
+    let missing = |field: &str| ApiError::Validation(format!("{field} is required"));
+    if body.relay_host.is_none() {
+        return Err(missing("relay_host"));
     }
-    let (user, password) = (body.auth_user.trim(), body.auth_password.as_str());
-    let (auth_password, method) = if user.is_empty() && password.is_empty() {
-        (String::new(), "NONE".to_owned())
-    } else {
-        if user.is_empty() || password.is_empty() {
-            return Err(ApiError::Validation(state.i18n.tr(
-                &lang,
-                "Both auth_user and auth_password must be provided when using authentication",
-                &[],
-            )));
-        }
-        if !rules::valid_login(user, password) {
-            return Err(ApiError::Validation(
-                "auth_user or auth_password contains characters Postfix cannot store".to_owned(),
-            ));
-        }
-        (
-            crate::relay::encrypt(&state, password).await?,
-            "LOGIN".to_owned(),
-        )
+    if body.relay_port.is_none() {
+        return Err(missing("relay_port"));
+    }
+    if body.half_a_login() {
+        return Err(login_incomplete(&state, &lang));
+    }
+    let given = body.sender_domains.as_deref().unwrap_or_default();
+    let domains = sender_domains(&state, &lang, given).await?;
+    if domains.is_empty() {
+        return Err(missing("sender_domains"));
+    }
+    let empty = RelayRow {
+        auth_method: "NONE".to_owned(),
+        ..RelayRow::default()
     };
-    let relay = NewRelay {
-        remark: body.remark.trim().to_owned(),
-        rtype: body.rtype.trim().to_owned(),
-        relay_host,
-        relay_port,
-        auth_user: user.to_owned(),
-        auth_password,
-        ip: spf_ip(&body.ip)?,
-        host: spf_host(&body.host)?,
-        active: flag("active", Some(body.active.unwrap_or(1)))?.unwrap_or(1),
-        auth_method: body
-            .auth_method
-            .as_deref()
-            .map(auth_method)
-            .transpose()?
-            .unwrap_or(method),
-        skip_tls_verify: flag("skip_tls_verify", body.skip_tls_verify)?.unwrap_or(0),
-        helo_name: body
-            .helo_name
-            .as_deref()
-            .map(|h| host("helo_name", h))
-            .transpose()?
-            .unwrap_or_default(),
-        smtp_name: body.smtp_name.trim().to_owned(),
-    };
-    check_name(
-        &state,
-        &lang,
-        (&relay.relay_host, &relay.relay_port),
-        (&relay.auth_user, &relay.auth_method),
-        relay.skip_tls_verify,
-    )?;
-    let id = match store::create(&state.store.pg, &relay, &domains, now()).await? {
-        Ok(id) => id,
-        Err(taken) => return Err(domains_taken(&state, &lang, &taken)),
-    };
-    let synced = sync_logged(&state).await;
-    crate::relay::check_soon(&state, id);
+    let relay = new_relay(body.checked(&state, &lang, &empty).await?, empty);
+    let pg = &state.store.pg;
+    let id = store::create(pg, &relay, &domains, now())
+        .await?
+        .map_err(|taken| domains_taken(&state, &lang, &taken))?;
     audit
         .record(
             LogType::Smtp,
@@ -513,64 +235,20 @@ async fn create(
             ),
         )
         .await;
-    let (ip, include) = spf_target(
-        &state,
-        &relay.ip,
-        &relay.host,
-        &relay.relay_host,
-        &relay.smtp_name,
-    )
-    .await;
-    let published = published_spf(&state, &domains[0]).await;
-    let (spf, _) = spf_suggestion(&state, &domains[0], published, &ip, &include).await;
-    Ok(WithSpf {
-        success: true,
-        code: 0,
-        msg: saved(
-            &state,
-            &lang,
-            "Relay configuration created successfully",
-            &synced,
-        ),
-        data: None,
-        spf_record: spf,
-    })
+    let relay = store::get(pg, id)
+        .await?
+        .ok_or_else(|| not_found(&state, &lang))?;
+    let done = "Relay configuration created successfully";
+    Ok(saved(&state, &lang, &relay, Some(&domains[0]), done).await)
 }
-
-// ---- edit --------------------------------------------------------------------------
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct EditBody {
     #[serde(deserialize_with = "opt_i64")]
     id: Option<i64>,
-    #[serde(deserialize_with = "opt_text")]
-    remark: Option<String>,
-    #[serde(deserialize_with = "opt_text")]
-    rtype: Option<String>,
-    #[serde(deserialize_with = "opt_text")]
-    relay_host: Option<String>,
-    #[serde(deserialize_with = "opt_text")]
-    relay_port: Option<String>,
-    #[serde(deserialize_with = "opt_raw")]
-    auth_user: Option<String>,
-    #[serde(deserialize_with = "opt_raw")]
-    auth_password: Option<String>,
-    #[serde(deserialize_with = "opt_raw")]
-    ip: Option<String>,
-    #[serde(deserialize_with = "opt_raw")]
-    host: Option<String>,
-    #[serde(deserialize_with = "opt_i64")]
-    active: Option<i64>,
-    sender_domains: Option<Vec<String>>,
-    #[serde(deserialize_with = "opt_text")]
-    auth_method: Option<String>,
-    #[serde(deserialize_with = "opt_i64")]
-    skip_tls_verify: Option<i64>,
-    #[serde(deserialize_with = "opt_raw")]
-    helo_name: Option<String>,
-    #[serde(deserialize_with = "opt_text")]
-    smtp_name: Option<String>,
+    #[serde(flatten)]
+    relay: RelayBody,
 }
 
 fn not_found(state: &AppState, lang: &str) -> ApiError {
@@ -595,178 +273,26 @@ async fn edit(
     let current = store::get(pg, id)
         .await?
         .ok_or_else(|| not_found(&state, &lang))?;
-    for (field, value, max) in [
-        ("remark", &body.remark, 255),
-        ("rtype", &body.rtype, 30),
-        ("smtp_name", &body.smtp_name, 50),
-    ] {
-        if let Some(value) = value {
-            len_ok(field, value, max)?;
-        }
-    }
-    let mut changes = RelayChanges {
-        remark: body.remark.clone(),
-        rtype: body.rtype.clone(),
-        relay_host: body
-            .relay_host
-            .as_deref()
-            .map(|h| host("relay_host", h))
-            .transpose()?,
-        relay_port: body.relay_port.as_deref().map(port).transpose()?,
-        ip: body.ip.as_deref().map(spf_ip).transpose()?,
-        host: body.host.as_deref().map(spf_host).transpose()?,
-        active: flag("active", body.active)?,
-        skip_tls_verify: flag("skip_tls_verify", body.skip_tls_verify)?,
-        helo_name: body
-            .helo_name
-            .as_deref()
-            .map(|h| {
-                if h.is_empty() {
-                    Ok(String::new())
-                } else {
-                    host("helo_name", h)
-                }
-            })
-            .transpose()?,
-        smtp_name: body.smtp_name.clone(),
-        auth_method: body.auth_method.as_deref().map(auth_method).transpose()?,
-        ..RelayChanges::default()
-    };
-
-    // The login: an empty user switches it off; a new password replaces
-    // the stored one; no password keeps it, but only for the server and
-    // user it was saved with, so it never goes to another server.
-    let password = body.auth_password.as_deref().unwrap_or_default();
-    match body.auth_user.as_deref() {
-        Some("") => {
-            changes.auth_user = Some(String::new());
-            changes.auth_password = Some(String::new());
-            changes.auth_method = Some("NONE".to_owned());
-        }
-        Some(user) => {
-            let has_password = !password.is_empty() || !current.auth_password.is_empty();
-            if !has_password {
-                return Err(ApiError::Validation(state.i18n.tr(
-                    &lang,
-                    "Both auth_user and auth_password must be provided when using authentication",
-                    &[],
-                )));
-            }
-            if !rules::valid_login(user, password) {
-                return Err(ApiError::Validation(
-                    "auth_user or auth_password contains characters Postfix cannot store"
-                        .to_owned(),
-                ));
-            }
-            changes.auth_user = Some(user.to_owned());
-            if changes.auth_method.is_none() && current.auth_method.eq_ignore_ascii_case("NONE") {
-                changes.auth_method = Some("LOGIN".to_owned());
-            }
-        }
-        None => {}
-    }
-    let same_host = changes.relay_host.as_deref().is_none_or(|h| {
-        current
-            .relay_host
-            .trim()
-            .trim_end_matches('.')
-            .eq_ignore_ascii_case(h)
-    });
-    let same_port = changes
-        .relay_port
-        .as_deref()
-        .is_none_or(|p| p == current.relay_port.trim());
-    let same_user = changes
-        .auth_user
-        .as_deref()
-        .is_none_or(|u| u == current.auth_user.trim());
-    if password.is_empty()
-        && body.auth_user.as_deref() != Some("")
-        && !current.auth_password.is_empty()
-        && !(same_host && same_port && same_user)
-    {
-        return Err(ApiError::Validation(state.i18n.tr(
-            &lang,
-            "Enter the password again: the saved one is only used with the server, port and user name it was saved for",
-            &[],
-        )));
-    }
-    if !password.is_empty() && body.auth_user.as_deref() != Some("") {
-        if !rules::valid_login("x", password) {
-            return Err(ApiError::Validation(
-                "auth_user or auth_password contains characters Postfix cannot store".to_owned(),
-            ));
-        }
-        changes.auth_password = Some(crate::relay::encrypt(&state, password).await?);
-    }
-
-    let domains = match body.sender_domains.as_deref() {
+    let changes = body.relay.checked(&state, &lang, &current).await?;
+    let domains = match body.relay.sender_domains.as_deref() {
         Some(list) if !list.is_empty() => Some(sender_domains(&state, &lang, list).await?),
         _ => None,
     };
-    let or = |change: &Option<String>, stored: &str| {
-        change.clone().unwrap_or_else(|| stored.trim().to_owned())
-    };
-    check_name(
-        &state,
-        &lang,
-        (
-            &or(&changes.relay_host, &current.relay_host),
-            &or(&changes.relay_port, &current.relay_port),
-        ),
-        (
-            &or(&changes.auth_user, &current.auth_user),
-            &or(&changes.auth_method, &current.auth_method),
-        ),
-        changes
-            .skip_tls_verify
-            .unwrap_or(i16::from(current.skip_tls_verify == 1)),
-    )?;
-    if let Err(taken) = store::update(pg, id, &changes, domains.as_deref(), now()).await? {
-        return Err(domains_taken(&state, &lang, &taken));
-    }
-    let synced = sync_logged(&state).await;
-    crate::relay::check_soon(&state, id);
-    let updated = store::get(pg, id).await?.unwrap_or(current);
+    store::update(pg, id, &changes, domains.as_deref(), now())
+        .await?
+        .map_err(|taken| domains_taken(&state, &lang, &taken))?;
+    let relay = store::get(pg, id).await?.unwrap_or(current);
     audit
         .record(
             LogType::Smtp,
-            &format!("Updated relay configuration : {}", updated.relay_host),
+            &format!("Updated relay configuration : {}", relay.relay_host),
         )
         .await;
     let first = store::domains_of(pg, &[id]).await?.into_iter().next();
-    let spf_record = match first {
-        Some((_, domain)) => {
-            let (ip, include) = spf_target(
-                &state,
-                &updated.ip,
-                &updated.host,
-                &updated.relay_host,
-                &updated.smtp_name,
-            )
-            .await;
-            let published = published_spf(&state, &domain).await;
-            spf_suggestion(&state, &domain, published, &ip, &include)
-                .await
-                .0
-        }
-        None => DnsRecord::default(),
-    };
-    Ok(WithSpf {
-        success: true,
-        code: 0,
-        msg: saved(
-            &state,
-            &lang,
-            "Relay configuration updated successfully",
-            &synced,
-        ),
-        data: None,
-        spf_record,
-    })
+    let domain = first.as_ref().map(|(_, domain)| domain.as_str());
+    let done = "Relay configuration updated successfully";
+    Ok(saved(&state, &lang, &relay, domain, done).await)
 }
-
-// ---- delete, domains, test ---------------------------------------------------------
 
 #[derive(Debug, Default, Deserialize)]
 struct IdBody {

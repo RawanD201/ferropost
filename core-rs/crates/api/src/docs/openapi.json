@@ -9366,12 +9366,6 @@
          "rtype": {
           "type": "string"
          },
-         "sender_domains": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
          "relay_host": {
           "type": "string"
          },
@@ -9379,7 +9373,8 @@
           "type": "string"
          },
          "auth_user": {
-          "type": "string"
+          "type": "string",
+          "description": "Empty: the relay needs no login."
          },
          "auth_password": {
           "type": "string"
@@ -9392,6 +9387,12 @@
          },
          "active": {
           "type": "integer"
+         },
+         "sender_domains": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
          },
          "auth_method": {
           "type": "string"
@@ -9482,7 +9483,8 @@
           "type": "string"
          },
          "auth_user": {
-          "type": "string"
+          "type": "string",
+          "description": "Empty: the relay needs no login."
          },
          "auth_password": {
           "type": "string"

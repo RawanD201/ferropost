@@ -16,5 +16,7 @@ pub mod multi_ip;
 pub mod postfix_queue;
 pub mod received_mail;
 pub mod relay;
+mod relay_fields;
+mod relay_spf;
 pub mod ses_events;
 pub mod ssl;
