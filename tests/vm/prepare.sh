@@ -1,3 +1,4 @@
+#!/bin/bash
 # In the machine, before Ferropost is installed: from now on no mail and no
 # request to Let's Encrypt leaves it, not even after a restart.
 set -e
