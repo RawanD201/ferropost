@@ -18,7 +18,7 @@ use crate::like_contains;
 use crate::sql::sql;
 
 /// A row of `api_templates`.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, sqlx::FromRow)]
 pub struct ApiKey {
     pub id: i32,
     pub api_key: String,

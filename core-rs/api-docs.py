@@ -23,7 +23,7 @@ CONSOLE = [ROOT.parent / "core/frontend/src", ROOT.parent / "core/public"]
 CRATES = ["audience", "campaigns", "mailserver", "askai", "api"]
 # Routes that take no login (crates/api/src/routes/mod.rs): file, function.
 PUBLIC = {("tracking", "routes"), ("subscriptions", "routes"), ("subscription_form", "routes")}
-API_KEY = {("send_api", "public_routes")}
+API_KEY = {("send_api_calls", "public_routes")}
 
 HELPERS = {
     "opt_i64": {"type": "integer"}, "opt_bool": {"type": "boolean"},

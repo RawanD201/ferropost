@@ -11,4 +11,5 @@ pub mod campaign_test_mail;
 pub mod campaigns;
 pub mod overview;
 pub mod send_api;
+pub mod send_api_calls;
 pub mod tracking;

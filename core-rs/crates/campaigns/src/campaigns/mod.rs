@@ -17,7 +17,7 @@
 //! are tried again, while a mail server that is down, or refuses everyone
 //! for now, only holds the campaign up.
 
-pub mod compose;
+mod compose;
 mod run;
 mod senders;
 

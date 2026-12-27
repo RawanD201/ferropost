@@ -4684,14 +4684,14 @@
        "schema": {
         "type": "object",
         "properties": {
-         "addresser": {
-          "type": "string"
-         },
          "recipients": {
           "type": "array",
           "items": {
            "type": "string"
           }
+         },
+         "addresser": {
+          "type": "string"
          },
          "attribs": {
           "type": "object"
@@ -4959,10 +4959,10 @@
        "schema": {
         "type": "object",
         "properties": {
-         "addresser": {
+         "recipient": {
           "type": "string"
          },
-         "recipient": {
+         "addresser": {
           "type": "string"
          },
          "attribs": {

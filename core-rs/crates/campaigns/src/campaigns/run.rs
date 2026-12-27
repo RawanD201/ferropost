@@ -23,9 +23,10 @@ use tokio::sync::watch;
 use tokio::task::{JoinError, JoinSet};
 use tokio::time::Instant;
 
-use super::compose::{Composer, ContactData};
+use super::compose::Composer;
 use super::senders::Senders;
 use super::unsubscribe_text;
+use crate::compose::{ContactData, Links};
 use crate::delivery::{MAX_ATTEMPTS, record, retry_delay};
 use crate::state::AppState;
 
@@ -419,10 +420,12 @@ impl Run<'_> {
             sender: &sender.address,
             attachments: letter.attachments,
             content: &letter.content,
-            base_url: &letter.base_urls[turn],
-            keys: &letter.keys,
-            tracking_key: &self.state.tracking_key,
-            now: letter.now,
+            links: Links {
+                base_url: &letter.base_urls[turn],
+                keys: &letter.keys,
+                tracking_key: &self.state.tracking_key,
+                now: letter.now,
+            },
         };
         let message = composer.compose(&email, letter.contacts.get(&email), &mut self.rng);
         self.in_flight.spawn(deliver(

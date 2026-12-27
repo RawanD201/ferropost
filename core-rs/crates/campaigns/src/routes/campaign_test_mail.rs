@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use super::campaign_content::{self as content, FileBody};
 use crate::audit::Audit;
 use crate::body::ApiBody;
-use crate::campaigns::compose::{personalise, reply_header};
+use crate::compose::{personalise, reply_header};
 use crate::de::{opt_i64, opt_string};
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;

@@ -18,7 +18,7 @@ use ferropost_audience::routes::{
 };
 use ferropost_campaigns::routes::{
     automations, campaign_edit, campaign_list, campaign_stats, campaign_test_mail, campaigns,
-    overview, send_api, tracking,
+    overview, send_api, send_api_calls, tracking,
 };
 use ferropost_mailserver::routes::{
     blocklist, cloudflare, docker_api, domains, mail_apps, mail_bcc, mail_copy, mail_forward,
@@ -121,7 +121,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         // Amazon SES's reports, authenticated by a secret and a signature.
         .merge(ses_events::public_routes())
         // Authenticated by the API key instead of a login.
-        .merge(send_api::public_routes());
+        .merge(send_api_calls::public_routes());
 
     Router::new()
         .merge(authenticated)
