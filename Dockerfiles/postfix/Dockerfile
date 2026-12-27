@@ -14,6 +14,7 @@ RUN dpkg-divert --local --rename --add /sbin/initctl \
 COPY postfix.sh /postfix.sh
 COPY stop-supervisor.sh /stop-supervisor.sh
 COPY rotate_log.sh /rotate_log.sh
+COPY header_checks /header_checks
 
 # "upgrade": the base image can be older than Debian's security updates.
 # Only what runs here is installed; GitHub publishes no image with a serious

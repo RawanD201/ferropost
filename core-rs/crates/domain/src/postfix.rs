@@ -186,42 +186,6 @@ pub fn per_id_script(command: &str) -> String {
 
 // ---- start-up repair ------------------------------------------------------------
 
-/// Rewrites the `Received:` header of authenticated submissions so the
-/// sender's own IP address does not travel with the mail. The name in it is
-/// `mail_name`, which was `PostBillionMail` before.
-pub const HEADER_CHECKS: &str = r"if /^\s*Received:.*Authenticated sender.*\((?:PostBillionMail|Ferropost)\)/
-/^Received: from .*? \([\w\-.]* \[.*?\]\)(.*|\n.*)\(Authenticated sender: (.+)\)\s+by.+\((?:PostBillionMail|Ferropost)\) with (.*)/
-  REPLACE Received: from [127.0.0.1] (localhost [127.0.0.1]) by localhost (Mailerdaemon) with $3
-endif
-
-/^\s*X-Enigmail/        IGNORE
-/^\s*X-Originating-IP/  IGNORE
-/^\s*X-Forward/         IGNORE
-";
-
-/// `conf/header_checks` with the rules above, or `None` when it has them.
-/// Older rules know only the old `mail_name`: they must learn the new one
-/// before Postfix uses it.
-pub fn fix_header_checks(existing: Option<&str>) -> Option<String> {
-    match existing {
-        None => Some(HEADER_CHECKS.to_owned()),
-        Some(text)
-            if !text.contains(
-                "REPLACE Received: from [127.0.0.1] (localhost [127.0.0.1]) by localhost (Mailerdaemon) with $3",
-            ) =>
-        {
-            Some(format!("{text}\n{HEADER_CHECKS}"))
-        }
-        Some(text) => {
-            let both = text.replace(OLD_NAME, BOTH_NAMES);
-            (both != text).then_some(both)
-        }
-    }
-}
-
-const OLD_NAME: &str = r"\(PostBillionMail\)";
-const BOTH_NAMES: &str = r"\((?:PostBillionMail|Ferropost)\)";
-
 /// Repairs `main.cf`: the server name and header checks follow
 /// `compatibility_level`; a placeholder `myhostname` is replaced by
 /// `hostname`, a mail host name (`mail.<domain>`), the name the DNS records
@@ -402,19 +366,6 @@ not json"#;
         let long = ensure_long_queue_ids(kept);
         assert_eq!(long, format!("{kept}enable_long_queue_ids = yes\n"));
         assert_eq!(ensure_long_queue_ids(&long), long);
-        assert_eq!(fix_header_checks(None).as_deref(), Some(HEADER_CHECKS));
-        assert_eq!(fix_header_checks(Some(HEADER_CHECKS)), None);
-        let old = HEADER_CHECKS.replace(BOTH_NAMES, OLD_NAME);
-        assert_ne!(old, HEADER_CHECKS);
-        assert_eq!(
-            fix_header_checks(Some(&old)).as_deref(),
-            Some(HEADER_CHECKS),
-            "rules written before the rename"
-        );
-        assert!(
-            fix_header_checks(Some("/x/ IGNORE\n"))
-                .is_some_and(|t| t.starts_with("/x/ IGNORE\n\nif "))
-        );
     }
 
     #[test]

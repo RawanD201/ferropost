@@ -57,7 +57,6 @@ async fn mail_services() {
         repaired.contains("myhostname = mail.example.test\n"),
         "the mail host name, not the bare domain: {repaired}"
     );
-    assert!(read(&conf.join("postfix/conf/header_checks")).contains("REPLACE Received:"));
     assert!(
         !ferropost_api::postfix::fix_main_config(&state)
             .await

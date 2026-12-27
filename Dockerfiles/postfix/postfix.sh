@@ -111,6 +111,17 @@ if grep -Eq '(^|[^:])pgsql:/etc/postfix/sql/' /etc/postfix/main.cf; then
   rm -f "${MAIN_TMP}"
 fi
 
+# Rules for the headers of mail that leaves: the address of the computer it was
+# written on stays here. Own rules in the file are kept. It must be there
+# before Postfix starts: a delivery process that misses it puts off all mail.
+CHECKS=/etc/postfix/conf/header_checks
+if ! grep -qsF "by localhost (Mailerdaemon) with \$3" "${CHECKS}"; then
+  cat /header_checks >> "${CHECKS}"
+fi
+# Rules written when "mail_name" was another one
+sed -i 's/\\(PostBillionMail\\)/\\((?:PostBillionMail|Ferropost)\\)/g' "${CHECKS}"
+chmod 644 "${CHECKS}"
+
 if [ ! -f "/etc/postfix/conf/vmail_ssl.map" ]; then
   touch /etc/postfix/conf/vmail_ssl.map
 fi

@@ -212,28 +212,18 @@ async fn mail_host_name(state: &AppState) -> Result<String> {
 }
 
 /// Repairs `main.cf`: header checks, the server name, a real `myhostname` and
-/// long queue IDs;
-/// reloads Postfix only when a file changed.
+/// long queue IDs; reloads Postfix only when it changed. The rules the header
+/// checks name are written by `/postfix.sh`, before Postfix looks for them.
 pub async fn fix_main_config(state: &AppState) -> Result<bool> {
     let hostname = mail_host_name(state).await?;
-    let checks = conf(state, "conf/header_checks");
     let main = conf(state, "main.cf");
     let changed = tokio::task::spawn_blocking(move || -> Result<bool> {
         if !main.exists() {
             return Ok(false);
         }
-        let mut changed = false;
-        let existing = read_existing(&checks)?;
-        if let Some(content) = rules::fix_header_checks(existing.as_deref()) {
-            if let Some(dir) = checks.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            changed |= write_if_changed(&checks, &content, Some(0o644))?;
-        }
-        changed |= edit_main_cf_at(&main, |c| {
+        edit_main_cf_at(&main, |c| {
             rules::ensure_long_queue_ids(&rules::fix_main_cf(c, &hostname))
-        })?;
-        Ok(changed)
+        })
     })
     .await
     .map_err(|e| anyhow!("main.cf repair: {e}"))??;
