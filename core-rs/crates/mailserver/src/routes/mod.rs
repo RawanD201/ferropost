@@ -12,6 +12,7 @@ pub mod mail_bcc;
 pub mod mail_copy;
 pub mod mail_forward;
 pub mod mail_services;
+pub mod mailbox_batch;
 pub mod mailboxes;
 pub mod multi_ip;
 pub mod postfix_queue;

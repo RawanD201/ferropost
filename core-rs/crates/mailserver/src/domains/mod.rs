@@ -11,13 +11,14 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow, bail};
 use ferropost_domain::domains as rules;
 use ferropost_domain::mail::mx_hostname_fallback;
+use ferropost_domain::mailboxes::DEFAULT_QUOTA;
 use ferropost_domain::settings::is_valid_hostname;
-use ferropost_store::mailboxes::NewMailbox;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 pub use records::{CHECKS_AT_ONCE, check, forget, records, refresh, refresh_all};
 
+use crate::mailboxes;
 use crate::state::AppState;
 
 /// The job's name in the configuration.
@@ -60,53 +61,13 @@ pub async fn set_up(state: &AppState, domain: &str, host: &str) {
 }
 
 /// The mailboxes every new domain gets (abuse, postmaster, admin, noreply
-/// and support), with random passwords. Returns those made.
-pub async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<Vec<String>> {
-    let domain_owned = domain.to_owned();
-    let accounts =
-        tokio::task::spawn_blocking(move || -> Result<Vec<(String, String, String, String)>> {
-            rules::SYSTEM_MAILBOXES
-                .iter()
-                .map(|local| {
-                    let password = ferropost_sender::smtp::random_password();
-                    let (hash, encoded) = ferropost_sender::smtp::mailbox_credentials(&password)?;
-                    Ok((
-                        (*local).to_owned(),
-                        format!("{local}@{domain_owned}"),
-                        hash,
-                        encoded,
-                    ))
-                })
-                .collect()
-        })
-        .await
-        .map_err(|e| anyhow!("mailbox passwords: {e}"))??;
-    let now = crate::routes::now();
-    let rows: Vec<NewMailbox<'_>> = accounts
-        .iter()
-        .map(|(local, username, hash, encoded)| {
-            NewMailbox::basic(
-                username,
-                local,
-                domain,
-                hash,
-                encoded,
-                ferropost_domain::mailboxes::DEFAULT_QUOTA,
-                now,
-            )
-        })
-        .collect();
-    let created = ferropost_store::mailboxes::insert_many(&state.store.pg, &rows).await?;
-    for username in &created {
-        let local = username.split('@').next().unwrap_or_default();
-        let dir = crate::maildir::dir(state, domain, local);
-        match crate::maildir::ensure(&dir, ferropost_domain::mailboxes::DEFAULT_QUOTA, true) {
-            Ok(true) => crate::maildir::recalc(state, username),
-            Ok(false) => {}
-            Err(err) => tracing::warn!(%username, %err, "maildir not prepared"),
-        }
-    }
-    Ok(created)
+/// and support), with random passwords.
+async fn create_system_mailboxes(state: &AppState, domain: &str) -> Result<()> {
+    let names = rules::SYSTEM_MAILBOXES.map(str::to_owned).to_vec();
+    let made = mailboxes::add_generated(state, domain, names, DEFAULT_QUOTA, 1).await?;
+    let made = made.into_iter().map(|m| m.username).collect();
+    mailboxes::prepare_folders(state, made, DEFAULT_QUOTA).await;
+    Ok(())
 }
 
 /// Makes `host` the server's host name when none is set yet, as with the

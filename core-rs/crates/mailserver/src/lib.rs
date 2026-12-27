@@ -18,6 +18,7 @@ pub mod domains;
 pub mod mail_copy;
 pub mod mail_tls;
 pub mod mailbox_jobs;
+pub mod mailboxes;
 mod master_cf;
 pub mod multi_ip;
 pub mod received;

@@ -5,8 +5,8 @@ use ferropost_domain::mailboxes::Mailbox;
 use ferropost_domain::paging::PageRequest;
 use sqlx::{PgConnection, PgPool};
 
+use crate::like_contains;
 use crate::sql::sql;
-use crate::{Write, like_contains};
 
 const COLUMNS: &str = "username, password, password_encode, full_name, is_admin::int AS is_admin,
     maildir, quota, local_part, domain, create_time::bigint AS create_time,
@@ -346,13 +346,4 @@ pub async fn domain_admins(pg: &PgPool, domain: &str) -> Result<Vec<String>> {
     .bind(domain)
     .fetch_all(pg)
     .await?)
-}
-
-/// Inserts a mailbox, telling a duplicate apart.
-pub async fn create(pg: &PgPool, m: &NewMailbox<'_>) -> Result<Write> {
-    Ok(if insert(pg, m).await? {
-        Write::Done
-    } else {
-        Write::Duplicate
-    })
 }

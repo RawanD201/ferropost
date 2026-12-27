@@ -22,8 +22,8 @@ use ferropost_campaigns::routes::{
 };
 use ferropost_mailserver::routes::{
     blocklist, cloudflare, docker_api, domain_edit, domains, mail_apps, mail_bcc, mail_copy,
-    mail_forward, mail_services, mailboxes, multi_ip, postfix_queue, received_mail, relay,
-    ses_events, ssl,
+    mail_forward, mail_services, mailbox_batch, mailboxes, multi_ip, postfix_queue, received_mail,
+    relay, ses_events, ssl,
 };
 
 use axum::Router;
@@ -53,6 +53,7 @@ fn console() -> Router<AppState> {
         .merge(campaign_stats::routes())
         .merge(campaign_test_mail::routes())
         .merge(mailboxes::routes())
+        .merge(mailbox_batch::routes())
         .merge(mail_copy::routes())
         .merge(cloudflare::routes())
         .merge(received_mail::routes())
