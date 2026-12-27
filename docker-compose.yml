@@ -241,6 +241,8 @@ services:
         - SETGID
         - SETUID
       image: roundcube/roundcubemail:1.7.7-fpm-alpine
+      entrypoint: ["/bin/bash", "/start.sh"]
+      command: ["php-fpm"]
       hostname: roundcube
       depends_on:
         - pgsql
@@ -251,6 +253,7 @@ services:
         - ./conf/webmail/plugins/ferropost_login:/var/www/html/plugins/ferropost_login:ro
         - ./conf/webmail/mime.types:/var/roundcube/config/mime.types
         - ./conf/webmail:/var/roundcube/config
+        - ./conf/webmail/start.sh:/start.sh:ro
         - ./conf/php:/usr/local/etc
         - ./php-sock/:/var/run/
       environment:

@@ -231,7 +231,9 @@ so mail is never lost or sent twice.
   `program` and `skins` are served (Roundcube addresses them through
   `static.php`), without scripts, hidden files and README/composer files. PHP
   sees the visitor's own address. Signing in works only with the login page's
-  plain form.
+  plain form. At every start it gets the files of its image again
+  (`conf/webmail/start.sh`), and none from the internet; its settings, plugins
+  and skins on this server stay.
 - **Start-up:** applies the schema migrations, syncs the administrator's login
   from `ADMIN_USERNAME`/`ADMIN_PASSWORD` (which `ferropost.sh change-password` relies
   on), issues the first API token, writes rspamd's controller password and

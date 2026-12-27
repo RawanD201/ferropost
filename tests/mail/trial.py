@@ -135,10 +135,10 @@ def set_up():
     wait("Rspamd", lambda: is_open("rspamd", 11332))
 
 
-def wait_for_webmail():
-    """Roundcube copies its files at its first start."""
+def wait_for_webmail(seconds=90):
+    """Roundcube copies its files at every start."""
     page = f"https://{address('core')}/roundcube/?_task=login"
-    wait("webmail", lambda: urllib.request.urlopen(page, context=TLS, timeout=30).read(), seconds=90)
+    wait("webmail", lambda: urllib.request.urlopen(page, context=TLS, timeout=30).read(), seconds)
 
 
 # ---- mail ---------------------------------------------------------------------

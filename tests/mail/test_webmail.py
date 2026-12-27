@@ -88,6 +88,18 @@ class Webmail(unittest.TestCase):
         self.assertEqual(reply["recipients"], ["ida@other.test"])
         self.assertIn("I am at the sea.", reply["mail"].get_content())
 
+    def test_starting_again(self):
+        """With the files of its image, and none from the internet."""
+        key = "sed -n '/des_key/p' config/config.inc.php"
+        before = trial.run_in("webmail", "sh", "-c", f"touch vendor/older-version plugins/of-the-owner; {key}")
+        trial.compose("restart", "--timeout", "2", "webmail")
+        trial.wait_for_webmail(seconds=20)
+        self.assertTrue(self.browser.sign_in(trial.PASSWORD))
+        there = trial.run_in("webmail", "sh", "-c", f"ls vendor/older-version plugins/of-the-owner 2>/dev/null; {key}")
+        self.assertEqual(there.split(), ["plugins/of-the-owner", *before.split()])
+        said = trial.compose("logs", "--no-log-prefix", "webmail")
+        self.assertNotIn("composer", said.stdout + said.stderr)
+
     def test_zz_changing_the_password(self):
         """The last one: the others sign in with the first password."""
         new = "Another-pass-2"
