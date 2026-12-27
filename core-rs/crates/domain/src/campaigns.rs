@@ -36,7 +36,7 @@ pub const MAX_MORE_SENDERS: usize = 100;
 pub const MAX_CAMPAIGN_FILES: usize = 5 << 20;
 
 /// A row of `email_tasks`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 #[cfg_attr(feature = "sqlx", derive(sqlx::FromRow))]
 pub struct Task {
     pub id: i32,
@@ -61,13 +61,19 @@ pub struct Task {
     pub remark: String,
     pub active: i32,
     pub add_type: i32,
+    #[serde(rename = "sendsCount")]
     pub sends_count: i32,
+    #[serde(rename = "deliveredCount")]
     pub delivered_count: i32,
+    #[serde(rename = "bouncedCount")]
     pub bounced_count: i32,
+    #[serde(rename = "deferredCount")]
     pub deferred_count: i32,
+    #[serde(rename = "statsUpdateTime")]
     pub stats_update_time: i32,
     pub group_id: i32,
     /// JSON array (`[1,2]`), or empty.
+    #[serde(skip)]
     pub tag_ids: String,
     pub tag_logic: String,
     /// Where replies go; empty: to the sender.

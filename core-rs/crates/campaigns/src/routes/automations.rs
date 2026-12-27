@@ -14,7 +14,7 @@ use ferropost_store::automations::{
 use serde::{Deserialize, Serialize};
 
 use super::campaign_content;
-use super::campaigns::server_warmup;
+use super::campaign_edit::server_warmup;
 use super::now;
 use crate::audit::Audit;
 use crate::body::ApiBody;

@@ -5112,16 +5112,16 @@
          "full_name": {
           "type": "string"
          },
+         "remark": {
+          "type": "string"
+         },
          "template_id": {
           "type": "integer"
          },
-         "group_id": {
-          "type": "integer"
-         },
-         "is_record": {
-          "type": "integer"
-         },
          "unsubscribe": {
+          "type": "integer"
+         },
+         "warmup": {
           "type": "integer"
          },
          "threads": {
@@ -5131,20 +5131,8 @@
           "type": "integer",
           "description": "Most messages per hour, evenly spread; 0 for no limit."
          },
-         "track_open": {
-          "type": "integer"
-         },
-         "track_click": {
-          "type": "integer"
-         },
          "start_time": {
           "type": "integer"
-         },
-         "warmup": {
-          "type": "integer"
-         },
-         "remark": {
-          "type": "string"
          },
          "tag_ids": {
           "type": "array",
@@ -5188,6 +5176,18 @@
            }
           },
           "description": "At most 10 files, 5 MB together. Changing a campaign keeps the files named by their `id`."
+         },
+         "group_id": {
+          "type": "integer"
+         },
+         "is_record": {
+          "type": "integer"
+         },
+         "track_open": {
+          "type": "integer"
+         },
+         "track_click": {
+          "type": "integer"
          }
         }
        }

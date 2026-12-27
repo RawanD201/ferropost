@@ -25,6 +25,11 @@ pub fn max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// A number that fits its column.
+pub fn int(field: &str, value: i64) -> Result<i32, ApiError> {
+    i32::try_from(value).map_err(|_| fail(format!("The {field} value `{value}` is out of range")))
+}
+
 /// `required|min:1` for a row ID.
 pub fn id(field: &str, value: Option<i64>) -> Result<i32, ApiError> {
     let value = value.ok_or_else(|| fail(format!("The {field} field is required")))?;
@@ -33,7 +38,7 @@ pub fn id(field: &str, value: Option<i64>) -> Result<i32, ApiError> {
             "The {field} value `{value}` must be equal or greater than 1"
         )));
     }
-    i32::try_from(value).map_err(|_| fail(format!("The {field} value `{value}` is out of range")))
+    int(field, value)
 }
 
 /// Optional row ID: absent or `0` means "none".

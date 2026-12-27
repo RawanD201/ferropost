@@ -17,7 +17,8 @@ use ferropost_audience::routes::{
     tags,
 };
 use ferropost_campaigns::routes::{
-    automations, campaign_stats, campaign_test_mail, campaigns, overview, send_api, tracking,
+    automations, campaign_edit, campaign_list, campaign_stats, campaign_test_mail, campaigns,
+    overview, send_api, tracking,
 };
 use ferropost_mailserver::routes::{
     blocklist, cloudflare, docker_api, domains, mail_apps, mail_bcc, mail_copy, mail_forward,
@@ -46,6 +47,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .merge(overview::routes())
         .merge(automations::routes())
         .merge(campaigns::routes())
+        .merge(campaign_list::routes())
+        .merge(campaign_edit::routes())
         .merge(campaign_stats::routes())
         .merge(campaign_test_mail::routes())
         .merge(mailboxes::routes())

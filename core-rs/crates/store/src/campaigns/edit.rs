@@ -188,7 +188,7 @@ pub async fn create(
 }
 
 /// Fields of `task/update`; `None` keeps the stored value.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct TaskChanges {
     pub addresser: Option<String>,
     pub subject: Option<String>,
