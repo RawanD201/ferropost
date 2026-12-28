@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ferropost_domain::campaigns::recipient;
-use sqlx::{PgPool, Postgres};
+use sqlx::PgPool;
 
 /// `recipient_info.is_sent` of a recipient left out at the last moment:
 /// unsubscribed, blocked or removed since the campaign was created.
@@ -24,30 +24,6 @@ pub async fn unsent_counts(pg: &PgPool, ids: &[i32]) -> Result<HashMap<i32, i64>
     .fetch_all(pg)
     .await?;
     Ok(rows.into_iter().collect())
-}
-
-/// The exclusive right to work a send queue, held while this value (and
-/// its connection) lives, so two processes never send the same mail.
-pub struct SenderLock(sqlx::pool::PoolConnection<Postgres>, &'static str);
-
-impl SenderLock {
-    /// `name` identifies the queue (`ferropost:campaigns`, ...).
-    pub async fn try_take(pg: &PgPool, name: &'static str) -> Result<Option<Self>> {
-        let mut conn = pg.acquire().await?;
-        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtext($1))")
-            .bind(name)
-            .fetch_one(&mut *conn)
-            .await?;
-        Ok(locked.then_some(Self(conn, name)))
-    }
-
-    pub async fn release(mut self) -> Result<()> {
-        sqlx::query("SELECT pg_advisory_unlock(hashtext($1))")
-            .bind(self.1)
-            .execute(&mut *self.0)
-            .await?;
-        Ok(())
-    }
 }
 
 /// Campaigns that should be sending now; mails of automatic series, which

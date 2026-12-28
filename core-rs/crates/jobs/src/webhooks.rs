@@ -8,7 +8,7 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 use ferropost_domain::clock;
 use ferropost_domain::webhooks::{TEST, signature};
-use ferropost_store::campaigns::SenderLock;
+use ferropost_store::lock::Lock;
 use ferropost_store::webhooks::{self as store, Waiting, Webhook};
 use serde_json::json;
 use sqlx::PgPool;
@@ -104,7 +104,7 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
         }
     };
     let lock = loop {
-        match SenderLock::try_take(&pg, "ferropost:webhooks").await {
+        match Lock::try_take(&pg, "ferropost:webhooks").await {
             Ok(Some(lock)) => break lock,
             Ok(None) => {}
             Err(err) => tracing::warn!(error = %format!("{err:#}"), "webhook lock failed"),

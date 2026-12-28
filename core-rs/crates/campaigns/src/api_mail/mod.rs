@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use ferropost_domain::clock;
 use ferropost_store::PgPool;
-use ferropost_store::campaigns::SenderLock;
+use ferropost_store::lock::Lock;
 use ferropost_store::send_api::{self as store, Queued};
 use tokio::sync::watch;
 use tokio::task::{JoinError, JoinHandle, JoinSet};
@@ -107,9 +107,9 @@ async fn run(state: AppState, mut shutdown: watch::Receiver<bool>) {
 }
 
 /// Waits until no other process sends API mail; `None` at shutdown.
-async fn take_lock(pg: &PgPool, shutdown: &mut watch::Receiver<bool>) -> Option<SenderLock> {
+async fn take_lock(pg: &PgPool, shutdown: &mut watch::Receiver<bool>) -> Option<Lock> {
     loop {
-        match SenderLock::try_take(pg, "ferropost:api_mail").await {
+        match Lock::try_take(pg, "ferropost:api_mail").await {
             Ok(Some(lock)) => return Some(lock),
             Ok(None) => tracing::info!("another process is sending API mail; waiting"),
             Err(err) => tracing::warn!(error = %format!("{err:#}"), "API mail sender lock failed"),

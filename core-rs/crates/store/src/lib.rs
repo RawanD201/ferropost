@@ -13,6 +13,7 @@ pub mod certs;
 pub mod contacts;
 pub mod domains;
 pub mod groups;
+pub mod lock;
 pub mod mail_copies;
 pub mod mail_services;
 pub mod mailboxes;

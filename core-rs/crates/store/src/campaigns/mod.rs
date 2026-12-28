@@ -14,9 +14,9 @@ use sqlx::PgPool;
 
 pub use edit::{Audience, NewTask, NoRecipients, TaskChanges, UpdateRefused, create, update};
 pub use queue::{
-    Remaining, SenderLock, claim, complete, contacts_for, due, last_sent, mailable, mark_failed,
-    mark_sent, postpone, postpone_all, release, release_all_claims, release_task, remaining, skip,
-    start, unsent_counts,
+    Remaining, claim, complete, contacts_for, due, last_sent, mailable, mark_failed, mark_sent,
+    postpone, postpone_all, release, release_all_claims, release_task, remaining, skip, start,
+    unsent_counts,
 };
 pub use results::{
     DeliveryLog, LogFilter, RESULT_FILTERS, RecipientResult, deliveries_by_domain, delivery_log,

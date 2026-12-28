@@ -3,8 +3,7 @@
 //! data it is scored on.
 //!
 //! The tables have no unique constraint on the IP (and provider), so rows
-//! are created under an advisory lock and read oldest first; the schema
-//! gains the constraint once it moves to migrations.
+//! are created under an advisory lock and read oldest first.
 
 use anyhow::Result;
 use ferropost_domain::warmup::{

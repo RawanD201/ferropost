@@ -8,6 +8,7 @@ use ferropost_domain::clock;
 use ferropost_domain::warmup::{
     self, IP_EVALUATION_INTERVAL, IpWarmup, PROVIDER_EVALUATION_INTERVAL, PROVIDER_GROUPS,
 };
+use ferropost_store::lock::Lock;
 use ferropost_store::warmup as store;
 use sqlx::PgPool;
 use tokio::sync::watch;
@@ -31,19 +32,12 @@ pub async fn run(pg: PgPool, mut shutdown: watch::Receiver<bool>) {
 /// One pass over every IP in warmup. Skipped while another process holds
 /// the lock.
 pub async fn pass(pg: &PgPool, now: i64) -> Result<()> {
-    let mut lock = pg.acquire().await?;
-    let locked: bool =
-        sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtext('ferropost:warmup-pass'))")
-            .fetch_one(&mut *lock)
-            .await?;
-    if !locked {
+    let Some(lock) = Lock::try_take(pg, "ferropost:warmup-pass").await? else {
         tracing::debug!("warmup pass already running elsewhere");
         return Ok(());
-    }
+    };
     let result = run_pass(pg, now).await;
-    sqlx::query("SELECT pg_advisory_unlock(hashtext('ferropost:warmup-pass'))")
-        .execute(&mut *lock)
-        .await?;
+    lock.release().await?;
     result
 }
 
