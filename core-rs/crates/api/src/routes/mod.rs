@@ -13,8 +13,8 @@ mod webhooks;
 
 use ferropost_askai::routes::askai;
 use ferropost_audience::routes::{
-    abnormal_recipient, contact_groups, contacts, email_template, subscription_form, subscriptions,
-    tags,
+    abnormal_recipient, contact_files, contact_groups, contacts, email_template, group_settings,
+    subscription_form, subscriptions, tags,
 };
 use ferropost_campaigns::routes::{
     automations, campaign_edit, campaign_list, campaign_stats, campaign_test_mail, campaigns,
@@ -44,6 +44,8 @@ fn console() -> Router<AppState> {
         .merge(operation_log::routes())
         .merge(email_template::routes())
         .merge(contact_groups::routes())
+        .merge(contact_files::routes())
+        .merge(group_settings::routes())
         .merge(contacts::routes())
         .merge(overview::routes())
         .merge(automations::routes())
