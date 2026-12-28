@@ -1,103 +1,97 @@
 <template>
-	<div class="series-edit">
-		<div class="series-edit-body">
-			<page-head :title="t(id ? 'series.edit.editTitle' : 'series.add')" @back="handleBack">
-			</page-head>
-			<bt-form ref="formRef" class="columns" :model="form" :rules="rules">
-				<div class="sheet">
-					<section class="group">
-						<n-form-item :label="t('series.columns.name')" path="name">
-							<n-input
-								v-model:value="form.name"
-								:maxlength="100"
-								:placeholder="t('series.edit.namePlaceholder')">
-							</n-input>
-						</n-form-item>
-					</section>
-					<section class="group">
-						<h2 class="group-title">{{ t('series.edit.start') }}</h2>
-						<n-form-item :label="t('market.task.edit.group')" path="group_id">
-							<group-select
-								v-model:value="form.group_id"
-								:disabled="hasPeople"
-								:show-create="!hasPeople"
-								@update:value="handleUpdateGroup">
-							</group-select>
-						</n-form-item>
-						<n-form-item :label="t('series.edit.startsOn')" path="starts_on">
-							<div class="flex-1 min-w-0">
-								<n-radio-group v-model:value="form.starts_on" class="lh-32px">
-									<n-radio value="joined">{{ t('series.edit.joined') }}</n-radio>
-									<n-radio value="tagged">{{ t('series.edit.tagged') }}</n-radio>
-								</n-radio-group>
-								<n-select
-									v-if="form.starts_on === 'tagged'"
-									v-model:value="form.tag_id"
-									class="mt-8px"
-									filterable
-									:options="tagOptions"
-									:placeholder="t('series.edit.tagPlaceholder')">
-								</n-select>
-								<p class="mt-6px text-desc">{{ t('series.edit.once') }}</p>
-							</div>
-						</n-form-item>
-					</section>
-					<section class="group">
-						<h2 class="group-title">{{ t('series.edit.sender') }}</h2>
-						<n-form-item :label="t('market.task.edit.from')" path="addresser">
-							<from-select v-model:value="form.addresser" v-model:name="form.full_name"></from-select>
-						</n-form-item>
-						<n-form-item :label="t('market.task.edit.displayName')">
-							<n-input
-								v-model:value="form.full_name"
-								:placeholder="t('market.task.edit.displayNamePlaceholder')">
-							</n-input>
-						</n-form-item>
-						<n-form-item :label="t('market.task.edit.replyTo')" path="reply_to">
-							<n-input
-								v-model:value="form.reply_to"
-								:placeholder="t('market.task.edit.replyToPlaceholder')">
-							</n-input>
-						</n-form-item>
-						<option-switch
-							v-model:value="form.warmup"
-							:label="t('market.task.edit.ipWarmup')"
-							:text="t('market.task.edit.ipWarmupTip')">
-						</option-switch>
-					</section>
-				</div>
+	<edit-page :title="t(id ? 'series.edit.editTitle' : 'series.add')" @back="handleBack">
+		<bt-form ref="formRef" class="columns" :model="form" :rules="rules">
+			<div class="sheet">
+				<form-section>
+					<n-form-item :label="t('series.columns.name')" path="name">
+						<n-input
+							v-model:value="form.name"
+							:maxlength="100"
+							:placeholder="t('series.edit.namePlaceholder')">
+						</n-input>
+					</n-form-item>
+				</form-section>
+				<form-section :title="t('series.edit.start')">
+					<n-form-item :label="t('market.task.edit.group')" path="group_id">
+						<group-select
+							v-model:value="form.group_id"
+							:disabled="hasPeople"
+							:show-create="!hasPeople"
+							@update:value="handleUpdateGroup">
+						</group-select>
+					</n-form-item>
+					<n-form-item :label="t('series.edit.startsOn')" path="starts_on">
+						<div class="flex-1 min-w-0">
+							<n-radio-group v-model:value="form.starts_on" class="lh-32px">
+								<n-radio value="joined">{{ t('series.edit.joined') }}</n-radio>
+								<n-radio value="tagged">{{ t('series.edit.tagged') }}</n-radio>
+							</n-radio-group>
+							<n-select
+								v-if="form.starts_on === 'tagged'"
+								v-model:value="form.tag_id"
+								class="mt-8px"
+								filterable
+								:options="tagOptions"
+								:placeholder="t('series.edit.tagPlaceholder')">
+							</n-select>
+							<p class="mt-6px text-desc">{{ t('series.edit.once') }}</p>
+						</div>
+					</n-form-item>
+				</form-section>
+				<form-section :title="t('series.edit.sender')">
+					<n-form-item :label="t('market.task.edit.from')" path="addresser">
+						<from-select v-model:value="form.addresser" v-model:name="form.full_name"></from-select>
+					</n-form-item>
+					<n-form-item :label="t('market.task.edit.displayName')">
+						<n-input
+							v-model:value="form.full_name"
+							:placeholder="t('market.task.edit.displayNamePlaceholder')">
+						</n-input>
+					</n-form-item>
+					<n-form-item :label="t('market.task.edit.replyTo')" path="reply_to">
+						<n-input
+							v-model:value="form.reply_to"
+							:placeholder="t('market.task.edit.replyToPlaceholder')">
+						</n-input>
+					</n-form-item>
+					<option-switch
+						v-model:value="form.warmup"
+						:label="t('market.task.edit.ipWarmup')"
+						:text="t('market.task.edit.ipWarmupTip')">
+					</option-switch>
+				</form-section>
+			</div>
 
-				<div>
-					<ol class="steps">
-						<step-card
-							v-for="(step, index) in form.steps"
-							:key="step.key"
-							v-model:step="form.steps[index]"
-							:steps="form.steps"
-							:index="index"
-							:templates="templateOptions"
-							:tags="tagOptions"
-							:problem="checked ? stepProblem(form.steps, step) : null"
-							@move="by => (form.steps = moveStep(form.steps, index, by))"
-							@remove="form.steps.splice(index, 1)"
-							@preview="handlePreview(step)">
-						</step-card>
-					</ol>
-					<n-button class="mt-12px" dashed block :disabled="form.steps.length >= 50" @click="handleAdd">
-						{{ t('series.step.add') }}
-					</n-button>
-					<p class="mt-12px text-desc">{{ t('series.edit.branchHint') }}</p>
-				</div>
-			</bt-form>
-		</div>
+			<div>
+				<ol class="steps">
+					<step-card
+						v-for="(step, index) in form.steps"
+						:key="step.key"
+						v-model:step="form.steps[index]"
+						:steps="form.steps"
+						:index="index"
+						:templates="templateOptions"
+						:tags="tagOptions"
+						:problem="checked ? stepProblem(form.steps, step) : null"
+						@move="by => (form.steps = moveStep(form.steps, index, by))"
+						@remove="form.steps.splice(index, 1)"
+						@preview="handlePreview(step)">
+					</step-card>
+				</ol>
+				<n-button class="mt-12px" dashed block :disabled="form.steps.length >= 50" @click="handleAdd">
+					{{ t('series.step.add') }}
+				</n-button>
+				<p class="mt-12px text-desc">{{ t('series.edit.branchHint') }}</p>
+			</div>
+		</bt-form>
 
 		<preview-modal />
 
-		<div class="action-buttons">
+		<template #actions>
 			<n-button type="primary" @click="handleSave">{{ t('common.actions.save') }}</n-button>
 			<n-button quaternary @click="handleBack">{{ t('common.actions.cancel') }}</n-button>
-		</div>
-	</div>
+		</template>
+	</edit-page>
 </template>
 
 <script lang="ts" setup>
@@ -112,7 +106,8 @@ import type { Template } from '@/views/market/template/interface'
 import { moveStep, newStep, stepProblem, toForm, toParams, type StepForm } from './steps'
 import type { SeriesDetails } from './interface'
 
-import PageHead from '@/views/market/components/PageHead.vue'
+import EditPage from '@/views/market/components/EditPage.vue'
+import FormSection from '@/views/market/components/FormSection.vue'
 import OptionSwitch from '@/views/market/components/OptionSwitch.vue'
 import FromSelect from '@/views/market/task/components/FromSelect.vue'
 import GroupSelect from '@/views/market/task/components/GroupSelect.vue'
@@ -276,24 +271,6 @@ getDetails()
 </script>
 
 <style lang="scss" scoped>
-.series-edit {
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	overflow: hidden;
-}
-
-.series-edit-body {
-	flex: 1;
-	min-height: 0;
-	padding: 24px;
-	overflow: auto;
-
-	@media (max-width: 760px) {
-		padding: 16px;
-	}
-}
-
 .columns {
 	display: grid;
 	grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
@@ -311,21 +288,6 @@ getDetails()
 	border-radius: 8px;
 }
 
-.group {
-	padding: 20px;
-
-	& + & {
-		border-top: 1px solid var(--color-border-1);
-	}
-}
-
-.group-title {
-	margin: 0 0 14px;
-	font-size: 14px;
-	font-weight: 600;
-	color: var(--color-text-1);
-}
-
 .steps {
 	display: flex;
 	flex-direction: column;
@@ -333,13 +295,5 @@ getDetails()
 	margin: 0;
 	padding: 0;
 	list-style: none;
-}
-
-.action-buttons {
-	display: flex;
-	gap: 8px;
-	padding: 12px 24px;
-	background: var(--color-bg-1);
-	border-top: 1px solid var(--color-border-1);
 }
 </style>
