@@ -632,6 +632,15 @@ pub async fn advance(pg: &PgPool, now: i64) -> Result<usize> {
     Ok(looked_at)
 }
 
+fn ids(people: &People) -> Vec<i64> {
+    people.iter().map(|(id, _)| *id).collect()
+}
+
+fn emails(people: &People) -> Vec<String> {
+    people.iter().map(|(_, email)| email.clone()).collect()
+}
+
+/// Takes people who are after the same step to the one that follows.
 async fn pass(
     tx: &mut Transaction<'_, Postgres>,
     automation: i32,
@@ -640,10 +649,6 @@ async fn pass(
     mut people: People,
     now: i64,
 ) -> Result<()> {
-    let ids = |people: &[(i64, String)]| people.iter().map(|(id, _)| *id).collect::<Vec<_>>();
-    let emails =
-        |people: &[(i64, String)]| people.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>();
-
     // Who unsubscribed, was blocked or left the group.
     let mailable = crate::campaigns::mailable(&mut **tx, group, &emails(&people)).await?;
     let gone: People = people
@@ -652,30 +657,60 @@ async fn pass(
     end(tx, &ids(&gone), "left", now).await?;
 
     // The wait counts from a mail that went out.
-    let queued: Vec<String> = sqlx::query_scalar(
+    let queued = still_queued(tx, automation, &emails(&people)).await?;
+    let later: People = people
+        .extract_if(.., |(_, email)| queued.contains(email))
+        .collect();
+    due_at(tx, &ids(&later), now + MAIL_QUEUED).await?;
+    if people.is_empty() {
+        return Ok(());
+    }
+
+    let Some(step) = step_after(tx, automation, after).await? else {
+        // The steps they waited for were removed.
+        return end(tx, &ids(&people), "done", now).await;
+    };
+    let chosen = chosen(tx, &step, group, emails(&people)).await?;
+    if !chosen.is_empty() {
+        queue_mails(tx, step.task_id, &chosen, now).await?;
+    }
+    match step.then_wait {
+        None => end(tx, &ids(&people), "done", now).await?,
+        Some(wait) => due_at(tx, &ids(&people), now + i64::from(wait) * 60).await?,
+    }
+    sqlx::query("UPDATE automation_people SET after_step = $2 WHERE id = ANY($1)")
+        .bind(ids(&people))
+        .bind(step.id)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Who of `emails` waits for a mail of the series that has not gone out yet.
+async fn still_queued(
+    tx: &mut Transaction<'_, Postgres>,
+    automation: i32,
+    emails: &[String],
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar(
         "SELECT DISTINCT ri.recipient FROM recipient_info ri
            JOIN automation_steps s ON s.task_id = ri.task_id
           WHERE s.automation_id = $1 AND ri.recipient = ANY($2) AND ri.is_sent IN ($3, $4)",
     )
     .bind(automation)
-    .bind(emails(&people))
+    .bind(emails)
     .bind(recipient::PENDING as i16)
     .bind(recipient::CLAIMED as i16)
     .fetch_all(&mut **tx)
-    .await?;
-    let later: People = people
-        .extract_if(.., |(_, email)| queued.contains(email))
-        .collect();
-    sqlx::query("UPDATE automation_people SET due_at = $2 WHERE id = ANY($1)")
-        .bind(ids(&later))
-        .bind((now + MAIL_QUEUED) as i32)
-        .execute(&mut **tx)
-        .await?;
-    if people.is_empty() {
-        return Ok(());
-    }
+    .await?)
+}
 
-    let step: Option<NextStep> = sqlx::query_as(
+async fn step_after(
+    tx: &mut Transaction<'_, Postgres>,
+    automation: i32,
+    after: Option<i32>,
+) -> Result<Option<NextStep>> {
+    Ok(sqlx::query_as(
         "SELECT s.id, s.task_id, s.only_if, m.task_id AS about_task, s.about_tag,
                 LEAD(s.wait_minutes) OVER (ORDER BY s.position) AS then_wait
            FROM automation_steps s LEFT JOIN automation_steps m ON m.id = s.about_step
@@ -686,41 +721,37 @@ async fn pass(
     .bind(automation)
     .bind(after)
     .fetch_optional(&mut **tx)
-    .await?;
-    let Some(step) = step else {
-        // The steps they waited for were removed.
-        return end(tx, &ids(&people), "done", now).await;
-    };
+    .await?)
+}
 
-    let chosen = chosen(tx, &step, group, emails(&people)).await?;
-    if !chosen.is_empty() {
-        sqlx::query(
-            "WITH queued AS (
-                 INSERT INTO recipient_info (task_id, recipient, is_sent, sent_time, message_id, create_time)
-                 SELECT $1, r, 0, 0, '', $2 FROM unnest($3::text[]) AS r
-                 ON CONFLICT (task_id, recipient) DO NOTHING RETURNING 1)
-             UPDATE email_tasks SET recipient_count = recipient_count + (SELECT COUNT(*) FROM queued)
-              WHERE id = $1",
-        )
-        .bind(step.task_id)
-        .bind(now as i32)
-        .bind(&chosen)
-        .execute(&mut **tx)
-        .await?;
-    }
-    match step.then_wait {
-        None => end(tx, &ids(&people), "done", now).await?,
-        Some(wait) => {
-            sqlx::query("UPDATE automation_people SET due_at = $2 WHERE id = ANY($1)")
-                .bind(ids(&people))
-                .bind((now + i64::from(wait) * 60) as i32)
-                .execute(&mut **tx)
-                .await?;
-        }
-    }
-    sqlx::query("UPDATE automation_people SET after_step = $2 WHERE id = ANY($1)")
-        .bind(ids(&people))
-        .bind(step.id)
+/// Adds people to the campaign that sends a step's mail.
+async fn queue_mails(
+    tx: &mut Transaction<'_, Postgres>,
+    task_id: i32,
+    emails: &[String],
+    now: i64,
+) -> Result<()> {
+    sqlx::query(
+        "WITH queued AS (
+             INSERT INTO recipient_info (task_id, recipient, is_sent, sent_time, message_id, create_time)
+             SELECT $1, r, 0, 0, '', $2 FROM unnest($3::text[]) AS r
+             ON CONFLICT (task_id, recipient) DO NOTHING RETURNING 1)
+         UPDATE email_tasks SET recipient_count = recipient_count + (SELECT COUNT(*) FROM queued)
+          WHERE id = $1",
+    )
+    .bind(task_id)
+    .bind(now as i32)
+    .bind(emails)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// Sets when people are looked at again.
+async fn due_at(tx: &mut Transaction<'_, Postgres>, ids: &[i64], time: i64) -> Result<()> {
+    sqlx::query("UPDATE automation_people SET due_at = $2 WHERE id = ANY($1)")
+        .bind(ids)
+        .bind(time as i32)
         .execute(&mut **tx)
         .await?;
     Ok(())

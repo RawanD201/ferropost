@@ -3,6 +3,8 @@
 //! Terminates HTTP/HTTPS on the console ports and serves the API, the
 //! console's files and Roundcube.
 
+#![warn(clippy::too_many_lines)]
+
 mod clients;
 mod listener;
 mod tls;

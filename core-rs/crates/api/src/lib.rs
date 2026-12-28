@@ -10,6 +10,8 @@
 //! The modules of those crates are re-exported under their old paths, for
 //! the server and the tests.
 
+#![warn(clippy::too_many_lines)]
+
 pub mod bootstrap;
 pub mod captcha;
 pub mod docs;

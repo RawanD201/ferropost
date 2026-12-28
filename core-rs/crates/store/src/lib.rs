@@ -3,6 +3,8 @@
 //! The schema is brought up to date by `migrations/` (see [`migrate`]),
 //! databases of older installs included.
 
+#![warn(clippy::too_many_lines)]
+
 pub mod abnormal;
 pub mod accounts;
 pub mod audit;

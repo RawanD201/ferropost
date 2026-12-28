@@ -348,6 +348,56 @@ fn draft_step(at: usize, body: &StepBody) -> Result<DraftStep<'_>, ApiError> {
     })
 }
 
+fn draft_steps(steps: &[StepBody]) -> Result<Vec<DraftStep<'_>>, ApiError> {
+    if steps.len() > MAX_STEPS {
+        return Err(ApiError::Validation(format!(
+            "A series can have at most {MAX_STEPS} steps"
+        )));
+    }
+    let steps = steps
+        .iter()
+        .enumerate()
+        .map(|(at, step)| draft_step(at, step))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut seen = HashSet::new();
+    if steps.iter().filter_map(|s| s.id).any(|id| !seen.insert(id)) {
+        return Err(ApiError::Validation(
+            "A step can be in the series only once".to_owned(),
+        ));
+    }
+    Ok(steps)
+}
+
+/// Whether the templates, the group and the tags of a series exist.
+async fn check_parts(
+    state: &AppState,
+    lang: &str,
+    group_id: i32,
+    tag_id: Option<i32>,
+    steps: &[DraftStep<'_>],
+) -> Result<(), ApiError> {
+    let pg = &state.store.pg;
+    let templates: Vec<i32> = steps.iter().map(|s| s.template_id).collect();
+    let known = ferropost_store::campaigns::template_names(pg, &templates).await?;
+    if templates.iter().any(|id| !known.contains_key(id)) {
+        return Err(rejected(state, lang, "Template not found"));
+    }
+    let groups = ferropost_store::campaigns::group_names(pg, &[group_id]).await?;
+    if groups.is_empty() {
+        return Err(rejected(state, lang, "Must select a contact group"));
+    }
+    let of_steps = steps.iter().filter_map(|s| s.about_tag);
+    let tags: Vec<i32> = of_steps.chain(tag_id).collect();
+    if !store::tags_in_group(pg, group_id, &tags).await? {
+        return Err(rejected(
+            state,
+            lang,
+            "A tag of the series does not belong to its group",
+        ));
+    }
+    Ok(())
+}
+
 async fn save(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -368,49 +418,10 @@ async fn save(
     if body.steps.is_empty() {
         return Err(rejected(&state, &lang, "A series needs at least one mail"));
     }
-    if body.steps.len() > MAX_STEPS {
-        return Err(ApiError::Validation(format!(
-            "A series can have at most {MAX_STEPS} steps"
-        )));
-    }
-    let steps = body
-        .steps
-        .iter()
-        .enumerate()
-        .map(|(at, step)| draft_step(at, step))
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut seen = HashSet::new();
-    if steps.iter().filter_map(|s| s.id).any(|id| !seen.insert(id)) {
-        return Err(ApiError::Validation(
-            "A step can be in the series only once".to_owned(),
-        ));
-    }
+    let steps = draft_steps(&body.steps)?;
 
-    let pg = &state.store.pg;
     check_sender(&state, &lang, addresser).await?;
-    let templates: Vec<i32> = steps.iter().map(|s| s.template_id).collect();
-    let known = ferropost_store::campaigns::template_names(pg, &templates).await?;
-    if templates.iter().any(|id| !known.contains_key(id)) {
-        return Err(rejected(&state, &lang, "Template not found"));
-    }
-    if ferropost_store::campaigns::group_names(pg, &[group_id])
-        .await?
-        .is_empty()
-    {
-        return Err(rejected(&state, &lang, "Must select a contact group"));
-    }
-    let tags: Vec<i32> = steps
-        .iter()
-        .filter_map(|s| s.about_tag)
-        .chain(tag_id)
-        .collect();
-    if !store::tags_in_group(pg, group_id, &tags).await? {
-        return Err(rejected(
-            &state,
-            &lang,
-            "A tag of the series does not belong to its group",
-        ));
-    }
+    check_parts(&state, &lang, group_id, tag_id, &steps).await?;
     let warmup_id = match body.warmup {
         Some(true) => Some(server_warmup(&state, &lang).await?),
         _ => None,
@@ -426,7 +437,7 @@ async fn save(
         warmup_id,
         steps,
     };
-    let id = store::save(pg, id, &draft, now())
+    let id = store::save(&state.store.pg, id, &draft, now())
         .await?
         .map_err(|why| match why {
             Refused::NotFound => not_found(&state, &lang),

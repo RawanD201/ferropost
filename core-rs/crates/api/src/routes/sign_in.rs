@@ -340,6 +340,43 @@ fn sso_mac(secret: &str, timestamp: &str, nonce: &str, username: &str) -> Hmac<S
     mac
 }
 
+/// Checks the signature of aaPanel's request, which counts once and for a
+/// short time; `Err` says what is wrong.
+fn check_signature(
+    secret: &str,
+    username: &str,
+    headers: &HeaderMap,
+) -> Result<String, &'static str> {
+    let header = |name: &str| {
+        let value = headers.get(name).and_then(|v| v.to_str().ok());
+        value.map(|v| v.trim().to_owned()).unwrap_or_default()
+    };
+    let (timestamp, nonce, signature) = (
+        header("X-Aapanel-Timestamp"),
+        header("X-Aapanel-Nonce"),
+        header("X-Aapanel-Signature"),
+    );
+    if timestamp.is_empty() || nonce.is_empty() || signature.is_empty() {
+        return Err("missing aaPanel SSO signature headers");
+    }
+    if nonce.len() > 128 {
+        return Err("invalid aaPanel SSO nonce");
+    }
+    let ts: i64 = timestamp
+        .parse()
+        .map_err(|_| "invalid aaPanel SSO timestamp")?;
+    if clock::now().abs_diff(ts) > SSO_SKEW_SECS.unsigned_abs() {
+        return Err("aaPanel SSO request expired");
+    }
+    let given = signature.to_ascii_lowercase();
+    let given = hex::decode(given.strip_prefix("sha256=").unwrap_or(&given))
+        .map_err(|_| "invalid aaPanel SSO signature")?;
+    sso_mac(secret, &timestamp, &nonce, username)
+        .verify_slice(&given)
+        .map_err(|_| "invalid aaPanel SSO signature")?;
+    Ok(nonce)
+}
+
 /// Signs in from aaPanel with an HMAC-signed request: the signature covers
 /// timestamp, nonce and username; each nonce works once.
 async fn aapanel_sso(
@@ -362,39 +399,7 @@ async fn aapanel_sso(
         })
         .ok_or_else(|| reject("username cannot be empty"))?;
     let secret = sso_secret(&state).ok_or_else(|| reject("aaPanel SSO is disabled"))?;
-    let header = |name: &str| {
-        headers
-            .get(name)
-            .and_then(|v| v.to_str().ok())
-            .map(|v| v.trim().to_owned())
-            .unwrap_or_default()
-    };
-    let (timestamp, nonce, signature) = (
-        header("X-Aapanel-Timestamp"),
-        header("X-Aapanel-Nonce"),
-        header("X-Aapanel-Signature"),
-    );
-    if timestamp.is_empty() || nonce.is_empty() || signature.is_empty() {
-        return Err(reject("missing aaPanel SSO signature headers"));
-    }
-    if nonce.len() > 128 {
-        return Err(reject("invalid aaPanel SSO nonce"));
-    }
-    let ts: i64 = timestamp
-        .parse()
-        .map_err(|_| reject("invalid aaPanel SSO timestamp"))?;
-    if clock::now().abs_diff(ts) > SSO_SKEW_SECS.unsigned_abs() {
-        return Err(reject("aaPanel SSO request expired"));
-    }
-    let given = signature.to_ascii_lowercase();
-    let given = hex::decode(given.strip_prefix("sha256=").unwrap_or(&given))
-        .map_err(|_| reject("invalid aaPanel SSO signature"))?;
-    if sso_mac(&secret, &timestamp, &nonce, &username)
-        .verify_slice(&given)
-        .is_err()
-    {
-        return Err(reject("invalid aaPanel SSO signature"));
-    }
+    let nonce = check_signature(&secret, &username, &headers).map_err(reject)?;
     let fresh = ferropost_store::ratelimit::first_in_window(
         &state.store.redis,
         &format!("aapanel-sso:{nonce}"),

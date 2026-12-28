@@ -1,0 +1,4 @@
+# Lines of code in a function, without comments and blank lines. Each crate
+# turns the check on at its top; the API's tests in `tests/` are left out:
+# one goes through a whole feature, step by step.
+too-many-lines-threshold = 90

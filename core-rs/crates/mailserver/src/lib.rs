@@ -3,6 +3,8 @@
 //! Postfix and Dovecot, relays, mailboxes, BCC and forwarding, Postfix's
 //! queue and settings, dedicated sending IPs, and blocklist checks.
 
+#![warn(clippy::too_many_lines)]
+
 // The shared HTTP layer, under the names the modules use.
 pub(crate) use ferropost_app::{
     audit, auth, base_url, body, de, dns, docker, edge, envelope, fsio, lang, maildir, postfix,

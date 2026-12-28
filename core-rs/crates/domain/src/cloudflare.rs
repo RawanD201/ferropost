@@ -218,98 +218,143 @@ pub fn plan(
     ips: &[IpAddr],
     existing: &[Existing],
 ) -> Vec<Step> {
-    let mut steps: Vec<Step> = Vec::new();
-    let found = |kind, name| Found {
-        kind,
-        name,
-        zone,
+    let zone = Zone {
+        name: zone,
+        domain,
         existing,
     };
+    let mut steps: Vec<Step> = [
+        zone.address(records),
+        zone.mx(records),
+        zone.spf(records, ips),
+        zone.dkim(records),
+        zone.dmarc(records),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    // Nice to have: not when the mailboxes are at another service.
+    if !steps.iter().any(|s| s.reason == Some(Reason::OtherMail)) {
+        steps.extend(zone.mail_apps(records));
+    }
+    steps
+}
 
-    let a = &records.a;
-    if !a.valid && !a.value.is_empty() {
-        let at = found(&a.kind, a.host.clone());
+/// A zone and the domain in it that needs records.
+struct Zone<'a> {
+    name: &'a str,
+    domain: &'a str,
+    existing: &'a [Existing],
+}
+
+impl<'a> Zone<'a> {
+    fn find<'k>(&self, kind: &'k str, name: String) -> Found<'k>
+    where
+        'a: 'k,
+    {
+        Found {
+            kind,
+            name,
+            zone: self.name,
+            existing: self.existing,
+        }
+    }
+
+    /// The TXT records at `at` that start with `tag`.
+    fn tagged(at: &Found<'a>, tag: &str) -> Vec<&'a Existing> {
+        let mut found = at.of("TXT");
+        found.retain(|r| starts_with_tag(r, tag));
+        found
+    }
+
+    fn address(&self, records: &DnsRecords) -> Option<Step> {
+        let a = &records.a;
+        if a.valid || a.value.is_empty() {
+            return None;
+        }
+        let at = self.find(&a.kind, a.host.clone());
         let current = at.of(&a.kind);
         let there = current.iter().any(|r| r.content == a.value && !r.proxied);
-        if !there {
-            steps.push(at.step("a", &a.value, &current));
-        }
+        (!there).then(|| at.step("a", &a.value, &current))
     }
 
-    if let Some(mx) = records.mx.as_ref().filter(|mx| !mx.valid) {
-        let at = found("MX", domain.to_owned());
+    fn mx(&self, records: &DnsRecords) -> Option<Step> {
+        let mx = records.mx.as_ref().filter(|mx| !mx.valid)?;
+        let at = self.find("MX", self.domain.to_owned());
         let current = at.of("MX");
-        if !current.iter().any(|r| same_host(&r.content, &mx.value)) {
-            let mut step = at.step("mx", &mx.value, &current);
-            // Taking these away would stop the mail service they name, and
-            // ours next to them would only get some of the mail.
-            if !current.is_empty() && step.reason != Some(Reason::OtherZone) {
-                step.action = Action::Manual;
-                step.reason = Some(Reason::OtherMail);
-                step.id = None;
-            }
-            steps.push(step);
+        if current.iter().any(|r| same_host(&r.content, &mx.value)) {
+            return None;
         }
+        let mut step = at.step("mx", &mx.value, &current);
+        // Taking these away would stop the mail service they name, and
+        // ours next to them would only get some of the mail.
+        if !current.is_empty() && step.reason != Some(Reason::OtherZone) {
+            step.action = Action::Manual;
+            step.reason = Some(Reason::OtherMail);
+            step.id = None;
+        }
+        Some(step)
     }
 
-    if !records.spf.valid {
-        let at = found("TXT", domain.to_owned());
-        let current: Vec<_> = at
-            .of("TXT")
-            .into_iter()
-            .filter(|r| starts_with_tag(r, "v=spf1"))
-            .collect();
+    fn spf(&self, records: &DnsRecords, ips: &[IpAddr]) -> Option<Step> {
+        if records.spf.valid {
+            return None;
+        }
+        let at = self.find("TXT", self.domain.to_owned());
+        let current = Self::tagged(&at, "v=spf1");
         let value = match current.as_slice() {
             [] => records.spf.value.clone(),
             [first, ..] => spf_with_addresses(&unquote_txt(&first.content), ips),
         };
         let there = matches!(current.as_slice(), [one] if unquote_txt(&one.content) == value);
-        if !there {
-            steps.push(at.step("spf", &value, &current));
-        }
+        (!there).then(|| at.step("spf", &value, &current))
     }
 
-    if !records.dkim.valid && !records.dkim_short.valid && !records.dkim.value.is_empty() {
-        let at = found("TXT", format!("{}.{domain}", records.dkim.host));
+    fn dkim(&self, records: &DnsRecords) -> Option<Step> {
+        let dkim = &records.dkim;
+        if dkim.valid || records.dkim_short.valid || dkim.value.is_empty() {
+            return None;
+        }
+        let at = self.find("TXT", format!("{}.{}", dkim.host, self.domain));
         let current = at.of("TXT");
-        let texts: Vec<String> = current.iter().map(|r| unquote_txt(&r.content)).collect();
-        if !dkim_published(&texts, &records.dkim.value) {
-            steps.push(at.step("dkim", &records.dkim.value, &current));
-        }
+        (!dkim_published(&texts(&current), &dkim.value))
+            .then(|| at.step("dkim", &dkim.value, &current))
     }
 
-    if !records.dmarc.valid {
-        let at = found("TXT", format!("{}.{domain}", records.dmarc.host));
-        let current: Vec<_> = at
-            .of("TXT")
-            .into_iter()
-            .filter(|r| starts_with_tag(r, "v=dmarc1"))
-            .collect();
-        let texts: Vec<String> = current.iter().map(|r| unquote_txt(&r.content)).collect();
-        if !dmarc_published(&texts) {
-            steps.push(at.step("dmarc", &records.dmarc.value, &current));
+    fn dmarc(&self, records: &DnsRecords) -> Option<Step> {
+        let dmarc = &records.dmarc;
+        if dmarc.valid {
+            return None;
         }
+        let at = self.find("TXT", format!("{}.{}", dmarc.host, self.domain));
+        let current = Self::tagged(&at, "v=dmarc1");
+        (!dmarc_published(&texts(&current))).then(|| at.step("dmarc", &dmarc.value, &current))
     }
 
-    // Nice to have: only where nothing is, and not when the mailboxes are
-    // at another service.
-    let elsewhere = steps.iter().any(|s| s.reason == Some(Reason::OtherMail));
-    let taken = |name: &str| existing.iter().any(|r| same_host(&r.name, name));
-    for (key, record) in [
-        ("autoconfig", &records.autoconfig),
-        ("autodiscover", &records.autodiscover),
-    ] {
-        let Some(record) = record.as_ref().filter(|r| !r.valid && !elsewhere) else {
-            continue;
-        };
-        let name = format!("{}.{domain}", record.host);
-        // An `autodiscover` host is another service's way for Outlook.
-        let other = key == "autodiscover" && taken(&format!("autodiscover.{domain}"));
-        if !taken(&name) && !other {
-            steps.push(found(&record.kind, name).step(key, &record.value, &[]));
+    /// The records mail apps look for, only where nothing is.
+    fn mail_apps(&self, records: &DnsRecords) -> Vec<Step> {
+        let taken = |name: &str| self.existing.iter().any(|r| same_host(&r.name, name));
+        let mut steps = Vec::new();
+        for (key, record) in [
+            ("autoconfig", &records.autoconfig),
+            ("autodiscover", &records.autodiscover),
+        ] {
+            let Some(record) = record.as_ref().filter(|r| !r.valid) else {
+                continue;
+            };
+            let name = format!("{}.{}", record.host, self.domain);
+            // An `autodiscover` host is another service's way for Outlook.
+            let other = key == "autodiscover" && taken(&format!("autodiscover.{}", self.domain));
+            if !taken(&name) && !other {
+                steps.push(self.find(&record.kind, name).step(key, &record.value, &[]));
+            }
         }
+        steps
     }
-    steps
+}
+
+fn texts(records: &[&Existing]) -> Vec<String> {
+    records.iter().map(|r| unquote_txt(&r.content)).collect()
 }
 
 /// Checks an API token before it is sent anywhere.

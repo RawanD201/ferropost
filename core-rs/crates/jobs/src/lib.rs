@@ -1,6 +1,8 @@
 //! Background jobs that need no app state. `FERROPOST_RUST_JOBS` can limit
 //! which jobs run; by default all do.
 
+#![warn(clippy::too_many_lines)]
+
 pub mod abnormal;
 pub mod log_maintenance;
 pub mod maillog;

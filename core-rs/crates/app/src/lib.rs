@@ -5,6 +5,8 @@
 //! The routes live in crates built on this one, so that no single crate is
 //! large enough to need more memory to compile than a small server has.
 
+#![warn(clippy::too_many_lines)]
+
 pub mod access_log;
 pub mod audit;
 pub mod auth;
