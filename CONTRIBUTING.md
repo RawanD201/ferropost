@@ -75,14 +75,14 @@ One file only: `python3 tests/mail/run.py test_forwarding`. With `--keep` the se
 
 ## Installing and updating
 
-After a change in `install.sh`, `update.sh`, `ferropost.sh` or `docker-compose.yml`, try it on new servers. They are virtual machines on your computer, so it needs Linux with KVM and QEMU, 3 GB of free memory and 8 GB of disk:
+After a change in `install.sh`, `update.sh`, `ferropost.sh`, `scripts/` or `docker-compose.yml`, try it on new servers. They are virtual machines on your computer, so it needs Linux with KVM and QEMU, 3 GB of free memory and 8 GB of disk:
 
 ```bash
 python3 tests/vm/run.py          # Debian, Ubuntu and Rocky Linux
-python3 tests/vm/run.py debian   # only one, about ten minutes
+python3 tests/vm/run.py debian   # only one, about fifteen minutes
 ```
 
-Each machine gets an older version, is updated to your newest commit, restarted, and brought back from a backup. After every step people sign in and send each other mail. The machines cannot send mail to the outside or ask Let's Encrypt for certificates. `--from` and `--to` choose the versions, `--keep` leaves the machine running. If your commit changes an image, push it first and wait until GitHub has built it.
+Each machine gets an older version, is updated to your newest commit, restarted, and brought back from a backup. After every step people sign in and send each other mail. The first machine also runs every command of `ferropost`. The machines cannot send mail to the outside or ask Let's Encrypt for certificates. `--from` and `--to` choose the versions, `--keep` leaves the machine running. If your commit changes an image, push it first and wait until GitHub has built it.
 
 `python3 tests/speed/run.py` measures in the same way how fast campaigns go out, and how much memory that takes. What exactly is measured stands at the top of [run.py](tests/speed/run.py).
 

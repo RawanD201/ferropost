@@ -63,6 +63,7 @@ core-rs/                # The core (see core-rs/README.md)
 ├── crates/jobs/        # Background jobs that need no app state
 └── crates/server/      # ferropost binary: listeners, TLS/SNI
 conf/                   # Mail service configs (postfix, dovecot, rspamd, redis)
+scripts/                # common.sh: shared by install.sh, update.sh, ferropost.sh; ferropost/: its commands
 tests/mail/             # Trials: real mail through the images and conf/
 tests/vm/, tests/speed/ # Trial installations in virtual machines; how fast campaigns go out
 Dockerfiles/            # Container definitions
@@ -114,7 +115,7 @@ cd core/frontend && pnpm test:e2e
 # Mail services, after a change in conf/, docker-compose.yml or a mail image
 python3 tests/mail/run.py
 
-# Installing, updating, backup, after a change in the *.sh files (KVM, about ten minutes)
+# Installing, updating, backup, after a change in the *.sh files (KVM, 15 minutes)
 python3 tests/vm/run.py debian
 
 # Rust (unit; e2e needs FERROPOST_TEST_DATABASE_URL/FERROPOST_TEST_REDIS_URL, see CONTRIBUTING.md)

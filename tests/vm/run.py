@@ -2,12 +2,13 @@
 """Installs Ferropost on new servers, updates it, reboots them, and brings back a backup.
 
     python3 tests/vm/run.py               Debian, Ubuntu and Rocky Linux, one after another
-    python3 tests/vm/run.py debian        only this one, about ten minutes
+    python3 tests/vm/run.py debian        only this one, about fifteen minutes
     python3 tests/vm/run.py --from v0.1   update from this version
     python3 tests/vm/run.py --keep        leave the machine running
 
 After each step an administrator signs in, and one person sends another a mail
 and reads it in the webmail. All mails from the steps before must still be there.
+On the first system every command of `ferropost` is run, too.
 
 It needs Linux with KVM (/dev/kvm), QEMU, 3 GB of free memory and 8 GB of disk.
 The systems are downloaded once, into tests/vm/images, and compared with their
@@ -32,6 +33,46 @@ from machine import HERE, IMAGES, SYSTEMS, Machine, image, is_published, wait
 from people import People
 
 ROOT = HERE.parent.parent
+# Every command, what is typed when it asks, and a part of what it says or does.
+# Backup, restore and update have steps of their own.
+COMMANDS = [
+    ("help", "", "show-domain"),
+    ("", "3", "webmail container is running"),
+    ("default", "", "Password: "),
+    ("status", "", "core container is running"),
+    ("ps", "", "ferropost-postfix-1"),
+    ("top", "", "postgres"),
+    ("service-top postfix", "", "master"),
+    ("log-file postfix 5", "", "postfix"),
+    ("log-file core", "", "INFO"),
+    ("log-container dovecot 5", "", "ovecot"),
+    ("add-domain other.test", "", "v=DKIM1"),
+    ("show-domain", "", "other.test"),
+    ("show-record other.test", "", "mail.other.test"),
+    ("add-email eve@other.test", "", "Password: "),
+    ("show-email", "", "eve@other.test"),
+    ("del-email eve@other.test", "", "deleted successfully"),
+    ("del-domain other.test", "", "deleted successfully"),
+    ("change-user", "another-admin", "Username: another-admin"),
+    ("change-password", "Trial-pass-2", "Password: Trial-pass-2"),
+    ("change-safe-path", "anotherpath", "/anotherpath"),
+    ("two-step-off", "yes", "Two-step sign-in is off"),
+    ("cancel-ip-limit", "", "Closed"),
+    ("clear", "y", "outdated images"),
+    ("restart-service rspamd", "", "Restarting rspamd"),
+    ("restart-admin", "", "Restarting core"),
+    ("change-apply-ssl-port", "8080", "modified to: 8080"),
+    ("change-port 8443", "", ":8443/anotherpath"),
+    ("change-port 443", "", "modified to: 443"),
+    ("change-tz", "Europe/Berlin", "modified to: Europe/Berlin"),
+    ("multi_ip; true", "", "docker-compose_addnetwork.yml file does not exist"),
+    ("fix-multi-ip", "y", "Sender rules removed"),
+    ("stop", "", "Stop Ferropost"),
+    ("start", "", "Start Ferropost"),
+    ("down", "", "delete all Ferropost containers"),
+    ("rebuild", "yes", "Rebuild completed"),
+    ("restart", "", "Restarting Ferropost"),
+]
 BLOCKED = "test $(iptables -t mangle -S | grep -c -- '-j DROP') = 4"
 
 
@@ -64,10 +105,11 @@ def versions(copy, old, new):
 
 
 class Trial:
-    def __init__(self, system, folder, copy, old, new):
+    def __init__(self, system, folder, copy, old, new, all_commands):
         self.machine = Machine(system, folder)
         self.people = People(self.machine)
         self.copy, self.old, self.new = copy, old, new
+        self.all_commands = all_commands
         self.steps = []
 
     def step(self, name, act):
@@ -93,6 +135,8 @@ class Trial:
         self.step("update", self.update)
         self.step("reboot", self.machine.reboot)
         self.step("backup and restore", self.restore)
+        if self.all_commands:
+            self.step("every command", self.commands)
         if self.machine.system == "rocky":
             self.machine.run("test $(getenforce) = Enforcing; ! grep 'denied.*container' /var/log/audit/audit.log")
 
@@ -107,8 +151,7 @@ class Trial:
 
     def update(self):
         self.machine.push(self.copy, self.new)
-        # A new update.sh asks to be run again.
-        self.script("yes | bash update.sh || { grep -q 'run update.sh script again' /root/update.log && yes | bash update.sh; }", "update", 1500)
+        self.script("ferropost update", "update", 1500)
         there = self.machine.run("cd /opt/ferropost && git merge-base HEAD origin/main")
         assert there == self.new, f"The checkout is at {there} instead of {self.new}"
 
@@ -118,6 +161,12 @@ class Trial:
         self.people.send("after-the-backup")
         wait("the mail after the backup", lambda: "after-the-backup" in self.people.inbox(), 60)
         self.script("yes yes | bash ferropost.sh restore /root/saved/ferropost-*", "restore", 400)
+
+    def commands(self):
+        """Started in another folder, as somebody would who just signed in."""
+        for command, typed, expected in COMMANDS:
+            said = self.machine.run(f"cd /root && printf '%s\\n' '{typed}' | ferropost {command} 2>&1", 240)
+            assert expected in said, f"ferropost {command} does not say {expected!r}: {said[-1500:]}"
 
     def explain(self):
         """What the machine says when a step failed."""
@@ -153,7 +202,7 @@ def main():
         for system in systems:
             folder = Path(work) / system
             folder.mkdir()
-            trial = Trial(system, folder, copy, old, new)
+            trial = Trial(system, folder, copy, old, new, system == systems[0])
             trials.append(trial)
             passed = False
             try:

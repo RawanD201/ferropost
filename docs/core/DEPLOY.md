@@ -44,8 +44,13 @@ to stay up (at most three). If one does not, it exits with an error and prints
 the commands to go back. The images kept by the update before are removed only
 after a successful one.
 
-`ferropost backup` and `ferropost restore` are in `ferropost.sh`; a new data
-folder has to be added to `BACKUP_FOLDERS` there.
+`scripts/common.sh` holds the functions `install.sh`, `update.sh` and
+`ferropost.sh` share. An update takes the newest `update.sh` and this file
+first, then starts; a version from before the file existed takes only
+`update.sh`, which then fetches the file itself. `ferropost.sh` lists the
+commands, `scripts/ferropost/` has what they do. `ferropost backup` and
+`ferropost restore` are in `backup.sh` there; a new data folder has to be
+added to its `BACKUP_FOLDERS`.
 
 `checks.yml` checks formatting, clippy, the scripts and `docker-compose.yml`
 on pull requests and pushes to `main`. `tests.yml` runs the Rust and console

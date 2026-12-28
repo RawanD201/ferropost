@@ -53,7 +53,7 @@ Other users of the server cannot enter the installation folder. Keep it that way
 
 Each service runs in its own container, with only the rights listed in `docker-compose.yml`. The **core** is the exception that matters: it holds Docker's socket, because it reloads the mail services and manages dedicated IP addresses. Whoever controls the core controls the server. It uses the socket for the containers of Ferropost only, and runs fixed commands with checked values.
 
-`install.sh`, `update.sh` and `ferropost.sh` run as root and read `.env`. The console writes some values there, so each is checked against a short list of allowed characters.
+`install.sh`, `update.sh` and `ferropost.sh`, with their files in `scripts/`, run as root and read `.env`. The console writes some values there, so each is checked against a short list of allowed characters.
 
 ## What Is Not Protected Against
 
