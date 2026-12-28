@@ -67,6 +67,10 @@ to a new database and to an older install's, including the move of relays
 from before `bm_relay_config`. Later changes go in new files: an applied
 migration must never change.
 
+A new table is named after what it holds, in the plural and without a prefix
+(`automations`, `mail_copies`). The names with `bm_` and `mailstat_` are from
+older versions and stay: renaming a table would break going back to one.
+
 ## Adding a route
 
 1. Put pure rules in `domain`, queries in `store`, and handlers in
