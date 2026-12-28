@@ -55,135 +55,65 @@ pub async fn store_batch(pg: &PgPool, events: &[(i64, Event)], cursor: Cursor) -
         return Ok(false);
     }
 
-    let mut sent: HashMap<&str, (i64, &Delivery)> = HashMap::new();
-    let mut received: HashMap<&str, (i64, &Delivery)> = HashMap::new();
-    let mut deferred = Vec::new();
-    let mut message_ids = Vec::new();
-    let mut senders = Vec::new();
-    let mut removed = Vec::new();
-    let mut newest = 0;
-
-    for (time, event) in events {
-        newest = newest.max(*time);
-        match event {
-            Event::Sent(d) => {
-                if d.status == "deferred" {
-                    deferred.push((*time, d));
-                }
-                keep_newest(&mut sent, *time, d);
-            }
-            Event::Received(d) => keep_newest(&mut received, *time, d),
-            Event::MessageId {
-                queue_id,
-                message_id,
-            } => message_ids.push((*time, queue_id, message_id)),
-            Event::Sender {
-                queue_id,
-                sender,
-                size,
-            } => senders.push((*time, queue_id, sender, *size)),
-            Event::Removed { queue_id } => removed.push((*time, queue_id)),
-        }
-    }
-
-    upsert_deliveries(&mut tx, "mailstat_send_mails", &sent, true).await?;
-    upsert_deliveries(&mut tx, "mailstat_receive_mails", &received, false).await?;
-    if !deferred.is_empty() {
-        sqlx::query(
-            "INSERT INTO mailstat_deferred_mails
-                    (postfix_message_id, log_time_millis, delay, delays, dsn, relay, description)
-             SELECT * FROM unnest($1::text[], $2::bigint[], $3::real[], $4::text[], $5::text[], $6::text[], $7::text[])",
-        )
-        .bind(deferred.iter().map(|(_, d)| d.queue_id.as_str()).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(t, _)| *t).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(_, d)| d.delay as f32).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(_, d)| d.delays.as_str()).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(_, d)| d.dsn.as_str()).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(_, d)| d.relay.as_str()).collect::<Vec<_>>())
-        .bind(deferred.iter().map(|(_, d)| d.description.as_str()).collect::<Vec<_>>())
-        .execute(&mut *tx)
-        .await?;
-    }
-    if !message_ids.is_empty() {
-        sqlx::query(
-            "INSERT INTO mailstat_message_ids (postfix_message_id, log_time_millis, message_id)
-             SELECT * FROM unnest($1::text[], $2::bigint[], $3::text[])
-             ON CONFLICT (postfix_message_id) DO NOTHING",
-        )
-        .bind(
-            message_ids
-                .iter()
-                .map(|(_, q, _)| q.as_str())
-                .collect::<Vec<_>>(),
-        )
-        .bind(message_ids.iter().map(|(t, _, _)| *t).collect::<Vec<_>>())
-        .bind(
-            message_ids
-                .iter()
-                .map(|(_, _, m)| crate::indexable(m))
-                .collect::<Vec<_>>(),
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
-    if !senders.is_empty() {
-        sqlx::query(
-            "INSERT INTO mailstat_senders (postfix_message_id, log_time_millis, sender, size)
-             SELECT * FROM unnest($1::text[], $2::bigint[], $3::text[], $4::int[])
-             ON CONFLICT (postfix_message_id) DO NOTHING",
-        )
-        .bind(
-            senders
-                .iter()
-                .map(|(_, q, _, _)| q.as_str())
-                .collect::<Vec<_>>(),
-        )
-        .bind(senders.iter().map(|(t, _, _, _)| *t).collect::<Vec<_>>())
-        .bind(
-            senders
-                .iter()
-                .map(|(_, _, s, _)| crate::indexable(s))
-                .collect::<Vec<_>>(),
-        )
-        .bind(
-            senders
-                .iter()
-                .map(|(_, _, _, size)| i32::try_from(*size).unwrap_or(i32::MAX))
-                .collect::<Vec<_>>(),
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
-    if !removed.is_empty() {
-        sqlx::query(
-            "INSERT INTO mailstat_removed (postfix_message_id, log_time_millis)
-             SELECT * FROM unnest($1::text[], $2::bigint[])
-             ON CONFLICT (postfix_message_id) DO NOTHING",
-        )
-        .bind(removed.iter().map(|(_, q)| q.as_str()).collect::<Vec<_>>())
-        .bind(removed.iter().map(|(t, _)| *t).collect::<Vec<_>>())
-        .execute(&mut *tx)
-        .await?;
-    }
-
+    let batch = Batch::sort(events);
+    upsert_deliveries(&mut tx, "mailstat_send_mails", &batch.sent, true).await?;
+    upsert_deliveries(&mut tx, "mailstat_receive_mails", &batch.received, false).await?;
+    insert_deferred(&mut tx, &batch.deferred).await?;
+    insert_message_ids(&mut tx, &batch.message_ids).await?;
+    insert_senders(&mut tx, &batch.senders).await?;
+    insert_removed(&mut tx, &batch.removed).await?;
     crate::webhooks::emit_deliveries(&mut tx, events).await?;
 
     set_option(&mut tx, CURSOR_OPTION, &serde_json::to_string(&cursor)?).await?;
-    if newest > 0 {
-        sqlx::query(
-            "INSERT INTO bm_options (name, value) VALUES ($1, $2)
-             ON CONFLICT (name) DO UPDATE SET value = CASE
-                 WHEN bm_options.value ~ '^[0-9]+$'
-                 THEN GREATEST(bm_options.value::bigint, EXCLUDED.value::bigint)::text
-                 ELSE EXCLUDED.value END",
-        )
-        .bind(OLD_WATERMARK)
-        .bind(newest.to_string())
-        .execute(&mut *tx)
-        .await?;
-    }
+    raise_watermark(&mut tx, batch.newest).await?;
     tx.commit().await?;
     Ok(true)
+}
+
+/// The events of a batch by the table they belong in, each with its time.
+#[derive(Default)]
+struct Batch<'a> {
+    sent: HashMap<&'a str, (i64, &'a Delivery)>,
+    received: HashMap<&'a str, (i64, &'a Delivery)>,
+    deferred: Vec<(i64, &'a Delivery)>,
+    /// Queue ID and message ID.
+    message_ids: Vec<(i64, &'a str, &'a str)>,
+    /// Queue ID, sender and size.
+    senders: Vec<(i64, &'a str, &'a str, i64)>,
+    /// Queue IDs.
+    removed: Vec<(i64, &'a str)>,
+    /// The time of the newest line, 0 without any.
+    newest: i64,
+}
+
+impl<'a> Batch<'a> {
+    fn sort(events: &'a [(i64, Event)]) -> Self {
+        let mut batch = Self::default();
+        for (time, event) in events {
+            let time = *time;
+            batch.newest = batch.newest.max(time);
+            match event {
+                Event::Sent(d) => {
+                    if d.status == "deferred" {
+                        batch.deferred.push((time, d));
+                    }
+                    keep_newest(&mut batch.sent, time, d);
+                }
+                Event::Received(d) => keep_newest(&mut batch.received, time, d),
+                Event::MessageId {
+                    queue_id,
+                    message_id,
+                } => batch.message_ids.push((time, queue_id, message_id)),
+                Event::Sender {
+                    queue_id,
+                    sender,
+                    size,
+                } => batch.senders.push((time, queue_id, sender, *size)),
+                Event::Removed { queue_id } => batch.removed.push((time, queue_id)),
+            }
+        }
+        batch
+    }
 }
 
 /// One row per queue ID (the tables are keyed by it): the newest line wins.
@@ -277,6 +207,107 @@ async fn upsert_deliveries(
         query = query.bind(rows.iter().map(|(_, d)| d.provider).collect::<Vec<_>>());
     }
     query.execute(conn).await?;
+    Ok(())
+}
+
+async fn insert_deferred(conn: &mut PgConnection, rows: &[(i64, &Delivery)]) -> Result<()> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let texts = |of: fn(&Delivery) -> &str| rows.iter().map(|(_, d)| of(d)).collect::<Vec<_>>();
+    sqlx::query(
+        "INSERT INTO mailstat_deferred_mails
+                (postfix_message_id, log_time_millis, delay, delays, dsn, relay, description)
+         SELECT * FROM unnest($1::text[], $2::bigint[], $3::real[], $4::text[], $5::text[], $6::text[], $7::text[])",
+    )
+    .bind(texts(|d| &d.queue_id))
+    .bind(rows.iter().map(|(time, _)| *time).collect::<Vec<_>>())
+    .bind(rows.iter().map(|(_, d)| d.delay as f32).collect::<Vec<_>>())
+    .bind(texts(|d| &d.delays))
+    .bind(texts(|d| &d.dsn))
+    .bind(texts(|d| &d.relay))
+    .bind(texts(|d| &d.description))
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+async fn insert_message_ids(conn: &mut PgConnection, rows: &[(i64, &str, &str)]) -> Result<()> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    sqlx::query(
+        "INSERT INTO mailstat_message_ids (postfix_message_id, log_time_millis, message_id)
+         SELECT * FROM unnest($1::text[], $2::bigint[], $3::text[])
+         ON CONFLICT (postfix_message_id) DO NOTHING",
+    )
+    .bind(rows.iter().map(|row| row.1).collect::<Vec<_>>())
+    .bind(rows.iter().map(|row| row.0).collect::<Vec<_>>())
+    .bind(
+        rows.iter()
+            .map(|row| crate::indexable(row.2))
+            .collect::<Vec<_>>(),
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+async fn insert_senders(conn: &mut PgConnection, rows: &[(i64, &str, &str, i64)]) -> Result<()> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let size = |size: i64| i32::try_from(size).unwrap_or(i32::MAX);
+    sqlx::query(
+        "INSERT INTO mailstat_senders (postfix_message_id, log_time_millis, sender, size)
+         SELECT * FROM unnest($1::text[], $2::bigint[], $3::text[], $4::int[])
+         ON CONFLICT (postfix_message_id) DO NOTHING",
+    )
+    .bind(rows.iter().map(|row| row.1).collect::<Vec<_>>())
+    .bind(rows.iter().map(|row| row.0).collect::<Vec<_>>())
+    .bind(
+        rows.iter()
+            .map(|row| crate::indexable(row.2))
+            .collect::<Vec<_>>(),
+    )
+    .bind(rows.iter().map(|row| size(row.3)).collect::<Vec<_>>())
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+async fn insert_removed(conn: &mut PgConnection, rows: &[(i64, &str)]) -> Result<()> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    sqlx::query(
+        "INSERT INTO mailstat_removed (postfix_message_id, log_time_millis)
+         SELECT * FROM unnest($1::text[], $2::bigint[])
+         ON CONFLICT (postfix_message_id) DO NOTHING",
+    )
+    .bind(rows.iter().map(|row| row.1).collect::<Vec<_>>())
+    .bind(rows.iter().map(|row| row.0).collect::<Vec<_>>())
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Moves the time of the newest line stored forward, never back.
+async fn raise_watermark(conn: &mut PgConnection, newest: i64) -> Result<()> {
+    if newest == 0 {
+        return Ok(());
+    }
+    sqlx::query(
+        "INSERT INTO bm_options (name, value) VALUES ($1, $2)
+         ON CONFLICT (name) DO UPDATE SET value = CASE
+             WHEN bm_options.value ~ '^[0-9]+$'
+             THEN GREATEST(bm_options.value::bigint, EXCLUDED.value::bigint)::text
+             ELSE EXCLUDED.value END",
+    )
+    .bind(OLD_WATERMARK)
+    .bind(newest.to_string())
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

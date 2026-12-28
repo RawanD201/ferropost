@@ -16,8 +16,9 @@ use axum::routing::post;
 use ferropost_domain::audit::LogType;
 use ferropost_domain::settings::AlertSettings;
 use ferropost_sender::smtp::{Mailer, Outgoing, SmtpConfig};
+use ferropost_store::options;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::audit::Audit;
 use crate::body::ApiBody;
@@ -49,6 +50,29 @@ pub fn stored(state: &AppState) -> Option<AlertSettings> {
     serde_json::from_str(&raw).ok()
 }
 
+/// What the settings page shows of them, without the password.
+pub async fn summary(state: &AppState) -> anyhow::Result<Value> {
+    let pg = &state.store.pg;
+    let mut settings = stored(state).unwrap_or_default();
+    settings.smtp_password.clear();
+    Ok(json!({
+        "auto_scan_enabled": options::get_bool(pg, AUTO_SCAN).await?.unwrap_or(true),
+        "alert_enabled": options::get_bool(pg, ALERT).await?.unwrap_or(false),
+        "alert_settings": settings,
+    }))
+}
+
+/// Whether the saved password belongs to the mailbox in `new`.
+fn same_mailbox(saved: &AlertSettings, new: &AlertSettings) -> bool {
+    saved
+        .smtp_server
+        .eq_ignore_ascii_case(new.smtp_server.trim())
+        && saved
+            .sender_email
+            .eq_ignore_ascii_case(new.sender_email.trim())
+        && (saved.smtp_port == new.smtp_port || new.smtp_port == 0)
+}
+
 #[derive(Debug, Default, Deserialize)]
 struct SwitchBody {
     #[serde(default, deserialize_with = "opt_bool")]
@@ -63,7 +87,7 @@ async fn switch(
     enabled: Option<bool>,
 ) -> Result<(), ApiError> {
     let enabled = enabled.ok_or_else(|| ApiError::Validation("enabled is required".to_owned()))?;
-    ferropost_store::options::set_bool(&state.store.pg, option, enabled).await?;
+    options::set_bool(&state.store.pg, option, enabled).await?;
     audit
         .record(
             LogType::Settings,
@@ -130,40 +154,9 @@ fn test_mail_html(settings: &AlertSettings) -> String {
     )
 }
 
-async fn set_alert_settings(
-    State(state): State<AppState>,
-    Lang(lang): Lang,
-    audit: Audit,
-    ApiBody(mut body): ApiBody<AlertSettings>,
-) -> Result<ApiResponse<()>, ApiError> {
-    let tr = |msg: &str, args: &[&dyn std::fmt::Display]| state.i18n.tr(&lang, msg, args);
-    if body.smtp_password.is_empty()
-        && let Some(saved) = stored(&state)
-        && saved
-            .smtp_server
-            .eq_ignore_ascii_case(body.smtp_server.trim())
-        && saved
-            .sender_email
-            .eq_ignore_ascii_case(body.sender_email.trim())
-        && (saved.smtp_port == body.smtp_port || body.smtp_port == 0)
-    {
-        body.smtp_password = saved.smtp_password;
-    }
-    let settings = body
-        .validated()
-        .map_err(|e| ApiError::Validation(tr("Parameter validation failed: {}", &[&e])))?;
-
-    let mailer = Mailer::external(&SmtpConfig {
-        host: settings.smtp_server.clone(),
-        port: settings.smtp_port as u16,
-        username: settings.sender_email.clone(),
-        password: settings.smtp_password.clone(),
-    })
-    .map_err(|e| ApiError::Rejected(tr("SMTP connection test failed: {}", &[&format!("{e:#}")])))?;
-    mailer.test_connection().await.map_err(|e| {
-        ApiError::Rejected(tr("SMTP connection test failed: {}", &[&format!("{e:#}")]))
-    })?;
-    let html = test_mail_html(&settings);
+/// Sends the test message to each recipient.
+async fn send_tests(mailer: &Mailer, settings: &AlertSettings) -> Result<(), String> {
+    let html = test_mail_html(settings);
     let mut failed = Vec::new();
     for to in &settings.recipient_list {
         let mail = Outgoing {
@@ -181,20 +174,19 @@ async fn set_alert_settings(
             failed.push(to.as_str());
         }
     }
-    if !failed.is_empty() {
-        let detail = format!(
-            "failed to send test email to {} recipient(s): [{}]",
-            failed.len(),
-            failed.join(" ")
-        );
-        return Err(ApiError::Rejected(tr(
-            "Failed to send test email: {}",
-            &[&detail],
-        )));
+    if failed.is_empty() {
+        return Ok(());
     }
+    Err(format!(
+        "failed to send test email to {} recipient(s): [{}]",
+        failed.len(),
+        failed.join(" ")
+    ))
+}
 
-    let file = path(&state);
-    let json = serde_json::to_vec_pretty(&settings).map_err(anyhow::Error::from)?;
+async fn save(state: &AppState, settings: &AlertSettings) -> anyhow::Result<()> {
+    let file = path(state);
+    let json = serde_json::to_vec_pretty(settings)?;
     tokio::task::spawn_blocking(move || -> std::io::Result<()> {
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir)?;
@@ -203,8 +195,40 @@ async fn set_alert_settings(
     })
     .await
     .map_err(|e| anyhow::anyhow!("save alert settings: {e}"))?
-    .map_err(|e| anyhow::anyhow!("save alert settings: {e}"))?;
+    .map_err(|e| anyhow::anyhow!("save alert settings: {e}"))
+}
 
+async fn set_alert_settings(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    audit: Audit,
+    ApiBody(mut body): ApiBody<AlertSettings>,
+) -> Result<ApiResponse<()>, ApiError> {
+    let tr = |msg: &str, args: &[&dyn std::fmt::Display]| state.i18n.tr(&lang, msg, args);
+    if body.smtp_password.is_empty()
+        && let Some(saved) = stored(&state).filter(|saved| same_mailbox(saved, &body))
+    {
+        body.smtp_password = saved.smtp_password;
+    }
+    let settings = body
+        .validated()
+        .map_err(|e| ApiError::Validation(tr("Parameter validation failed: {}", &[&e])))?;
+
+    let no_login = |e: anyhow::Error| {
+        ApiError::Rejected(tr("SMTP connection test failed: {}", &[&format!("{e:#}")]))
+    };
+    let mailer = Mailer::external(&SmtpConfig {
+        host: settings.smtp_server.clone(),
+        port: settings.smtp_port as u16,
+        username: settings.sender_email.clone(),
+        password: settings.smtp_password.clone(),
+    })
+    .map_err(no_login)?;
+    mailer.test_connection().await.map_err(no_login)?;
+    send_tests(&mailer, &settings)
+        .await
+        .map_err(|e| ApiError::Rejected(tr("Failed to send test email: {}", &[&e])))?;
+    save(&state, &settings).await?;
     audit
         .record_with(
             LogType::Settings,

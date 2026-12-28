@@ -24,10 +24,12 @@ use std::collections::BTreeMap;
 use axum::Router;
 use axum::extract::State;
 use axum::routing::{get, post};
+use ferropost_common::envfile::EnvFile;
 use ferropost_domain::audit::LogType;
 use ferropost_domain::settings::{self as rules, Apply, Key};
+use ferropost_store::{options, rbac};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::now;
 use crate::audit::Audit;
@@ -36,6 +38,17 @@ use crate::body::ApiBody;
 use crate::envelope::{ApiError, ApiResponse};
 use crate::lang::Lang;
 use crate::state::AppState;
+
+/// The mail services' ports: name, key in `.env`, the service's default.
+const MAIL_PORTS: &[(&str, &str, i64)] = &[
+    ("smtp", "SMTP_PORT", 25),
+    ("smtps", "SMTPS_PORT", 465),
+    ("submission", "SUBMISSION_PORT", 587),
+    ("imap", "IMAP_PORT", 143),
+    ("imaps", "IMAPS_PORT", 993),
+    ("pop", "POP_PORT", 110),
+    ("pops", "POPS_PORT", 995),
+];
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -97,6 +110,52 @@ async fn work_dir(state: &AppState) -> String {
     })
 }
 
+/// The ports in `.env`: 0 when unset, the service's default when unreadable.
+fn ports(env: &EnvFile, keys: &[(&str, &str, i64)]) -> Map<String, Value> {
+    keys.iter()
+        .map(|(name, key, default)| {
+            let port = env.get(key);
+            let port = port.map_or(0, |v| v.trim().parse::<i64>().unwrap_or(*default));
+            ((*name).to_owned(), port.into())
+        })
+        .collect()
+}
+
+/// The console's own ports and the commands that change them.
+fn manage_ports(env: &EnvFile, dir: &str) -> Value {
+    let mut ports = ports(
+        env,
+        &[("http", "HTTP_PORT", 80), ("https", "HTTPS_PORT", 443)],
+    );
+    for (name, command) in [
+        ("command_https", "change-port"),
+        ("command_http", "change-apply-ssl-port"),
+    ] {
+        let command = format!("cd {dir} && echo \"PORT\" | bash ferropost.sh {command}");
+        ports.insert(name.to_owned(), command.into());
+    }
+    ports.into()
+}
+
+/// The API's documentation and token; the token goes to admins only.
+async fn api_doc(state: &AppState, user: &CurrentUser, base: &str) -> anyhow::Result<Value> {
+    let pg = &state.store.pg;
+    let token = if user.is_admin() {
+        options::get_string(pg, crate::auth::API_TOKEN_OPTION)
+            .await?
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    Ok(json!({
+        "api_doc_url": format!("{base}/api.json"),
+        "swagger_url": format!("{base}/swagger"),
+        "api_doc_enabled": options::get_bool(pg, access::API_DOC_ENABLED).await?.unwrap_or(false),
+        "api_token_expires": state.jwt.api_token_expiry(&token).unwrap_or(0),
+        "api_token": token,
+    }))
+}
+
 async fn system_config(
     State(state): State<AppState>,
     Lang(lang): Lang,
@@ -105,22 +164,8 @@ async fn system_config(
     let pg = &state.store.pg;
     let env = &state.config.env;
     let text = |key: &str| env.get(key).unwrap_or_default();
-    // 0 when unset, the service default when unparseable.
-    let port = |key: &str, default: i64| {
-        env.get(key)
-            .map_or(0, |v| v.trim().parse::<i64>().unwrap_or(default))
-    };
     let dir = work_dir(&state).await;
     let base = crate::base_url::global(&state).await;
-    let api_token = if user.is_admin() {
-        ferropost_store::options::get_string(pg, crate::auth::API_TOKEN_OPTION)
-            .await?
-            .unwrap_or_default()
-    } else {
-        String::new()
-    };
-    let mut alert = alerts::stored(&state).unwrap_or_default();
-    alert.smtp_password.clear();
     let server_ip = crate::edge::server_public_ip(&state)
         .await
         .map_or_else(|| "unknown".to_owned(), |ip| ip.to_string());
@@ -136,21 +181,8 @@ async fn system_config(
         "db_pass": "",
         "redis_pass": "",
         "redis_port": text("REDIS_PORT"),
-        "mail_ports": {
-            "smtp": port("SMTP_PORT", 25),
-            "smtps": port("SMTPS_PORT", 465),
-            "submission": port("SUBMISSION_PORT", 587),
-            "imap": port("IMAP_PORT", 143),
-            "imaps": port("IMAPS_PORT", 993),
-            "pop": port("POP_PORT", 110),
-            "pops": port("POPS_PORT", 995),
-        },
-        "manage_ports": {
-            "http": port("HTTP_PORT", 80),
-            "https": port("HTTPS_PORT", 443),
-            "command_https": format!("cd {dir} && echo \"PORT\" | bash ferropost.sh change-port"),
-            "command_http": format!("cd {dir} && echo \"PORT\" | bash ferropost.sh change-apply-ssl-port"),
-        },
+        "mail_ports": ports(env, MAIL_PORTS),
+        "manage_ports": manage_ports(env, &dir),
         "manage_timezone": {
             "timezone": text("TZ"),
             "command": format!("cd {dir} && echo \"TIME ZONE\" | bash ferropost.sh change-tz"),
@@ -162,30 +194,14 @@ async fn system_config(
         "ip_whitelist_enable": text("IP_WHITELIST_ENABLE") == "true",
         "reverse_proxy_domain": {
             "current_url": base,
-            "reverse_proxy": ferropost_store::options::get_string(pg, access::REVERSE_PROXY)
+            "reverse_proxy": options::get_string(pg, access::REVERSE_PROXY)
                 .await?
                 .unwrap_or_default(),
         },
-        "api_doc_swagger": {
-            "api_doc_url": format!("{base}/api.json"),
-            "swagger_url": format!("{base}/swagger"),
-            "api_doc_enabled": ferropost_store::options::get_bool(pg, access::API_DOC_ENABLED)
-                .await?
-                .unwrap_or(false),
-            "api_token_expires": state.jwt.api_token_expiry(&api_token).unwrap_or(0),
-            "api_token": api_token,
-        },
+        "api_doc_swagger": api_doc(&state, &user, &base).await?,
         "statistics_days": ferropost_store::maillog::retention_days(pg).await?,
         "mail_cleanup": ferropost_store::mailboxes::cleanup(pg).await?,
-        "blacklist_config": {
-            "auto_scan_enabled": ferropost_store::options::get_bool(pg, alerts::AUTO_SCAN)
-                .await?
-                .unwrap_or(true),
-            "alert_enabled": ferropost_store::options::get_bool(pg, alerts::ALERT)
-                .await?
-                .unwrap_or(false),
-            "alert_settings": alert,
-        },
+        "blacklist_config": alerts::summary(&state).await?,
         "retention_days": env
             .get("RETENTION_DAYS")
             .map_or(0, |v| v.trim().parse::<i64>().unwrap_or(7)),
@@ -303,6 +319,62 @@ pub(super) async fn set_admin_password(
     Ok(())
 }
 
+/// A change of the main administrator's login.
+struct Login<'a> {
+    username: Option<&'a str>,
+    password: Option<&'a str>,
+    /// The account it applies to.
+    account: Option<i64>,
+}
+
+impl<'a> Login<'a> {
+    /// Finds the account; to be called before `.env` names someone else.
+    async fn find(
+        state: &AppState,
+        username: Option<&'a str>,
+        password: Option<&'a str>,
+    ) -> Result<Option<Self>, ApiError> {
+        if username.is_none() && password.is_none() {
+            return Ok(None);
+        }
+        let pg = &state.store.pg;
+        let current = state.config.env.get("ADMIN_USERNAME").unwrap_or_default();
+        let account = rbac::admin_account_id(pg, &current).await?;
+        if let (Some(name), Some(id)) = (username, account)
+            && rbac::username_taken(pg, name, id).await?
+        {
+            return Err(ApiError::Conflict(format!(
+                "The username {name} is already in use"
+            )));
+        }
+        Ok(Some(Self {
+            username,
+            password,
+            account,
+        }))
+    }
+
+    async fn apply(self, state: &AppState) -> Result<(), ApiError> {
+        let Some(id) = self.account else {
+            tracing::warn!("no admin account to apply the new login to");
+            return Ok(());
+        };
+        let hash = match self.password.map(str::to_owned) {
+            Some(password) => Some(
+                tokio::task::spawn_blocking(move || pwhash::bcrypt::hash(password))
+                    .await
+                    .map_err(|e| anyhow::anyhow!("hash: {e}"))?
+                    .map_err(|e| anyhow::anyhow!("hash: {e}"))?,
+            ),
+            None => None,
+        };
+        rbac::set_login(&state.store.pg, id, self.username, hash.as_deref(), now()).await?;
+        // Sessions opened with the old password end now.
+        state.caches.roles.invalidate(&id).await;
+        Ok(())
+    }
+}
+
 /// Writes the values that differ from `.env`, applies the admin login to
 /// its account and returns how many changed.
 async fn apply(
@@ -320,24 +392,12 @@ async fn apply(
         return Ok(0);
     }
     let value_of = |name: &str| changed.iter().find(|(k, _)| k.env == name).map(|(_, v)| *v);
-    let (username, password) = (value_of("ADMIN_USERNAME"), value_of("ADMIN_PASSWORD"));
-
-    // The admin account, found before `.env` names someone else.
-    let pg = &state.store.pg;
-    let admin = if username.is_some() || password.is_some() {
-        let current = env.get("ADMIN_USERNAME").unwrap_or_default();
-        let admin = ferropost_store::rbac::admin_account_id(pg, &current).await?;
-        if let (Some(name), Some(id)) = (username, admin)
-            && ferropost_store::rbac::username_taken(pg, name, id).await?
-        {
-            return Err(ApiError::Conflict(format!(
-                "The username {name} is already in use"
-            )));
-        }
-        admin
-    } else {
-        None
-    };
+    let login = Login::find(
+        state,
+        value_of("ADMIN_USERNAME"),
+        value_of("ADMIN_PASSWORD"),
+    )
+    .await?;
 
     // `.env` first: it is copied into the account at every start, so it
     // must never hold the old login once the account has the new one.
@@ -345,28 +405,8 @@ async fn apply(
     env.update(&pairs)
         .map_err(|e| anyhow::anyhow!("Failed to update environment variable file: {e}"))?;
 
-    match admin {
-        Some(id) => {
-            let hash = match password {
-                Some(password) => {
-                    let password = password.to_owned();
-                    Some(
-                        tokio::task::spawn_blocking(move || pwhash::bcrypt::hash(password))
-                            .await
-                            .map_err(|e| anyhow::anyhow!("hash: {e}"))?
-                            .map_err(|e| anyhow::anyhow!("hash: {e}"))?,
-                    )
-                }
-                None => None,
-            };
-            ferropost_store::rbac::set_login(pg, id, username, hash.as_deref(), now()).await?;
-            // Sessions opened with the old password end now.
-            state.caches.roles.invalidate(&id).await;
-        }
-        None if username.is_some() || password.is_some() => {
-            tracing::warn!("no admin account to apply the new login to");
-        }
-        None => {}
+    if let Some(login) = login {
+        login.apply(state).await?;
     }
     if let Some(host) = value_of("FERROPOST_HOSTNAME") {
         state.caches.base_urls.invalidate_all();

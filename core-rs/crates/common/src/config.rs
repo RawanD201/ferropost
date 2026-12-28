@@ -153,126 +153,86 @@ impl Config {
         var: impl Fn(&str) -> Option<String>,
     ) -> Result<Self> {
         let var = |key: &str| var(key).filter(|v| !v.trim().is_empty());
+        let text = |key: &str, default: &str| var(key).unwrap_or_else(|| default.to_owned());
+        // A default is seen from the core's directory.
+        let path =
+            |key: &str, default: &str| var(key).map_or_else(|| root.join(default), PathBuf::from);
+        let port = |key: &str, shared: &str, default: u16| {
+            parse_or(var(key).or_else(|| env.get(shared)), default)
+        };
+        // In development the services are reached through ports of this computer.
         let in_container = Path::new("/.dockerenv").exists();
-
-        let db_password = env.get("DBPASS").unwrap_or_default();
-        let redis_password = env.get("REDISPASS");
-
-        let jwt_secret = match var("FERROPOST_JWT_SECRET") {
-            Some(secret) => secret,
-            // Derived as it always was, so tokens issued by older installs
-            // stay valid.
-            None => format!(
-                "{db_password}{}",
-                redis_password.as_deref().unwrap_or_default()
-            ),
-        };
-        if jwt_secret.is_empty() {
-            bail!("no JWT secret: set DBPASS/REDISPASS in .env or FERROPOST_JWT_SECRET");
-        }
-
-        let (redis_host, redis_port) = if in_container {
-            ("redis".to_owned(), 6379)
+        let (smtp_host, rspamd_url) = if in_container {
+            ("postfix", "http://rspamd:11334")
         } else {
-            ("127.0.0.1".to_owned(), 26379)
+            ("localhost", "http://127.0.0.1:21334")
         };
+        let database = DatabaseConfig::from_sources(&root, &env, var)?;
+        let redis = RedisConfig::from_sources(&env, var, in_container)?;
 
         Ok(Self {
-            database: DatabaseConfig {
-                url: var("FERROPOST_DATABASE_URL"),
-                socket_dir: root.join("../postgresql-socket"),
-                user: env.get("DBUSER").unwrap_or_else(|| "ferropost".to_owned()),
-                name: env.get("DBNAME").unwrap_or_else(|| "ferropost".to_owned()),
-                password: db_password,
-                max_connections: parse_or(var("FERROPOST_DB_MAX_CONNECTIONS"), 20)?,
-            },
-            redis: RedisConfig {
-                url: var("FERROPOST_REDIS_URL"),
-                host: redis_host,
-                port: redis_port,
-                password: redis_password,
-                db: parse_or(env.get("REDISDB"), 1)?,
-            },
-            ssl_dir: var("FERROPOST_SSL_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("/etc/ssl/mail")),
-            http_port: parse_or(
-                var("FERROPOST_HTTP_PORT").or_else(|| env.get("HTTP_PORT")),
-                80,
-            )?,
-            https_port: parse_or(
-                var("FERROPOST_HTTPS_PORT").or_else(|| env.get("HTTPS_PORT")),
-                443,
-            )?,
+            jwt_secret: jwt_secret(var("FERROPOST_JWT_SECRET"), &database, &redis)?,
+            database,
+            redis,
+
+            // The web server.
+            http_port: port("FERROPOST_HTTP_PORT", "HTTP_PORT", 80)?,
+            https_port: port("FERROPOST_HTTPS_PORT", "HTTPS_PORT", 443)?,
             trusted_proxies: parse_trusted_proxies(var("FERROPOST_TRUSTED_PROXIES").as_deref())?,
             server_ip: var("FERROPOST_SERVER_IP")
                 .map(|ip| ip.trim().parse::<IpAddr>().map(|ip| ip.to_canonical()))
                 .transpose()
                 .context("invalid FERROPOST_SERVER_IP")?,
-            jwt_secret,
-            rust_jobs: var("FERROPOST_RUST_JOBS")
-                .unwrap_or_else(|| "all".to_owned())
-                .split(',')
-                .map(str::trim)
-                .filter(|j| !j.is_empty())
-                .map(str::to_owned)
-                .collect(),
-            maillog_path: var("FERROPOST_MAILLOG_PATH")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("../logs/postfix/mail.log")),
-            postfix_main_cf: root.join("../conf/postfix/main.cf"),
-            postfix_conf_dir: root.join("../conf/postfix"),
-            conf_dir: var("FERROPOST_CONF_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("../conf")),
-            fetch_private: var("FERROPOST_FETCH_PRIVATE")
-                .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
-            php_fpm_socket: var("FERROPOST_PHP_FPM_SOCKET")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("../php-sock/php-fpm.sock")),
-            webmail_root: var("FERROPOST_WEBMAIL_ROOT")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("../webmail-data")),
-            webmail_script_root: var("FERROPOST_WEBMAIL_SCRIPT_ROOT")
-                .unwrap_or_else(|| "/var/www/html".to_owned()),
-            rspamd_local_d: root.join("../conf/rspamd/local.d"),
-            rspamd_data_dir: root.join("../rspamd-data"),
-            rspamd_container: var("FERROPOST_RSPAMD_CONTAINER")
-                .unwrap_or_else(|| "ferropost-rspamd".to_owned()),
-            acme_directory: var("FERROPOST_ACME_DIRECTORY")
-                .unwrap_or_else(|| "https://acme-v02.api.letsencrypt.org/directory".to_owned()),
+            access_log_dir: path("FERROPOST_ACCESS_LOG_DIR", "logs"),
+            php_fpm_socket: path("FERROPOST_PHP_FPM_SOCKET", "../php-sock/php-fpm.sock"),
+            webmail_root: path("FERROPOST_WEBMAIL_ROOT", "../webmail-data"),
+            webmail_script_root: text("FERROPOST_WEBMAIL_SCRIPT_ROOT", "/var/www/html"),
+
+            // Certificates and DNS.
+            ssl_dir: path("FERROPOST_SSL_DIR", "/etc/ssl/mail"),
+            acme_directory: text(
+                "FERROPOST_ACME_DIRECTORY",
+                "https://acme-v02.api.letsencrypt.org/directory",
+            ),
             acme_ca: var("FERROPOST_ACME_CA").map(PathBuf::from),
             dns_server: var("FERROPOST_DNS_SERVER")
                 .map(|server| server.trim().parse())
                 .transpose()
                 .context("invalid FERROPOST_DNS_SERVER, expected <address>:<port>")?,
-            cloudflare_api: var("FERROPOST_CLOUDFLARE_API")
-                .unwrap_or_else(|| "https://api.cloudflare.com/client/v4".to_owned()),
-            rspamd_url: var("FERROPOST_RSPAMD_URL").unwrap_or_else(|| {
-                if in_container {
-                    "http://rspamd:11334"
-                } else {
-                    "http://127.0.0.1:21334"
-                }
-                .to_owned()
-            }),
-            timezone: var("TZ").unwrap_or_else(|| "UTC".to_owned()),
-            postfix_container: var("FERROPOST_POSTFIX_CONTAINER")
-                .unwrap_or_else(|| "ferropost-postfix".to_owned()),
-            dovecot_container: var("FERROPOST_DOVECOT_CONTAINER")
-                .unwrap_or_else(|| "ferropost-dovecot".to_owned()),
-            core_container: var("FERROPOST_CORE_CONTAINER")
-                .unwrap_or_else(|| "ferropost-core".to_owned()),
-            docker_enabled: var("FERROPOST_DOCKER").is_none_or(|v| v != "none"),
-            vmail_dir: root.join("../vmail-data"),
-            dovecot_conf_dir: root.join("../conf/dovecot"),
-            smtp_host: var("FERROPOST_SMTP_HOST")
-                .unwrap_or_else(|| if in_container { "postfix" } else { "localhost" }.to_owned()),
+            cloudflare_api: text(
+                "FERROPOST_CLOUDFLARE_API",
+                "https://api.cloudflare.com/client/v4",
+            ),
+
+            // The mail services.
+            smtp_host: text("FERROPOST_SMTP_HOST", smtp_host),
             smtp_port: parse_or(var("FERROPOST_SMTP_PORT"), 25)?,
+            maillog_path: path("FERROPOST_MAILLOG_PATH", "../logs/postfix/mail.log"),
+            conf_dir: path("FERROPOST_CONF_DIR", "../conf"),
+            postfix_main_cf: root.join("../conf/postfix/main.cf"),
+            postfix_conf_dir: root.join("../conf/postfix"),
+            dovecot_conf_dir: root.join("../conf/dovecot"),
+            vmail_dir: root.join("../vmail-data"),
+            rspamd_local_d: root.join("../conf/rspamd/local.d"),
+            rspamd_data_dir: root.join("../rspamd-data"),
+            rspamd_url: text("FERROPOST_RSPAMD_URL", rspamd_url),
             template_dir: root.join("template"),
-            access_log_dir: var("FERROPOST_ACCESS_LOG_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("logs")),
+
+            // Docker.
+            docker_enabled: var("FERROPOST_DOCKER").is_none_or(|v| v != "none"),
+            core_container: text("FERROPOST_CORE_CONTAINER", "ferropost-core"),
+            postfix_container: text("FERROPOST_POSTFIX_CONTAINER", "ferropost-postfix"),
+            dovecot_container: text("FERROPOST_DOVECOT_CONTAINER", "ferropost-dovecot"),
+            rspamd_container: text("FERROPOST_RSPAMD_CONTAINER", "ferropost-rspamd"),
+
+            // The jobs and what they work with.
+            rust_jobs: list(&text("FERROPOST_RUST_JOBS", "all"))
+                .map(str::to_owned)
+                .collect(),
+            timezone: text("TZ", "UTC"),
+            fetch_private: var("FERROPOST_FETCH_PRIVATE")
+                .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
+
             root,
             env,
         })
@@ -290,6 +250,62 @@ impl Config {
     }
 }
 
+impl DatabaseConfig {
+    fn from_sources(
+        root: &Path,
+        env: &EnvFile,
+        var: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self> {
+        Ok(Self {
+            url: var("FERROPOST_DATABASE_URL"),
+            socket_dir: root.join("../postgresql-socket"),
+            user: env.get("DBUSER").unwrap_or_else(|| "ferropost".to_owned()),
+            name: env.get("DBNAME").unwrap_or_else(|| "ferropost".to_owned()),
+            password: env.get("DBPASS").unwrap_or_default(),
+            max_connections: parse_or(var("FERROPOST_DB_MAX_CONNECTIONS"), 20)?,
+        })
+    }
+}
+
+impl RedisConfig {
+    fn from_sources(
+        env: &EnvFile,
+        var: impl Fn(&str) -> Option<String>,
+        in_container: bool,
+    ) -> Result<Self> {
+        let (host, port) = if in_container {
+            ("redis", 6379)
+        } else {
+            ("127.0.0.1", 26379)
+        };
+        Ok(Self {
+            url: var("FERROPOST_REDIS_URL"),
+            host: host.to_owned(),
+            port,
+            password: env.get("REDISPASS"),
+            db: parse_or(env.get("REDISDB"), 1)?,
+        })
+    }
+}
+
+/// The key sessions are signed with. Without one of its own it is derived as
+/// it always was, so tokens issued by older installs stay valid.
+fn jwt_secret(own: Option<String>, db: &DatabaseConfig, redis: &RedisConfig) -> Result<String> {
+    let secret = own.unwrap_or_else(|| {
+        let redis = redis.password.as_deref().unwrap_or_default();
+        format!("{}{redis}", db.password)
+    });
+    if secret.is_empty() {
+        bail!("no JWT secret: set DBPASS/REDISPASS in .env or FERROPOST_JWT_SECRET");
+    }
+    Ok(secret)
+}
+
+/// The entries of a comma-separated list.
+fn list(value: &str) -> impl Iterator<Item = &str> {
+    value.split(',').map(str::trim).filter(|s| !s.is_empty())
+}
+
 fn parse_or<T: std::str::FromStr>(value: Option<String>, default: T) -> Result<T>
 where
     T::Err: std::fmt::Display,
@@ -305,11 +321,7 @@ where
 
 /// Parses a comma-separated list of IPs or CIDRs.
 pub fn parse_trusted_proxies(value: Option<&str>) -> Result<Vec<IpNet>> {
-    value
-        .unwrap_or_default()
-        .split(',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
+    list(value.unwrap_or_default())
         .map(|s| {
             s.parse::<IpNet>()
                 .or_else(|_| s.parse::<IpAddr>().map(IpNet::from))
