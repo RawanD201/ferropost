@@ -51,7 +51,6 @@ They are for somebody else. `python3 core-rs/api-docs.py --check` fails for a ro
 |---|---|
 | `/api/aapanel/sso` | aaPanel, which signs in the person using it. #103 decides whether it stays. |
 | `/api/abnormal_recipient/add` | Other programs: block an address that they know to be bad. |
-| `/api/askai/project/get_images`, `/api/askai/project/remove_image` | The console as soon as #202 is done: the pictures AskAI found on a brand's website. |
 | `/api/batch_mail/api/batch_send`, `/api/batch_mail/api/send` | Other programs that send mail with a key (see [`docs/SEND_API.md`](../SEND_API.md)). |
 | `/api/batch_mail/task/speed` | Other programs: change the speed of a campaign while it is sent. |
 | `/api/contact/delete`, `/api/contact/edit`, `/api/contact/list` | Other programs, which know a person by the address. The console works with single rows, one for each group a person is in (`*_ndp`). |

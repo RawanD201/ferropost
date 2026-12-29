@@ -29,6 +29,12 @@
 		</edit-section>
 
 		<edit-section
+			:title="$t('domain.edit.projectDetails.pictures')"
+			:text="$t('domain.edit.projectDetails.picturesHelp')">
+			<found-pictures :key="uploads" :domain="domain"></found-pictures>
+		</edit-section>
+
+		<edit-section
 			:title="$t('domain.edit.projectDetails.knowledgeBase')"
 			:text="$t('domain.edit.projectDetails.knowledgeHelp')">
 			<ul v-if="knowledge_base.length > 0" class="files">
@@ -120,6 +126,7 @@ import { getEditDomainStoreData } from '../store'
 import { KnowledgeBase } from '../dto'
 
 import EditSection from './EditSection.vue'
+import FoundPictures from './FoundPictures.vue'
 import LogoUpload from './LogoUpload.vue'
 
 const { t } = useI18n()
@@ -179,12 +186,17 @@ const logos: Logo[] = [
 	},
 ]
 
+/** An uploaded logo is one of the pictures, too */
+const uploads = ref(0)
+
 // The server makes an uploaded logo the project's logo; show it
 const handleSelectLogo = (logo: Logo, file: File) => {
 	const reader = new FileReader()
 	reader.onload = async () => {
 		const url = await uploadImage(domain, reader.result as string, file.name, logo.tag, logo.tag)
-		if (url) logo.src.value = url
+		if (!url) return
+		logo.src.value = url
+		uploads.value++
 	}
 	reader.readAsDataURL(file)
 }
