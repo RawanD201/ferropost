@@ -232,11 +232,16 @@ async fn users_and_roles() {
         own(&vera, PASSWORD, "short").await,
         "The password needs at least 8 characters"
     );
+    let r = post(&app, "/api/session/renew", &vera, json!({})).await;
+    let renewed = bearer(r.body["data"]["token"].as_str().expect("token"));
+    assert_eq!(fetch(&app, "/api/account/me", &renewed).await["code"], 0);
     assert_eq!(
         own(&vera, PASSWORD, "N3w-password").await,
         "Password changed, please sign in again"
     );
-    assert_eq!(fetch(&app, "/api/account/me", &vera).await["code"], 401);
+    for token in [&vera, &renewed] {
+        assert_eq!(fetch(&app, "/api/account/me", token).await["code"], 401);
+    }
     session(&app, "vera", "N3w-password").await;
     // The main administrator's is in `.env` too, or a restart would undo it.
     assert_eq!(

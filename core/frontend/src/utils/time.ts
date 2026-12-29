@@ -51,7 +51,7 @@ export const getDayTimeRange = (date: Date = new Date()): [number, number] => {
  * @description Convert seconds to the highest time unit only with decimal precision
  * @param seconds Total seconds to convert
  * @param precision Number of decimal places (default: 1)
- * @returns { string } Formatted time string with only the highest unit and decimal (e.g., "2.5天", "5.3小时", "30.8分钟", "45秒")
+ * @returns { string } Formatted time string with only the highest unit and decimal (such as "2.5 days")
  */
 export const formatDurationHighest = (seconds: number, precision: number = 1): string => {
 	if (!seconds || seconds < 0) return `0 ${i18n.global.t('common.unit.seconds')}`

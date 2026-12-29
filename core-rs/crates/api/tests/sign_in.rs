@@ -183,6 +183,29 @@ async fn sign_in_flows() {
         assert_eq!(r.body["msg"], "Login successful", "{}", r.body);
     }
 
+    // --- Staying signed in ----------------------------------------------------------------
+    let renew = |token: String| {
+        let app = app.clone();
+        async move {
+            let auth = [("authorization", token.as_str())];
+            let body = Some(json!({}));
+            send(&app, "POST", "/api/session/renew", &auth, body, false).await
+        }
+    };
+    let r = renew(access.clone()).await;
+    assert_eq!(r.body["data"]["ttl"], 86400, "{}", r.body);
+    let renewed = bearer(r.body["data"]["token"].as_str().expect("token"));
+    assert_ne!(renewed, access);
+    let r = renew(renewed.clone()).await;
+    let again = bearer(r.body["data"]["token"].as_str().expect("token"));
+    let api_token = bearer(&token(1, "api_token", "no-session"));
+    assert_ne!(
+        renew(api_token).await.body["code"],
+        0,
+        "not for the API token"
+    );
+    assert_eq!(renew("Bearer nothing".to_owned()).await.body["code"], 401);
+
     // --- Logout -----------------------------------------------------------------------
     let r = login(&app, json!({"username": "admin", "password": PASSWORD})).await;
     let other = bearer(r.body["data"]["token"].as_str().expect("token"));
@@ -196,7 +219,7 @@ async fn sign_in_flows() {
     )
     .await;
     assert_eq!(r.body["msg"], "Logout successful");
-    for (token, code) in [(&access, 401), (&other, 0)] {
+    for (token, code) in [(&access, 401), (&renewed, 401), (&again, 401), (&other, 0)] {
         let r = call(
             &app,
             "/api/tags/list?page=1&page_size=10",
@@ -204,8 +227,13 @@ async fn sign_in_flows() {
             false,
         )
         .await;
-        assert_eq!(r.body["code"], code, "logout ends this session only");
+        assert_eq!(
+            r.body["code"], code,
+            "logout ends this session only, with all its tokens"
+        );
     }
+
+    assert_eq!(renew(again).await.body["code"], 401, "nothing to renew");
 
     // A disabled account's token stops working at once.
     let viewer = bearer(&token(2, "access_token", "viewer-live"));

@@ -24,6 +24,35 @@ test('signing in and out', async ({ page }) => {
 	await expect(page).toHaveURL(/\/login$/)
 })
 
+test('tabs share a sign-in that renews itself', async ({ context, page }) => {
+	await page.goto('/login')
+	const second = await context.newPage()
+	await second.goto('/login')
+	await signIn(page, ADMIN)
+	await isIn(page)
+	await isIn(second)
+
+	// The console opens again two hours later
+	const token = () => second.evaluate(() => JSON.parse(localStorage.UserStore).login.token)
+	const first = await token()
+	await page.evaluate(() => {
+		const { login } = JSON.parse(localStorage.UserStore)
+		login.expire -= 2 * 3_600_000
+		localStorage.UserStore = JSON.stringify({ login })
+	})
+	const renewed = page.waitForResponse(/\/api\/session\/renew$/)
+	await page.reload()
+	await renewed
+	await expect.poll(token).not.toBe(first)
+	await second.getByRole('link', { name: 'Contacts' }).first().click()
+	await expect(second).toHaveURL(/\/contacts/)
+
+	await page.getByRole('button', { name: 'Sign out' }).click()
+	await page.locator('.n-dialog').getByRole('button', { name: 'Confirm' }).click()
+	await expect(page).toHaveURL(/\/login$/)
+	await expect(second, 'signed out as well').toHaveURL(/\/login$/)
+})
+
 test.describe('from another address', () => {
 	test.use({ extraHTTPHeaders: visitor('203.0.113.20') })
 

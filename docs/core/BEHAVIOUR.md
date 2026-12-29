@@ -13,10 +13,12 @@ so mail is never lost or sent twice.
 - **Safe entrance:** a signed `ferropost_entrance` cookie bound to the current
   SafePath. Changing SafePath invalidates it. `/pmta/` (open and click
   tracking) and ACME challenges are exempt.
-- **Tokens:** a sign-in lasts 24 hours and has one token. If Redis is
+- **Tokens:** a token lasts 24 hours. While the console is open it gets a new
+  one every hour (`/api/session/renew`), for the same session, until 30 days
+  after the sign-in: then the password is needed again. If Redis is
   unreachable, the revocation check fails closed. Tokens of
   disabled or deleted accounts stop working within 20 seconds. Logout ends
-  the session; a new password, set in the console or with
+  the session with all its tokens; a new password, set in the console or with
   `ferropost.sh change-password`, ends every session opened with the old one, the
   rspamd interface included. The API token is not affected.
 - **Sign-in:** failed logins and captchas are counted in Redis per real client

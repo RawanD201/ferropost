@@ -87,10 +87,8 @@ export const useDataTable = <T = DataTableRowData, K = TableParams>(
 		}
 	}
 
-	// 防抖的数据获取
 	const debouncedFetch = useDebounceFn(fetchData, 300)
 
-	// 核心方法
 	const fetchTable = (resetPage = false) => debouncedFetch(resetPage)
 	const resetTable = () => fetchTable(true)
 
@@ -102,23 +100,19 @@ export const useDataTable = <T = DataTableRowData, K = TableParams>(
 		tableParams.value.page_size = pageSize
 	}
 
-	// 生命周期
 	onMounted(() => {
 		if (immediate) fetchTable()
 	})
 
 	return {
-		// 数据状态
 		tableData,
 		tableTotal,
 		tableKeys,
 		tableParams,
 
-		// 核心方法
 		fetchTable,
 		resetTable,
 
-		// 配置对象 - 直接用于 naive-ui 表格
 		tableProps: computed(() => ({
 			rowKey,
 			data: tableData.value,

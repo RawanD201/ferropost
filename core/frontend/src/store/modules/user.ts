@@ -30,15 +30,15 @@ export default defineStore(
 			return login.value.token && login.value.expire > Date.now()
 		})
 
-		/**
-		 * @description Set user login information
-		 * @param userVal
-		 */
-		const setLoginInfo = (userVal: { token: string; ttl: number }) => {
+		/** A token for the account that is signed in; `ttl` in seconds */
+		const setToken = ({ token, ttl }: { token: string; ttl: number }) => {
+			login.value = { token, ttl, expire: ttl * 1000 + Date.now() }
+		}
+
+		/** Somebody signed in */
+		const setLoginInfo = (session: { token: string; ttl: number }) => {
 			account.value = null
-			login.value.token = userVal.token
-			login.value.ttl = userVal.ttl
-			login.value.expire = userVal.ttl * 1000 + Date.now()
+			setToken(session)
 		}
 
 		const resetLoginInfo = () => {
@@ -67,6 +67,7 @@ export default defineStore(
 			isLogin,
 			logout,
 			setLoginInfo,
+			setToken,
 			resetLoginInfo,
 		}
 	},

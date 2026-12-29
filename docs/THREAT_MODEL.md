@@ -30,7 +30,7 @@ The roles are in `core-rs/crates/domain/src/roles.rs`. An area that no role name
 
 | Entry | Who can reach it | What an attacker could want | What stands against it |
 |---|---|---|---|
-| Console sign-in | Anyone, unless the safe entrance or the IP allowlist is on | A session | Limit on failures per client, captcha, optional second step, the same time for unknown names |
+| Console sign-in | Anyone, unless the safe entrance or the IP allowlist is on | A session | Limit on failures per client, captcha, optional second step, the same time for unknown names. A session ends with a new password, and 30 days after the sign-in at the latest |
 | Console API | Signed-in users | More rights than their role has | The role is checked for every route; nothing is allowed by default |
 | Send API | Holders of a key | Send as another domain, fill the queue | The key and the caller's IP address are checked before the body is read; limits on recipients and size |
 | Subscribe, unsubscribe and tracking links | Anyone | Flood an inbox, change the subscription of others, send people to another site | Signed links, limits per client and per address; the lists of an address are only shown to someone with a link from its mail |

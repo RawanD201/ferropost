@@ -72,7 +72,6 @@ export type OpenRateData = {
 	x: number
 }
 
-// 定义rate类型
 interface RateItem {
 	label: string
 	value: number
@@ -81,7 +80,6 @@ interface RateItem {
 	unit: string
 }
 
-// 定义rate数据
 export type RateData = Record<string, RateItem>
 
 export type Failed = {

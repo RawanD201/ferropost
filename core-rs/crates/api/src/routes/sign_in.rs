@@ -1,4 +1,4 @@
-//! Signing in and out: `login`, `aapanel/sso`, `logout`,
+//! Signing in and out: `login`, `aapanel/sso`, `session/renew`, `logout`,
 //! `get_validate_code`. The second step of an
 //! account that has one is in [`super::two_step`]; managing accounts is in
 //! [`super::accounts`].
@@ -30,7 +30,9 @@ use sha2::Sha256;
 
 use super::now;
 use crate::audit::Audit;
-use crate::auth::{SESSION_TTL_SECS, SessionToken, new_session_id, password_stamp};
+use crate::auth::{
+    Claims, CurrentUser, SESSION_TTL_SECS, SessionToken, new_session_id, password_stamp,
+};
 use crate::body::ApiBody;
 use crate::conn::{ClientIp, ConnInfo, client_key};
 use crate::de::opt_string;
@@ -46,7 +48,9 @@ pub fn public_routes() -> Router<AppState> {
 }
 
 pub fn signed_in_routes() -> Router<AppState> {
-    Router::new().route("/api/logout", post(logout))
+    Router::new()
+        .route("/api/session/renew", post(renew))
+        .route("/api/logout", post(logout))
 }
 
 pub(super) const MAX_FAILURES: i64 = 5;
@@ -291,14 +295,37 @@ async fn validate_code(
     ))
 }
 
+/// The claims of the token a request came with.
+fn claims_of(state: &AppState, headers: &HeaderMap) -> Result<Claims, ApiError> {
+    crate::auth::bearer_token(headers)
+        .and_then(|token| state.jwt.verify(token))
+        .ok_or_else(|| ApiError::Unauthorized(String::new()))
+}
+
+/// The next token of a session, before the one in use ends. That one stays
+/// valid: another tab may still send it.
+async fn renew(
+    State(state): State<AppState>,
+    Lang(lang): Lang,
+    user: CurrentUser,
+    headers: HeaderMap,
+) -> Result<ApiResponse<SessionToken>, ApiError> {
+    let session = state
+        .jwt
+        .renew_session(&claims_of(&state, &headers)?, &user.roles)
+        .ok_or(ApiError::Forbidden)?;
+    Ok(ApiResponse::ok(
+        state.i18n.tr(&lang, "Success", &[]),
+        session,
+    ))
+}
+
 async fn logout(
     State(state): State<AppState>,
     Lang(lang): Lang,
     headers: HeaderMap,
 ) -> Result<impl axum::response::IntoResponse, ApiError> {
-    let claims = crate::auth::bearer_token(&headers)
-        .and_then(|token| state.jwt.verify(token))
-        .ok_or_else(|| ApiError::Unauthorized(String::new()))?;
+    let claims = claims_of(&state, &headers)?;
     let redis = &state.store.redis;
     if let (Some(jti), Some(exp)) = (&claims.jti, claims.exp) {
         tokens::revoke(redis, jti, exp - clock::now())
@@ -306,7 +333,8 @@ async fn logout(
             .map_err(redis_down)?;
     }
     if let Some(sid) = &claims.sid {
-        tokens::revoke_session(redis, sid, SESSION_TTL_SECS)
+        // A renewal at the same moment may have issued a token just now.
+        tokens::revoke_session(redis, sid, SESSION_TTL_SECS + 60)
             .await
             .map_err(redis_down)?;
     }

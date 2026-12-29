@@ -27,6 +27,12 @@ pub struct Claims {
     #[serde(rename = "apiToken", default)]
     pub api_token: bool,
     pub exp: Option<i64>,
+    #[serde(default)]
+    pub iat: Option<i64>,
+    /// When the password was given (missing in tokens from before sessions
+    /// could be renewed: those were issued at the sign-in).
+    #[serde(default)]
+    pub auth_time: Option<i64>,
     pub sub: Option<String>,
     pub jti: Option<String>,
     /// Login session (missing in
@@ -40,8 +46,10 @@ const API_SUBJECT: &str = "api_token";
 /// The issuer name in every token; it is not checked, older tokens carry
 /// another one.
 const ISSUER: &str = "ferropost";
-/// How long a sign-in lasts.
+/// How long a token of a sign-in lasts.
 pub const SESSION_TTL_SECS: i64 = 86_400;
+/// How long a session can be renewed after its sign-in.
+const SESSION_MAX_SECS: i64 = 30 * 86_400;
 
 #[derive(Serialize)]
 struct Issued<'a> {
@@ -54,13 +62,14 @@ struct Issued<'a> {
     exp: i64,
     iat: i64,
     nbf: i64,
+    auth_time: i64,
     iss: &'static str,
     sub: &'static str,
     jti: String,
     sid: &'a str,
 }
 
-/// The token of a sign-in and the seconds it is valid for.
+/// A token of a sign-in and the seconds it is valid for.
 #[derive(Debug, Clone, Serialize)]
 pub struct SessionToken {
     pub token: String,
@@ -156,7 +165,7 @@ impl JwtVerifier {
             .exp
     }
 
-    /// Issues the token of a sign-in, tied to `sid`.
+    /// Issues the first token of a sign-in, tied to `sid`.
     pub fn issue_session(
         &self,
         account_id: i64,
@@ -165,14 +174,47 @@ impl JwtVerifier {
         sid: &str,
     ) -> SessionToken {
         let now = clock::now();
+        self.session_token(account_id, username, roles, sid, now, SESSION_TTL_SECS)
+    }
+
+    /// The next token of the session `claims` belong to, which the caller
+    /// has found valid. `None` for an API token, for a session without an ID
+    /// (it could not be ended) and when the last sign-in is too long ago.
+    pub fn renew_session(&self, claims: &Claims, roles: &[String]) -> Option<SessionToken> {
+        let sid = claims.sid.as_deref().filter(|_| !claims.api_token)?;
+        let signed_in = claims.auth_time.or(claims.iat)?;
+        let left = signed_in + SESSION_MAX_SECS - clock::now();
+        (left > 0).then(|| {
+            self.session_token(
+                claims.account_id,
+                &claims.username,
+                roles,
+                sid,
+                signed_in,
+                left.min(SESSION_TTL_SECS),
+            )
+        })
+    }
+
+    fn session_token(
+        &self,
+        account_id: i64,
+        username: &str,
+        roles: &[String],
+        sid: &str,
+        auth_time: i64,
+        ttl: i64,
+    ) -> SessionToken {
+        let now = clock::now();
         let claims = Issued {
             account_id,
             username,
             roles,
             api_token: false,
-            exp: now + SESSION_TTL_SECS,
+            exp: now + ttl,
             iat: now,
             nbf: now,
+            auth_time,
             iss: ISSUER,
             sub: ACCESS_SUBJECT,
             jti: random_hex(32),
@@ -181,7 +223,7 @@ impl JwtVerifier {
         SessionToken {
             token: jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.signing)
                 .unwrap_or_default(),
-            ttl: SESSION_TTL_SECS,
+            ttl,
         }
     }
 }
@@ -455,6 +497,39 @@ pub(crate) mod tests {
         assert_eq!(session_current(&sid, &old), Some(true));
         assert_eq!(session_current(&sid, &new), Some(false));
         assert_eq!(session_current("0123abcd", &new), None, "no stamp");
+    }
+
+    #[test]
+    fn a_session_is_renewed_for_a_month() {
+        let verifier = JwtVerifier::new("s3cret");
+        let roles = [ADMIN_ROLE.to_owned()];
+        let signed_in = |ago: i64| {
+            let claims = json!({
+                "accountId": 1, "username": "a", "sub": "access_token", "sid": "s_1",
+                "auth_time": now() - ago, "iat": now() - 60, "exp": now() + 60,
+            });
+            verifier.verify(&sign("s3cret", claims)).expect("valid")
+        };
+        let renewed = |ago: i64| verifier.renew_session(&signed_in(ago), &roles);
+
+        let next = renewed(86_400).expect("a day later");
+        assert_eq!(next.ttl, SESSION_TTL_SECS);
+        let claims = verifier.verify(&next.token).expect("valid");
+        assert_eq!(claims.sid.as_deref(), Some("s_1"), "the same session");
+        assert!(claims.auth_time.is_some_and(|t| now() - t >= 86_400));
+
+        let last = renewed(SESSION_MAX_SECS - 3600).expect("the last hour");
+        assert!((3590..=3600).contains(&last.ttl), "{}", last.ttl);
+        assert!(renewed(SESSION_MAX_SECS + 1).is_none(), "a month is over");
+
+        let mut older = signed_in(0);
+        older.auth_time = None;
+        assert!(verifier.renew_session(&older, &roles).is_some());
+        older.sid = None;
+        assert!(verifier.renew_session(&older, &roles).is_none());
+        let mut api = signed_in(0);
+        api.api_token = true;
+        assert!(verifier.renew_session(&api, &roles).is_none());
     }
 
     #[test]

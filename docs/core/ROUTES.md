@@ -9,7 +9,7 @@ Part of the [core's guide](../../core-rs/README.md).
 | `/api/email_template/*` | Unique names decided by the constraint; `copy` picks the next free `_bak` name; deleting a missing template is a 404. Deleting the last template of an AskAI chat deletes the chat. |
 | `/api/automation/*` | Automatic email series: list, find (steps with their results), people, save, start or pause, delete. |
 | `/api/batch_mail/task/*`, `/api/batch_mail/tracking/*` | Campaigns: create, update, delete, list, find, pause, resume, speed, test mail, spam score (rspamd's `/checkv2`, without the rules about the delivery itself), stats, delivery logs. The [`campaigns` job](JOBS.md) sends them. |
-| `/api/login`, `/api/aapanel/sso`, `/api/logout`, `/api/get_validate_code` | Signing in and out. Tokens carry a session ID, so logout ends the whole session. |
+| `/api/login`, `/api/aapanel/sso`, `/api/session/renew`, `/api/logout`, `/api/get_validate_code` | Signing in, staying signed in and signing out. Tokens carry a session ID, so logout ends the whole session. |
 | `/api/abnormal_recipient/*` | Blocklist of failing addresses: list, add, delete, clear, the automatic-scan switch, and the background group scan (MX check) with its log. |
 | `/api/languages/get` (public), `/api/languages/set` | The console language. `set` needs a login (no permission). |
 | `/subscription/form` (public page) | Hosted form to subscribe to the groups marked as public. |

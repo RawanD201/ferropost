@@ -7722,6 +7722,25 @@
     ]
    }
   },
+  "/api/session/renew": {
+   "post": {
+    "summary": "Renew",
+    "description": "The next token of a session, before the one in use ends. That one stays valid: another tab may still send it.",
+    "responses": {
+     "200": {
+      "description": "The envelope"
+     }
+    },
+    "tags": [
+     "session"
+    ],
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/settings/add_ip_whitelist": {
    "post": {
     "summary": "Add",

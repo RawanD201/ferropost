@@ -11,6 +11,8 @@ interface FetchOptions {
 	/** The answer is text, given to the caller as it is; an error is still handled here */
 	cancelResInterceptor?: boolean
 	successMessage?: boolean
+	/** Asked in the background: nobody waits for it, so only a lost sign-in is told */
+	quiet?: boolean
 }
 
 const instance = axios.create({
@@ -27,32 +29,28 @@ const instance = axios.create({
 
 const whitePathList = ['/login', '/login/two_step']
 
-// 存储所有请求的 AbortController
+// Running requests
 const controllerStore = new Map<string, AbortController>()
 
-// 生成唯一请求标识
 const generateReqKey = (config: AxiosRequestConfig): string => {
 	const { method, url, params, data } = config
 	return `${method}-${url}-${JSON.stringify(params)}-${JSON.stringify(data)}`
 }
 
-// 添加请求到控制器存储
 const addController = (config: AxiosRequestConfig): void => {
 	const key = generateReqKey(config)
 
-	// 如果已有相同请求则取消前一个
+	// The same request again: the one before is dropped
 	if (controllerStore.has(key)) {
 		controllerStore.get(key)?.abort()
 		controllerStore.delete(key)
 	}
 
-	// 创建新控制器
 	const controller = new AbortController()
 	config.signal = controller.signal
 	controllerStore.set(key, controller)
 }
 
-// 从存储中移除控制器
 const removeController = (config: AxiosRequestConfig): void => {
 	const key = generateReqKey(config)
 	if (controllerStore.has(key)) {
@@ -60,10 +58,11 @@ const removeController = (config: AxiosRequestConfig): void => {
 	}
 }
 
-// 请求拦截器 增加token
+// The token
 instance.interceptors.request.use(config => {
-	addController(config)
-	const { headers, url } = config
+	const { headers, url, fetchOptions } = config
+	// What runs in the background belongs to no page and goes on when one is left
+	if (!(isObject<FetchOptions>(fetchOptions) && fetchOptions.quiet)) addController(config)
 	if (!whitePathList.includes(url || '')) {
 		const userStore = useUserStore()
 		headers.Authorization = `Bearer ${userStore.login.token}`
@@ -71,7 +70,7 @@ instance.interceptors.request.use(config => {
 	return config
 })
 
-// 请求拦截器 处理请求前缀
+// The prefix
 instance.interceptors.request.use(config => {
 	const { fetchOptions } = config
 	if (isObject<FetchOptions>(fetchOptions)) {
@@ -80,7 +79,7 @@ instance.interceptors.request.use(config => {
 	return config
 })
 
-// 请求拦截器 处理请求前缀
+// The message while it runs
 instance.interceptors.request.use(config => {
 	const { fetchOptions } = config
 	if (isObject<FetchOptions>(fetchOptions) && fetchOptions.loading) {
@@ -116,7 +115,7 @@ const readBody = async (body: unknown) => {
 	}
 }
 
-// 成功、失败处理
+// What the answer means
 instance.interceptors.response.use(
 	async response => {
 		removeController(response.config)
@@ -155,7 +154,7 @@ instance.interceptors.response.use(
 			}
 			return Promise.resolve(data)
 		}
-		if (!success && msg) {
+		if (!success && msg && !(fetchOptions?.quiet && code !== 401)) {
 			Message.error(msg, {
 				close: true,
 			})
@@ -173,13 +172,14 @@ instance.interceptors.response.use(
 		if (!axios.isCancel(error)) {
 			removeController(error.config || {})
 			// The browser drops running requests when the page is left
-			if (error.message !== 'Request aborted') showFailure(error.response?.status)
+			const isQuiet = error.config?.fetchOptions?.quiet
+			if (error.message !== 'Request aborted' && !isQuiet) showFailure(error.response?.status)
 		}
 		return Promise.reject(error)
 	}
 )
 
-// 取消所有进行中的请求
+/** Drops what the page before still asks for */
 const clearPendingRequests = (): void => {
 	controllerStore.forEach((controller, key) => {
 		controller.abort()

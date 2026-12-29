@@ -4,23 +4,14 @@ import type { SpamScore, TaskParams } from '@/views/market/task/interface'
 
 const { t } = i18n.global
 
-/**
- * 获取任务列表
- */
 export function getTaskList(params: TaskParams) {
 	return instance.get('/batch_mail/task/list', { params })
 }
 
-/**
- * 获取任务统计
- */
 export function getTaskOverview(params: { task_id: number; start_time: number; end_time: number }) {
 	return instance.get('/batch_mail/task/stat_chart', { params })
 }
 
-/**
- * 获取任务详情
- */
 export function getTaskDetails(params: { id: number }) {
 	return instance.get('/batch_mail/task/find', { params })
 }
@@ -56,9 +47,6 @@ interface FileParams {
 	content?: string
 }
 
-/**
- * 获取任务列表
- */
 export function addTask(params: TaskAddParams) {
 	return instance.post('/batch_mail/task/create', params, {
 		fetchOptions: {
@@ -68,9 +56,6 @@ export function addTask(params: TaskAddParams) {
 	})
 }
 
-/**
- * 更新任务
- */
 export function updateTask(params: TaskAddParams & { task_id: number }) {
 	return instance.post('/batch_mail/task/update', params, {
 		fetchOptions: {
@@ -80,9 +65,6 @@ export function updateTask(params: TaskAddParams & { task_id: number }) {
 	})
 }
 
-/**
- * 删除任务
- */
 export function deleteTask(params: { id: number }) {
 	return instance.post('/batch_mail/task/delete', params, {
 		fetchOptions: {
@@ -92,9 +74,6 @@ export function deleteTask(params: { id: number }) {
 	})
 }
 
-/**
- * 暂停任务
- */
 export function pauseTask(params: { task_id: number }) {
 	return instance.post('/batch_mail/task/pause', params, {
 		fetchOptions: {
@@ -104,9 +83,6 @@ export function pauseTask(params: { task_id: number }) {
 	})
 }
 
-/**
- * 恢复任务
- */
 export function resumeTask(params: { task_id: number }) {
 	return instance.post('/batch_mail/task/resume', params, {
 		fetchOptions: {
@@ -116,9 +92,6 @@ export function resumeTask(params: { task_id: number }) {
 	})
 }
 
-/**
- * 恢复任务
- */
 export function sendTestEmail(params: {
 	addresser: string
 	subject: string

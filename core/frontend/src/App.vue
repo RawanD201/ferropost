@@ -6,10 +6,12 @@
 
 <script lang="ts" setup>
 import { useThemeStore } from './store'
+import { useSession } from './hooks/useSession'
 
 const themeStore = useThemeStore()
 
-// 监听主题变化并应用到文档
+useSession()
+
 watch(
 	() => themeStore.theme,
 	() => {

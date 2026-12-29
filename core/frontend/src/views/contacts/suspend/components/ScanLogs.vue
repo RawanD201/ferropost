@@ -43,7 +43,7 @@ const getLogs = async (showLoading = false) => {
 			retryCount.value = 0
 
 			// The scan writes this line last
-			if (content.value.includes('Check finished') || content.value.includes('扫描完成')) {
+			if (content.value.includes('Check finished')) {
 				stopAutoRefresh()
 			} else if (isAutoRefreshing.value) {
 				// The scan is still running
