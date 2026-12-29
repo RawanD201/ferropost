@@ -3,8 +3,11 @@
 //! pages), else the console's `index.html` for its own client-side routes.
 //!
 //! Built assets under `/static/` (their names carry a content hash) are
-//! cached for a year and everything else revalidated with an ETag;
-//! unknown `/api/` routes get an envelope, not a bare 404.
+//! cached for a year and everything else revalidated with an ETag. The
+//! console's build puts a compressed `<file>.br` next to its larger text
+//! files, sent to browsers that take it. Only files are ever sent
+//! compressed: the length of an answer that holds a secret next to text
+//! from outside would tell something about the secret. Unknown `/api/` routes get an envelope, not a bare 404.
 
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -64,6 +67,35 @@ pub fn relative(path: &str) -> Option<&str> {
     safe.then_some(rel)
 }
 
+/// Whether the browser takes Brotli (`Accept-Encoding: gzip, br;q=0.9`).
+fn takes_brotli(headers: &HeaderMap) -> bool {
+    headers
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .any(|coding| {
+            let mut parts = coding.split(';').map(str::trim);
+            let named = parts.next().is_some_and(|n| n.eq_ignore_ascii_case("br"));
+            named
+                && !parts.any(|p| {
+                    p.strip_prefix("q=")
+                        .is_some_and(|q| q.parse::<f32>().is_ok_and(|q| q <= 0.0))
+                })
+        })
+}
+
+/// The compressed copy of `path`, if there is one.
+async fn compressed(path: &Path) -> Option<PathBuf> {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".br");
+    let copy = PathBuf::from(name);
+    tokio::fs::metadata(&copy)
+        .await
+        .is_ok_and(|m| m.is_file())
+        .then_some(copy)
+}
+
 /// How long a browser may keep a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Caching {
@@ -71,7 +103,8 @@ pub enum Caching {
     Immutable,
 }
 
-/// Serves a file (`None` when it is not one), answering `If-None-Match`.
+/// Serves a file (`None` when it is not one), answering `If-None-Match`;
+/// its compressed copy to a browser that takes it.
 pub async fn file(
     path: &Path,
     method: &Method,
@@ -82,6 +115,10 @@ pub async fn file(
     if !meta.is_file() {
         return None;
     }
+    let copy = compressed(path).await;
+    let vary = copy.is_some();
+    let copy = copy.filter(|_| takes_brotli(headers));
+    let sent = copy.as_deref().unwrap_or(path);
     let modified = meta
         .modified()
         .ok()
@@ -99,13 +136,10 @@ pub async fn file(
     let mut response = if not_modified {
         StatusCode::NOT_MODIFIED.into_response()
     } else if method == Method::HEAD {
-        let mut r = Body::empty().into_response();
-        if let Ok(len) = HeaderValue::from_str(&meta.len().to_string()) {
-            r.headers_mut().insert(header::CONTENT_LENGTH, len);
-        }
-        r
+        let len = tokio::fs::metadata(sent).await.ok()?.len();
+        ([(header::CONTENT_LENGTH, len)], Body::empty()).into_response()
     } else {
-        let (len, body) = crate::fsio::body(path).await.ok()?;
+        let (len, body) = crate::fsio::body(sent).await.ok()?;
         ([(header::CONTENT_LENGTH, len)], body).into_response()
     };
     let h = response.headers_mut();
@@ -114,6 +148,12 @@ pub async fn file(
         HeaderValue::from_static(content_type(path)),
     );
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    if vary {
+        h.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    }
+    if copy.is_some() && !not_modified {
+        h.insert(header::CONTENT_ENCODING, HeaderValue::from_static("br"));
+    }
     h.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -199,6 +239,22 @@ pub async fn fallback(State(state): State<AppState>, req: Request) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn browsers_that_take_brotli() {
+        let takes = |value: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::ACCEPT_ENCODING, value.parse().expect("header"));
+            takes_brotli(&headers)
+        };
+        for yes in ["br", "gzip, deflate, br, zstd", "gzip;q=1.0, BR;q=0.5"] {
+            assert!(takes(yes), "{yes}");
+        }
+        for no in ["", "gzip, deflate", "br;q=0", "gzip, br; q=0.0", "brotli"] {
+            assert!(!takes(no), "{no}");
+        }
+        assert!(!takes_brotli(&HeaderMap::new()));
+    }
 
     #[test]
     fn paths() {

@@ -55,7 +55,7 @@ export default defineConfig({
 		environment: 'happy-dom',
 		// The first test of a page loads all of it, which takes a busy computer a while
 		testTimeout: 30_000,
-		include: ['src/**/*.{test,spec}.{ts,tsx}'],
+		include: ['{src,build}/**/*.{test,spec}.{ts,tsx}'],
 		// What the server refuses is told in a message; a page need not catch it
 		onUnhandledError: error => !('success' in error && error.success === false),
 		css: { include: [/styles\/variables\.scss$/] },
@@ -66,7 +66,7 @@ export default defineConfig({
 			exclude: ['src/**/*.d.ts', 'src/**/*.test.ts', 'src/test/**'],
 			reporter: ['text-summary', 'json-summary'],
 			// What is reached. Raise them with new tests, never lower them.
-			thresholds: { lines: 53.9, statements: 52.6, functions: 47.2, branches: 42.2 },
+			thresholds: { lines: 54.7, statements: 53.4, functions: 48.1, branches: 43.5 },
 		},
 	},
 })

@@ -228,7 +228,9 @@ so mail is never lost or sent twice.
   pages per answer. HTML in an answer is shown as text; the template preview
   runs in a sandboxed frame without scripts.
 - **Console files:** assets under `/static/` are cached for a year, everything
-  else is revalidated with an ETag.
+  else is revalidated with an ETag. A browser that takes Brotli gets the
+  compressed copy the build made (`<file>.br`). Nothing else is compressed:
+  the length of an answer could tell something about a secret in it.
 - **Roundcube:** only `public_html/index.php` runs, and only `plugins`,
   `program` and `skins` are served (Roundcube addresses them through
   `static.php`), without scripts, hidden files and README/composer files. PHP

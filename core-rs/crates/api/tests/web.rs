@@ -150,6 +150,28 @@ async fn web() {
         headers["cache-control"],
         "public, max-age=31536000, immutable"
     );
+    // The build's compressed copy goes to browsers that take it only.
+    let script = public.join("dist/static/js/app.1a2b.js.br");
+    std::fs::write(script, "packed").expect("compressed copy");
+    let path = "/static/js/app.1a2b.js";
+    let brotli = [("accept-encoding", "gzip, br")];
+    let (_, headers, body) = raw(&app, "GET", path, &brotli, "").await;
+    assert_eq!(body, "packed");
+    assert_eq!(headers["content-encoding"], "br");
+    assert_eq!(headers["content-type"], "text/javascript; charset=utf-8");
+    assert_eq!(headers["vary"], "Accept-Encoding");
+    let (_, headers, _) = raw(&app, "HEAD", path, &brotli, "").await;
+    assert_eq!(headers["content-length"], "6");
+    let etag = headers["etag"].to_str().expect("etag").to_owned();
+    let (_, headers, body) = raw(&app, "GET", path, &[("accept-encoding", "gzip")], "").await;
+    assert_eq!(body, "console.log(1)");
+    assert_eq!(headers["vary"], "Accept-Encoding");
+    assert!(!headers.contains_key("content-encoding"));
+    let known = [("accept-encoding", "br"), ("if-none-match", &etag)];
+    let (status, headers, _) = raw(&app, "GET", path, &known, "").await;
+    assert_eq!(status, StatusCode::NOT_MODIFIED);
+    assert!(!headers.contains_key("content-encoding"));
+
     let (status, _, _) = raw(&app, "GET", "/static/js/gone.js", &[], "").await;
     assert_eq!(
         status,

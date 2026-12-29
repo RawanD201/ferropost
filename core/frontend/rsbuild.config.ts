@@ -9,6 +9,7 @@ import { pluginSass } from '@rsbuild/plugin-sass'
 import { pluginEslint } from '@rsbuild/plugin-eslint'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { pluginBasicSsl } from '@rsbuild/plugin-basic-ssl'
+import { pluginCompress } from './build/compress'
 import { getEnv } from './build/utils'
 
 // The core that `pnpm dev` talks to; set SERVER_ADDRESS in .env.local
@@ -27,6 +28,7 @@ export default defineConfig({
 		pluginVue(),
 		pluginVueJsx(),
 		pluginSass(),
+		pluginCompress(),
 		...(serverAddress.startsWith('https:') ? [pluginBasicSsl()] : []),
 		pluginEslint({
 			eslintPluginOptions: {
